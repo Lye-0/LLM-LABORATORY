@@ -1,0 +1,203 @@
+---
+title: '複数Parameterを一つのLossで学習する'
+description: 'Layer 20・27のscaleを同時に更新し、別々の勾配とAdamの内部状態を確認する。'
+stage: 'modification'
+order: 27.75
+minutes: 20
+eyebrow: 'MULTIPLE PARAMETERS'
+prerequisites: ['scale-training', 'autograd']
+sources: ['module', 'autograd', 'qwen']
+tags: ['複数Parameter', 'scale', '偏微分', 'Adam', 'optimizer.state', '同時学習']
+question: '学習対象が2個なら、同じLossのbackwardを2回呼びますか？'
+answer: '1回で十分です。勾配を記録した計算グラフをたどり、Lossにつながる各学習対象のgradへ偏微分が蓄積されます。Optimizerにも両方のParameter実体を渡します。'
+---
+
+import { Code } from 'astro:components';
+import catalog from '../../data/recipes.json';
+
+## 一つの更新手順で、両方のscaleを調整する
+
+[前の教材](../scale-training/)ではLayer 27のscaleを一つ学習しました。実験022ではQwen3-0.6BのLayer 20・27へ、それぞれ独立したscaleを加えます。元の重みは固定し、同じ入力の末尾logitsをTeacherへ近づけます。
+
+| 項目               | Layer 20               | Layer 27                |
+| ------------------ | ---------------------- | ----------------------- |
+| Teacherの固定scale | 0.7                    | 0.5                     |
+| Studentの初期scale | 1.0                    | 1.0                     |
+| 学習対象           | 0次元Parameterを1個    | 別の0次元Parameterを1個 |
+| 保存先             | student_mlps[20].scale | student_mlps[27].scale  |
+
+両方のscaleが同じモデルのForwardへ入り、一つのMSE Lossに影響します。Loss関数やOptimizerを二つ用意する必要はありません。
+
+```text
+入力 → … → Layer 20（× scale_20）→ … → Layer 27（× scale_27）
+     → Final Norm → LM Head → 末尾logits → Teacherと比較 → Loss
+                                                  ↓ backwardを1回
+                           scale_20.grad と scale_27.grad に保存
+                                                  ↓ stepを1回
+                                    両Parameterをそれぞれ更新
+```
+
+「同時」は、同じForward・Lossから求めた勾配で両方を更新するという意味です。片方を更新してForwardをやり直す交互学習とは手順が異なります。
+
+## 学習対象を増やすと、何を変えるか
+
+主要な変更点は、Layer番号でModuleを管理する辞書と、Optimizerへ渡すParameterのリストです。
+
+```python
+trainable_parameters = [
+    student_mlps[20].scale,
+    student_mlps[27].scale,
+]
+optimizer = torch.optim.Adam(trainable_parameters, lr=0.01)
+```
+
+リストに入れるのはParameterそのものです。`.item()`で取り出した数値や、同じ値で作り直したParameterでは、Forwardに使う実体を更新できません。
+
+<details>
+<summary>登録・requires_grad・Optimizerを区別する</summary>
+
+`nn.Parameter(...)`をModuleの属性へ代入すると、そのModuleのParameterとして登録されます。既存のWeightは登録済みなので、学習のたびに作り直す必要はありません。
+
+`requires_grad_(True)`は勾配を記録する対象の設定です。新しく作る`nn.Parameter`は標準でTrueなので、今回のStudentでは追加の指定を省略できます。元のWeightだけを先にFalseにし、その後で新しいscaleを作ります。
+
+Optimizerへの登録は更新対象の指定です。requires_gradがTrueでも、Optimizerへ渡していなければそのOptimizerは更新しません。また、Optimizerへ渡すだけではLossへの計算経路は作られません。
+
+`loss_fn = torch.nn.MSELoss()`は関数の準備、`loss_fn(student_logits, target_logits)`は誤差の計算です。LogitsをLoss関数へ永続的に登録する操作ではありません。
+
+元のWeightをすべて固定するのは、追加したscaleだけを学習する今回の条件です。モデル全体を学習させる場合にも必要な手順というわけではありません。
+
+</details>
+
+## 実行コード：Teacherから最終評価・復元まで
+
+先に[モデルを読み込む](../../recipes/load/)、[入力を用意する](../../recipes/input/)、[ScaledMLPを定義する](../../recipes/scale-mlp/)を実行します。ScaledMLPは添付実験のCustomMLPに対応し、既存のgate・up・down・活性化関数を共有するクラスです。
+
+会話形式の実測と比べる場合は、入力準備に[Chat Template](../../recipes/chat/)を使い、同じ文「雨が降る仕組みを説明してください」、thinking無効、特殊Tokenの二重追加なしにそろえます。モデルは評価モード、入力はパディングなしの1文です。
+
+<Code
+  code={catalog.recipes.find((r) => r.id === 'train-multiple-scales').code}
+  lang="python"
+  theme="github-dark"
+/>
+
+<details>
+<summary>辞書・Forward・復元の役割を詳しく読む</summary>
+
+`original_mlps`はLayer番号から元のModuleを参照する辞書です。重みの独立コピーではありません。Teacherを両方のLayerに取り付けてから一度Forwardすることで、0.7・0.5の組合せによる目標logitsを作ります。
+
+`student_mlps`は新しく作ったStudentを保持します。ループ内で毎回ScaledMLPを作るため、初期値が同じ1.0でもscaleは別のParameterです。モデルへの代入で実際のForwardへ入り、辞書からは同じ実体を確認できます。
+
+Teacherは`no_grad()`で目標を作ります。StudentのForwardとLoss計算はその外に置きます。元のWeightが固定でも、Layer 20のscaleへ勾配を返すには、その後のLayerの演算を通じた計算経路が必要です。`eval()`は勾配記録を止めません。
+
+`finally`は両方の元のMLPと元のrequires_grad設定を復元します。モデルから取り外した後も、`student_mlps`とOptimizerが参照する学習済みscaleは残ります。元の重みは更新していないため、この復元で元の構成へ戻せます。既存Weight自体を更新する実験では、Module参照を戻すだけでは数値を巻き戻せません。
+
+[コードを行ごとに読む](../../recipes/train-multiple-scales/)
+
+</details>
+
+## backwardが一度でも、勾配は別々に求まる
+
+Lossは両scaleの関数`L(scale_20, scale_27)`です。一度の`loss.backward()`で、各scaleについての偏微分がそれぞれの`.grad`へ蓄積されます。
+
+```python
+student_mlps[20].scale.grad  # ∂L / ∂scale_20
+student_mlps[27].scale.grad  # ∂L / ∂scale_27
+```
+
+勾配を二つ足して一つにする処理ではありません。各勾配は、現在の両scaleを使ったLossの傾きです。片方が変わると、もう片方に対する傾きも変わり得ます。
+
+<details>
+<summary>小さな式で偏微分を確かめる</summary>
+
+説明用に`L(a, b) = (2a + b - 1)²`を考えます。a=b=1なら、括弧の中は2、Lossは4です。
+
+```python
+import torch
+
+a = torch.nn.Parameter(torch.tensor(1.0))
+b = torch.nn.Parameter(torch.tensor(1.0))
+loss = (2 * a + b - 1).square()
+loss.backward()
+print(a.grad.item(), b.grad.item())  # 8.0 4.0
+```
+
+偏微分は`∂L/∂a = 4(2a+b-1)`、`∂L/∂b = 2(2a+b-1)`です。aを固定してもbが変わればaの勾配が変わります。Qwen3の実際の計算はもっと複雑ですが、一つのLossから各変数の傾きを求める点は同じです。
+
+勾配が得られるには、勾配記録が有効な演算を通じてLossへつながっている必要があります。Forwardで使わないParameter、途中のdetach、Student全体のno_gradなどを確認します。`.grad is None`と、計算の結果として勾配が0になることは区別します。
+
+</details>
+
+## 二つの保存場所が、Parameterごとにある
+
+| 情報                   | Layer 20の保存先                        | Layer 27の保存先                        | 更新・リセット                      |
+| ---------------------- | --------------------------------------- | --------------------------------------- | ----------------------------------- |
+| 今回までに蓄積した勾配 | student_mlps[20].scale.grad             | student_mlps[27].scale.grad             | backwardで蓄積、zero_gradでリセット |
+| Adamの履歴             | optimizer.state[student_mlps[20].scale] | optimizer.state[student_mlps[27].scale] | stepで更新し、次回へ保持            |
+
+共通のOptimizerでも、Adamの`step`・`exp_avg`・`exp_avg_sq`はParameterごとに管理します。学習後、次のコードで確認できます。
+
+```python
+for idx, mlp in student_mlps.items():
+    p = mlp.scale
+    state = optimizer.state[p]
+    print(idx, p.item(), p.grad.item())
+    print(state["step"], state["exp_avg"], state["exp_avg_sq"])
+```
+
+<details>
+<summary>同じ初期値でも履歴が混ざらない理由</summary>
+
+Optimizerは渡されたParameter実体を参照します。通常の実行中の`optimizer.state`はその実体をキーにし、名前文字列や値1.0で区別しているわけではありません。保存用の`state_dict()`ではParameterをIDで表現するため、実行中の辞書とは区別します。
+
+添付ログのStep 1ではLayer 20のmは約0.0008、vは約6.49×10⁻⁸、Layer 27のmは1.3062、vは0.1706です。両方のstepは1ですが、履歴の値は別々です。`zero_grad(set_to_none=True)`は両方のgradをNoneへ戻し、これらのAdamの履歴を消しません。
+
+</details>
+
+## 実測ログを、更新の前後に分けて読む
+
+以下は添付された実験022の結果です。LossとgradはそのStepの更新前、scaleは更新後です。環境・dtype・モデル版・入力によって数値は変わります。
+
+| Step | 更新前Loss | 更新後scale 20 | 更新後scale 27 | grad 20   | grad 27   |
+| ---- | ---------- | -------------- | -------------- | --------- | --------- |
+| 1    | 2.651592   | 0.990000       | 0.990000       | 0.008057  | 13.062500 |
+| 2    | 2.644717   | 0.995335       | 0.980004       | −0.028442 | 12.875000 |
+| 5    | 2.284680   | 1.014781       | 0.950096       | 0.013672  | 11.812500 |
+| 20   | 1.042088   | 0.989362       | 0.808978       | 0.013184  | 7.281250  |
+| 40   | 0.201349   | 0.858152       | 0.665645       | 0.061523  | 2.578125  |
+| 80   | 0.021587   | 0.737217       | 0.536761       | −0.059814 | 0.812500  |
+
+80回目の更新後に再計算した最終Lossは**0.0143274004**です。Step 80のLossとは計算時点が異なります。scaleはTeacherの0.7・0.5へ近づきましたが、完全には一致していません。
+
+### 勾配が大きく違うのに、最初はどちらも0.99
+
+新しい標準Adamの最初の更新は、weight decayなしなら`Δscale = −lr × g / (|g| + eps)`です。今回の両勾配は正で、絶対値がepsより十分大きいため、どちらも約−0.01になります。勾配の大きさとAdamの更新量は単純な比例関係ではありません。
+
+<details>
+<summary>Layer 20のscaleが一時的に増えることをどう読むか</summary>
+
+Step 2ではLayer 20のgradが負となり、scaleは0.990000から0.995335へ増えています。ただしAdamは現在の勾配だけでなく移動平均も使うため、「負のgradなら必ずそのStepで増える」とは一般化できません。
+
+両scaleの変化によりLossの評価地点も変わります。このログだけから、Layer 20の動きの原因をLayer 27の更新だけに断定することはできません。また、両scaleの値の一致や勾配の正負から、内部表現の意味や文章の正しさまでは判断できません。
+
+</details>
+
+### Lossの改善と、Teacherのscaleの復元は別
+
+Lossへ渡しているのはTeacher・Studentのlogitsです。目標scaleの0.7・0.5そのものを誤差として渡していません。似た出力を別のParameterの組合せで作れる可能性があり、出力の一致だけでは値の一意な復元を保証できません。
+
+今回の未一致には更新回数や数値精度なども関係し得ますが、この実測だけで原因は特定できません。一つの文の最後のToken位置でLossが改善しても、他の文章への一般化や回答全体の改善は未確認です。
+
+## Parameterの個数と、中の数値の個数
+
+今回の学習対象は「Parameterオブジェクトが2個、数値も合計2個」です。各scaleはshape`[]`のスカラーなので、一つに含まれる要素は1個です。
+
+```python
+print(len(trainable_parameters))  # 2
+print(sum(p.numel() for p in trainable_parameters))  # 2
+```
+
+一方、Qwen3-0.6Bの`down_proj.weight`はshape`[1024, 3072]`のParameterを1個持ち、その中に3,145,728個の数値があります。この行列を学習する場合、gradも同じshapeの行列になります。Parameterが1個だから更新する数値も1個、とは限りません。
+
+複数Parameterでも、zero_grad → Forward → Loss → backward → stepという流れは共通です。次に既存Weightを文章データで学習する際は、[正解TokenとLoss](../loss/)で扱う次Tokenの位置合わせへつなげられます。
+
+公式仕様：[Tensor.backward](https://docs.pytorch.org/docs/stable/generated/torch.Tensor.backward.html)、[Adam](https://docs.pytorch.org/docs/stable/generated/torch.optim.Adam.html)。

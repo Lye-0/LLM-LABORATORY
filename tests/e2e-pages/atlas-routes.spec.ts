@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { sections } from '../../src/data/atlas';
 test('複数入力は計算カードの別々の入口へ接続する', async ({ page }) => {
   await page.goto('/LLM-LABORATORY/maps/structure/');
   for (const target of ['scores', 'masked-scores', 'multiply']) {
@@ -49,7 +50,7 @@ test('接続線が別の地点を横切らず、補足による幅変更にも�
       }
       return problems;
     });
-  await expect(page.locator('.has-routes')).toHaveCount(12);
+  await expect(page.locator('.has-routes')).toHaveCount(sections.length);
   await expect(
     page.locator('.atlas-cross-route[data-from="embedding"][data-to="layer-input"]'),
   ).toHaveCount(1);

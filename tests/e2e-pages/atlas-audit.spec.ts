@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { nodes } from '../../src/data/atlas';
 
 test('全地点の補足を末尾まで読んでも閉じる操作と横幅を保つ', async ({ page }) => {
   test.setTimeout(120000);
@@ -8,7 +9,7 @@ test('全地点の補足を末尾まで読んでも閉じる操作と横幅を�
     const ids = await page
       .locator('[data-node]')
       .evaluateAll((es) => es.map((e) => (e as HTMLElement).dataset.node!));
-    expect(ids).toHaveLength(114);
+    expect(ids).toHaveLength(nodes.length);
     for (const id of ids) {
       await page.locator(`#n-${id} > .atlas-detail > summary`).click();
       const dialog = page.getByRole('dialog');
@@ -54,7 +55,7 @@ test('学習の章境界と保存後の分岐が本文と補足で一致する',
 test('改造候補は常時表示の選択領域にまとめ、外周の重複配線を作らない', async ({ page }) => {
   for (const slug of ['', 'modification/']) {
     await page.goto('/LLM-LABORATORY/maps/' + slug);
-    const group = page.locator('.atlas-block--choices');
+    const group = page.locator('#s-modifications .atlas-block--choices');
     await expect(group.locator('[data-node]')).toHaveCount(6);
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 1000 });

@@ -1,11 +1,13 @@
 ---
-import { nodeUrl, type AtlasMap, type AtlasSection } from '../../data/atlas';
+import { nodeUrl, type AtlasMap, type AtlasSection, type AtlasEdge } from '../../data/atlas';
 import { withBase } from '../../lib/paths';
 import { supplements } from '../../data/atlas/supplements';
 import AtlasLayerStack from './AtlasLayerStack.astro';
 import AtlasCalculation from './AtlasCalculation.astro';
 import { motionForNode, motionUrl } from '../../data/motion';
 import { mapConnections, mapNode, mapSections } from '../../data/atlas/views';
+import catalog from '../../data/recipes.json';
+import guides from '../../data/recipe-guides.json';
 interface Props {
   section: AtlasSection;
   map: AtlasMap;
@@ -15,7 +17,7 @@ interface Props {
 }
 const { section, map, number, continuation, continues = false } = Astro.props;
 const visible = new Set(mapSections(map).flatMap((s) => s.blocks.flatMap((b) => b.lanes.flat())));
-const relations = [
+const relations: AtlasEdge[] = [
   ...section.edges,
   ...mapConnections(map)
     .filter(([from, to]) => visible.has(from) && visible.has(to))
@@ -100,6 +102,7 @@ const exits: Record<string, { target: string; label: string }> = {
         class:list={[
           'atlas-block',
           {
+            'atlas-block--catalog': block.catalog,
             'atlas-block--choices': block.choices,
             'atlas-block--group': block.group,
             'atlas-block--group-start':
@@ -166,6 +169,21 @@ const exits: Record<string, { target: string; label: string }> = {
                     <h3>{n.title}</h3>
                     <code class="atlas-code">{n.code}</code>
                     <p class="atlas-meaning">{n.meaning}</p>
+                    {n.steps && (
+                      <ol class="atlas-method-steps" aria-label="この方法の手順">
+                        {n.steps.map((step) => (
+                          <li>{step}</li>
+                        ))}
+                      </ol>
+                    )}
+                    {n.evidence && <p class="atlas-method-evidence">{n.evidence}</p>}
+                    {n.links && (
+                      <nav class="atlas-node-connections" aria-label={`${n.title}の手順・資料`}>
+                        {n.links.map((link) => (
+                          <a href={withBase(link.url)}>{link.title} ↗</a>
+                        ))}
+                      </nav>
+                    )}
                     {['next-layer', 'hidden-tuple'].includes(id) && (
                       <a
                         class="atlas-stack-link"
@@ -188,6 +206,27 @@ const exits: Record<string, { target: string; label: string }> = {
                         <dd>{n.output}</dd>
                       </div>
                     </dl>
+                    {n.evidence &&
+                      relations.filter(
+                        (e) => e.from === id && (e.kind === 'update' || e.kind === 'residual'),
+                      ).length > 0 && (
+                        <nav
+                          class="atlas-node-connections"
+                          aria-label={`${n.title}の保持・反復経路`}
+                        >
+                          {relations
+                            .filter(
+                              (e) =>
+                                e.from === id && (e.kind === 'update' || e.kind === 'residual'),
+                            )
+                            .map((e) => (
+                              <a href={`#n-${e.to}`}>
+                                {e.kind === 'update' ? '↶' : '保持して渡す →'} {e.label}：
+                                {presentNode(e.to).title}
+                              </a>
+                            ))}
+                        </nav>
+                      )}
                     {incoming.length > 0 && (
                       <p class="atlas-from">
                         <span>受け取る：</span>
@@ -230,6 +269,14 @@ const exits: Record<string, { target: string; label: string }> = {
                       <div class="atlas-detail-body">
                         <h4>{n.title}</h4>
                         <p>{n.detail || n.meaning}</p>
+                        {n.steps && (
+                          <ol>
+                            {n.steps.map((step) => (
+                              <li>{step}</li>
+                            ))}
+                          </ol>
+                        )}
+                        {n.evidence && <p class="atlas-method-evidence">{n.evidence}</p>}
                         {exits[id] && (
                           <p>
                             <a href={withBase(exits[id].target)}>{exits[id].label} ↗</a>
@@ -310,6 +357,59 @@ const exits: Record<string, { target: string; label: string }> = {
                         {n.lesson && (
                           <a href={withBase(`/learn/${n.lesson}/`)}>関連する教材を読む →</a>
                         )}
+                        {n.links && (
+                          <ul>
+                            {n.links.map((link) => (
+                              <li>
+                                <a href={withBase(link.url)}>{link.title} ↗</a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {n.recipe &&
+                          (() => {
+                            const recipe = catalog.recipes.find((r) => r.id === n.recipe);
+                            const guide = guides.guides[n.recipe as keyof typeof guides.guides];
+                            if (!recipe) return null;
+                            const lines = recipe.code.split('\n').filter((l) => l.trim());
+                            let offset = 0;
+                            return (
+                              <>
+                                <h5>実行教材のコード</h5>
+                                <p>先に用意する内容：</p>
+                                {guide && <ul>{guide.needs.map(key => {
+                                  const variable = guides.variables[key as keyof typeof guides.variables];
+                                  return <li><a href={withBase(`/recipes/${variable.source}/`)}>{variable.name}</a>：{variable.description}</li>;
+                                })}</ul>}
+                                <p>{recipe.note}</p>
+                                <p>
+                                  <a href={withBase(`/recipes/${recipe.id}/`)}>
+                                    {recipe.title}：事前準備と実行コード →
+                                  </a>
+                                </p>
+                                <details>
+                                  <summary>コードと行ごとの説明を読む</summary>
+                                  <pre><code>{recipe.code}</code></pre>
+                                  {guide && (
+                                    <ol>
+                                      {guide.steps.map((step) => {
+                                        const code = lines
+                                          .slice(offset, offset + step.lines)
+                                          .join('\n');
+                                        offset += step.lines;
+                                        return (
+                                          <li>
+                                            <pre><code>{code}</code></pre>
+                                            <p>{step.note}</p>
+                                          </li>
+                                        );
+                                      })}
+                                    </ol>
+                                  )}
+                                </details>
+                              </>
+                            );
+                          })()}
                         {motionForNode[n.id] && (
                           <p>
                             <a
@@ -322,7 +422,9 @@ const exits: Record<string, { target: string; label: string }> = {
                           </p>
                         )}
                         <p class="atlas-evidence">
-                          Qwen内部の寸法は固定モデルの構成・実装に基づく。外部連携や改造の枝は一般的な概念図。確認条件はページ末尾に記載。
+                          {n.evidence
+                            ? 'API名や式は処理を説明する表記です。「実行教材あり」のリンクでは、事前準備と実行するコードを確認できます。検証済みの表示はその教材の固定条件に限ります。'
+                            : 'Qwen内部の寸法は固定モデルの構成・実装に基づく。外部連携や改造の枝は一般的な概念図。確認条件はページ末尾に記載。'}
                         </p>
                       </div>
                     </details>
@@ -333,6 +435,25 @@ const exits: Record<string, { target: string; label: string }> = {
           ))}
         </div>
         {block.choices && <p class="atlas-choice-result">{block.choices.result}</p>}
+        {(() => {
+          const next = section.blocks[index + 1];
+          if (!next) return null;
+          const currentIds = new Set(block.lanes.flat());
+          const nextIds = new Set(next.lanes.flat());
+          const transfers = section.edges.filter(
+            (e) => !e.kind && currentIds.has(e.from) && nextIds.has(e.to),
+          );
+          return (
+            transfers.length > 0 &&
+            section.blocks.some((b) => b.lanes.flat().some((id) => presentNode(id).evidence)) && (
+              <nav class="atlas-mobile-transfer" aria-label="次の工程への接続">
+                {transfers.map((e) => (
+                  <a href={`#n-${e.to}`}>↓ {e.label || presentNode(e.to).title}</a>
+                ))}
+              </nav>
+            )
+          );
+        })()}
         {block.group && section.blocks[index + 1]?.group !== block.group && (
           <p class="atlas-process-end">
             {block.group === 'attention' ? 'Self-Attention' : 'MLP'}の出力 → 残差加算へ

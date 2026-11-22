@@ -849,6 +849,20 @@
       "lesson": "scale-training",
       "note": "train-scaleの実行後に使います。モデルのMLPが復元済みでも、StudentとOptimizerは残っています。最後の更新のm・vから更新量を求め、zero_gradが履歴を消さないことを確認します。",
       "aliases": "Adam state exp_avg exp_avg_sq param_groups モーメント バイアス補正 defaultdict"
+    },
+    {
+      "id": "train-multiple-scales",
+      "title": "複数Layerのscaleを一つのLossで同時に学習する",
+      "group": "train",
+      "requires": [
+        "load",
+        "input",
+        "scale-mlp"
+      ],
+      "lesson": "multiple-parameters",
+      "aliases": "複数 Parameter 同時 学習 scale 偏微分 trainable_parameters student_mlps Adam",
+      "note": "Qwen3-0.6B・評価モード・パディングなし1文用。Layer 20と27のscaleを同じOptimizerで80回更新します。目標はTeacherの末尾logitsであり、scale値そのものの誤差ではありません。最後に両MLPと元の勾配設定を復元します。",
+      "code": "layer_indices = [20, 27]\ntarget_scales = {20: 0.7, 27: 0.5}\noriginal_mlps = {idx: model.model.layers[idx].mlp for idx in layer_indices}\nbase_parameters = list(model.parameters())\noriginal_grad_flags = [p.requires_grad for p in base_parameters]\ntry:\n    for p in base_parameters:\n        p.requires_grad_(False)\n    for idx in layer_indices:\n        model.model.layers[idx].mlp = ScaledMLP(\n            original_mlps[idx], scale=target_scales[idx]\n        ).eval()\n    with torch.no_grad():\n        target_logits = model(**inputs, use_cache=False).logits[0, -1].float().clone()\n    student_mlps = {}\n    for idx in layer_indices:\n        student = ScaledMLP(original_mlps[idx], scale=1.0, learnable=True).eval()\n        model.model.layers[idx].mlp = student\n        student_mlps[idx] = student\n    trainable_parameters = [student_mlps[idx].scale for idx in layer_indices]\n    optimizer = torch.optim.Adam(trainable_parameters, lr=0.01)\n    loss_fn = torch.nn.MSELoss()\n    for step in range(1, 81):\n        optimizer.zero_grad(set_to_none=True)\n        student_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        loss = loss_fn(student_logits, target_logits)\n        loss.backward()\n        gradients = {idx: student_mlps[idx].scale.grad.item() for idx in layer_indices}\n        optimizer.step()\n        if step in [1, 2, 5, 10, 20, 40, 60, 80]:\n            print(step, \"更新前Loss:\", loss.item())\n            for idx in layer_indices:\n                print(idx, \"更新後scale:\", student_mlps[idx].scale.item(), \"grad:\", gradients[idx])\n    with torch.no_grad():\n        final_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        final_loss = loss_fn(final_logits, target_logits)\n        print(\"最終Loss:\", final_loss.item())\nfinally:\n    for idx, original in original_mlps.items():\n        model.model.layers[idx].mlp = original\n    for p, flag in zip(base_parameters, original_grad_flags):\n        p.requires_grad_(flag)"
     }
   ]
 }

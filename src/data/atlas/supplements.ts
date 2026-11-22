@@ -39,4 +39,6 @@ export const lessonLocations: Record<string, string> = {
   quantization: 'quantize',
   'save-model': 'export',
   evaluation: 'evaluate',
+  'scale-training': 'logit-mse',
+  'multiple-parameters': 'scale-update',
 };

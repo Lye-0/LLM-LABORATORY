@@ -60,6 +60,26 @@ const lessons = (await getCollection('lessons')).filter((l) =>
         <span>上から下へ読む</span>
         <a href="#atlas-guide">記号・確認条件</a>
       </div>
+      {['', 'methods', 'training', 'modification'].includes(map.slug) && (
+        <nav class="atlas-route-index" aria-label="学習・改造のルート">
+          <p>
+            目的・学習目標・更新対象は別の観点です。次のルートは選択肢であり、すべてを上から順に実行する工程ではありません。
+          </p>
+          {[
+            ['methods', 'method-goals', '目的から方法を選ぶ'],
+            ['methods', 'parameter-choices', '更新するParameterを選ぶ'],
+            ['training', 'training-input', 'A：正解Token IDで学ぶ'],
+            ['training', 'teacher-scale', 'B：人工TeacherのLogitsでscaleを学ぶ'],
+            ['training', 'distillation', 'C：分布・内部表現・生成文の蒸留'],
+            ['training', 'preference-routes', 'D：好み・報酬から学ぶ'],
+            ['modification', 'interventions', '観察・介入・構造変更・軽量化'],
+          ].map(([slug, id, title]) => (
+            <a href={withBase(map.sections.includes(id) ? `#s-${id}` : `/maps/${slug}/#s-${id}`)}>
+              {title} →
+            </a>
+          ))}
+        </nav>
+      )}
     </header>
     <div class="atlas-toolbar" data-pagefind-ignore>
       <form class="atlas-search" role="search" aria-label="この地図で探す">
@@ -153,6 +173,26 @@ const lessons = (await getCollection('lessons')).filter((l) =>
     </div>
     <footer class="atlas-guide" id="atlas-guide">
       <h2>この地図の読み方と確認条件</h2>
+      {['', 'methods', 'training', 'modification'].includes(map.slug) && (
+        <>
+          <p>
+            学習・改造では、目的の選択肢と、選んだ方法の処理順を分けて表示します。別の章が前の章の次に必ず実行される意味ではありません。Teacherの生Logits・正解Token
+            ID・好み・報酬は異なる学習目標です。学習対象のParameterと組み合わせて読みます。
+          </p>
+          <p>
+            方法の説明は概念図です。「実行教材あり・実モデルで検証済み」はリンク先の固定条件での検証を示します。今回の追加scaleはLayer
+            20・27、目標LogitsのMSE、80回更新を検証済みです。各学習法をQwenで一律に実行確認した表示ではありません。
+          </p>
+          <p>
+            方法の根拠：<a href="https://huggingface.co/docs/trl/index">TRLの学習手法</a>、
+            <a href="https://huggingface.co/docs/peft/main/methods/overview">PEFTの更新方法</a>、
+            <a href="https://huggingface.co/docs/transformers/main/quantization/concept_guide">
+              量子化の考え方
+            </a>
+            。各ルートの補足にも関連資料を載せています。
+          </p>
+        </>
+      )}
       <p>
         実線・矢印はデータの流れ。側面の迂回はResidualなどの保持経路。破線と「更新」は反復・重み更新、矢印のない点線は包含・共有です。連続する章の主経路は直線で次の入力へ接続し、章の見出し・説明は線の横に配置しています。長い分岐や参照先は「つながる地点」からもたどれます。
       </p>

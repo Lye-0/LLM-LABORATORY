@@ -2255,6 +2255,184 @@
           "note": "gradはNone、mの維持はTrueになります。"
         }
       ]
+    },
+    "train-multiple-scales": {
+      "needs": [
+        "model",
+        "inputs",
+        "torch",
+        "ScaledMLP"
+      ],
+      "steps": [
+        {
+          "lines": 1,
+          "note": "改造する2つのLayer番号を指定します。"
+        },
+        {
+          "lines": 1,
+          "note": "Teacherの固定倍率をLayer番号に対応付けます。"
+        },
+        {
+          "lines": 1,
+          "note": "復元用に元のMLPの参照を保存します。重みのコピーではありません。"
+        },
+        {
+          "lines": 1,
+          "note": "新しいscaleを追加する前のParameter実体を保存します。"
+        },
+        {
+          "lines": 1,
+          "note": "各Parameterの元の勾配設定を記録します。"
+        },
+        {
+          "lines": 1,
+          "note": "以後の途中で例外が起きてもfinallyで復元します。"
+        },
+        {
+          "lines": 1,
+          "note": "元のParameterを一つずつ取り出します。"
+        },
+        {
+          "lines": 1,
+          "note": "元の重みの勾配を求めない設定にします。Forwardの演算には使います。"
+        },
+        {
+          "lines": 1,
+          "note": "Teacher用MLPを両方のLayerに取り付けます。"
+        },
+        {
+          "lines": 1,
+          "note": "このLayerのMLPを倍率付きのModuleへ置き換えます。"
+        },
+        {
+          "lines": 1,
+          "note": "元の重みを共有し、そのLayerの固定倍率を使います。"
+        },
+        {
+          "lines": 1,
+          "note": "評価モードにします。ここでは学習可能なscaleを作りません。"
+        },
+        {
+          "lines": 1,
+          "note": "Teacherの目標出力は勾配を記録せず計算します。"
+        },
+        {
+          "lines": 1,
+          "note": "両方の固定倍率を反映した末尾logitsをfloat32で独立コピーします。"
+        },
+        {
+          "lines": 1,
+          "note": "各LayerのStudentを保持する辞書を用意します。"
+        },
+        {
+          "lines": 1,
+          "note": "Layerごとに別のStudentを作ります。"
+        },
+        {
+          "lines": 1,
+          "note": "新しい0次元Parameterを1.0で作ります。requires_gradはTrueです。"
+        },
+        {
+          "lines": 1,
+          "note": "Studentをモデルへ取り付け、Forwardで使われるようにします。"
+        },
+        {
+          "lines": 1,
+          "note": "同じ実体をLayer番号から取り出せるよう保存します。"
+        },
+        {
+          "lines": 1,
+          "note": "2つのParameterへの参照をリストにします。itemで数値へ変換しません。"
+        },
+        {
+          "lines": 1,
+          "note": "同じOptimizerの更新対象へ両方の実体を渡します。"
+        },
+        {
+          "lines": 1,
+          "note": "Logits同士の平均二乗誤差を計算する関数を用意します。"
+        },
+        {
+          "lines": 1,
+          "note": "同じ入力を使って80回更新します。"
+        },
+        {
+          "lines": 1,
+          "note": "両方の前回のgradをNoneへ戻します。Adamの履歴は残ります。"
+        },
+        {
+          "lines": 1,
+          "note": "現在の両scaleを使って、勾配のつながりを保持した予測を計算します。"
+        },
+        {
+          "lines": 1,
+          "note": "共通の目標logitsとの誤差を1個のスカラーLossにします。"
+        },
+        {
+          "lines": 1,
+          "note": "このLossへつながる両scaleの偏微分を一度で計算します。"
+        },
+        {
+          "lines": 1,
+          "note": "更新前の各勾配を表示用のPython数値として保存します。"
+        },
+        {
+          "lines": 1,
+          "note": "両ParameterをそれぞれのgradとAdamの履歴から更新します。"
+        },
+        {
+          "lines": 1,
+          "note": "選んだStepだけ表示して長いログを抑えます。"
+        },
+        {
+          "lines": 1,
+          "note": "Forward時点のLossです。直後のscaleは更新後なので時点が異なります。"
+        },
+        {
+          "lines": 1,
+          "note": "各Layerの結果を一つずつ表示します。"
+        },
+        {
+          "lines": 1,
+          "note": "更新後のscaleと、その更新に使った更新前の勾配を表示します。"
+        },
+        {
+          "lines": 1,
+          "note": "全更新を終えた状態を勾配なしで評価します。"
+        },
+        {
+          "lines": 1,
+          "note": "80回目の更新後の両scaleでForwardをやり直します。"
+        },
+        {
+          "lines": 1,
+          "note": "更新後のモデルとTeacherの誤差を再計算します。"
+        },
+        {
+          "lines": 1,
+          "note": "Step 80の更新前Lossとは別の評価値です。"
+        },
+        {
+          "lines": 1,
+          "note": "正常終了と例外のどちらでも実行します。"
+        },
+        {
+          "lines": 1,
+          "note": "保存していた両方のMLP参照を取り出します。"
+        },
+        {
+          "lines": 1,
+          "note": "モデルのMLPを元へ戻します。学習したStudentは辞書側に残ります。"
+        },
+        {
+          "lines": 1,
+          "note": "元の各Parameterと元の設定を対応付けます。"
+        },
+        {
+          "lines": 1,
+          "note": "実験前の勾配設定へ復元します。"
+        }
+      ]
     }
   }
 }

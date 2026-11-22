@@ -1,3 +1,4 @@
+import { methodNodes, methodSections } from './methods';
 export type NodeKind = 'process' | 'data' | 'asset' | 'join';
 export interface AtlasNode {
   id: string;
@@ -9,6 +10,10 @@ export interface AtlasNode {
   kind: NodeKind;
   detail?: string;
   lesson?: string;
+  links?: { title: string; url: string }[];
+  recipe?: string;
+  evidence?: string;
+  steps?: string[];
 }
 export interface AtlasEdge {
   from: string;
@@ -21,6 +26,7 @@ export interface AtlasBlock {
   label?: string;
   lanes: string[][];
   choices?: { from: string; to: string; result: string };
+  catalog?: boolean;
 }
 export interface AtlasSection {
   id: string;
@@ -1094,6 +1100,25 @@ export const nodes: AtlasNode[] = [
     '接続方法・shapeはモデル固有。テキスト用図と混同しない。',
   ),
 ];
+nodes.push(...methodNodes);
+const methodLinks: Record<string, { title: string; url: string }[]> = {
+  baseline: [{ title: '目的から学習・改造の方法を選ぶ', url: '/maps/methods/' }],
+  'replace-layer': [
+    { title: '活性化・自作MLP・語彙などの変更手順', url: '/maps/modification/#s-structural-edits' },
+  ],
+  lora: [{ title: 'LoRAの学習対象と手順', url: '/maps/methods/#n-update-adapter' }],
+  quantize: [
+    { title: 'PTQ・QAT・枝刈り・蒸留を比較する', url: '/maps/modification/#s-compression' },
+  ],
+  'train-start': [
+    { title: '既存Weight・追加scale・LoRAなどを選ぶ', url: '/maps/methods/#s-parameter-choices' },
+  ],
+  loss: [{ title: 'Teacher LogitsのMSEによる別ルート', url: '/maps/training/#s-teacher-scale' }],
+  'embedding-edit': [
+    { title: '語彙やWeightの変更と評価手順', url: '/maps/modification/#s-structural-edits' },
+  ],
+};
+for (const n of nodes) if (methodLinks[n.id]) n.links = [...(n.links || []), ...methodLinks[n.id]];
 export const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n])) as Record<
   string,
   AtlasNode
@@ -1145,8 +1170,8 @@ export const sections: AtlasSection[] = [
   ),
   section(
     'training-input',
-    '学習に使う入力を作る',
-    '推論とは別の入口。学習用batchと正解を用意し、同じforward計算へ接続する。',
+    'A：正解Token IDで学ぶ入力を作る',
+    '文章の継続学習・回答を学ぶSFTの経路。入力batchと正解IDを用意し、共通Forwardへ接続する。TeacherのLogitsを目標にする別ルートは下の専用章へ。',
     [
       block([['dataset', 'split', 'train-tokenize', 'batch']]),
       block(
@@ -1281,8 +1306,8 @@ export const sections: AtlasSection[] = [
   ),
   section(
     'learning',
-    '学習：正解との差から重みを変える',
-    'forwardの結果の使い道②。生成の候補選択は通らない。この図は勾配蓄積なしの1 batch分。',
+    'A：正解IDとの差からParameterを更新する',
+    '正解IDによる学習の続き。生成の候補選択は通らない。以下のTeacher・選好・報酬の各章は別の学習ルート。',
     [
       block([['shift', 'loss', 'backward', 'grad', 'optimizer']]),
       block(
@@ -1409,6 +1434,7 @@ export const sections: AtlasSection[] = [
     ],
   ),
 ];
+sections.push(...methodSections);
 export const sectionById = Object.fromEntries(sections.map((s) => [s.id, s])) as Record<
   string,
   AtlasSection
@@ -1432,6 +1458,7 @@ export const maps = [
       'containers',
       'runtime',
       'external',
+      ...methodSections.map((s) => s.id),
     ],
   },
   {
@@ -1443,14 +1470,38 @@ export const maps = [
   {
     slug: 'training',
     title: '重みを育てる',
-    description: '学習材料と正解を用意し、内部計算の結果から勾配を求め、重みを更新する。',
-    sections: ['training-input', 'input', 'decoder', 'output', 'learning'],
+    description:
+      '正解ID・TeacherのLogitsや表現・好み・報酬。それぞれの目標を用意し、選んだParameterを学習する。',
+    sections: [
+      'training-input',
+      'input',
+      'decoder',
+      'output',
+      'learning',
+      'teacher-scale',
+      'distillation',
+      'preference-routes',
+    ],
   },
   {
     slug: 'modification',
     title: 'モデルを改造する',
-    description: '何を変えるか、どこへ作用するか、どう比較して保存するか。6つの変更経路を見る。',
-    sections: ['modifications'],
+    description:
+      '観察と介入、計算式や構造の置換、追加Parameter、軽量化。変更と学習のつながりを追う。',
+    sections: [
+      'modifications',
+      'interventions',
+      'structural-edits',
+      'compression',
+      'teacher-scale',
+    ],
+  },
+  {
+    slug: 'methods',
+    title: '学習・改造の方法を選ぶ',
+    description:
+      '目的から方法を探し、出発点・学習目標・更新対象の違いと組合せを見渡す。各ルートの手順へつながる地図。',
+    sections: ['method-goals', 'starting-points', 'parameter-choices', 'method-combinations'],
   },
   {
     slug: 'structure',
@@ -1488,7 +1539,10 @@ export const maps = [
 export type AtlasMap = (typeof maps)[number];
 export const mapUrl = (slug: string) => `/maps/${slug ? `${slug}/` : ''}`;
 export function nodeUrl(id: string, map: AtlasMap) {
-  if (map.slug === 'training' && ['text', 'template', 'tokenize', 'input-ids', 'input-mask'].includes(id))
+  if (
+    map.slug === 'training' &&
+    ['text', 'template', 'tokenize', 'input-ids', 'input-mask'].includes(id)
+  )
     return `/maps/inference/#n-${id}`;
   const present = map.sections.some((s) =>
     sectionById[s].blocks.some((b) => b.lanes.some((l) => l.includes(id))),

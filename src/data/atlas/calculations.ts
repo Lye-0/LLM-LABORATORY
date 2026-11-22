@@ -1194,3 +1194,33 @@ for (const name of ['K', 'V']) {
     note: '順序は0,0,1,1,…,7,7。新しい情報を作る学習ではなく共有です。実装によっては物理的な複製を省きます。',
   };
 }
+
+
+// Learning objectives are separate from the choice of trainable Parameters.
+calculations['logit-mse'] = {
+  kind: '目標Logitsとの平均二乗誤差',
+  meaning: '同じ語彙・Token位置のLogitsを成分ごとに比較し、平均します。',
+  legend: 'z＝Student、t＝TeacherのLogits、V＝比較する語彙数。Σは全候補の和。',
+  formulas: [formula('MSE', eq(m.i('L'), equals, m.frac(m.n(1),m.i('V')),m.sum(m.t('i=1'),m.i('V')),m.sup(eq(m.o('('),at('z','i'),m.o('−'),at('t','i'),m.o(')')),m.n(2))), '各Logitの差を二乗して合計し、比較した要素数で割る。')],
+  symbols: [{name:'z / t',meaning:'Student / TeacherのLogits',shape:'[V]'}, {name:'L',meaning:'MSE Loss',shape:'スカラー'}],
+  scope: '今回のパディングなし1文の末尾位置。Teacherはno_gradで取得。',
+  example: {intro:'説明用の2候補。Student=(2,0)、Teacher=(1,2)。',formulas:[formula('数値例',m.t('L = ((2−1)² + (0−2)²) / 2 = 2.5'),'差は1と−2、その二乗の平均は2.5。')],note:'Qwenの実測値ではありません。目標scale自体の誤差ではありません。'},
+};
+calculations['kd-kl'] = {
+  kind:'Teacher分布とのKL Divergence',
+  meaning:'Teacherが与えた確率を基準に、Studentの分布のずれを測ります。',
+  legend:'p＝Teacher確率、q＝Student確率。Σは比較する候補の和。',
+  formulas:[formula('KLの向き',eq(m.i('L'),equals,m.sum(m.i('i'),m.i('V')),at('p','i'),call('log',m.frac(at('p','i'),at('q','i')))), 'Teacherの各確率に、その確率とStudent確率の比の自然対数を掛けて足す。')],
+  symbols:[{name:'p / q',meaning:'同じ語彙と位置へ対応させた確率分布',shape:'[V]'}],
+  scope:'温度付き分布ならτを設定。学習に使うτ²の補正、位置mask、reductionは別に定義。',
+  example:{intro:'説明用にp=(0.8,0.2)、q=(0.5,0.5)。',formulas:[formula('数値例',m.t('0.8 log(0.8/0.5) + 0.2 log(0.2/0.5) ≈ 0.192745'),'分布が同じならKLは0。')],note:'PyTorchのkl_divではStudentのlog確率とTeacherの確率を渡す標準設定を想定。'},
+};
+calculations['scale-update'] = {
+  kind:'一つのLossから複数の偏微分',
+  meaning:'同じLossを、各Parameterに対して微分し、それぞれのgradへ保存します。',
+  legend:'a・b＝別々のParameter、∂＝一つの変数についての微分。',
+  primaryCount:2,
+  formulas:[formula('aの勾配',m.t('a.grad = ∂L(a,b)/∂a'),'現在のa,bを使ったLossのaに関する偏微分。'),formula('bの勾配',m.t('b.grad = ∂L(a,b)/∂b'),'bに関する偏微分も同じBackwardで求める。')],
+  symbols:[{name:'grad',meaning:'Parameterごとにある勾配の蓄積先'},{name:'optimizer.state[p]',meaning:'Adamの履歴はParameter実体ごとに別管理'}],
+  example:{intro:'説明用のL=(2a+b−1)²、a=b=1ならLoss=4。',formulas:[formula('偏微分の値',m.t('∂L/∂a = 8,  ∂L/∂b = 4'),'一つのLossから異なる二つの勾配。')],note:'今回の実モデルの勾配値ではありません。Adamは各gradをそのまま同じ倍率で更新するとは限りません。'},
+};

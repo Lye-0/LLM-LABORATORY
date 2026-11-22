@@ -337,3 +337,7 @@ stateの表示に出るdefaultdict(dict)は、未登録のキーを角括弧で�
 Adamのstep直前のscale_beforeと、直後のm・v・stepを使えば、上の式からscale_manualを求められます。提供された60回目では、PyTorchのscale_after=0.500226200、再計算値=0.500226209、差は約9×10⁻⁹でした。Pythonの数値とfloat32 Parameterの演算精度の違いもあるので、厳密な等号ではなく誤差を確認します。
 
 この照合は、Optimizerから取得したm・vを使う更新式の再計算です。Adamの内部処理全体を独立に実装・検証したという意味ではありません。
+
+## 複数の学習対象へ進む
+
+[複数Parameterを一つのLossで学習する](../multiple-parameters/)では、Layer 20と27へ別々のscaleを加え、共通のLossから両方を更新します。Parameterごとのgrad・Adamの履歴、実験022の80回更新の結果、両Moduleの復元を確認します。
