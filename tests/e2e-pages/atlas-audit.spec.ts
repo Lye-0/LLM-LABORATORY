@@ -31,7 +31,7 @@ test('全地点の補足を末尾まで読んでも閉じる操作と横幅を�
 });
 
 test('学習の章境界と保存後の分岐が本文と補足で一致する', async ({ page }) => {
-  await page.goto('/LLM-LABORATORY/maps/training/');
+  await page.goto('/LLM-LABORATORY/maps/training-token/');
   await expect(page.locator('#n-prefill h3')).toHaveText('Forward：学習用batchの計算を開始');
   await expect(
     page.locator('.atlas-cross-route[data-from="lm-head"][data-to="shift"]'),
@@ -53,7 +53,7 @@ test('学習の章境界と保存後の分岐が本文と補足で一致する',
 });
 
 test('改造候補は常時表示の選択領域にまとめ、外周の重複配線を作らない', async ({ page }) => {
-  for (const slug of ['', 'modification/']) {
+  for (const slug of ['', 'modification-overview/']) {
     await page.goto('/LLM-LABORATORY/maps/' + slug);
     const group = page.locator('#s-modifications .atlas-block--choices');
     await expect(group.locator('[data-node]')).toHaveCount(6);
@@ -88,7 +88,7 @@ test('改造候補は常時表示の選択領域にまとめ、外周の重複�
 });
 
 test('28層の全体図と1層の拡大図をクリックせず読める', async ({ page }) => {
-  for (const slug of ['', 'inference/', 'training/', 'structure/']) {
+  for (const slug of ['', 'inference/', 'training-token/', 'structure/']) {
     await page.goto('/LLM-LABORATORY/maps/' + slug);
     await expect(page.locator('.atlas-stack-layers li')).toHaveCount(5);
     await expect(page.locator('.atlas-stack-repeat')).toContainText('Layer 2〜25');

@@ -296,7 +296,7 @@ const exits: Record<string, { target: string; label: string }> = {
                           </div>
                         </dl>
                         {!(
-                          map.slug === 'training' && ['k-cache', 'v-cache', 'prefill'].includes(id)
+                          map.slug === 'training-token' && ['k-cache', 'v-cache', 'prefill'].includes(id)
                         ) && <AtlasCalculation id={id} />}
                         {['q-rope', 'k-rope', 'scores', 'position'].includes(id) && (
                           <p>
@@ -335,7 +335,7 @@ const exits: Record<string, { target: string; label: string }> = {
                         )}
                         {supplements[id] &&
                           !(
-                            map.slug === 'training' &&
+                            map.slug === 'training-token' &&
                             ['k-cache', 'v-cache', 'prefill'].includes(id)
                           ) && (
                             <>

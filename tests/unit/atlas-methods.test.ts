@@ -20,7 +20,7 @@ describe('learning methods and route semantics', () => {
   it('does not connect DPO to rollout or send generated text straight to KL', () => {
     const pref = sectionById['preference-routes'];
     expect(pref.edges.some((e) => e.from.startsWith('dpo-') && e.to.startsWith('rl-'))).toBe(false);
-    expect(pref.edges).toContainEqual(
+    expect(sectionById['reward-training'].edges).toContainEqual(
       expect.objectContaining({ from: 'rl-update', to: 'rl-rollout', kind: 'update' }),
     );
     expect(

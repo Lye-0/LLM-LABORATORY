@@ -7,12 +7,14 @@ import { getCollection } from 'astro:content';
 import { lessonLocations } from '../../data/atlas/supplements';
 import { nodeById, nodeUrl } from '../../data/atlas';
 import '../../styles/atlas.css';
+import { routeForSection, routeGroups } from '../../data/atlas/routes';
 import { mapSections, mapConnections } from '../../data/atlas/views';
 interface Props {
   map: AtlasMap;
 }
 const { map } = Astro.props;
 const viewSections = mapSections(map);
+const parent = routeGroups.find(group => group.routes.some(route => route.slug === map.slug));
 const transfers: Record<string, { previous: string; target: string; data: string }> = {
   input: {
     previous: 'training-input',
@@ -53,6 +55,7 @@ const lessons = (await getCollection('lessons')).filter((l) =>
   <div class="atlas" data-atlas>
     <header class="page-header atlas-intro">
       <div class="eyebrow">LLM ATLAS / {String(maps.indexOf(map) + 1).padStart(2, '0')}</div>
+       {parent && <p><a href={withBase(mapUrl(parent.slug))}>← {parent.title}の方法一覧</a></p>}
       <h1>{map.title}</h1>
       <p>{map.description}</p>
       <div class="atlas-meta">
@@ -60,7 +63,7 @@ const lessons = (await getCollection('lessons')).filter((l) =>
         <span>上から下へ読む</span>
         <a href="#atlas-guide">記号・確認条件</a>
       </div>
-      {['', 'methods', 'training', 'modification'].includes(map.slug) && (
+      {(['', 'methods'].includes(map.slug) || parent) && (
         <nav class="atlas-route-index" aria-label="学習・改造のルート">
           <p>
             目的・学習目標・更新対象は別の観点です。次のルートは選択肢であり、すべてを上から順に実行する工程ではありません。
@@ -71,10 +74,11 @@ const lessons = (await getCollection('lessons')).filter((l) =>
             ['training', 'training-input', 'A：正解Token IDで学ぶ'],
             ['training', 'teacher-scale', 'B：人工TeacherのLogitsでscaleを学ぶ'],
             ['training', 'distillation', 'C：分布・内部表現・生成文の蒸留'],
-            ['training', 'preference-routes', 'D：好み・報酬から学ぶ'],
+            ['training', 'preference-routes', 'D：回答の優劣から学ぶ（DPO）'],
+            ['training', 'reward-training', 'E：生成と報酬から学ぶ'],
             ['modification', 'interventions', '観察・介入・構造変更・軽量化'],
           ].map(([slug, id, title]) => (
-            <a href={withBase(map.sections.includes(id) ? `#s-${id}` : `/maps/${slug}/#s-${id}`)}>
+            <a href={withBase(map.sections.includes(id) ? `#s-${id}` : `/maps/${routeForSection(id)?.slug ?? slug}/#s-${id}`)}>
               {title} →
             </a>
           ))}
@@ -173,7 +177,7 @@ const lessons = (await getCollection('lessons')).filter((l) =>
     </div>
     <footer class="atlas-guide" id="atlas-guide">
       <h2>この地図の読み方と確認条件</h2>
-      {['', 'methods', 'training', 'modification'].includes(map.slug) && (
+      {(['', 'methods'].includes(map.slug) || parent) && (
         <>
           <p>
             学習・改造では、目的の選択肢と、選んだ方法の処理順を分けて表示します。別の章が前の章の次に必ず実行される意味ではありません。Teacherの生Logits・正解Token
@@ -231,7 +235,7 @@ const lessons = (await getCollection('lessons')).filter((l) =>
         </ul>
       </details>
       <nav aria-label="地図の種類">
-        {maps.map((m) => (
+        {maps.filter(m => !routeGroups.some(g => g.routes.some(r => r.slug === m.slug))).map((m) => (
           <a href={withBase(mapUrl(m.slug))}>{m.title}</a>
         ))}
       </nav>

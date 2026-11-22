@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { maps } from '../../src/data/atlas';
 
-for (const map of maps) {
+for (const map of maps.filter(map => map.sections.length)) {
   test(`派生地図の接続・詳細・狭幅：${map.title}`, async ({ page }) => {
     await page.goto(`/LLM-LABORATORY/maps/${map.slug ? map.slug + '/' : ''}`);
     for (const width of [1440, 768, 390]) {
@@ -55,7 +55,7 @@ for (const map of maps) {
 }
 
 test('学習経路はbatchを再Token化せず、labelsと更新ループを別にたどる', async ({ page }) => {
-  await page.goto('/LLM-LABORATORY/maps/training/');
+  await page.goto('/LLM-LABORATORY/maps/training-token/');
   await expect(page.locator('#n-text,#n-template,#n-tokenize')).toHaveCount(0);
   for (const [from, to] of [
     ['labels', 'shift'],

@@ -1,4 +1,5 @@
 import type { AtlasNode, AtlasSection } from './index';
+import { routeForSection } from './routes';
 
 const hf = 'https://huggingface.co/docs/';
 const peft = hf + 'peft/main/methods/overview';
@@ -29,7 +30,7 @@ function n(
 }
 const ref = (title: string, url: string) => ({ title, url });
 const go = (title: string, section: string, map = 'training') =>
-  ref(title, `/maps/${map}/#s-${section}`);
+  ref(title, `/maps/${routeForSection(section)?.slug ?? map}/#s-${section}`);
 
 const goals = [
   n(
@@ -91,7 +92,7 @@ const goals = [
     '好みや報酬に沿って更新したモデル',
     '比較データを使うDPOと、回答を生成・採点する強化学習を分ける。',
     'SFTの後に行う例はありますが、全手法が必ず一列に並ぶ工程ではありません。採点の改善と未知の問題への改善も別に評価します。',
-    { links: [go('DPOと報酬学習の手順', 'preference-routes'), ref('TRL公式資料', trl)] },
+    { links: [go('DPOの手順', 'preference-routes'), go('報酬学習の手順', 'reward-training'), ref('TRL公式資料', trl)] },
   ),
   n(
     'goal-structure',
@@ -826,14 +827,15 @@ export const methodSections: AtlasSection[] = [
   ),
   s(
     'preference-routes',
-    '好み・報酬から学ぶ：DPOと強化学習',
-    '左右は別の学習ルート。生成→採点を含むルートと、用意した優劣ペアのルートを混ぜません。',
-    [
-      {
-        lanes: [pref.slice(0, 4), pref.slice(4, 8)],
-        label: 'DPO：優劣ペア ／ PPO・GRPOなど：生成と報酬',
-      },
-    ],
+    '回答の優劣から学ぶ：DPO',
+    '同じ質問への回答ペアを用意し、好ましい回答を相対的に出しやすくします。',
+    [{ lanes: [pref.slice(0, 4)] }],
+  ),
+  s(
+    'reward-training',
+    '生成と報酬から学ぶ：強化学習',
+    '回答の生成、採点、方策の更新を繰り返します。PPOやGRPOは更新の計算が異なります。',
+    [{ lanes: [pref.slice(4, 8)] }],
     [{ from: pref[7], to: pref[4], kind: 'update', label: '次の回答群を採取' }],
   ),
   s(

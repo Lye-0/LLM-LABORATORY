@@ -1,0 +1,61 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { maps, mapUrl, sectionById } from '../../data/atlas';
+import { routeGroups } from '../../data/atlas/routes';
+import { withBase } from '../../lib/paths';
+import '../../styles/atlas.css';
+
+const { group } = Astro.props as { group: (typeof routeGroups)[number] };
+const destinations: Record<string, string> = {};
+for (const route of group.routes) {
+  const map = maps.find((candidate) => candidate.slug === route.slug)!;
+  const url = withBase(mapUrl(map.slug));
+  for (const id of map.sections) {
+    destinations[`s-${id}`] = url;
+    for (const node of sectionById[id].blocks.flatMap(block => block.lanes.flat())) {
+      destinations[`n-${node}`] = url;
+    }
+  }
+  if (route.slug === 'training-token') {
+    for (const id of ['decoder-stack', 'process-attention', 'process-mlp']) destinations[id] = url;
+  }
+  if (route.slug === 'training-reward') {
+    // The former combined chapter is now the DPO map. Reward node links use this map.
+    destinations['s-reward-training'] = url;
+  }
+}
+---
+
+<SiteLayout title={group.title} description={group.prompt} wide>
+  <header class="page-header">
+    <h1>{group.title}</h1>
+    <p>{group.prompt}</p>
+    <p><a href={withBase('/maps/methods/')}>目的から学習・改造の方法を探す →</a></p>
+  </header>
+  <ul class="atlas-route-cards" aria-label={group.title}>
+    {group.routes.map(route => (
+      <li>
+        <h2><a href={withBase(mapUrl(route.slug))}>{route.title} →</a></h2>
+        <dl>
+          {group.columns.map((label, index) => <div><dt>{label}</dt><dd>{route.facts[index]}</dd></div>)}
+        </dl>
+      </li>
+    ))}
+  </ul>
+  <noscript><p>以前の地点リンクから来た場合は、上の一覧から該当する地図を開けます。</p></noscript>
+</SiteLayout>
+<script is:inline define:vars={{ destinations }}>
+  function openFormerLocation() {
+    const current = new URL(location.href);
+    const detail = current.searchParams.get('detail');
+    const hash = current.hash.slice(1);
+    const detailTarget = detail && destinations['n-' + detail];
+    const hashTarget = Object.hasOwn(destinations, hash) && destinations[hash];
+    const target = detailTarget || hashTarget;
+    if (!target) return;
+    const targetHash = hashTarget === target ? hash : detailTarget ? 'n-' + detail : hash;
+    location.replace(target + current.search + '#' + targetHash);
+  }
+  openFormerLocation();
+  addEventListener('hashchange', openFormerLocation);
+</script>

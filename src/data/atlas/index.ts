@@ -1,4 +1,5 @@
 import { methodNodes, methodSections } from './methods';
+import { routeGroups } from './routes';
 export type NodeKind = 'process' | 'data' | 'asset' | 'join';
 export interface AtlasNode {
   id: string;
@@ -1104,18 +1105,18 @@ nodes.push(...methodNodes);
 const methodLinks: Record<string, { title: string; url: string }[]> = {
   baseline: [{ title: '目的から学習・改造の方法を選ぶ', url: '/maps/methods/' }],
   'replace-layer': [
-    { title: '活性化・自作MLP・語彙などの変更手順', url: '/maps/modification/#s-structural-edits' },
+    { title: '活性化・自作MLP・語彙などの変更手順', url: '/maps/modification-structure/#s-structural-edits' },
   ],
   lora: [{ title: 'LoRAの学習対象と手順', url: '/maps/methods/#n-update-adapter' }],
   quantize: [
-    { title: 'PTQ・QAT・枝刈り・蒸留を比較する', url: '/maps/modification/#s-compression' },
+    { title: 'PTQ・QAT・枝刈り・蒸留を比較する', url: '/maps/modification-compression/#s-compression' },
   ],
   'train-start': [
     { title: '既存Weight・追加scale・LoRAなどを選ぶ', url: '/maps/methods/#s-parameter-choices' },
   ],
-  loss: [{ title: 'Teacher LogitsのMSEによる別ルート', url: '/maps/training/#s-teacher-scale' }],
+  loss: [{ title: 'Teacher LogitsのMSEによる別ルート', url: '/maps/training-scale/#s-teacher-scale' }],
   'embedding-edit': [
-    { title: '語彙やWeightの変更と評価手順', url: '/maps/modification/#s-structural-edits' },
+    { title: '語彙やWeightの変更と評価手順', url: '/maps/modification-structure/#s-structural-edits' },
   ],
 };
 for (const n of nodes) if (methodLinks[n.id]) n.links = [...(n.links || []), ...methodLinks[n.id]];
@@ -1472,29 +1473,14 @@ export const maps = [
     title: '重みを育てる',
     description:
       '正解ID・TeacherのLogitsや表現・好み・報酬。それぞれの目標を用意し、選んだParameterを学習する。',
-    sections: [
-      'training-input',
-      'input',
-      'decoder',
-      'output',
-      'learning',
-      'teacher-scale',
-      'distillation',
-      'preference-routes',
-    ],
+    sections: [],
   },
   {
     slug: 'modification',
     title: 'モデルを改造する',
     description:
       '観察と介入、計算式や構造の置換、追加Parameter、軽量化。変更と学習のつながりを追う。',
-    sections: [
-      'modifications',
-      'interventions',
-      'structural-edits',
-      'compression',
-      'teacher-scale',
-    ],
+    sections: [],
   },
   {
     slug: 'methods',
@@ -1535,17 +1521,41 @@ export const maps = [
     description: '検索した資料、外部ツール、画像や音声は、モデルのどこにつながるか。',
     sections: ['external'],
   },
+  ...routeGroups.flatMap(group => group.routes)
+    .filter((route, i, routes) => routes.findIndex(candidate => candidate.slug === route.slug) === i)
+    .map(route => ({
+      slug: route.slug,
+      title: route.title,
+      description: sectionById[route.section].note,
+      sections: route.slug === 'training-token'
+        ? ['training-input', 'input', 'decoder', 'output', 'learning']
+        : [route.section],
+    })),
 ];
 export type AtlasMap = (typeof maps)[number];
 export const mapUrl = (slug: string) => `/maps/${slug ? `${slug}/` : ''}`;
 export function nodeUrl(id: string, map: AtlasMap) {
   if (
-    map.slug === 'training' &&
+    ['training', 'training-token'].includes(map.slug) &&
     ['text', 'template', 'tokenize', 'input-ids', 'input-mask'].includes(id)
   )
     return `/maps/inference/#n-${id}`;
   const present = map.sections.some((s) =>
     sectionById[s].blocks.some((b) => b.lanes.some((l) => l.includes(id))),
   );
-  return `${present ? '' : '/maps/'}#n-${id}`;
+  if (present) return `#n-${id}`;
+  const candidates = map.slug === 'training'
+    ? routeGroups[0].routes
+    : routeGroups.flatMap(group => group.routes);
+  const route = candidates.find(({ slug, section }) => {
+    const ownedSections = slug === 'training-token'
+      ? map.slug === 'training'
+        ? maps.find(candidate => candidate.slug === slug)!.sections
+        : ['training-input', 'learning']
+      : [section];
+    return ownedSections.some(section =>
+      sectionById[section].blocks.some(block => block.lanes.some(lane => lane.includes(id))),
+    );
+  });
+  return `${mapUrl(route?.slug ?? '')}#n-${id}`;
 }

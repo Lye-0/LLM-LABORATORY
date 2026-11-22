@@ -4,6 +4,24 @@
 .atlas-intro {
   margin-bottom: 20px;
 }
+.atlas-route-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
+  padding: 0;
+  list-style: none;
+}
+.atlas-route-cards > li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
+}
+.atlas-route-cards h2 { font-size: 18px; margin: 0 0 15px; }
+.atlas-route-cards a { color: var(--teal); text-decoration: underline; text-underline-offset: 4px; }
+.atlas-route-cards dl { display: grid; gap: 12px; margin: 0; font-size: 13px; }
+.atlas-route-cards dt { color: var(--muted); }
+.atlas-route-cards dd { margin: 3px 0 0; }
 .atlas-route-index { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 18px 0; margin-top: 20px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.8; }
 .atlas-route-index p { flex-basis: 100%; margin: 0 0 6px; color: var(--muted); }
 .atlas-route-index a { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }

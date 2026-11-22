@@ -111,8 +111,8 @@ test('旧URLの地点指定が移行し、小モデル教材は学ぶに残る',
   for (const [old, next] of [
     ['inference/?inference=embedding', 'inference/#n-embedding'],
     ['structure/?attention=rope', 'structure/#n-q-rope'],
-    ['training/?update=step', 'training/#n-optimizer'],
-    ['modification/?change=embedding', 'modification/#n-embedding-edit'],
+    ['training/?update=step', 'training-token/#n-optimizer'],
+    ['modification/?change=embedding', 'modification-overview/#n-embedding-edit'],
     ['runtime/?runtime=reload', 'runtime/#n-reload'],
   ]) {
     await page.goto(`${base}/learn/maps/${old}`);

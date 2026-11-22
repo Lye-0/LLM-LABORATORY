@@ -6,6 +6,7 @@ import { projects } from '../data/projects';
 import recipeCatalog from '../data/recipes.json';
 import { topics } from '../data/topics';
 import { maps, mapUrl } from '../data/atlas';
+import { routeGroups } from '../data/atlas/routes';
 import { apiLibraries, apiClasses, getApiClass } from '../data/api-groups';
 import { apiEntries } from '../data/api';
 import { motionUrl } from '../data/motion';
@@ -77,10 +78,18 @@ if (activeSection === '/motion/') {
   sidebarGroups = [
     {
       title: '流れを追う',
-      links: ['inference', 'methods', 'training', 'modification']
+      links: ['inference', 'methods']
         .map((slug) => maps.find((m) => m.slug === slug)!)
         .map((m) => ({ href: mapUrl(m.slug), label: m.title })),
     },
+    ...routeGroups.map((group) => ({
+      title: group.title,
+      links: [
+        { href: mapUrl(group.slug), label: '方法を比較する' },
+        ...group.routes.filter(route => group.slug === 'training' || route.slug !== 'training-scale')
+          .map(route => ({ href: mapUrl(route.slug), label: route.title })),
+      ],
+    })),
     {
       title: '構成を知る',
       links: maps

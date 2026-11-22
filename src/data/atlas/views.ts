@@ -5,7 +5,7 @@ import { crossConnections } from './connections';
 export function mapSections(map: AtlasMap): AtlasSection[] {
   return map.sections.map((id) => {
     const section = sectionById[id];
-    if (map.slug === 'training' && id === 'input') {
+    if (map.slug === 'training-token' && id === 'input') {
       return {
         ...section,
         title: '学習用batchをモデルへ渡す',
@@ -23,7 +23,7 @@ export function mapSections(map: AtlasMap): AtlasSection[] {
 
 export function mapNode(id: string, map: AtlasMap): AtlasNode {
   const original = nodeById[id];
-  if (map.slug !== 'training') return original;
+  if (map.slug !== 'training-token') return original;
   const overrides: Record<string, Partial<AtlasNode>> = {
     prefill: {
       title: 'Forward：学習用batchの計算を開始',

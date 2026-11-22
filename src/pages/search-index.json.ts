@@ -7,7 +7,7 @@ import { labs } from '../data/catalog';
 import { projects } from '../data/projects';
 import recipeCatalog from '../data/recipes.json';
 import { topics } from '../data/topics';
-import { maps, mapUrl, nodes, sectionById } from '../data/atlas';
+import { maps, mapUrl, nodeUrl, nodes, sectionById } from '../data/atlas';
 import tokens from '../data/tokens.json';
 export async function GET() {
   const lessons = await getCollection('lessons');
@@ -28,7 +28,7 @@ export async function GET() {
     ...nodes.map((n) => ({
       title: `地図：${n.title}`,
       description: n.meaning,
-      url: `/maps/#n-${n.id}`,
+      url: nodeUrl(n.id, maps.find((map) => map.slug === 'methods')!).replace(/^#/, '/maps/methods/#'),
       kind: '地図の地点',
       keywords: `${n.code} ${n.input} ${n.output}`,
     })),
