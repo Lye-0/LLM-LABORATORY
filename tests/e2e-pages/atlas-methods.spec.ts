@@ -10,6 +10,8 @@ test('学習・改造の比較一覧は同じscale地図を指し、旧地点と
   await page.goto(`${base}/modification/?detail=scale-optimizer#n-scale-optimizer`);
   await expect(page).toHaveURL(/training-scale\/\?detail=scale-optimizer#n-scale-optimizer$/);
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('torch.optim.SGD');
+  await expect(page.getByRole('dialog')).toContainText('学習率0.01');
   await page.goto(`${base}/training/#n-rl-rollout`);
   await expect(page).toHaveURL(/training-reward\/#n-rl-rollout$/);
   await expect(page.locator('#n-rl-rollout')).toBeVisible();

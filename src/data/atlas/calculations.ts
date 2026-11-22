@@ -1221,6 +1221,6 @@ calculations['scale-update'] = {
   legend:'a・b＝別々のParameter、∂＝一つの変数についての微分。',
   primaryCount:2,
   formulas:[formula('aの勾配',m.t('a.grad = ∂L(a,b)/∂a'),'現在のa,bを使ったLossのaに関する偏微分。'),formula('bの勾配',m.t('b.grad = ∂L(a,b)/∂b'),'bに関する偏微分も同じBackwardで求める。')],
-  symbols:[{name:'grad',meaning:'Parameterごとにある勾配の蓄積先'},{name:'optimizer.state[p]',meaning:'Adamの履歴はParameter実体ごとに別管理'}],
-  example:{intro:'説明用のL=(2a+b−1)²、a=b=1ならLoss=4。',formulas:[formula('偏微分の値',m.t('∂L/∂a = 8,  ∂L/∂b = 4'),'一つのLossから異なる二つの勾配。')],note:'今回の実モデルの勾配値ではありません。Adamは各gradをそのまま同じ倍率で更新するとは限りません。'},
+  symbols:[{name:'grad',meaning:'Parameterごとにある勾配の蓄積先'},{name:'optimizer.state[p]',meaning:'Optimizerが必要に応じてParameterごとに保持する状態'}],
+  example:{intro:'説明用のL=(2a+b−1)²、a=b=1ならLoss=4。',formulas:[formula('偏微分の値',m.t('∂L/∂a = 8,  ∂L/∂b = 4'),'一つのLossから異なる二つの勾配。')],note:'説明用の勾配値です。SGDの基本形は学習率を掛けて引き、Adamは移動平均を使って更新量を求めます。'},
 };

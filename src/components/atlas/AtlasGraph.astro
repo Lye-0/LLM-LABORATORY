@@ -149,14 +149,14 @@ const exits: Record<string, { target: string; label: string }> = {
                         {block.group && (
                           <>{block.group === 'attention' ? 'Self-Attention' : 'MLP'}内 · </>
                         )}
-                        {
-                          {
-                            process: '処理',
-                            data: 'データ',
-                            asset: '資産・部品',
-                            join: '合流・判定',
-                          }[n.kind]
-                        }
+                        {block.catalog
+                          ? '選択肢'
+                          : {
+                              process: '処理',
+                              data: 'データ',
+                              asset: '資産・部品',
+                              join: '合流・判定',
+                            }[n.kind]}
                       </span>
                       <a
                         class="atlas-anchor"
@@ -167,7 +167,7 @@ const exits: Record<string, { target: string; label: string }> = {
                       </a>
                     </div>
                     <h3>{n.title}</h3>
-                    <code class="atlas-code">{n.code}</code>
+                    {n.code && <code class="atlas-code">{n.code}</code>}
                     <p class="atlas-meaning">{n.meaning}</p>
                     {n.steps && (
                       <ol class="atlas-method-steps" aria-label="この方法の手順">
@@ -176,7 +176,9 @@ const exits: Record<string, { target: string; label: string }> = {
                         ))}
                       </ol>
                     )}
-                    {n.evidence && <p class="atlas-method-evidence">{n.evidence}</p>}
+                    {n.evidence && n.evidence !== '概念説明' && (
+                      <p class="atlas-method-evidence">{n.evidence}</p>
+                    )}
                     {n.links && (
                       <nav class="atlas-node-connections" aria-label={`${n.title}の手順・資料`}>
                         {n.links.map((link) => (
@@ -233,7 +235,9 @@ const exits: Record<string, { target: string; label: string }> = {
                         {incoming.map((e, i) => (
                           <>
                             {i > 0 ? ' / ' : ''}
-                            <a href={`#n-${e.from}`}>{e.label || presentNode(e.from).code}</a>
+                            <a href={`#n-${e.from}`}>
+                              {e.label || presentNode(e.from).code || presentNode(e.from).title}
+                            </a>
                           </>
                         ))}
                       </p>
@@ -265,7 +269,7 @@ const exits: Record<string, { target: string; label: string }> = {
                       </p>
                     )}
                     <details class="atlas-detail">
-                      <summary aria-label={`${n.title}の補足`}>補足・つながり</summary>
+                      <summary aria-label={`補足・つながり：${n.title}`}>補足・つながり</summary>
                       <div class="atlas-detail-body">
                         <h4>{n.title}</h4>
                         <p>{n.detail || n.meaning}</p>
@@ -282,9 +286,11 @@ const exits: Record<string, { target: string; label: string }> = {
                             <a href={withBase(exits[id].target)}>{exits[id].label} ↗</a>
                           </p>
                         )}
-                        <p>
-                          <code>{n.code}</code>
-                        </p>
+                        {n.code && (
+                          <p>
+                            <code>{n.code}</code>
+                          </p>
+                        )}
                         <dl class="atlas-detail-io">
                           <div>
                             <dt>入力</dt>
@@ -296,7 +302,8 @@ const exits: Record<string, { target: string; label: string }> = {
                           </div>
                         </dl>
                         {!(
-                          map.slug === 'training-token' && ['k-cache', 'v-cache', 'prefill'].includes(id)
+                          map.slug === 'training-token' &&
+                          ['k-cache', 'v-cache', 'prefill'].includes(id)
                         ) && <AtlasCalculation id={id} />}
                         {['q-rope', 'k-rope', 'scores', 'position'].includes(id) && (
                           <p>
@@ -377,10 +384,22 @@ const exits: Record<string, { target: string; label: string }> = {
                               <>
                                 <h5>実行教材のコード</h5>
                                 <p>先に用意する内容：</p>
-                                {guide && <ul>{guide.needs.map(key => {
-                                  const variable = guides.variables[key as keyof typeof guides.variables];
-                                  return <li><a href={withBase(`/recipes/${variable.source}/`)}>{variable.name}</a>：{variable.description}</li>;
-                                })}</ul>}
+                                {guide && (
+                                  <ul>
+                                    {guide.needs.map((key) => {
+                                      const variable =
+                                        guides.variables[key as keyof typeof guides.variables];
+                                      return (
+                                        <li>
+                                          <a href={withBase(`/recipes/${variable.source}/`)}>
+                                            {variable.name}
+                                          </a>
+                                          ：{variable.description}
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
                                 <p>{recipe.note}</p>
                                 <p>
                                   <a href={withBase(`/recipes/${recipe.id}/`)}>

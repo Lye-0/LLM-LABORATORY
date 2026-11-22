@@ -85,7 +85,7 @@ if (activeSection === '/motion/') {
     ...routeGroups.map((group) => ({
       title: group.title,
       links: [
-        { href: mapUrl(group.slug), label: '方法を比較する' },
+        { href: mapUrl(group.slug), label: `${group.title}・方法一覧` },
         ...group.routes.filter(route => group.slug === 'training' || route.slug !== 'training-scale')
           .map(route => ({ href: mapUrl(route.slug), label: route.title })),
       ],
@@ -224,12 +224,12 @@ function isCurrentLink(href: string) {
       本文へ移動
     </a>
     <header class="site-header">
-      <a href={withBase('/')} class="brand" aria-label="LLM LABORATORY ホーム">
+      <a href={withBase('/')} class="brand">
         <span class="brand-mark" aria-hidden="true">
           L<span>·</span>
         </span>
         <span>
-          LLM<span class="brand-sub">LABORATORY</span>
+          LLM<span class="brand-sub"> LABORATORY</span>
         </span>
       </a>
       <nav class="top-nav" aria-label="メインナビゲーション">

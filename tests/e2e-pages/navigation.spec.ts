@@ -98,7 +98,9 @@ test('地図と教材の所属が明確で、モバイルでも地図の一覧�
     'href',
     base + '/maps/',
   );
-  await expect(page.locator('#sidebar .nav-group a')).toHaveCount(7);
+  for (const slug of ['methods', 'training', 'training-scale', 'modification', 'modification-compression']) {
+    await expect(page.locator(`#sidebar a[href="${base}/maps/${slug}/"]`)).toBeVisible();
+  }
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'ナビゲーションを開く' })).toBeFocused();
 });

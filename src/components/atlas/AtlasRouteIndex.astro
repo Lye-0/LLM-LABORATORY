@@ -12,7 +12,7 @@ for (const route of group.routes) {
   const url = withBase(mapUrl(map.slug));
   for (const id of map.sections) {
     destinations[`s-${id}`] = url;
-    for (const node of sectionById[id].blocks.flatMap(block => block.lanes.flat())) {
+    for (const node of sectionById[id].blocks.flatMap((block) => block.lanes.flat())) {
       destinations[`n-${node}`] = url;
     }
   }
@@ -30,19 +30,30 @@ for (const route of group.routes) {
   <header class="page-header">
     <h1>{group.title}</h1>
     <p>{group.prompt}</p>
-    <p><a href={withBase('/maps/methods/')}>目的から学習・改造の方法を探す →</a></p>
+    <p>
+      <a href={withBase('/maps/methods/')}>目的から学習・改造の方法を探す →</a>
+    </p>
   </header>
   <ul class="atlas-route-cards" aria-label={group.title}>
-    {group.routes.map(route => (
+    {group.routes.map((route) => (
       <li>
-        <h2><a href={withBase(mapUrl(route.slug))}>{route.title} →</a></h2>
+        <h2>
+          <a href={withBase(mapUrl(route.slug))}>{route.title} →</a>
+        </h2>
         <dl>
-          {group.columns.map((label, index) => <div><dt>{label}</dt><dd>{route.facts[index]}</dd></div>)}
+          {group.columns.map((label, index) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{route.facts[index]}</dd>
+            </div>
+          ))}
         </dl>
       </li>
     ))}
   </ul>
-  <noscript><p>以前の地点リンクから来た場合は、上の一覧から該当する地図を開けます。</p></noscript>
+  <noscript>
+    <p>以前の地点リンクから来た場合は、上の一覧から該当する地図を開けます。</p>
+  </noscript>
 </SiteLayout>
 <script is:inline define:vars={{ destinations }}>
   function openFormerLocation() {

@@ -1,16 +1,8 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { maps } from '../../src/data/atlas';
 const base = '/LLM-LABORATORY';
-const slugs = [
-  '',
-  'inference/',
-  'training/',
-  'modification/',
-  'structure/',
-  'data/',
-  'runtime/',
-  'ecosystem/',
-];
+const slugs = maps.map(map => map.slug ? map.slug + '/' : '');
 test('全体地図には詳細な分岐が初期表示され、検索しても他の地点を隠さない', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`${base}/maps/`);
@@ -53,6 +45,10 @@ test('補足は中央ポップアップで、URL復元・履歴・Escape・フ�
   await page.goto(`${base}/maps/inference/`);
   const opener = page.locator('#n-embedding > .atlas-detail > summary');
   const originalWidth = (await page.locator('.atlas-canvas').boundingBox())!.width;
+  const pageCenter = await page.evaluate(() => {
+    const body = document.body.getBoundingClientRect();
+    return body.left + body.width / 2;
+  });
   await opener.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -62,7 +58,7 @@ test('補足は中央ポップアップで、URL復元・履歴・Escape・フ�
     detail = await dialog.boundingBox();
   expect(canvas!.width).toBe(originalWidth);
   expect(detail!.width).toBeGreaterThan(650);
-  expect(Math.abs(detail!.x + detail!.width / 2 - 720)).toBeLessThan(2);
+  expect(Math.abs(detail!.x + detail!.width / 2 - pageCenter)).toBeLessThan(2);
   expect(await dialog.evaluate((el) => el.matches(':modal'))).toBeTruthy();
   await page.reload();
   await expect(dialog).toBeVisible();
@@ -80,7 +76,7 @@ test('補足は中央ポップアップで、URL復元・履歴・Escape・フ�
   await page.keyboard.press('Escape');
   await expect(page.locator('#n-q-norm > .atlas-detail > summary')).toBeFocused();
 });
-test('8種類の地図は狭幅・明暗でも情報が欠けず、アクセシビリティ違反がない', async ({ page }) => {
+test('地図と比較一覧は狭幅・明暗でも情報が欠けず、アクセシビリティ違反がない', async ({ page }) => {
   test.setTimeout(150000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -127,13 +123,14 @@ test('旧URLの地点指定が移行し、小モデル教材は学ぶに残る',
   expect(JSON.stringify(search)).not.toContain('/learn/maps/inference/');
   expect(JSON.stringify(search)).toContain('/maps/#n-q-norm');
 });
-test('JavaScriptなしでも8地図・分岐の意味・補足を読める', async ({ browser }) => {
+test('JavaScriptなしでも地図・分岐の意味・補足を読める', async ({ browser, baseURL }) => {
   const context = await browser.newContext({
+    baseURL,
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
   });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:4323${base}/maps/inference/`);
+  await page.goto(`${base}/maps/inference/`);
   await expect(page.locator('#n-q-proj')).toBeVisible();
   await expect(page.locator('#n-v-transpose')).toContainText('RoPEを適用しない');
   await page.locator('#n-embedding > .atlas-detail > summary').click();
@@ -142,7 +139,7 @@ test('JavaScriptなしでも8地図・分岐の意味・補足を読める', asy
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBeTruthy();
-  await page.goto(`http://127.0.0.1:4323${base}/learn/maps/inference/`);
+  await page.goto(`${base}/learn/maps/inference/`);
   await expect(page.locator('a[href$="/maps/inference/"]').first()).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',

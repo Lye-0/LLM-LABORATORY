@@ -14,7 +14,9 @@ interface Props {
 }
 const { map } = Astro.props;
 const viewSections = mapSections(map);
-const parent = routeGroups.find(group => group.routes.some(route => route.slug === map.slug));
+const parents = routeGroups.filter((group) =>
+  group.routes.some((route) => route.slug === map.slug),
+);
 const transfers: Record<string, { previous: string; target: string; data: string }> = {
   input: {
     previous: 'training-input',
@@ -55,7 +57,13 @@ const lessons = (await getCollection('lessons')).filter((l) =>
   <div class="atlas" data-atlas>
     <header class="page-header atlas-intro">
       <div class="eyebrow">LLM ATLAS / {String(maps.indexOf(map) + 1).padStart(2, '0')}</div>
-       {parent && <p><a href={withBase(mapUrl(parent.slug))}>← {parent.title}の方法一覧</a></p>}
+      {parents.length > 0 && (
+        <nav aria-label="方法一覧へ戻る" class="atlas-meta">
+          {parents.map((parent) => (
+            <a href={withBase(mapUrl(parent.slug))}>← {parent.title}の方法一覧</a>
+          ))}
+        </nav>
+      )}
       <h1>{map.title}</h1>
       <p>{map.description}</p>
       <div class="atlas-meta">
@@ -63,7 +71,7 @@ const lessons = (await getCollection('lessons')).filter((l) =>
         <span>上から下へ読む</span>
         <a href="#atlas-guide">記号・確認条件</a>
       </div>
-      {(['', 'methods'].includes(map.slug) || parent) && (
+      {['', 'methods'].includes(map.slug) && (
         <nav class="atlas-route-index" aria-label="学習・改造のルート">
           <p>
             目的・学習目標・更新対象は別の観点です。次のルートは選択肢であり、すべてを上から順に実行する工程ではありません。
@@ -78,7 +86,13 @@ const lessons = (await getCollection('lessons')).filter((l) =>
             ['training', 'reward-training', 'E：生成と報酬から学ぶ'],
             ['modification', 'interventions', '観察・介入・構造変更・軽量化'],
           ].map(([slug, id, title]) => (
-            <a href={withBase(map.sections.includes(id) ? `#s-${id}` : `/maps/${routeForSection(id)?.slug ?? slug}/#s-${id}`)}>
+            <a
+              href={withBase(
+                map.sections.includes(id)
+                  ? `#s-${id}`
+                  : `/maps/${routeForSection(id)?.slug ?? slug}/#s-${id}`,
+              )}
+            >
               {title} →
             </a>
           ))}
@@ -177,7 +191,7 @@ const lessons = (await getCollection('lessons')).filter((l) =>
     </div>
     <footer class="atlas-guide" id="atlas-guide">
       <h2>この地図の読み方と確認条件</h2>
-      {(['', 'methods'].includes(map.slug) || parent) && (
+      {(['', 'methods'].includes(map.slug) || parents.length > 0) && (
         <>
           <p>
             学習・改造では、目的の選択肢と、選んだ方法の処理順を分けて表示します。別の章が前の章の次に必ず実行される意味ではありません。Teacherの生Logits・正解Token
@@ -235,9 +249,11 @@ const lessons = (await getCollection('lessons')).filter((l) =>
         </ul>
       </details>
       <nav aria-label="地図の種類">
-        {maps.filter(m => !routeGroups.some(g => g.routes.some(r => r.slug === m.slug))).map((m) => (
-          <a href={withBase(mapUrl(m.slug))}>{m.title}</a>
-        ))}
+        {maps
+          .filter((m) => !routeGroups.some((g) => g.routes.some((r) => r.slug === m.slug)))
+          .map((m) => (
+            <a href={withBase(mapUrl(m.slug))}>{m.title}</a>
+          ))}
       </nav>
     </footer>
   </div>

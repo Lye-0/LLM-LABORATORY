@@ -17,7 +17,7 @@ function n(
   methodNodes.push({
     id,
     title,
-    code: title.split('：')[0],
+    code: '',
     input,
     output,
     meaning,
@@ -92,7 +92,13 @@ const goals = [
     '好みや報酬に沿って更新したモデル',
     '比較データを使うDPOと、回答を生成・採点する強化学習を分ける。',
     'SFTの後に行う例はありますが、全手法が必ず一列に並ぶ工程ではありません。採点の改善と未知の問題への改善も別に評価します。',
-    { links: [go('DPOの手順', 'preference-routes'), go('報酬学習の手順', 'reward-training'), ref('TRL公式資料', trl)] },
+    {
+      links: [
+        go('DPOの手順', 'preference-routes'),
+        go('報酬学習の手順', 'reward-training'),
+        ref('TRL公式資料', trl),
+      ],
+    },
   ),
   n(
     'goal-structure',
@@ -275,12 +281,16 @@ const scale = [
   ),
   n(
     'scale-optimizer',
-    '更新対象：追加scaleだけを登録',
-    'student_mlps[20].scale・[27].scale',
-    '両実体を参照するAdam',
-    '元のWeightではなく、Forwardで使うscaleそのものを渡す。',
-    'item()のPython数値や同じ値で作り直したParameterでは、モデル中の実体を更新できません。1個のscaleならリストの要素が1個になります。',
-    { code: 'Adam([scale_20, scale_27], lr=0.01)', lesson: 'multiple-parameters' },
+    'Optimizerに学習対象のscaleを渡す',
+    'StudentのForwardで使う各Layerのscale Parameter',
+    '指定したscaleを更新するOptimizer',
+    'SGDやAdamから更新則を選び、Studentに取り付けたscaleの実体を渡す。',
+    '更新対象と更新則は別々に選びます。SGDにもAdamにも同じParameterリストを渡せます。学習率は各方式で調整します。実験022の条件はAdam、学習率0.01、Layer 20・27のscaleです。1個のscaleを学習する場合はリストの要素を1個にします。',
+    {
+      code: 'torch.optim.SGD(params, lr=lr) / torch.optim.Adam(params, lr=lr)',
+      lesson: 'multiple-parameters',
+      links: [ref('SGD・Adamと学習率を比較するコード', '/recipes/compare-optimizers/')],
+    },
   ),
   n(
     'scale-forward',
@@ -303,10 +313,10 @@ const scale = [
   n(
     'scale-update',
     'Backwardと更新：各scaleへ別々の勾配',
-    '一つのLoss・両scale・Adam状態',
-    '更新後の両scale・Parameter別の履歴',
-    'backwardを1回、stepを1回。次の更新はzero_gradへ戻る。',
-    'gradは各Parameterの偏微分の蓄積先、optimizer.state[p]はAdamの履歴です。zero_gradで後者は消えません。勾配が違っても、最初のAdam更新量がほぼ同じになる場合があります。',
+    '一つのLoss・各scale・選んだOptimizer',
+    '更新後の各scale',
+    'backwardで各scaleの勾配を計算し、選んだOptimizerで更新する。次はzero_gradへ戻る。',
+    '基本のSGD（momentumなし・weight decayなし）はscaleから学習率×勾配を引きます。Adamは勾配と二乗勾配の移動平均をParameterごとに保持して更新に使います。zero_gradはParameterのgradを消し、Optimizerの履歴は保持します。実験022ではAdamを使いました。',
     { code: 'loss.backward(); optimizer.step()', lesson: 'multiple-parameters' },
   ),
   n(
@@ -617,11 +627,11 @@ const compress = [
   ),
   n(
     'compress-distill',
-    '小さいStudent・低ランク化',
-    'Teacher／元の行列・Studentの構造',
-    '小さい計算と学習する値',
-    '蒸留はTeacherの出力へ近づけ、低ランク化は行列を小さな積で近似する。',
-    '低ランク近似で元の大きな行列を置き換える方法と、元の行列へ小さな更新を足すLoRAを区別します。圧縮後の回復学習を組み合わせる場合があります。',
+    '蒸留：小さいStudentへ学習させる',
+    'Teacher・小さいStudent・学習データ',
+    'Teacherの出力へ近づけたStudent',
+    'Studentの構造を選び、Teacherの分布や表現を目標に学習する。',
+    'TeacherとStudentで比較する出力の位置や意味を対応付けます。学習後はStudentを単独で実行して、品質・速度・メモリを測ります。',
     { links: [go('TeacherとStudentの学習へ', 'distillation')] },
   ),
   n(
@@ -634,6 +644,15 @@ const compress = [
     { lesson: 'evaluation' },
   ),
 ];
+const lowRank = n(
+  'compress-low-rank',
+  '低ランク近似：行列を小さな積に置き換える',
+  '元のWeight行列・選んだランク',
+  '元の行列を近似する二つの小さな行列',
+  '特異値分解などで近似し、置換後に品質と速度を測る。',
+  'ランクを下げるほど保存する要素を減らせる一方、近似誤差は増えます。必要に応じて置換後に回復学習を行います。LoRAの基本形では元のWeightを保持し、低ランクの更新を足します。',
+  { code: 'W ≈ A @ B', lesson: 'linear' },
+);
 const fixedScale = n(
   'fixed-scale',
   '固定scale：MLP分岐の寄与を調整',
@@ -790,7 +809,7 @@ export const methodSections: AtlasSection[] = [
   s(
     'teacher-scale',
     '人工TeacherのLogitsで追加scaleを学習する',
-    '今回までの実験019〜022。目標Token IDは作らず、同じ入力のTeacher Logitsを目標にします。上から下へ順に実行します。',
+    '同じ入力に対するTeacherの末尾Logitsを目標に、Studentの追加scaleを学習します。実モデルで検証した実験022では、Layer 20・27のscaleをAdam（学習率0.01）で80回更新しました。',
     [
       { lanes: [scale.slice(0, 3)] },
       { lanes: [scale.slice(3, 5)] },
@@ -883,14 +902,14 @@ export const methodSections: AtlasSection[] = [
     [
       { lanes: [[compress[0]]] },
       grid(
-        compress.slice(1, 5),
-        'PTQ ／ QAT ／ 枝刈り ／ 小さいStudent・低ランク化',
+        [...compress.slice(1, 5), lowRank],
+        'PTQ ／ QAT ／ 枝刈り ／ 蒸留 ／ 低ランク近似',
         compress[0],
         compress[5],
       ),
       { lanes: [[compress[5]]] },
     ],
-    compress.slice(1, 5).flatMap((id) => [
+    [...compress.slice(1, 5), lowRank].flatMap((id) => [
       { from: compress[0], to: id },
       { from: id, to: compress[5] },
     ]),
