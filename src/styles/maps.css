@@ -747,6 +747,7 @@ body:has(dialog.flow-inspection[open]) {
 }
 .map-code-lesson {
   max-width: 900px;
+  margin-inline: auto;
 }
 .map-code-lesson pre {
   white-space: pre;

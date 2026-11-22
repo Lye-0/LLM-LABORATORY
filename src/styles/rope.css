@@ -324,7 +324,7 @@
     display: none;
   }
   .rope-expanded .site-body {
-    margin-left: 0;
+    --content-sidebar: 0px;
   }
 }
 

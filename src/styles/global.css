@@ -458,7 +458,9 @@ kbd {
   font-weight: 600;
 }
 .site-body {
-  margin-left: var(--nav);
+  --content-sidebar: var(--nav);
+  margin-inline: max(0px, calc((100% - var(--content-sidebar) - 1760px) / 2));
+  margin-inline-start: max(var(--content-sidebar), calc((100% + var(--content-sidebar) - 1760px) / 2));
   padding: var(--header) 48px 0;
   max-width: 1760px;
 }

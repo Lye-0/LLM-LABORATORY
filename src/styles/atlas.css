@@ -816,7 +816,7 @@
     display: none;
   }
   .atlas-expanded .site-body {
-    margin-left: 0;
+    --content-sidebar: 0px;
   }
 }
 @media (max-width: 1250px) {
