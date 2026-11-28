@@ -1,0 +1,187 @@
+---
+title: "正解文章で既存WeightをFine-tuningする"
+description: "Teacher Forcing、回答Logitsの位置合わせ、CrossEntropyLoss、自己回帰生成を実験023でつなぐ。"
+stage: "modification"
+order: 27.9
+minutes: 25
+eyebrow: "FINE-TUNING WITH ANSWERS"
+prerequisites: ["multiple-parameters", "loss", "chat-template"]
+sources: ["autograd", "qwen", "generation"]
+tags: ["Fine-tuning", "Teacher Forcing", "CrossEntropyLoss", "EOS", "SFT", "自己回帰生成"]
+question: "Teacher Forcingの正解率が46/47なら、生成もほぼ正解になりますか？"
+answer: "生成で一度選んだ誤Tokenは次の入力へ入り、その後の文脈が変わります。正解文脈でのToken正解率と、生成した回答全体をそれぞれ評価します。"
+---
+import { Code } from 'astro:components';
+import source from '../../../public/examples/fine-tuning-single-answer.py?raw';
+import { withBase } from '../../lib/paths';
+
+## 人が用意した回答を、次Tokenの正解にする
+
+実験023では、Qwen3-0.6Bが元から持つLayer 27の`mlp.down_proj.weight`を学習します。質問は「雨が降る仕組みを説明してください。」、正解回答は次の文章です。
+
+> 地表の水が蒸発して水蒸気になり、上空で冷やされることで小さな水滴や氷の粒になります。それらが集まって大きくなり、地上に落下すると雨になります。
+
+| 項目 | 前のscale実験 | 今回の実験023 |
+|---|---|---|
+| 学習する値 | 追加したscale | 既存のdown_proj.weight |
+| 目標 | 人工TeacherのLogits | 正解回答のToken ID |
+| 比較するもの | StudentとTeacherのスコア | モデルのLogitsと正解ID |
+| Loss | MSE | Cross Entropy |
+| 調整する数値 | スカラーを1個または複数 | 行列1個に3,145,728要素 |
+
+これは既存Weightの一部を更新するFine-tuningです。SFTの学習目標と、更新するParameterの範囲を組み合わせた実験として読めます。
+
+## 入力と正解を用意する
+
+Chat Templateでassistantの回答開始までを作り、thinkingを無効にします。回答は特殊Tokenの自動追加なしでToken化し、末尾に`tokenizer.eos_token_id`を1個追加します。EOSは生成を終えるための特殊Tokenです。今回の表示では`<|im_end|>`に対応します。
+
+```python
+prompt_ids = inputs["input_ids"]
+answer_ids = tokenizer(answer, return_tensors="pt", add_special_tokens=False)["input_ids"].to(device)
+eos_ids = torch.tensor([[tokenizer.eos_token_id]], device=device, dtype=torch.long)
+answer_ids = torch.cat([answer_ids, eos_ids], dim=1)
+train_ids = torch.cat([prompt_ids, answer_ids], dim=1)
+train_attention_mask = torch.ones_like(train_ids)
+prompt_length = prompt_ids.shape[1]
+```
+
+<details>
+<summary>各行が準備するもの</summary>
+
+1. `inputs`から入力IDのTensorを取り出します。`inputs`全体にはattention_maskなども含まれます。
+2. 回答をToken IDに変換し、そのTensorだけを取り出してdeviceへ移します。
+3. EOSを、回答IDと連結できるshape・device・整数型で作ります。
+4. 回答の後ろへEOSを追加し、終了の予測も学習対象にします。
+5. Promptと正解回答を列方向に連結します。
+6. 今回はパディングなしの1文なので、全位置を有効にする1のmaskを作ります。
+7. 回答開始位置を計算するため、Templateを含むPromptの長さを取ります。
+
+`attention_mask`は有効な参照位置を表します。未来への参照を禁止するCausal Maskはモデル内部で適用されます。Lossへ含める位置は、今回のコードでは後述のスライスで指定します。
+
+</details>
+
+添付ログではPromptが`[1,25]`、EOSを含む回答が`[1,47]`、全入力が`[1,72]`でした。文章・Template・Tokenizerが変わると長さも変わります。
+
+## Teacher Forcingでは正解の過去を文脈にする
+
+質問と正解回答をまとめてForwardします。各位置はCausal Maskの範囲で、それ以前の正解Tokenを参照して次Tokenを予測します。誤予測があっても、その予測を学習入力へ追加する処理は行いません。
+
+```text
+予測したいもの     その予測に使う文脈
+回答の最初        Prompt
+回答の2個目       Prompt + 正解の1個目
+回答の3個目       Prompt + 正解の1〜2個目
+EOS               Prompt + 正解回答の全通常Token
+```
+
+この対応を一度のForwardで並列に計算できます。学習のStepループは、同じ72 Tokenを使ってWeightを繰り返し更新するループです。Teacher Forcingという名称は、別のTeacherモデルを必要とする条件を表しません。
+
+## Logitsを回答の予測位置へ合わせる
+
+```python
+logits = model(input_ids=train_ids, attention_mask=train_attention_mask, use_cache=False).logits
+answer_logits = logits[:, prompt_length - 1:-1, :]
+```
+
+| Logitsの位置 | その位置までの入力から予測する正解 |
+|---|---|
+| 24（Prompt末尾） | 25にある回答の最初のToken |
+| 25 | 26にある回答の2個目 |
+| 70 | 71にあるEOS |
+| 71（EOS位置） | EOSの次。今回は正解を用意していない |
+
+開始を`prompt_length - 1`にするのは、最初の回答をPrompt末尾のLogitsで予測するためです。終了の`-1`はスライスの除外端で、最後のLogitsだけを外します。EOSを予測する位置70は残ります。
+
+全Logitsは`[1,72,151936]`、回答に対応させたLogitsは`[1,47,151936]`、正解IDは`[1,47]`になります。モデルのLogitsは、現在のWeightで計算した予測値です。
+
+## CrossEntropyLossは正解IDの確率を評価する
+
+```python
+loss_fn = torch.nn.CrossEntropyLoss()
+loss = loss_fn(answer_logits.reshape(-1, answer_logits.shape[-1]), answer_ids.reshape(-1))
+```
+
+`[1,47,V]`を`[47,V]`へ、正解を`[47]`へ変形し、47件の分類として対応させます。クラスID形式の正解は整数型で渡します。各位置のLossは正解Tokenの確率pに対する`−log(p)`、標準設定では47位置の平均が一つのLossになります。
+
+<details>
+<summary>式と呼び出しの意味を詳しく読む</summary>
+
+Logits zと正解ID yから、1位置のLossは`logsumexp(z) − z[y]`です。全候補のLogitsが正規化に使われ、正解IDで評価する候補を指定します。例えばLogitsが`[2,1,0]`、正解IDが1ならLossは約1.4076です。
+
+CrossEntropyLossへ渡す値は生Logitsです。内部でLogSoftmax相当の計算を行うため、先にSoftmaxを掛ける操作は省きます。
+
+`CrossEntropyLoss()`はLoss関数のインスタンスを準備し、`loss_fn(prediction, target)`の呼び出しがLossを計算します。`loss.backward()`はその計算グラフから勾配を求めます。正解IDはLoss計算時に既に渡しているので、Backwardへ再度指定する必要はありません。
+
+標準APIの`labels`を使う方法では、入力と同じ長さのlabelsを作り、Prompt部分を−100にして内部のshiftに任せます。今回の手動スライスと内部shiftを重ねないよう、どちらで位置を合わせるかを決めます。
+
+</details>
+
+## 既存Weightを学習対象にする
+
+```python
+for p in model.parameters():
+    p.requires_grad_(False)
+trainable_weight = model.model.layers[27].mlp.down_proj.weight
+trainable_weight.requires_grad_(True)
+optimizer = torch.optim.Adam([trainable_weight], lr=0.0001)
+```
+
+元から登録されているParameterを有効化します。Weightとそのgradのshapeはどちらも`[1024,3072]`です。`.numel()`で3,145,728個の要素を数えられます。
+
+実験ではモデルをfloat32で読み込み、Adamの学習率を0.0001にしました。メモリ使用量もこの条件に依存します。SGDなどの更新則を使う場合は学習率を調整します。
+
+更新ごとにzero_grad → Forward → Loss → backward → stepを行います。`model.train()`は学習時の部品の動作を選び、勾配の有効化はrequires_gradなどで設定します。`grad.norm()`は行列の勾配全体の大きさを観察する値です。Optimizerは各要素の勾配から更新量を求めます。
+
+## 正解文脈での評価と、生成した回答を比較する
+
+```python
+predicted_ids = final_answer_logits.argmax(dim=-1)
+correct = predicted_ids == answer_ids
+accuracy = correct.sum().item() / answer_ids.numel() * 100
+```
+
+この評価では、正解回答を含む入力を使って各位置の最大スコアのIDを取得します。正解IDを文脈にしているため、ある位置の誤予測が次の位置の評価入力には入りません。
+
+自己回帰生成は質問だけから始め、選んだTokenを入力列へ追加し、次のTokenを予測します。1個の誤Tokenから、その後の文脈が正解列と変わる場合があります。cacheを使う実装では、過去の状態を保持して次の入力を計算します。生成はEOSなどの終了条件または`max_new_tokens`の上限で止まります。
+
+## 30回と100回の提供ログ
+
+| 指標 | 30回更新 | 100回更新 |
+|---|---|---|
+| 最後のStepの更新前Loss | 0.258541 | 0.021986 |
+| 更新後の再評価Loss | 0.2402810454 | 0.0216501467 |
+| 最後のStepの勾配ノルム | 1.194678 | 0.098650 |
+| 正解文脈での一致 | 46/47 | 47/47 |
+| 自己回帰生成 | 「冷やされることで」などが繰り返された | 提供された正解回答を最後まで生成 |
+
+30回では回答位置21の「小さな」を「冷」と予測しました。その後の生成では自分で選んだ文脈を使うため、正解文脈で46/47を当てた結果と生成全体に差が出ています。両方の結果を一緒に確認します。
+
+100回では全IDが一致しました。最大スコアのIDが正解でも、正解の確率は1未満なのでLossは正の値を取ります。例えば確率0.6と0.99はどちらも最大なら正解扱いですが、Lossは約0.5108と0.0101です。
+
+1つの質問と回答を繰り返し学習した結果です。未知の質問への改善は、別に用意したデータで確かめます。100回という回数も、この固定例で比較した条件として読みます。
+
+<details>
+<summary>Token別表示の「�」や正解率の小数を読む</summary>
+
+Byte-levelのTokenを一つずつdecodeすると、文字の途中のバイト列が「�」と表示される場合があります。比較はToken ID同士で行い、文章の表示には連続したID列をdecodeします。
+
+浮動小数点での平均の表示より、正解数と全Token数の整数を併記すると結果を確認しやすくなります。47/47ならID一致率は100%です。数値が僅かにずれる原因は実行環境を確認して判断します。
+
+</details>
+
+## 実験023の全コード
+
+添付された100回版を掲載しています。新しく読み込んだモデルで実行し、30回版との比較ではループを`range(1,31)`へ変えます。各条件を同じ初期Weightから始めます。
+
+このコードはメモリ上の既存Weightを更新します。元のMLP参照やrequires_gradを戻す操作だけでは、変更した数値を復元できません。やり直す場合は元のモデルを再読込します。モデル保存の処理はこの実験コードに含めていません。
+
+<a href={withBase('/examples/fine-tuning-single-answer.py')} download>実験023のPythonファイルをダウンロードする</a>
+
+<details>
+<summary>モデル準備から学習・評価・生成までの全コード</summary>
+<Code code={source} lang="python" theme="github-dark" />
+</details>
+
+[正解IDで学ぶ地図](../../maps/training-token/)と、[複数Parameterの教材](../multiple-parameters/)を往復して位置付けを確認できます。次に複数データを扱う際は、[データと評価](../data-evaluation/)の分割・padding・Loss対象範囲へつなげます。
+
+公式仕様は[CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)と[Qwen3](https://huggingface.co/docs/transformers/model_doc/qwen3)を参照してください。

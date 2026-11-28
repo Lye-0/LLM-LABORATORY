@@ -203,3 +203,6 @@ print(sum(p.numel() for p in trainable_parameters))  # 2
 複数Parameterでも、zero_grad → Forward → Loss → backward → stepという流れは共通です。次に既存Weightを文章データで学習する際は、[正解TokenとLoss](../loss/)で扱う次Tokenの位置合わせへつなげられます。
 
 公式仕様：[Tensor.backward](https://docs.pytorch.org/docs/stable/generated/torch.Tensor.backward.html)、[Adam](https://docs.pytorch.org/docs/stable/generated/torch.optim.Adam.html)。
+
+
+正解文章を使う実験は、[既存WeightのFine-tuning](../fine-tuning/)で、回答の位置合わせから学習後の生成まで確認できます。

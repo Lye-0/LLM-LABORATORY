@@ -68,3 +68,6 @@ paddingやプロンプト部分など、損失を計算しない位置はignore_
 model.trainは学習時の振る舞いへ切り替えます。勾配が有効で、optimizerが対象パラメータを持っていることも別に確認します。lossが下がっても、未知の入力で改善したかは別の評価が必要です。
 
 SGDとAdamの更新量・学習率・内部状態の違いは、[scaleの学習とOptimizerの比較](../scale-training/)で実測と対応させて確認できます。
+
+
+正解文章を使う実験は、[既存WeightのFine-tuning](../fine-tuning/)で、回答の位置合わせから学習後の生成まで確認できます。

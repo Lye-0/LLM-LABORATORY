@@ -1120,6 +1120,8 @@ const methodLinks: Record<string, { title: string; url: string }[]> = {
   'train-start': [
     { title: '既存Weight・追加scale・LoRAなどを選ぶ', url: '/maps/methods/#s-parameter-choices' },
   ],
+  shift: [{ title: '回答の位置合わせと30回・100回の生成結果', url: '/learn/fine-tuning/' }],
+  evaluate: [{ title: 'Teacher Forcingの正解率と生成を比較する', url: '/learn/fine-tuning/' }],
   loss: [
     { title: 'Teacher LogitsのMSEによる別ルート', url: '/maps/training-scale/#s-teacher-scale' },
   ],

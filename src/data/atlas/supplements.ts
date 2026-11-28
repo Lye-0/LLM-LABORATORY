@@ -31,6 +31,7 @@ export const lessonLocations: Record<string, string> = {
   'kv-cache': 'k-cache',
   'inference-memory': 'memory',
   loss: 'loss',
+  'fine-tuning': 'shift',
   autograd: 'backward',
   'data-evaluation': 'split',
   'model-editing': 'baseline',
