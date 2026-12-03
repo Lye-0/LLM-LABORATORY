@@ -225,3 +225,6 @@ Byte-levelのTokenを一つずつdecodeすると、文字の途中のバイト�
 [正解IDで学ぶ地図](../../maps/training-token/)と、[複数Parameterの教材](../multiple-parameters/)を往復して位置付けを確認できます。次に複数データを扱う際は、[データと評価](../data-evaluation/)の分割・padding・Loss対象範囲へつなげます。
 
 公式仕様は[CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)と[Qwen3](https://huggingface.co/docs/transformers/model_doc/qwen3)を参照してください。
+
+
+[実験024：複数の質問を1件ずつ順番に学習する](../sequential-fine-tuning/)では、4問×50 Epochのループ、データ辞書、Maskの使い分けと生成結果を確認できます。

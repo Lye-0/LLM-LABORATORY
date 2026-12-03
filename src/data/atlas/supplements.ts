@@ -32,6 +32,7 @@ export const lessonLocations: Record<string, string> = {
   'inference-memory': 'memory',
   loss: 'loss',
   'fine-tuning': 'shift',
+  'sequential-fine-tuning': 'dataset',
   autograd: 'backward',
   'data-evaluation': 'split',
   'model-editing': 'baseline',

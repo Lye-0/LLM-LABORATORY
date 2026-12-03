@@ -1,0 +1,53 @@
+<figure class="training-objects">
+  <figcaption>何がどのオブジェクトにあるか</figcaption>
+  <div class="owners">
+    <section class="owner">
+      <h3>model（モデル）</h3>
+      <p><code>model.model.layers[27].mlp.down_proj</code></p>
+      <div class="parameter">
+        <h4>weight（Parameter）</h4>
+        <dl>
+          <div><dt>Weightの数値そのもの</dt><dd>shape：[1024, 3072]</dd></div>
+          <div><dt>.grad</dt><dd>Backwardで計算され、蓄積される勾配</dd></div>
+          <div><dt>.requires_grad</dt><dd>このParameterの勾配を計算するか</dd></div>
+        </dl>
+      </div>
+    </section>
+    <section class="owner graph-owner">
+      <h3>loss（結果のTensor）</h3>
+      <p>Lossの数値と、<code>.grad_fn</code>からの接続</p>
+      <p class="connection">↓ 参照してたどる</p>
+      <div class="graph"><strong>Autogradの計算グラフ</strong><p>演算のつながり・Backwardに必要な保存済みTensor</p></div>
+      <p>グラフ全体をlossの内部へ直接格納する、という意味ではありません。</p>
+    </section>
+    <section class="owner">
+      <h3>optimizer（今回：Adam）</h3>
+      <dl>
+        <div><dt>.param_groups</dt><dd>元のParameterへの参照と学習率など</dd></div>
+        <div><dt>.state[trainable_weight]</dt><dd>勾配の移動平均・二乗の移動平均・更新回数</dd></div>
+      </dl>
+      <p>同じParameterの<code>.grad</code>を読み、そのWeightを更新します。</p>
+    </section>
+  </div>
+  <p class="relationship"><strong>loss.backward()</strong> → 計算グラフを逆にたどる → <strong>Parameter.gradへ勾配を蓄積</strong></p>
+  <p class="relationship"><strong>optimizer.step()</strong> → Parameter.gradとOptimizerの状態を使う → <strong>同じParameterのWeightを更新</strong></p>
+  <p>枠の内側は所属、矢印は参照・処理の方向です。メモリ上の関係を簡略化しています。</p>
+</figure>
+
+<style>
+  .training-objects { margin: 2rem 0; padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  figcaption { font-weight: 700; margin-bottom: 1.2rem; }
+  .owners { display: grid; gap: 1rem; }
+  .owner { padding: 1rem; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+  .owner h3, .parameter h4 { margin: 0 0 .75rem; font-size: 1.05rem; }
+  .owner p, .training-objects > p { margin: .65rem 0; font-size: .94rem; }
+  .parameter { padding: .85rem; border: 1px solid var(--accent); border-radius: 6px; }
+  dl { margin: 0; display: grid; gap: .6rem; }
+  dl > div { padding: .65rem; background: var(--bg); border-radius: 5px; }
+  dt { font-weight: 700; overflow-wrap: anywhere; }
+  dd { margin: .25rem 0 0; font-size: .9rem; }
+  .graph { border: 1px dashed var(--accent); border-radius: 6px; padding: .85rem; }
+  .connection { text-align: center; }
+  .relationship { padding: .8rem; border-left: 3px solid var(--accent); }
+  code { overflow-wrap: anywhere; }
+</style>

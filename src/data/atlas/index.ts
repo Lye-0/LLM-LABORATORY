@@ -1103,6 +1103,8 @@ export const nodes: AtlasNode[] = [
 ];
 nodes.push(...methodNodes);
 const methodLinks: Record<string, { title: string; url: string }[]> = {
+  dataset: [{ title: '4問を順番に学習する：Dataset・Step・Epoch', url: '/learn/sequential-fine-tuning/' }],
+  backward: [{ title: 'Loss・計算グラフ・Parameter.gradの保存場所', url: '/learn/sequential-fine-tuning/#loss計算グラフ勾配はどこにあるか' }],
   baseline: [{ title: '目的から学習・改造の方法を選ぶ', url: '/maps/methods/' }],
   'replace-layer': [
     {

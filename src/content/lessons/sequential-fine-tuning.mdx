@@ -1,0 +1,235 @@
+---
+title: "複数の質問を1件ずつ順番に学習する"
+description: "実験024の4問×50 Epochを、辞書の準備、1 Stepの処理、オブジェクトの保存場所、生成結果まで追う。"
+stage: "modification"
+order: 27.95
+minutes: 25
+eyebrow: "SEQUENTIAL FINE-TUNING"
+prerequisites: ["fine-tuning", "autograd"]
+sources: ["autograd", "module", "qwen"]
+tags: ["Dataset", "Epoch", "Step", "Teacher Forcing", "grad_fn", "Optimizer", "Loss Masking"]
+question: "4件を順番に学習すると、それぞれ専用のWeightが作られますか？"
+answer: "同じモデルの同じWeightを順に更新します。次の質問には、直前の質問で更新されたWeightとAdamの履歴を引き継ぎます。"
+---
+import { Code } from 'astro:components';
+import source from '../../../public/examples/fine-tuning-sequential.py?raw';
+import { withBase } from '../../lib/paths';
+import TrainingObjectGuide from '../../components/TrainingObjectGuide.astro';
+
+## 1問の学習を、4件のDatasetへ広げる
+
+[実験023](../fine-tuning/)と同じQwen3-0.6BのLayer 27、`mlp.down_proj.weight`だけを学習します。今回の変更は、雨・空・海・月の4件を1件ずつ順に処理し、その一巡を50回繰り返すことです。
+
+| 言葉 | 実験024での意味 |
+|---|---|
+| Dataset | 質問と正解回答の4組。コードでは辞書のリスト |
+| Batch Size | 1回のForwardに入れるデータ数。今回は1件 |
+| Step | 今回は1件のForward・Loss・Backward・Weight更新までの1回 |
+| Epoch | Datasetの4件を一巡すること |
+| 全更新数 | 4件 × 50 Epoch = 200 Step |
+
+```text
+Epoch 1：雨 → 更新 → 空 → 更新 → 海 → 更新 → 月 → 更新
+Epoch 2：雨 → 更新 → 空 → 更新 → 海 → 更新 → 月 → 更新
+…
+Epoch 50：同じ4件で更新（累計200 Step）
+```
+
+同じモデル・同じParameterを共有します。質問ごとのWeightへ切り替える処理はありません。今回は各Batchの直後に更新するためStep数とForward数が一致しますが、勾配蓄積などを導入した場合は区別します。
+
+## 学習前に、各質問を辞書へまとめる
+
+`dataset`は文章の辞書のリスト、`train_dataset`はToken化済みの辞書のリストです。`prepare_training_data()`が質問へChat Templateを適用し、回答へEOSを追加してから、次の情報を返します。
+
+| 辞書のキー | 保存しているもの | 雨の例 |
+|---|---|---|
+| question / answer | 元の質問・正解文章 | 文字列 |
+| inputs | 生成用のPromptだけの入力辞書 | input_ids・attention_mask |
+| answer_ids | EOSを含む正解回答のID | [1,47] |
+| train_ids | Prompt＋正解回答＋EOS | [1,72] |
+| attention_mask | 学習入力の有効位置 | [1,72]、すべて1 |
+| prompt_length | Templateを含むPromptの長さ | 25 |
+
+```python
+train_dataset = []
+for data in dataset:
+    prepared_data = prepare_training_data(data["question"], data["answer"])
+    train_dataset.append(prepared_data)
+```
+
+<details>
+<summary>準備コードを行ごとに読む</summary>
+
+1. Token化済みデータを入れる空のリストを作ります。
+2. 元のリストから、1件の質問・回答の辞書を順に取り出します。
+3. その質問と回答を関数へ渡し、Tensorなどを含む新しい辞書を作ります。
+4. 新しい辞書をリストに追加します。ここではForwardもWeight更新も行いません。
+
+この`dataset`はPythonのリストです。`torch.utils.data.Dataset`の継承やDataLoaderは、この実験では使用していません。
+
+</details>
+
+| 質問 | PromptのToken数 | 回答＋EOS | train_idsのshape |
+|---|---:|---:|---|
+| 雨 | 25 | 47 | [1,72] |
+| 空 | 21 | 38 | [1,59] |
+| 海 | 24 | 47 | [1,71] |
+| 月 | 21 | 28 | [1,49] |
+
+1件ずつ別々にForwardするので、4件の長さをそろえるPaddingは不要です。今回、Token化済みTensorはすべてdevice上に置きます。大規模なDatasetを同じようにGPUへ一括配置する設計とは分けて考えます。
+
+## 予測を計算してから、保存済みの正解を取り出す
+
+コードの実行順に確認します。
+
+```python
+answer_logits = get_answer_logits(data)
+answer_ids = data["answer_ids"]
+loss = loss_fn(answer_logits.reshape(-1, answer_logits.shape[-1]), answer_ids.reshape(-1))
+```
+
+<details>
+<summary>この3行で、何を計算し、何を取り出すか</summary>
+
+1. `get_answer_logits(data)`が、辞書にある`train_ids`・`attention_mask`を使ってモデルをForwardし、`prompt_length - 1:-1`で回答の予測位置を切り出します。雨なら戻り値は`[1,47,151936]`です。この関数は`data`へ代入せず、辞書や正解IDを書き換えません。
+2. 学習前に準備した`data["answer_ids"]`のTensorを参照します。再Token化やコピーは行わず、雨なら`[1,47]`の整数IDです。`answer_ids is data["answer_ids"]`はTrueになります。
+3. 現在のモデルの予測と、保存済みの正解IDをCrossEntropyLossへ渡します。モデルのWeightが更新されると予測は変わり得ますが、同じデータの正解IDは変わりません。
+
+このコードでは1行目が辞書を変更しないため、最初の2行は入れ替えてもLossまでに両方がそろいます。2行目が「Forwardで更新された正解を取り出す」という意味ではありません。
+
+</details>
+
+Teacher Forcingを実現するのは、準備時の`torch.cat([prompt_ids, answer_ids], dim=1)`と、その列をForwardする部分です。正解の過去Tokenを文脈として使い、未来をCausal Maskで隠します。Datasetを巡るforループは、生成のようにTokenを1個ずつ追加するループではありません。
+
+## 同じWeightとOptimizerを引き継ぐ学習ループ
+
+Adamはループの外で1回作ります。学習対象は既存のWeight行列1個、3,145,728要素。提供コードのモデルはfloat32、学習率は0.0001です。SGDなども使用できますが、更新則に応じて学習率などの条件を調整します。
+
+```python
+for epoch in range(1, NUM_EPOCHS + 1):
+    total_loss = 0.0
+    for data in train_dataset:
+        optimizer.zero_grad()
+        answer_logits = get_answer_logits(data)
+        answer_ids = data["answer_ids"]
+        loss = loss_fn(answer_logits.reshape(-1, answer_logits.shape[-1]), answer_ids.reshape(-1))
+        loss.backward()
+        optimizer.step()
+        total_loss += loss.item()
+    average_loss = total_loss / len(train_dataset)
+```
+
+<details>
+<summary>学習ループを行ごとに読む</summary>
+
+1. Datasetを何巡するかを決めます。提供コードは`NUM_EPOCHS = 50`です。
+2. このEpochの観察用Loss合計を0へ戻します。
+3. 4件の辞書を1件ずつ取り出します。
+4. Optimizerに登録したParameterの前の勾配をリセットします。WeightやAdamの履歴は引き継ぎます。
+5. 現在のWeightで予測Logitsを計算します。
+6. 辞書から正解IDを参照します。
+7. この1件の回答＋EOSに対する平均Cross Entropyを計算します。
+8. 計算グラフを逆向きにたどり、Parameterの`.grad`へ勾配を蓄積します。
+9. `.grad`とAdamの状態を使い、同じParameterの数値を更新します。
+10. Lossの数値だけをPythonのfloatとして集計します。この合計でBackwardする処理はありません。
+11. 4件のLossを単純平均して表示用の値を作ります。
+
+`model.train()`はこのループの前で呼びます。各StepのLossは更新前の値で、後からWeightを変えても計算済みのLoss値は自動的には変わりません。新しいWeightのLossを知るには、再度Forwardします。
+
+</details>
+
+### Average Lossは、いつ・何を平均した値か
+
+提供ログのEpoch 1は、4件のLossが`3.300324、1.942919、3.349353、2.283584`で、単純平均は約`2.719045`です。各質問の間でWeightが変わるため、1つの固定Weightで全件を評価した平均とは異なります。
+
+また、各件のLossは回答Tokenの平均です。その4件を同じ重みで平均するため、全160 Tokenをまとめた平均とも異なります。最終モデルのToken単位の平均Lossを求める場合は、各件の再評価Lossへ有効な正解Token数を掛けて合計し、全Token数で割ります。
+
+### 学習順序を変えると、同じ回数でも結果は変わり得る
+
+```text
+集中して学習：雨×50 → 空×50 → 海×50 → 月×50
+今回の学習　：(雨 → 空 → 海 → 月) ×50
+```
+
+今回は逐次処理です。各質問が同じWeightを更新するので、ある質問への更新がほかの質問へ影響します。全件を反復すると各データを定期的に学習できますが、以前の能力が失われる問題を必ず防げるわけではありません。EpochごとのShuffleは固定順の影響を減らす方法の一つです。提供コードはShuffleせず、結果を比較できる固定順です。
+
+## Loss・計算グラフ・勾配はどこにあるか
+
+<TrainingObjectGuide />
+
+| 情報 | 所属・参照先 | 確認する式 |
+|---|---|---|
+| Weightの値 | モデルに登録されたParameter自身 | trainable_weight |
+| 計算済みの勾配 | そのParameterの属性 | trainable_weight.grad |
+| 勾配計算の設定 | そのParameterの属性 | trainable_weight.requires_grad |
+| Lossの値 | 結果のTensor | loss.item() |
+| 計算グラフへの接続 | 結果のTensorの属性 | loss.grad_fn |
+| Backward用の演算情報・保存済みTensor | Autogradの計算グラフ | loss.grad_fnからたどる |
+| 更新対象・学習率 | Optimizer | optimizer.param_groups |
+| Adamの履歴 | Optimizer | optimizer.state[trainable_weight] |
+
+`loss_fn`はLossを計算する部品、`loss`は呼び出した結果のTensorです。すべての情報がmodel内に入るわけではなく、LossのTensorの内部に勾配行列が保存されるわけでもありません。この実験のWeightはleaf Parameterなので、Backwardの結果がその`.grad`へ蓄積されます。
+
+<details>
+<summary>1 Stepごとの状態変化と、次の質問へ残るもの</summary>
+
+| 処理 | 新しく計算・変更するもの | 引き継ぐもの |
+|---|---|---|
+| zero_grad | Parameterの.gradをリセット | Weight、Adamの履歴 |
+| Forward | 予測Tensor、計算グラフとBackward用の情報 | 正解ID、Weight |
+| Loss計算 | Lossの値と計算グラフへの接続 | 予測・正解の対応 |
+| backward | Parameter.gradへ勾配を蓄積 | Weightの値はこの処理では未更新 |
+| step | WeightとAdamの履歴を更新 | .gradは自動消去しない |
+| 次の質問 | 新しいForward・Lossを計算 | 更新済みWeightと同じAdam |
+
+`zero_grad(set_to_none=True)`なら`.grad`をNoneにします。`set_to_none=False`なら既存の勾配を0にします。どちらもAdamの移動平均を消す処理ではありません。Adamの状態は最初の更新で作られ、その後の質問でも引き継ぎます。Momentumなしの通常SGDでは、Adamのような移動平均の状態は持ちません。
+
+通常のBackward後は、再Backwardに必要な保存済みTensorが解放されます。`loss.grad_fn`の表示が残っていても、同じLossへ再度Backwardできる保証にはなりません。次のStepでは新しいForwardでグラフを作ります。OptimizerはLossやそのグラフをたどらず、Parameter側に計算された勾配を読み取ります。
+
+</details>
+
+## 参照する位置と、Lossへ含める位置を区別する
+
+| 仕組み | 制限するもの | 今回の実装 |
+|---|---|---|
+| Causal Mask | 未来の入力TokenへのAttention参照 | Qwen3内部で適用 |
+| attention_mask引数 | Paddingなど無効な入力Tokenへの参照 | Paddingなしなのでones_likeで全位置1 |
+| Loss対象の選択 | どの次Token予測をLossに含めるか | 回答の予測位置をスライス |
+
+Causal Maskも広い意味ではAttentionのMaskです。ここでは入力引数の`attention_mask`と分けています。全位置が1でも、未来を見られることにはなりません。
+
+Promptは回答の文脈として参照しますが、Prompt自体を正解として予測するLossは含めません。回答＋EOSを正解にするため、Prompt末尾のLogitsから選びます。Paddingを導入したときは、Attention側の除外に加え、Loss側でも除外が必要です。標準のlabels APIなら`-100`を使う方法があります。位置合わせの詳しい対応は[実験023](../fine-tuning/)にあります。
+
+## 提供ログ：159/160 Tokenでも、海の文章は繰り返す
+
+50 Epoch・200更新後の結果です。EOSを含めて正解数を数えています。
+
+| 質問 | 最終モデルのLoss | Token一致 | 生成文章の完全一致 |
+|---|---:|---:|---|
+| 雨 | 0.089775 | 47/47 | True |
+| 空 | 0.035128 | 38/38 | True |
+| 海 | 0.152722 | 46/47 | False（後半を繰り返す） |
+| 月 | 0.033961 | 28/28 | True |
+
+全体のToken正解率は`159 / 160 × 100 = 99.375%`、生成文章の完全一致は`3 / 4 = 75%`です。これらは学習した4件そのものの評価で、未知の質問への汎化を測った値ではありません。
+
+`correct = predicted_ids == answer_ids`は各位置の真偽値を返します。`sum()`はTrueを1、Falseを0として合計し、`.item()`が1要素TensorからPythonの整数を取り出します。各問の百分率を単純平均するのでなく、正解数と全Token数をそれぞれ合計して全体の率を求めています。
+
+海の生成は正解文章の後に説明を繰り返しました。提供ログだけでは不一致だったTokenの位置は表示されていません。EOS位置の予測を確認すると、終了を選べなかったかを調べられます。「EOSだけが原因」とはこのログだけで断定せず、位置別ID・EOSの順位や確率・生成時の文脈を確認します。
+
+掲載コードを保存済みモデルで再実行した確認では、各問のLossと一致数が提供ログと一致し、海の不一致1個はEOSの位置でした。正解文章まで進んでも、続きのTokenを選んでしまった例です。この固定条件での確認結果であり、別の設定の繰り返しも同じ原因とは限りません。
+
+## 実験024の全コード
+
+添付コードを掲載しています。モデルを新しく読み込み、float32で実行します。途中で生成関数を呼ぶと`model.eval()`になるため、学習へ戻るときは`model.train()`も確認します。コードはメモリ上の既存Weightを更新し、保存は行いません。初期状態からやり直す場合は元のモデルを再読込します。
+
+<a href={withBase('/examples/fine-tuning-sequential.py')} download>実験024のPythonファイルをダウンロードする</a>
+
+<details>
+<summary>4件の準備から学習・Token評価・生成までの全コード</summary>
+<Code code={source} lang="python" theme="github-dark" />
+</details>
+
+次に4件を一緒にForwardするBatch Size 4へ進む場合は、[バッチと入力の整形](../batch/)でPaddingとMaskを、[学習データと評価の分離](../data-evaluation/)で未使用データの評価を確認します。勾配蓄積なしで4件を1 Batchにすると1 Epochの更新は1回になり、今回の4回とは学習条件が変わります。[正解IDで学ぶ地図](../../maps/training-token/)からも往復できます。
+
+公式仕様：[Autogradの計算グラフ](https://docs.pytorch.org/docs/stable/notes/autograd.html)、[zero_grad](https://docs.pytorch.org/docs/stable/generated/torch.optim.Optimizer.zero_grad.html)。

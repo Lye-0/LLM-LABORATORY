@@ -12,6 +12,8 @@ tags: ["自動微分","backward","requires_grad","grad_fn","Parameter"]
 question: "backward()を呼ぶだけで重みは更新されますか？"
 answer: "backwardは勾配を計算して蓄積します。重みの更新はoptimizer.stepなどで別に行います。"
 ---
+import TrainingObjectGuide from '../../components/TrainingObjectGuide.astro';
+
 ## 計算と、そのつながりを記録する
 
 AutogradはTensorの演算を記録し、ある値を変えたときに損失がどれだけ変わるかを逆向きに計算します。この変化率が勾配です。
@@ -61,3 +63,10 @@ detachは勾配のつながりを切ったTensorを返しますが、元のデ�
 [MLP出力のscaleを変えて学習する](../scale-training/)では、Qwen3の重みを固定し、自分で追加した倍率だけを学習します。Parameterへの登録、requires_grad、Optimizerの更新対象を区別し、Lossと勾配の保存先、勾配蓄積、AdamでLossが一時的に増える理由をコードと実測ログで確認できます。
 
 [複数Parameterを一つのLossで学習する](../multiple-parameters/)では、同じBackwardで各Parameterの偏微分を求め、別々のgradとAdamの履歴で更新するところへ進みます。
+
+
+## Loss・計算グラフ・勾配の所属と参照
+
+<TrainingObjectGuide />
+
+実モデルのコードの実行順と、各処理で残る情報は、[実験024の保存場所と状態変化](../sequential-fine-tuning/#loss計算グラフ勾配はどこにあるか)で確認できます。
