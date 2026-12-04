@@ -1,0 +1,23 @@
+---
+const groups=Array.from({length:16},(_,i)=>i);
+---
+<figure>
+  <svg viewBox="0 0 310 206" role="img" aria-label="重み256個を16グループに分ける。各16個のコードが3ビット、それぞれに共有するscaleとzero point。例外成分には別の補正を足す。">
+    <text x="8" y="14">重み256個のまとまり（原典の設定例）</text>
+    {groups.map(i=><g><rect x={8+(i%8)*36} y={24+Math.floor(i/8)*19} width="33" height="15" class:list={{selected:i===3}}/><text class="tiny" x={24+(i%8)*36} y={35+Math.floor(i/8)*19} text-anchor="middle">16個</text></g>)}
+    <path d="M 130 39 V 65 H 21 V 77"/>
+    <text x="8" y="92">1グループを拡大 · 重みコード各3 bit</text>
+    {groups.map(i=><rect x={8+i*18} y="100" width="15" height="16" class:list={{selected:i===9}}/>)}
+    <path d="M 177 117 V 125 H 150 V 143"/>
+    <text x="8" y="141">16個で共有</text><text x="8" y="157">scale・zero point</text>
+    <text x="145" y="157">例外座標のコードも残る</text>
+    <text x="8" y="183">密な重み × 入力 ＋ 疎な補正 × 同じ入力</text>
+    <text x="8" y="199">例外の列番号と補正値は別の領域から読む</text>
+  </svg>
+  <figcaption>上段の枠1つが16個、下段の枠1つが1個の重み。例外を1か所だけ示したのは読み方の例です。量子化統計自体にも、複数グループで共有する上位の統計があります。</figcaption>
+</figure>
+<style>
+  svg{width:100%;max-width:40rem;height:auto}text{fill:var(--text);font-size:11px}.tiny{font-size:9px}
+  rect{fill:var(--surface);stroke:var(--line)}rect.selected{stroke:var(--accent);stroke-width:2}
+  path{fill:none;stroke:var(--accent);stroke-width:1.2}
+</style>

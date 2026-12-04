@@ -1,0 +1,24 @@
+---
+const fast = [1, 0, -0.5, -0.75];
+const slow = [1, 0.8, 0.62, 0.458];
+const x = (i: number) => 48 + 56 * i;
+const y = (value: number) => 78 - 54 * value;
+const line = (values: number[]) => values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+---
+<figure>
+  <svg viewBox="0 0 310 168" role="img" aria-label="勾配反転後に短期平均はゼロを越えて負へ、長期平均は正からゆっくり下がる">
+    {[1,0,-1].map(v => <g><line x1="40" x2="220" y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x="32" y={y(v)+4} text-anchor="end">{v}</text></g>)}
+    <polyline points={line(fast)} stroke="var(--accent)" />
+    <polyline points={line(slow)} stroke="var(--muted)" stroke-dasharray="4 3" />
+    {fast.map((v,i)=><circle cx={x(i)} cy={y(v)} r="2.8" fill="var(--accent)" />)}
+    {slow.map((v,i)=><rect x={x(i)-2.2} y={y(v)-2.2} width="4.4" height="4.4" fill="var(--muted)" />)}
+    <text x="224" y={y(slow[3])+3}>長期 0.458</text><text x="224" y={y(fast[3])+4}>短期 −0.75</text>
+    {['反転前','1回','2回','3回'].map((label,i)=><text x={x(i)} y="153" text-anchor="middle">{label}</text>)}
+  </svg>
+  <figcaption>横軸は勾配が−1に切り替わってからの更新回数、縦軸は勾配の指数移動平均。丸・実線は短期、四角・破線は長期の履歴。</figcaption>
+</figure>
+<style>
+  svg { width: 100%; max-width: 38rem; height: auto; }
+  polyline { fill: none; stroke-width: 2.2; }
+  text { fill: var(--text); font-size: 11px; }
+</style>

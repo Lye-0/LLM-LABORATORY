@@ -1,0 +1,29 @@
+---
+uid: "technology:unita-train-damped-curvature"
+kind: "technology"
+title: "曲率行列にdampingを足すと、小さい固有値はどう変わるか"
+description: "ほぼ平坦な軸で更新が増えすぎる理由を二次元で調べ、対角に定数を加えた一歩と比較する。"
+domains: ["optimization","systems"]
+aliases: ["damping","Tikhonov regularization","曲率の減衰"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-kfac","reason":"近似Fisherを反転する前の安定化へ進む"}]
+sources: [{"title":"Optimizing Neural Networks with Kronecker-factored Approximate Curvature","url":"https://proceedings.mlr.press/v37/martens15.html","locator":"§6–7、dampingと近似ステップの調整"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 分母が小さな方向で何が起きるか
+
+曲率を表す対角行列Cがdiag(4,0.01)、勾配g=(1,1)とします。局所二次近似の更新量−C⁻¹gは(−0.25,−100)です。平坦な方向なら大きく進めるという解釈にも、現在地の近似を過信して遠くへ飛ぶという解釈にもなります。
+
+<Matrix corner="λ" columns={["第1軸の分母","第2軸の分母","第1軸の更新","第2軸の更新"]} rows={["0","0.99","4"]} cells={[["4","0.01","−0.25","−100"],["4.99","1","約−0.20","−1"],["8","4.01","−0.125","約−0.249"]]} emphasis={[[3],[3],[3]]} caption="教育例。どの方向にもλを加えるが、もともとほぼ0だった第2軸では、相対的に強く飛び幅が抑えられる。" />
+
+<Formula tex={String.raw`\Delta w=-(C+\lambda I)^{-1}g`} />
+
+対角以外に相関が含まれていても、対称行列にλIを加えると固有方向は同じまま各固有値にλが足されます。半正定値のFisherならλ>0で全方向が正となり逆行列が定義できます。負の固有値のある一般のHessianに小さい正数を足すだけでは正定値とは限りません。
+
+## weight decayとどう使い分ける？
+
+dampingが作用するのは一歩の計算に使う曲率やその近似です。weight decayは重み自体を縮小します。勾配が0で現在の重みが非零なら、この式の更新は0。decoupled weight decayを別に掛ければ重みは縮みます。K-FACなどで二つの曲率因子を使う場合も、各因子へ単純に同じλを足して掛け直したものは、積全体にλIを足した結果と一般には一致しません。

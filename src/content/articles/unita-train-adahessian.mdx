@@ -1,0 +1,40 @@
+---
+uid: "paper:unita-train-adahessian"
+kind: "paper"
+title: "AdaHessianは巨大なHessianを作らずに対角をどう測るか"
+description: "符号が反対の二つのランダム方向を使い、交差成分が平均で消える過程を追う。"
+domains: ["optimization"]
+aliases: ["adahessian","ADAHESSIAN: An Adaptive Second Order Optimizer for Machine Learning"]
+year: 2020
+originalTitle: "ADAHESSIAN: An Adaptive Second Order Optimizer for Machine Learning"
+authors: "Zhewei Yao, Amir Gholami, Sheng Shen, Mustafa Mustafa, Kurt Keutzer, Michael W. Mahoney"
+version: "arXiv v3を参照。AAAI 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2006.00719"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://ojs.aaai.org/index.php/AAAI/article/view/17275"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-kfac","reason":"Fisherの構造近似と二階微分の違いを見る"}]
+sources: [{"title":"ADAHESSIAN: An Adaptive Second Order Optimizer for Machine Learning","url":"https://arxiv.org/pdf/2006.00719v3","locator":"§3、Algorithm 1、Table 3、Table 8"},{"title":"AAAI 2021 掲載記録","url":"https://ojs.aaai.org/index.php/AAAI/article/view/17275","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 予測誤差の傾きが同じとき、どちらが曲がりやすい？
+
+Weightを少し動かした先で傾きがどの程度変わるかは、Lossの二階微分Hで記述できます。Hを全要素作ると、重み数に対して二乗の大きさです。AdaHessianはHとベクトルの積を自動微分で求め、少ない乱数方向から対角成分を推定して更新幅に反映します。
+
+## 何を掛ければ対角が残る？
+
+教育用にHの行を(4,1)、(1,2)とします。各成分が独立に±1となるベクトルzを引き、Hzを計算してから同じzを要素ごとに掛けます。
+
+<Matrix corner="乱数方向z" columns={["Hz","z⊙Hz","残る交差項"]} rows={["(1,1)","(1,−1)","上2行の平均"]} cells={[["(5,3)","(5,3)","両成分＋1"],["(3,−1)","(3,1)","両成分−1"],["—","(4,2)","0"]]} emphasis={[[1],[1],[1]]} caption="教育例。反転した−zでもz⊙Hzは同じなので、2次元の全4通りではこの2種類が等確率。実際の一回の推定は対角そのものからずれる。" />
+
+<Formula tex={String.raw`z_i(Hz)_i=H_{ii}+\sum_{j\ne i}H_{ij}z_i z_j`} />
+
+異なる成分の符号積の期待値は0です。Hを明示的に持たず、まず勾配gを求め、gᵀzをもう一度微分すればHzを計算できます。通常の一階勾配より追加演算が必要です。原論文は近い構造を持つ重みのブロック内平均、対角の二乗の指数移動平均、曲率の影響を調整する指数を組み合わせて、単一方向のノイズを抑えます。フルHessianの逆行列を掛けるNewton法とは計算する情報が違います。
+
+## 追加計算に見合うかを何で比べる？
+
+Table 3のWMT14英独Transformer-baseではAdaHessian 28.52 BLEU、AdamW 28.19、SGD 26.04。同論文ではトークン化済み・大文字小文字を区別したWMTの採点を使っています。BLEUの改善だけでは二階積を使う実時間は分かりません。著者は別タスクで実測時間も調べています。Hessian-vector productを使える演算かどうかも実装上の条件です。

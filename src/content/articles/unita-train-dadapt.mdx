@@ -1,0 +1,38 @@
+---
+uid: "paper:unita-train-dadapt"
+kind: "paper"
+title: "D-Adaptationは最適解までの距離をどう利用するか"
+description: "勾配の履歴から得た移動の向きを使い、学習率に入る未知の尺度の下限を育てる。"
+domains: ["optimization"]
+aliases: ["dadapt","Learning-Rate-Free Learning by D-Adaptation"]
+year: 2023
+originalTitle: "Learning-Rate-Free Learning by D-Adaptation"
+authors: "Aaron Defazio, Konstantin Mishchenko"
+version: "arXiv v5を参照。ICML 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2301.07733"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v202/defazio23a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-prodigy","reason":"推定値が小さい初期からの立ち上がりを改良する"}]
+sources: [{"title":"Learning-Rate-Free Learning by D-Adaptation","url":"https://arxiv.org/pdf/2301.07733v5","locator":"Algorithms 1–4、Theorems 1–3、Figures 2–7"},{"title":"ICML 2023 掲載記録","url":"https://proceedings.mlr.press/v202/defazio23a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## なぜ勾配だけでは歩幅の尺度が足りない？
+
+凸な関数を勾配で最小化する基本問題では、初期位置から最適解までの距離Dが分かると歩幅を選びやすくなります。しかし事前に最適解を知ることは通常できません。D-Adaptationは、これまでの勾配と実際の更新から距離の下限候補を計算し、正の初期値から単調に更新します。追加のLoss評価や直線探索を要しません。
+
+## 同じ向きに進んだことは、何を教える？
+
+原典Algorithm 2の勾配降下版で、学習率を掛けた勾配をuと書きます。候補値の分子は「uを全部足してから長さの二乗」から「各uの長さの二乗和」を引いた値。展開すると別のステップ同士の内積だけが残ります。
+
+<Matrix corner="教育用の2ステップ" columns={["u₁","u₂","和の長さ","二乗和の差","候補値"]} rows={["同じ向き","一部反転"]} cells={[["1","2","3","9−(1＋4)=4","4/6"],["1","−2","1","1−(1＋4)=−4","−4/2"]]} emphasis={[[4],[4]]} caption="一方向スカラーの簡略例。候補の分母は更新和の長さの2倍。これは履歴を与えたときの候補計算で、特定の損失から得た学習ログではない。" />
+
+候補が小さくなっても採用済みの正の下限dを下げません。例えば以前の値0.25に対して上段なら2/3、下段なら0.25を維持します。原典の各方式ではこのdと勾配ノルムの履歴から次の歩幅を組みます。dはそのままの学習率ではありません。和が0のときの分母にも数値的な扱いが必要です。
+
+## 理論が言うことと、モデルで見たこと
+
+初期推定が真の距離以下で、凸かつLipschitzな目的の下、原論文はdual averaging版での漸近収束率を証明しました。Adamへ適用した非凸ネットワークをこの定理が直接保証するわけではありません。実験では画像認識・言語モデル・推薦などで手調整した基準と損失や精度を比較し、初期dを変えた感度も調べています。個々のタスクで必要なweight decayやスケジュールまで推定する機能ではありません。

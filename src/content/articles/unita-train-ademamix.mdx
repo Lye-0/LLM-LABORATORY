@@ -1,0 +1,39 @@
+---
+uid: "paper:unita-train-ademamix"
+kind: "paper"
+title: "AdEMAMixは短い記憶と長い記憶をなぜ混ぜるか"
+description: "勾配の符号が反転した直後に、二つの平均が異なる向きを保つ過程を計算する。"
+domains: ["optimization"]
+aliases: ["ademamix","The AdEMAMix Optimizer: Better, Faster, Older"]
+year: 2024
+originalTitle: "The AdEMAMix Optimizer: Better, Faster, Older"
+authors: "Matteo Pagliardini, Pierre Ablin, David Grangier"
+version: "arXiv v2を参照。ICLR 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2409.03137"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=jj7b3p5kLY"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:train-lookahead","reason":"二つの重みを持つ方法と二つの勾配履歴を持つ方法を区別する"}]
+sources: [{"title":"The AdEMAMix Optimizer: Better, Faster, Older","url":"https://arxiv.org/pdf/2409.03137v2","locator":"§2–4、Algorithm 1、LLMのtoken効率の実験"},{"title":"ICLR 2025 掲載記録","url":"https://openreview.net/forum?id=jj7b3p5kLY","locator":"正式書誌・掲載形態"}]
+---
+
+import GradientMemoryTrace from '../../components/articles/GradientMemoryTrace.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 昔の勾配を残すと、今の変化への反応が遅れる
+
+Adamのモメンタムは勾配の指数移動平均です。一つの係数では、速く反応するほど昔の方向が早く消えます。AdEMAMixは同じ勾配系列に短期平均と長期平均を並べ、二つを加重して更新方向を作ります。保存するのは一組のモデルに対する複数の履歴です。
+
+<GradientMemoryTrace />
+
+<Matrix corner="教育用にしばらく+1が続いた後" columns={["現在の勾配","短期平均 β=0.5","長期平均 β=0.9"]} rows={["切替直前","反転1回目","反転2回目","反転3回目"]} cells={[["+1","1","1"],["−1","0","0.8"],["−1","−0.5","0.62"],["−1","−0.75","0.458"]]} emphasis={[[],[1,2],[1,2],[1,2]]} caption="反転2回目の短期平均は0.5×0＋0.5×(−1)。長期平均は0.9×0.8−0.1。長期平均はまだ正だが、これも永続する記憶ではない。" />
+
+## どの方向へ動く？
+
+短期平均＋α×長期平均を、Adam型の二乗勾配履歴の平方根で割ります。教育例の反転2回目にα=0.5とすれば、分子は−0.5＋0.5×0.62＝−0.19。短期和だけより負方向の大きさが小さくなります。正の学習率で重みを更新するときは、この値を引きます。α次第では長期履歴が優勢になり符号まで変わります。学習開始時は両方の履歴が十分たまっていません。論文は混合係数αと長期平均係数を徐々に増す実装を用いています。
+
+## 過去を長く見る効果は毎回ある？
+
+著者は1.3Bの言語モデルで、AdEMAMixの101B Tokenでの性能がAdamWで197B Token訓練したモデルと同程度と報告しました。同じデータ列を約半分の時間で必ず再現するという意味ではありません。長期平均をもう一つ保存するメモリと、過去の勾配が現在の目的にも有用かという条件が加わります。入力分布や目的を途中で変えたときは、安定性と適応の速さを別々に評価できます。
