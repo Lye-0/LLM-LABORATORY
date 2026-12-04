@@ -1,0 +1,16 @@
+---
+const rows = [
+  {name:'説明文・対話の正例 · 上位10%', core:41, ext:21.4},
+  {name:'説明文・対話の正例 · 上位15%', core:39.8, ext:21.5},
+  {name:'説明文・対話の正例 · 上位20%', core:38.7, ext:20.3},
+  {name:'GPT-3 Approxの正例 · 上位10%', core:37.5, ext:20},
+];
+---
+<figure><strong>正例と採用率を替えた7B-1xモデルの評価</strong>
+  {rows.map((r)=><div class="row"><span>{r.name}</span><div class="track"><i style={{width:r.core*2+'%'}}></i></div><b>{r.core.toFixed(1)}</b></div>)}
+  <figcaption>原論文Table 5のCOREは、選んだデータで事前学習した7B言語モデルの複数課題の集約スコア。棒の左端が0、右端が50点。上の3行は同じ正例で採用率だけを変更し、1行目と4行目は採用率をそろえて正例を変更した。</figcaption>
+</figure>
+<style>
+  .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(3rem,1.2fr) 3ch;gap:.6rem;align-items:center;margin:.6rem 0;font-size:.88rem}
+  .track{border-left:1px solid var(--muted);background:var(--surface)} i{display:block;height:.8rem;background:var(--accent)} b{font-variant-numeric:tabular-nums}
+</style>

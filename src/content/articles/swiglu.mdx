@@ -18,6 +18,7 @@ sources: [{"title":"GLU Variants Improve Transformer","url":"https://arxiv.org/p
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import Train33Gate from "../../components/articles/Train33Gate.astro";
 
 ## 入力で通過量を変える
 
@@ -31,6 +32,12 @@ import Formula from "../../components/articles/Formula.astro";
 
 入力幅1・中間幅2とし、入力1を二つの重みに掛けて u=(3,4)、g=(0,1) が得られる値を選びます。最後の行列は1行2列の (1,1) とします。
 
+<Train33Gate />
+
+列ベクトルの約束では、2枝の行列はどちらも2行1列です。同じ入力1に別々の重みを掛けます。最初の中間成分には大きさ3の値が届きますが、もう一方の枝が0を返すので、この入力での寄与は0になります。
+
+<Formula tex={String.raw`W_u=\begin{pmatrix}3\\4\end{pmatrix},\quad W_g=\begin{pmatrix}0\\1\end{pmatrix},\quad W_d=\begin{pmatrix}1&1\end{pmatrix}`} />
+
 | 操作 | 成分0 | 成分1 |
 |---|---:|---:|
 | ゲート投影 g | 0 | 1 |
@@ -40,6 +47,10 @@ import Formula from "../../components/articles/Formula.astro";
 出力は2成分の和で約2.924です。二つの枝を連結して4成分にする処理はありません。Qwenの自作MLPではgate_projとup_projの出力が同じshapeになること、down_projの入力がこの積であることを確認できます。
 
 ## 投影を増やしただけで成績が上がった？
+
+ブロック内でAttentionが異なるToken間の情報を混ぜた後、FFNは各位置に同じ重みを適用して特徴を組み替えます。バッチB、系列長Tなら、二枝の入力は [B,T,d]、それぞれの投影後と積の後は [B,T,h]、最後に [B,T,d] へ戻って残差経路へ加算できます。SwiGLUを入れてもこのFFNの中で別のTokenに注意を向ける操作は増えません。
+
+もう一つの違いは、同じ入力から「どんな値を出すか」と「どの特徴を強めるか」の両方を計算することです。成分1で入力を1から2へ倍増すると、値の枝は4から8、ゲートの枝はSiLU(1)の約0.731からSiLU(2)の約1.762へ変わります。積は約14.09。元の2.924を単に2倍した値とは異なります。ゲートを固定倍率で置き換えればこの入力依存性を失います。
 
 同じ入力幅dで通常FFNの中間幅をfとすると、バイアスを除く重み数は2df。ゲート型で幅をhとすると3dhです。したがって h≈2f/3 として比較すれば、重み数と主要な積和量を近づけられます。例としてd=3、f=6なら通常は36個、ゲート型でもh=4で36個です。
 

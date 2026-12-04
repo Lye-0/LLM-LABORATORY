@@ -1,0 +1,22 @@
+---
+const snapshots = [
+  {label:'4月', docs:['用語解説 A','用語解説 A','天気 B']},
+  {label:'5月', docs:['用語解説 A','記事 C','記事 C']},
+];
+const lanes = [
+  {label:'同じ月の中で照合', kept:[[true,false,true],[true,true,false]], result:'Aは月ごとに1件ずつ、計2件残る。'},
+  {label:'月をまたいで照合', kept:[[true,false,true],[false,true,false]], result:'Aは2か月を通して1件残る。'},
+];
+---
+<figure>
+  {lanes.map(({label,kept,result})=><section><h3>{label}</h3>
+    {snapshots.map((s,i)=><div class="row"><strong>{s.label}</strong>{s.docs.map((d,j)=><span class:list={['doc',{removed:!kept[i][j]}]}>{d}<small>{kept[i][j]?'残す':'重複'}</small></span>)}</div>)}
+    <p>{result}</p></section>)}
+  <figcaption>同じ6文書に対する教育例。先に出た文書を残す規則とし、色と文字で保持・重複を示した。FineWebが比較したのは近似重複であり、ここでは同一文書に簡略化した。</figcaption>
+</figure>
+<style>
+  figure{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}
+  section{min-width:0} h3{font-size:1rem;margin:0 0 .75rem} .row{display:grid;grid-template-columns:2.4rem repeat(3,minmax(0,1fr));gap:.25rem;align-items:stretch;margin-block:.4rem}
+  .row strong{align-self:center} .doc{border:1px solid var(--accent);border-radius:.25rem;padding:.3rem;font-size:.84rem;text-align:center}
+  .removed{border:1px dashed var(--muted);color:var(--muted)} small{display:block} figcaption{grid-column:1/-1} p{font-size:.9rem}
+</style>

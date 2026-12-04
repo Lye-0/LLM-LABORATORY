@@ -20,6 +20,14 @@ sources: [{"title":"Nyströmformer: A Nyström-Based Algorithm for Approximating
 import Formula from "../../components/articles/Formula.astro";
 import CalculationPath from "../../components/articles/CalculationPath.astro";
 
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 代表地点を経由して、どのValueを読むかを決める
+
+標準Attentionでは、各QueryがすべてのKeyへ直接スコアを付けます。位置が10倍になれば、直接の比較は100倍です。Nyströmformerは連続する位置を区間に分け、区間ごとの平均Queryと平均Keyを「代表地点」にします。近くのQueryやKeyに似た傾向があれば、全位置同士の関係を少数の代表地点の間の関係から復元できるかもしれません。
+
+ブロック全体では入力投影・出力投影や後段のMLPを保てます。置き換えるのは、Q/K/Vがすでに得られた後の、どの重みでValueを集約するかを決める部分です。
+
 ## 全位置対の表を計算してから圧縮するのでは遅い
 Nyströmformerは行列の一部から全体を近似する考えをSoftmax Attentionに使います。ただし正規化済み行列を先に作るとT²の費用が掛かるため、QueryとKeyから区間ごとの平均を求め、それぞれm個のランドマークにします。
 
@@ -27,10 +35,24 @@ Nyströmformerは行列の一部から全体を近似する考えをSoftmax Atte
 
 Aは全Queryと代表Keyの行Softmax（T×m）、Bは代表Queryと代表Key（m×m）、Cは代表Queryと全Key（m×T）。Bの擬似逆を挟むことで、共通に含まれる代表間の対応を調整します。原論文はその反復近似と、Valueを通す局所的な畳み込み経路も使います。
 
+## 代表同士の表をなぜ逆向きに使う？
+
+QとKの幅をd、Valueの幅をvとします。下のSは各行にSoftmaxをかける操作です。どの表も列方向だけで正規化します。
+
+<Formula tex={String.raw`A=S(Q\widetilde K^\top/\sqrt d),\quad B=S(\widetilde Q\widetilde K^\top/\sqrt d),\quad C=S(\widetilde QK^\top/\sqrt d)`} />
+
+<Arch33Matrix corner="表" columns={["行 · 読む側","列 · 読まれる側","T=4, m=2"]} rows={["A","B","C"]} cells={[["全Query","代表Key","4 × 2"],["代表Query","代表Key","2 × 2"],["代表Query","全Key","2 × 4"]]} emphasis={[[0],[0,1],[1]]} caption="Aの位置方向は出力側、Cの位置方向は入力側にある。二つの大きい軸を掛け合わせる前にValueをCへ掛ける。" />
+
+まずCVで、代表Queryが実際の4個のValueを読んだ結果（m×v）を作ります。しかしAの列が参照するのは代表Keyであり、CVの行は代表Queryです。代表Queryも複数の代表Keyを混ぜて読んでいます。この混合を表すBの作用を中央で補正します。例えば全位置が代表ならA＝B＝C＝Sとなり、S S⁺ S＝Sから元のAttentionを取り戻せます。中央を省くとS²となり、すでに混ぜたものをもう一度混ぜてしまいます。
+
+Bが正則でなければ通常の逆行列は作れません。論文は疑似逆行列を反復法で近似し、m×mの小表で反復します。加えてValueに局所的なdepthwise convolutionを施す経路を用いて、代表による平滑化で落ちやすい近傍の情報を補います。
+
 ## m=1だと何が落ちる？
 教育用にT=2、m=1とします。Aは各行に唯一の候補しかなく(1,1)ᵀ、Bは[1]。C=(0.25,0.75)、V=(2,6)ᵀならCV=5。Aを掛けると両Queryの出力がともに5です。異なるQueryが別々の値を選ぶ表現はこの1代表だけでは作れません。
 
 <CalculationPath steps={[{"label":"全位置のV","value":"2、6"},{"label":"代表が集約","value":"0.25×2＋0.75×6＝5"},{"label":"各Queryへ展開","value":"この小例では両方5"}]} caption="近似本体を示し、追加の局所経路は省きました。" />
+
+原論文Table 3のLong Range Arenaでは、同じ著者実装で標準Attentionと比較しました。2K位置のListOpsの正解率は37.10%と37.15%、1K位置のPathfinderは74.16%と70.94%、5課題平均は58.77%と58.95%です（いずれも標準、Nyströmformerの順）。平均が近くても、経路をたどる個別課題が同じ成績になるわけではありません。
 
 ## 実験では何を固定した？
 著者はGLUE・IMDb等の通常長で標準Attentionに近い成績を、長系列ではLong Range Arenaで他の効率化方式と競合する成績を報告しました。mを固定すると位置方向の計算は線形に近づきますが、代表の個数、区間の切り方、逆行列近似の安定性が精度と速度を左右します。

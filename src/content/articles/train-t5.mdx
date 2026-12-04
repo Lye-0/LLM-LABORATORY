@@ -8,21 +8,25 @@ aliases: ["t5"]
 year: 2019
 originalTitle: "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer"
 authors: "Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, Peter J. Liu"
-version: "arXiv v4（初出年で分類）"
+version: "arXiv v4（初稿2019年、JMLR 2020 掲載）"
 identifiers: ["arxiv:1910.10683"]
 status: "published"
 experiment: "not-run"
 prerequisites: ["lesson:loss","lesson:chat-template"]
 related: [{"id":"paper:train-bart","reason":"全文復元と欠落区間の復元を比べる"}]
-sources: [{"title":"Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer","url":"https://arxiv.org/pdf/1910.10683v4","locator":"§2–3、Table 1–2、span-corruption例とC4"}]
+sources: [{"title":"Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer","url":"https://arxiv.org/pdf/1910.10683v4","locator":"Fig. 1–2、§2–3、Table 2と7、C4とspan-corruption"},{"title":"JMLR 掲載版","url":"https://jmlr.org/papers/v21/20-074.html","locator":"Volume 21, 140（2020）"}]
 ---
 
+import Train33T5Mask from "../../components/articles/Train33T5Mask.astro";
+import Formula from "../../components/articles/Formula.astro";
 
 ## ラベルごとに分類ヘッドを作らず、答えを文章にする
 
 T5の研究は、様々なNLP課題の入出力をテキストに統一し、同じEncoder–Decoderで転移学習の条件を比較しました。分類なら出力をクラス名、翻訳なら訳文とし、入力の接頭辞で課題を示します。形式の統一だけでなく、前処理した大規模コーパスC4、目的関数、モデル構造、学習規模を系統的に比較したことが中心です。
 
 ## 消した二つの区間に別の目印を付ける
+
+入力から正解が見えなくなった状態で、文脈から内容を復元する練習をします。文字列をToken化してから、連続した区間を選びます。たとえば次の表ではBとCが隣り合う一つの区間、Eがもう一つの区間です。目印を区間ごとに変えると、離れた二つの穴にどの語を戻すかを、Decoderの出力列だけで指定できます。
 
 | 教育例 | Token列 |
 |---|---|
@@ -32,8 +36,26 @@ T5の研究は、様々なNLP課題の入出力をテキストに統一し、同
 
 目印〈X〉〈Y〉は異なるsentinelです。〈Z〉は最後の境界を示す説明用記号で、実際のEOS処理とは区別します。全文を復元する場合と比べ、見えているAやDをDecoderで再出力する必要がありません。語彙軸のスコアを正解IDの交差エントロピーで評価する点は、分類名を生成するときとも共通です。
 
+## 消したCを予測する瞬間、EncoderとDecoderには何が見える？
+
+Encoderには欠落後の5位置を同時に渡します。Self-Attentionで各位置が左右の文脈を読み、位置ごとに幅dの記憶を作ります。DecoderのCross-Attentionでは、予測位置のQueryをDecoderから、5組のKeyとValueをEncoderから作ります。Decoder内にもSelf-Attentionがあり、こちらには未来を隠すマスクが必要です。
+
+<Train33T5Mask />
+
+学習時には復元列を一つ右にずらした列をDecoderへ渡すので、6位置分の予測をまとめて計算できます。上図でCを当てるとき、正解Cそのものは同じ行への入力に含まれません。バッチ1ならEncoderの記憶は [1,5,d]、Cross-AttentionのスコアはHeadごとに [6,5]、最終Logitsは [1,6,V] です。Vは語彙数です。
+
+<Formula tex={String.raw`\mathcal L=-\frac1{6}\sum_{t=1}^{6}\log p_\theta(y_t\mid y_{<t},\mathrm{encoder}(x))`} />
+
+たとえばCへの確率が0.25なら、この位置の損失は約1.386です。6位置の平均にはその6分の1が入ります。推論で未知の出力を作るときには、開始記号から生成したTokenを次々とDecoderの入力へ戻します。入力の文章は同じなのでEncoderの記憶を再利用できます。
+
+## 分類のときも毎回、文章に穴を開ける？
+
+下流のFine-tuningでは課題の入力と正解出力に切り替えます。たとえば感情分類の入力に課題名とレビューを置き、目標を「positive」の文字列にします。翻訳なら言語対を示す接頭辞と原文を入力し、目標は訳文です。いずれもEncoderが入力を読み、Decoderが目標列を予測します。課題固有の分類器を設計する手間は減り、出力文字列の解釈が新しい設計事項になります。
+
 例として二値分類の正解名が2 Tokenに分割され、その条件付き確率が0.8と0.5なら、列の確率は0.4です。名前を変えれば分割や確率も変わるので、生成文字列をラベルへ戻す規則を固定します。
 
 ## 比較を一つの設定にまとめた意義
 
 原論文はベースラインのデータ、訓練量、評価法を定め、Encoder–Decoder、言語モデル型、ノイズ除去目的などを比較しました。Table 2の検討ではノイズ除去型Encoder–Decoderが複数タスクで良好でした。大規模化した最終成績には構造だけでなく、データ・計算量・マルチタスク訓練も寄与し得ます。新課題に転用する際は、出力形式の誤りと知識の誤りを別に数えます。
+
+原典Table 7では、元のTokenの15%を隠す設定で、区間長だけを変えます。入力500 Tokenなら隠すのは75 Tokenで、平均長3では約25区間です。一つずつ隠す場合より目印が少なくなります。著者の下流評価では、平均長2・3・10のSuperGLUEスコアはそれぞれ72.20・72.53・70.44でした。一方で、同じ各条件のSQuADは82.09・81.84・81.84です。平均長3がすべての課題で最良という読み方はできません。

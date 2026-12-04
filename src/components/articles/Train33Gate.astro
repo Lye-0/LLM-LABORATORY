@@ -1,0 +1,15 @@
+<figure>
+  <svg viewBox="0 0 450 254" role="img" aria-labelledby="train33gate-title">
+    <title id="train33gate-title">同じ入力1が二つの投影に分岐し、同じ行の値だけを掛け、下向き投影で足す。</title>
+    <g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M225 30V42H105V56 M225 42H345V56"/><path d="M105 99V125H196 M345 99V125H254"/><path d="M225 148V178 M225 202V223"/></g>
+    <g text-anchor="middle" fill="currentColor" font-size="14">
+      <text x="225" y="24">残差経路から受け取る x = 1</text>
+      <text x="105" y="74">値の枝　Wᵤ x</text><text x="105" y="95">[3, 4]</text>
+      <text x="345" y="74">ゲートの枝　SiLU(Wg x)</text><text x="345" y="95">[0, 0.731]</text>
+      <text x="225" y="131">⊙</text><text x="225" y="147">同じ成分で掛ける</text>
+      <text x="225" y="195">[0, 2.924]</text><text x="225" y="244">Wᵈ で幅を戻す　0 + 2.924</text>
+    </g>
+  </svg>
+  <figcaption>Tokenが一つのときのMLPの枝。入力Tokenを増やすと、この図の演算が各位置に繰り返されます。</figcaption>
+</figure>
+<style>svg{display:block;max-width:34rem;width:100%;height:auto;margin-inline:auto}</style>

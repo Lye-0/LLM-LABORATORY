@@ -19,6 +19,15 @@ sources: [{"title":"Hungry Hungry Hippos: Towards Language Modeling with State S
 
 import CalculationPath from "../../components/articles/CalculationPath.astro";
 
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 単に昔の入力を足すだけでは何が足りない？
+
+ある系列に「Aの直後は7、Bの直後は3」という組が出て、最後にAだけが出たとします。欲しい答えは、7と3の合計でも、直前に読んだ3でもありません。過去の値を保存する操作に加え、今の問いと対応した値を選ぶ操作が必要です。線形な時系列フィルタの係数が入力内容によらず固定なら、「何位置前か」は表せても「今の鍵と同じものの次か」を一段で選びにくくなります。
+
+H3ブロックはTransformerの系列混合の位置に入り、その後に通常のMLP、残差経路を組み合わせます。著者はすべての混合をH3にする場合と、一部を従来のAttentionに戻す場合を分けて実験しました。
+
 ## 線形フィルタだけでは、対になった値を選びにくい
 H3はSSM型モデルが苦手な「過去の記号を思い出す」「複数位置の情報を比較する」操作を合成課題で切り分けました。入力からQ,K,Vの枝を作り、KをずらすSSM、Vとの乗算、履歴を混ぜるSSM、最後のQによるゲートを組み合わせます。乗算が、内容で情報を選ぶ場所になります。
 
@@ -26,6 +35,19 @@ H3はSSM型モデルが苦手な「過去の記号を思い出す」「複数位
 概念例で系列を「A,7,B,3,A」とします。隣り合うAと7の情報を同じ時刻で掛けるには、K側でAを1時刻遅らせます。AとBが別々の成分なら、Aの成分に7、Bの成分に3を書き込み、最後のAから対応する成分を読めます。この図は学習済み層の数値の再現ではなく、論文が必要とした三つの役割です。
 
 <CalculationPath steps={[{"label":"時刻を合わせる","value":"前位置Aと現在値7"},{"label":"関連を作る","value":"ずらしたKeyとValueを乗算"},{"label":"履歴から選ぶ","value":"状態を混ぜ、現在のQueryでゲート"}]} caption="足し算だけでなく入力依存の乗算が、どの鍵とどの値の組かを区別します。" />
+
+## 時刻をそろえると、積のどの成分に記憶が残る？
+
+教育例としてAとBの鍵を二つの成分に、値の情報を先頭の成分に割り当てます。時刻2のValueは(7,0)、時刻4は(3,0)。shift SSMが1個前の鍵を選び、diag SSMが二つの外積を単純に足して保持すると仮定します。実モデルはこの時間方向のフィルタを学習します。
+
+<Formula tex={String.raw`M_2=\begin{pmatrix}1\\0\end{pmatrix}\begin{pmatrix}7&0\end{pmatrix}=\begin{pmatrix}7&0\\0&0\end{pmatrix},\qquad M_4=\begin{pmatrix}0\\1\end{pmatrix}\begin{pmatrix}3&0\end{pmatrix}=\begin{pmatrix}0&0\\3&0\end{pmatrix}`} />
+<Formula tex={String.raw`q_A^\top(M_2+M_4)=\begin{pmatrix}1&0\end{pmatrix}\begin{pmatrix}7&0\\3&0\end{pmatrix}=\begin{pmatrix}7&0\end{pmatrix}`} />
+
+<Arch33Matrix corner="状態の行" columns={["値の成分1","値の成分2"]} rows={["鍵Aの成分","鍵Bの成分"]} cells={[["7","0"],["3","0"]]} emphasis={[[0,1],[]]} caption="現在のQueryが (1,0) なら太枠の行を読み出す。時刻5のQを (0,1) に変えると、同じ履歴から (3,0) が返る。" />
+
+Algorithm 1では、各Headの幅をhとすると、各時刻の外積はh×h、T時刻分でT×h×hです。diagonal SSMは時間方向にこれを集約し、各時刻でその出力を現在のQueryと掛けてh成分に戻します。Headを連結して投影すれば、残差ストリームへ元の幅で合流できます。長い系列の訓練を高速に行うためのFlashConvは、この記憶の**意味**と、畳み込みをGPUでどう実行するかという二つの問題の後者を扱います。
+
+Table 3ではOpenWebText・50B学習Token・12層・約125Mの条件でPPLはS4D 24.9、H3 21.0、Transformer 20.6、H3の2層をAttentionにした構成19.6でした。小さい方が良い指標です。人工課題の正答率から自然言語全体の損失を推測せず、モデル設計を比較する二つ目の実験として読みます。
 
 ## 計算と能力はどう検証された？
 著者はSSMの畳み込みを高速化するFlashConvと、チャンクをまたぐstate passingも開発しました。Table 12の人工的な連想再生では長さ20で学習した2層H3が、長さ20で99.8%、40で98.4%の最終Token精度を報告。さらに一部にAttentionを残したハイブリッド言語モデルを評価しています。人工課題の外挿成功は、任意の長さの実文章を完全に想起する証明ではありません。
