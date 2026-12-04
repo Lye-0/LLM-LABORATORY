@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-specialized-head-gates
+kind: paper
+title: 翻訳モデルの専門化したHeadは、疎なゲートを学習すると最後まで残るか
+description: 位置・構文などのパターンの観察と、性能を保つために選ばれるHeadを別に確かめる。
+domains: [compression, architectures, inference]
+aliases: ["specialized-head-gates"]
+year: 2019
+originalTitle: "Analyzing Multi-Head Self-Attention: Specialized Heads Do the Heavy Lifting, the Rest Can Be Pruned"
+authors: "Elena Voita, David Talbot, Fedor Moiseev, Rico Sennrich, Ivan Titov"
+version: "ACL 2019、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1905.09418v2"}
+identifiers: ['arxiv:1905.09418']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-head-mask-sensitivity","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"Analyzing Multi-Head Self-Attention: Specialized Heads Do the Heavy Lifting, the Rest Can Be Pruned","url":"https://arxiv.org/pdf/1905.09418v2","locator":"§3–5、specialized heads・L0 gates・English–Russian WMT"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 直前の語を見るHeadは、見やすいから重要といえるか
+
+Attentionの地図で隣の語を強く読んでいても、同じ働きの別Headがあれば一つを消して補えるかもしれません。著者は翻訳EncoderのHeadが一貫して担う位置・構文などの役割を観察し、さらに学習可能なゲートを使って、翻訳性能と使うHead数の両方を考慮して削りました。
+
+<Formula tex={String.raw`L=L_{\rm task}+\lambda\sum_h p(g_h\ne0)`} />
+
+教育例で四つのHeadのゲートが開く確率(.95,.10,.40,.05)なら期待稼働数は1.5。あるForwardで1.5個のHeadを実行するのではなく、学習時の期待量です。ゲートの微分可能な緩和を使えば、どのHeadを残すかをタスク損失と同時に推定できます。
+
+英露WMTのある設定では48 Encoder Headsのうち38を削ってBLEU低下は0.15でした。これは10 Headで全翻訳・全層が十分という普遍的な結論ではなく、Encoderのどの組を残すかと対象言語・学習条件に依存する結果です。構文との相関、ある時点の注意重み、実際の除去後の性能は別々に検査します。

@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-forward-free-pruning
+kind: paper
+title: 入力を一度も流さず、重みの関係から削る層を選ぶと何が見える？
+description: 重みの方向・大きさの比較と、実際の入力で生じる機能差の区別からWRPを説明する。
+domains: [compression, architectures, inference]
+aliases: ["forward-free-pruning"]
+year: 2026
+originalTitle: "Forward-Free LLM Depth Pruning via Weight Redundancy"
+authors: "Vincent-Daniel Yun, Woosang Lim"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2609.09883v2"}
+identifiers: ['arxiv:2609.09883']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-pruning-objective-search","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"Forward-Free LLM Depth Pruning via Weight Redundancy","url":"https://arxiv.org/pdf/2609.09883v2","locator":"method、attention output/MLP down-projection weight similarity、depth pruning evaluations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 校正データを用意できなくても、候補を絞れるか
+
+WRPはcheckpoint内でAttentionの出力投影とMLPのdown投影を層間で比較し、相対的なスケールも加味した層対の類似度行列を作ります。層を一つずつ独立の大きさだけで採点するのとは異なり、似た層のまとまりの中でどれを残すかを考えます。
+
+教育例で一列の投影がA=(1,0)、B=(2,0)、C=(0,1)。AとBのcosineは1でも長さ比は2、AとCのcosineは0。これらを別に保持すれば、同じ方向に強く書く場合と、まったく別の方向に書く場合を区別できます。ただしAとBに来る活性が異なれば、同じ行列でも同じ出力にはなりません。
+
+<Formula tex={String.raw`\|W_A h_A-W_B h_B\|\ \text{は}\ W_A,W_B\ \text{だけでは決まらない}`} />
+
+著者はデータやForwardなしで候補を決める段階と、剪定後に下流課題上で性能を測る段階を分けました。重みの大きさだけを使う既存のforward-free方式より改善し、活性を使う方法に近い成績となる条件を報告しています。「入力なし」とは剪定順位を求める段階の条件で、検証データなしで品質を保証するという結果ではありません。

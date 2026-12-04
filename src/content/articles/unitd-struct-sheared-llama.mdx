@@ -1,0 +1,34 @@
+---
+uid: paper:unitd-struct-sheared-llama
+kind: paper
+title: 目標の形に切りそろえた後、学び直すデータの割合も調整する
+description: Sheared LLaMAの対象shapeの剪定と動的バッチ構成を、二つの別々の回復課題として読む。
+domains: [compression, architectures, inference]
+aliases: ["sheared-llama"]
+year: 2023
+originalTitle: "Sheared LLaMA: Accelerating Language Model Pre-training via Structured Pruning"
+authors: "Mengzhou Xia, Tianyu Gao, Zhiyuan Zeng, Danqi Chen"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2310.06694v2"}
+identifiers: ['arxiv:2310.06694']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-minitron-family","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"Sheared LLaMA: Accelerating Language Model Pre-training via Structured Pruning","url":"https://arxiv.org/pdf/2310.06694v2","locator":"§2–4、targeted pruning・dynamic batch loading、LLaMA2-7B experiments"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 7Bから小型モデルを作るとき、単に小さい重みを順に捨てる？
+
+実装しやすい小型モデルには指定した層数・Head数・残差幅・FFN幅が必要です。Sheared LLaMAは元の大きな事前学習モデルから対象shapeへ向けて構造を選び、さらに学習を続けます。小さい値が何%消えたかだけでは、狙った形の密なモデルになるとは限りません。
+
+|教育用の構成|層数|隠れ幅|MLP中間幅|推論時に変わるもの|
+|---|---:|---:|---:|---|
+|元|8|16|64|各段で16→64→16|
+|目標|6|12|32|全6段で12→32→12|
+
+除去後にはドメインごとの損失が一様に悪くなるとは限りません。目標とする損失への遅れに応じてバッチのデータ比率を調整すれば、特定分野だけを習い直す状態を検査できます。埋め込み幅と中間幅の変更、学習中のデータ混合は別の設計段階です。
+
+原論文はLLaMA2-7Bから1.3B・2.7Bのモデルを作り、同規模の公開モデルやinstruction tuningを含む評価と比較しました。報告する少ない計算は既存の大きなcheckpointを使う前提で、教師の最初の事前学習コストを含めたゼロからの家族全体の費用とは別です。

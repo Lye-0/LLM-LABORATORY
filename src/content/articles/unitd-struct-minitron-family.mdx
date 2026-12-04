@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-minitron-family
+kind: paper
+title: 一つの15Bモデルから複数サイズを作る費用を、どこから数える？
+description: 深さ、幅、Head、MLPを減らす選択と、蒸留で回復する費用をモデル系列全体で比較する。
+domains: [compression, architectures, inference]
+aliases: ["minitron-family"]
+year: 2024
+originalTitle: "Compact Language Models via Pruning and Knowledge Distillation"
+authors: "Saurav Muralidharan, Sharath Turuvekere Sreenivas, Raviraj Joshi, Marcin Chochowski, Mostofa Patwary, Mohammad Shoeybi, Bryan Catanzaro, Jan Kautz, Pavlo Molchanov"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2407.14679v2"}
+identifiers: ['arxiv:2407.14679']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-sheared-llama","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"Compact Language Models via Pruning and Knowledge Distillation","url":"https://arxiv.org/pdf/2407.14679v2","locator":"§3–5、depth/width pruning・distillation・model family costs"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 4Bと8Bを両方配備したいとき、すべて最初から学ぶか
+
+Minitronの研究は既存のNemotron-4系を基に、深さ、隠れ幅、Attention・MLPの成分などを構造的に削り、知識蒸留で学び直す設計を比較しました。単一の枝刈り指標を提案するだけでなく、軸・サイズ・再訓練法を組み合わせるときの実験です。
+
+教育例で教師モデルの訓練に100単位、小型2モデルの独立事前学習に50と30を要すれば、系列全体は180。教師を再利用して追加費用10と6なら116です。小型ごとの追加費用の削減率と、系列全体180/116≈1.55の比は同じになりません。
+
+<Formula tex={String.raw`C_{\rm family}=C_{\rm base}+\sum_j(C_{{\rm prune},j}+C_{{\rm recovery},j})`} />
+
+著者は15Bから8B・4Bを作り、各小型を新規に訓練する場合に比べ最大40倍少ない訓練Token、15Bを含む系列全体で1.8倍の計算費用削減を報告しました。Token数だけでは各stepのTeacher計算やStudent幅を表さず、同じ「倍」を一つの速度値にできません。精度も削除直後と蒸留後で別に確認します。

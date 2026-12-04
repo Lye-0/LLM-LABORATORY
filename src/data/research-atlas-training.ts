@@ -78,6 +78,7 @@ export const trainingAtlas: ResearchMap[] = [
         explanation: 'どちらも学習で層を確率的に飛ばすが、推論時の目的が違う。LayerDropは選んだ浅い部分モデル自体を使えるようにする。LayerSkipの自己推測復号は浅い層に候補生成を任せた後、同じモデルの深い層を検証に使って回答を確定する。',
         evidence: 'https://arxiv.org/pdf/2404.16710',
       },
+      {from:'figtrain-layerdrop',to:'unitd-struct-shortgpt-block-influence',relation:'比較',explanation:'LayerDropは訓練中のランダムな層除去により浅い部分モデルを使いやすくする。ShortGPTは既に学習したモデルの入口と出口の向きを測り、ブロックを丸ごと削る候補を選ぶ。確率的に省いて訓練したかと、校正入力でどの層を外すかを区別する。',evidence:'https://arxiv.org/abs/2403.03853'},
     ],
   },
 ];

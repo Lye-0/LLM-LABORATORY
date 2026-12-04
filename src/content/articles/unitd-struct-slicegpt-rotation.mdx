@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-slicegpt-rotation
+kind: paper
+title: 座標を回してからまるごと一方向を落とすSliceGPT
+description: 関数を保つ座標変更と、情報を失う低次元化の境界を二次元で追う。
+domains: [compression, architectures, inference]
+aliases: ["slicegpt-rotation"]
+year: 2024
+originalTitle: "SliceGPT: Compress Large Language Models by Deleting Rows and Columns"
+authors: "Saleh Ashkboos, Maximilian L. Croci, Marcelo Gennari do Nascimento, Torsten Hoefler, James Hensman"
+version: "ICLR 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2401.15024v2"}
+identifiers: ['arxiv:2401.15024']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-mlp-fluctuation-pruning","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"SliceGPT: Compress Large Language Models by Deleting Rows and Columns","url":"https://arxiv.org/pdf/2401.15024v2","locator":"§2–4、computational invariance・PCA・low-dimensional dense layers"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import SliceAxis from '../../components/articles/SliceAxis.astro';
+
+## 第一成分、第二成分のどちらも大きいのに、なぜ幅を縮められる？
+
+校正Activationがいつも(2,2),(−2,−2)という対角線上にあるとします。元の二つの軸はともに変動が大きく、どちらか一方をそのまま消せば元ベクトルを復元できません。一方、対角方向とその垂直方向を新しい軸に取れば、二つ目は常に0です。
+
+<SliceAxis />
+
+<Formula tex={String.raw`u=(1,1)/\sqrt2,\quad v=(1,-1)/\sqrt2,\quad (u^\top x,v^\top x)=(2\sqrt2,0)\quad(x=(2,2))`} />
+
+SliceGPTはモデルの演算を保つ変換を使って層ごとの隠れ表現を回転し、実際のActivationからPCAで捨てやすい方向を選びます。隣接する投影や残差の基底の対応も調整して小さい密な行列にします。座標変更だけなら元の計算を保てても、その後に幅を切る操作は一般に近似です。未観測入力(2,−2)なら図で削った方向だけに乗ります。
+
+著者は最大25%のパラメータ削減で、Llama-2 70B、OPT 66B、Phi-2のzero-shot評価における元性能の保持率をそれぞれ約99%、99%、90%と報告しました。これは25%の疎ゼロを作った割合とも、評価タスク正答率そのものとも異なります。

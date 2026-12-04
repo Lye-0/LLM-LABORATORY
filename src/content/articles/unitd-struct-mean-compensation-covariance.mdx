@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-mean-compensation-covariance
+kind: technology
+title: 二つの成分を同時に消して平均で補ったら、誤差は足し算になる？
+description: 相関の符号で、二列を落としたときの出力誤差が0にも4にもなり得る例を作る。
+domains: [compression, architectures]
+aliases: ["pruning covariance","bias compensation"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-mlp-fluctuation-pruning","reason":"平均補償つきFLAPの例へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2312.11983","locator":"variance and compensation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 出力がy=x₁+x₂のとき
+
+両成分の平均0、分散1とします。二つを落として平均0を返すと、元の出力との二乗誤差の平均はx₁とx₂の相関にも依存します。
+
+<Formula tex={String.raw`\mathbb E[(x_1+x_2)^2]=1+1+2\mathrm{Cov}(x_1,x_2)`} />
+
+x₂=x₁なら共分散1で誤差4、x₂=−x₁なら−1で誤差0。各成分を一つずつ落とした場合の誤差はどちらのデータでも1です。同時に消す場合、二つの出力寄与がもともと相殺していたか、同じ向きに重なっていたかで結果が変わります。
+
+実際のFFNのdown投影では列wᵢ,wⱼの向きも効き、交差項は2(wᵢᵀwⱼ) Cov(xᵢ,xⱼ)です。校正データの相関が別分布で保たれるかを確かめ、各列の独立スコアを足す近似の限界を把握します。
