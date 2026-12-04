@@ -1,0 +1,22 @@
+---
+const y = (energy: number) => 155 - 11 * energy;
+---
+<figure>
+  <svg viewBox="0 0 300 200" role="img" aria-label="バッチの二乗平均は10から2へ変わる。保存値は4から7、4.5へ穏やかに変化する。">
+    <g fill="none" stroke="var(--muted)">
+      <path d="M32 22V155H281"/>
+      {[0, 5, 10].map(n=><path d={`M32 ${y(n)}H275`} stroke-dasharray="2 4" />)}
+    </g>
+    <path d={`M56 ${y(4)}L148 ${y(7)}L248 ${y(4.5)}`} fill="none" stroke="var(--accent)" stroke-width="3"/>
+    {[[56,4],[148,7],[248,4.5]].map(([x,n])=><circle cx={x} cy={y(n)} r="4" fill="var(--accent)"/>)}
+    {[[148,10],[248,2]].map(([x,n])=><rect x={x-4} y={y(n)-4} width="8" height="8" fill="var(--amber)"/>)}
+    <g fill="currentColor" font-size="12">
+      <text x="8" y="15">二乗平均</text>
+      {[0,5,10].map(n=><text text-anchor="end" x="26" y={y(n)+4}>{n}</text>)}
+      <text x="43" y="176">初期</text><text x="121" y="176">第1回後</text><text x="221" y="176">第2回後</text>
+      <text x="60" y={y(4)-7}>4</text><text x="156" y={y(7)+4}>7</text><text x="254" y={y(4.5)+4}>4.5</text>
+    </g>
+  </svg>
+  <figcaption>■ は今回のバッチから観測した値、線で結んだ ● は保存値です。第2回のForwardが読むのは第1回後の ●（7）で、割るときに平方根を取ります。</figcaption>
+</figure>
+<style>svg{display:block;width:min(100%,26rem);margin-inline:auto}</style>
