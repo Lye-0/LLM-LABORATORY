@@ -42,3 +42,11 @@
 NLI11本（SNLI、MultiNLI、HANS、Stress Test、Lexical NLI、EQUATE、数のNLI、CommitmentBank、判断の不一致、Defeasible NLI、LLM生成データの偏り）は原典確認・独立点検を終えた。語の重複・統語、数の包含、話者の確信という論点を追跡でき、教育用の数直線図も作成した。モデル内部の仕組みを優先する今回の選定では収録を保留し、原稿と専用図を drafts/phase33-nli に移した。サイトの件数・検索には含めない。その後のデータ品質11候補も原典の取得までで新規記事は作成しなかった。
 
 次単位はTokenizerの推論・語彙構築、語彙を交換した際の埋め込み初期化、入力列の長さの変換。既存の語彙拡張・Embedding教材、SentencePiece、BPE-Dropout、ByT5、SGNS、fastText、CharCNN、ELMo、SBERT等との重複を確認した。
+
+## 語彙・埋め込みのモデル内部（11論文、6技術、1比較）
+
+既存のEmbeddingの参照方法、追加行の学習、BPE、ByT5、fastText、CharCNNの仕組みと役割を照合した。新規論文はWECHSEL、FOCUS、HYPEROFA、TokAlign、Parallel Tokenizers、CANINE、SaGe、BPE-knockout、ReBPE、PathPiece、Dynamic Tokenization。初出年を特定した原典は掲載版とarXivの識別子を分けた。BPE-knockoutは先行する2023年の学位論文とは区別して2024年の会議版を掲げた。
+
+独立担当は、補助空間で類似を測り元のモデル行を混ぜること、Sparsemaxのλ=.2と(2.8,.6)、因子[V,r]×[r,d]、CANINEの8→2→8と文字固有の局所経路、結合削除と依存修復、最短経路の3対2、バッチ内短縮6→4とlogits非同一を復元した。6技術で対応したID置換と予測語、近傍混合係数.881/.119、射影の総和1、部分ハッシュ衝突、最短経路の2通り、結合依存の到達可能性を確認した。比較は一対一コピー・近傍の凸結合・学習した予測を同条件の2行で比べ、共通語彙が少ない条件と追加学習の役割を明示した。
+
+次は既存Softmaxのランク記事と内容を重ねず、頻度ごとの出力クラスタ、入出力行の幅の違い、元入力からのコピー混合、開語彙の単語生成と再利用を確認する。

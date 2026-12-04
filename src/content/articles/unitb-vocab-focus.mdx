@@ -1,0 +1,39 @@
+---
+uid: "paper:unitb-vocab-focus"
+kind: "paper"
+title: "FOCUSで新しい語彙の行を、共有Tokenだけから組み立てる"
+description: "元と先の語彙に共通する行を固定し、補助空間の類似度をSparsemaxで疎な重みに変える。"
+domains: ["tokenization"]
+aliases: ["focus","FOCUS: Effective Embedding Initialization for Monolingual Specialization of Multilingual Models"]
+year: 2023
+originalTitle: "FOCUS: Effective Embedding Initialization for Monolingual Specialization of Multilingual Models"
+authors: "Konstantin Dobler, Gerard De Melo"
+version: "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing 2023 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.emnlp-main.829/"}
+identifiers: ["doi:10.18653/v1/2023.emnlp-main.829", "acl:2023.emnlp-main.829", "arxiv:2305.14481"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FOCUS: Effective Embedding Initialization for Monolingual Specialization of Multilingual Models","url":"https://aclanthology.org/2023.emnlp-main.829.pdf","locator":"§3、式1–5、Table 7、overlapping tokensとsparsemax"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-wechsel","reason":"選ぶ近傍と係数の作り方を比較する"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TransferRows from '../../components/articles/TransferRows.astro';
+
+## 言語に合わせた語彙には、元の表と共通の項目もある
+
+同じ表記のTokenが新旧語彙にあれば、ID番号が変わっても文字列の対応で元の行をコピーできます。FOCUSで残る問題は、新しい語彙だけにあるTokenです。対象言語のコーパスで作った補助ベクトルを参照し、共通Tokenとの類似を測ります。共通語彙が元のTransformerの座標と対象言語の座標を結ぶ足場になります。
+
+## Sparsemaxが候補をゼロにする計算
+
+仮に3候補のコサイン類似度を(0.9, 0.5, −0.3)とします。FOCUSの実装には候補の選別もありますが、ここではSparsemaxの作用に注目します。総和1の非負ベクトルへ射影すると、上位2要素はしきい値0.2を引いて0.7、0.3。最後は負なので0です。
+
+<Formula tex={String.raw`w_i=\max(s_i-\lambda,0),\quad \sum_iw_i=1,\quad \lambda=(0.9+0.5-1)/2=0.2`} />
+
+<TransferRows anchors={['共有A','共有B','共有C']} rows={[[4,0],[0,2],[5,5]]} weights={[0.7,0.3,0]} outline="右端の寄与を足すと新Tokenの初期値は(2.8,0.6)。大きな値を持つCも、類似の重みが0なら寄与しない。" />
+
+A・Bの係数は補助空間で決まり、右端は元の学習済み空間にある行の和です。補助の静的ベクトルそのものをTransformerに差し込む方式ではありません。共通Tokenがほとんど無い場合や同じ表記の意味がずれる場合には、この足場が弱くなります。
+
+著者はXLM-Rを対象言語へ特化させ、ランダム初期化等と比較し、言語モデリング・下流課題で改善を報告しました。Table 7ではドイツ語の重複Tokenを500件サンプルして内容を人が調べました。表記一致があるだけで、その全てが有効な意味の橋になるとは仮定していません。

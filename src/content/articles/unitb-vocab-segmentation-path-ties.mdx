@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-segmentation-path-ties"
+kind: "technology"
+title: "同じ最短長でも、別のToken列がモデルへ渡る条件を調べる"
+description: "辞書上の分割を動的計画法で数え、最短手順の個数と最短Token数を区別する。"
+domains: ["tokenization"]
+aliases: ["segmentation lattice ties","最短分割の同点"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-pathpiece","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Tokenization Is More Than Compression","url":"https://aclanthology.org/2024.emnlp-main.40.pdf","locator":"§2–3、Algorithm 1、minimum token countとtie-breaking"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## abcを2 Tokenにできるなら、分割結果まで決まるか
+
+語彙にa、b、c、ab、bcがあり、abcはありません。するとa｜bcとab｜cはどちらも2 Tokenです。最短Token数を保存する配列だけでは、モデルが読む語彙行の順は決まりません。
+
+<EvaluationMarks axes={["境界0","境界1","境界2","境界3"]} rows={[{"label":"最短コスト","cells":["0","1（a）","1（ab）",{"text":"2","focus":true}]},{"label":"最短経路数","cells":["1","1","1",{"text":"2","focus":true}]},{"label":"最後の候補","cells":["—","a","ab","bcまたはc"]}]} caption="境界3へ最適に届く直前位置は1と2。両方の経路数を足して2通り。" />
+
+各終点jで直前位置iを調べます。より小さいコストを見つけたら最短値と経路数を交換し、同じ最短値ならそのiまでの最短経路数を加えます。全ての分割を列挙せずに個数を数えられます。一つの分割を出力する場合は、同点を語彙順・既定の規則・乱択などのどれで選ぶかを記録します。
+
+同じ長さ2でも、Lookupされる行はE[a]とE[bc]、またはE[ab]とE[c]で異なります。したがって同じToken数の分割を選べばモデルのlogitsが同じになる、とは保証できません。語境界や前処理で禁止する辺を決めると、最短値や経路数も変わります。

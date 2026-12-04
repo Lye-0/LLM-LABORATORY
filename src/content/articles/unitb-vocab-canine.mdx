@@ -1,0 +1,41 @@
+---
+uid: "paper:unitb-vocab-canine"
+kind: "paper"
+title: "CANINEで文字のまま読み始め、短い系列で深く計算してから文字位置へ戻す"
+description: "コードポイントのハッシュ埋め込み、stride付き畳み込み、局所と大域の表現を結ぶ経路を追う。"
+domains: ["tokenization"]
+aliases: ["canine","Canine: Pre-training an Efficient Tokenization-Free Encoder for Language Representation"]
+year: 2021
+originalTitle: "Canine: Pre-training an Efficient Tokenization-Free Encoder for Language Representation"
+authors: "Jonathan H. Clark, Dan Garrette, Iulia Turc, John Wieting"
+version: "Transactions of the Association for Computational Linguistics 2022 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.tacl-1.5/"}
+identifiers: ["doi:10.1162/tacl_a_00448", "acl:2022.tacl-1.5", "arxiv:2103.06874"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Canine: Pre-training an Efficient Tokenization-Free Encoder for Language Representation","url":"https://aclanthology.org/2022.tacl-1.5.pdf","locator":"§3–4、Fig. 1、Table 2、hash embeddings・downsampling・upsampling"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unita-train-byt5","reason":"Byte列を直接使う別の構成と比較する"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import CharacterPyramid from '../../components/articles/CharacterPyramid.astro';
+
+## サブワード辞書を使わずに入力すると、なぜ長さが問題になる？
+
+文字そのものを入力できれば、新しい綴りでも語彙の境界を先に決める必要がありません。ただし2,048文字をそのまま深い自己Attentionに通すと、1 Headで各層2,048²個の位置対を扱います。CANINEは文字に近い入口・出口を保ちつつ、高価な中央部では系列を短くします。入力単位はUnicodeコードポイントで、UTF-8の各バイトを別位置にする設計とは異なります。
+
+<CharacterPyramid />
+
+## コードポイントから各文字固有の出力まで
+
+語彙全体の巨大な表を一つ作る代わりに、コードポイントを複数のハッシュ関数で別々の表の行へ写し、取り出した部分ベクトルを連結します。一つの表で衝突しても、全ての表で同じ組を引くとは限りません。文字ごとに局所的な文脈を取り、畳み込みで連続4位置を縮約します。中央の大域Transformerで文脈化した後、同じ代表を4位置に戻し、元の局所的な文字表現と結んで最終表現を作ります。
+
+<Formula tex={String.raw`[n,d]\ \longrightarrow\ [n/4,d]\ \longrightarrow\ [n/4,d]\ \longrightarrow\ [n,d]`} />
+
+n=2,048なら中央の位置は512。深い全結合Attentionにおける点数だけなら(512/2048)²＝1/16です。入口・出口・FFNの費用は別なので、全体が16倍高速になるわけではありません。例えば回答区間の先頭を返すタスクでは、文字の長さへ戻ることで元入力のどこを指すかを表現できます。
+
+## 入力の単位と学習の教師を区別する
+
+CANINE-Sは文字で入力しつつサブワードの予測を使い、CANINE-Cは文字に基づく予測を使います。Table 2のTyDi QAでは著者版mBERTが段落選択63.2・最小区間51.3、CANINE-Sは66.0・52.5、CANINE-Cは65.7・53.0でした。入力長・パラメータ数・学習目標も異なるため、差をハッシュ関数単独の効果と解釈しません。

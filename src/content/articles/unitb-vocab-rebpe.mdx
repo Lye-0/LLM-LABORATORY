@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-rebpe"
+kind: "paper"
+title: "ReBPEで削除後に見えてきた新しい結合を規則へ戻す"
+description: "一回の削除で複数の境界がまとめて失われる理由と、再結合で責任を局所化する仕組みを追う。"
+domains: ["tokenization"]
+aliases: ["rebpe","ReBPE: Iteratively Improving the Internal Structure of a Structured Tokeniser by Mining its Internal Structure"]
+year: 2026
+originalTitle: "ReBPE: Iteratively Improving the Internal Structure of a Structured Tokeniser by Mining its Internal Structure"
+authors: "Thomas Bauwens, Miryam de Lhoneux"
+version: "Findings of the Association for Computational Linguistics: EACL 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-eacl.211/"}
+identifiers: ["doi:10.18653/v1/2026.findings-eacl.211","acl:2026.findings-eacl.211"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ReBPE: Iteratively Improving the Internal Structure of a Structured Tokeniser by Mining its Internal Structure","url":"https://aclanthology.org/2026.findings-eacl.211.pdf","locator":"§3、Algorithms 1–2、reparation/reification、14言語での境界比較"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitb-vocab-bpeknockout","reason":"元になる結合削除と修繕から読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 4項組のうち一箇所だけ結合したくない場合
+
+BPE-knockoutで一つの中間Tokenを削ると、最終規則が(a,b,c,d)を一度にまとめる形になることがあります。この一規則はa｜b、b｜c、c｜dの三つの境界をすべて消します。もしb｜cだけを残したいのに規則全体を落とせば、aとb、cとdまでばらばらになります。
+
+<EvaluationMarks axes={["左の境界 a｜b","中央 b｜c","右 c｜d"]} rows={[{"label":"4項を一括結合","cells":["消える","消える","消える"]},{"label":"一括規則を削除","cells":["残る","残る","残る"]},{"label":"候補abとcdを個別規則に","cells":[{"text":"別々に結べる","focus":true},{"text":"不要なら残せる","focus":true},{"text":"別々に結べる","focus":true}]}]} caption="教育例の目標分割はab｜cd。実際には各候補が全コーパスの別の語へ与える影響も調べる。" />
+
+ReBPEのreificationでは、削除・修繕によって残った多項の規則を調べ、内部に候補となる二項結合を見つけて、元になった多項結合より前に挿入します。原典は既存ルールとの優先順位の修繕も含め、これらの工程を反復します。同じ語彙サイズでも規則の順番や中間項目が違えば実際の分割は変わります。
+
+著者は14言語で形態境界の適合を調べ、元のBPE-knockoutより平均のF1が改善したと報告しました。教師に使う形態解析の粒度や言語ごとの形態のあり方が異なり、境界F1の改善がモデル生成の全目的の改善になるわけではありません。文字列の圧縮・語彙行のサイズ・下流の成績も別に評価します。

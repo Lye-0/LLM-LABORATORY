@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-merge-dependency-expansion"
+kind: "technology"
+title: "BPEの中間Tokenを消すとき、依存する規則をどこまで展開するか"
+description: "最終語彙の綴りと、その文字列を実際に作る結合経路を分け、残すべき子孫を追跡する。"
+domains: ["tokenization"]
+aliases: ["BPE merge dependency","BPE vocabulary surgery"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-bpeknockout","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"BPE-knockout: Pruning Pre-existing BPE Tokenisers with Backwards-compatible Morphological Semi-supervision","url":"https://aclanthology.org/2024.naacl-long.324.pdf","locator":"§3、Algorithm 1、incoming/outgoing merge records"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 語彙リストにabcdが残っているのに、どうして生成できない？
+
+元の規則はa＋b→ab、ab＋c→abc、abc＋d→abcdです。abを消しても、リストの最後にabcdという文字列を書くことはできます。しかし入力文字を実際にたどると最初のabができず、そのままでは後続規則の左辺が成立しません。
+
+<EvaluationMarks axes={["ab","abc","abcd"]} rows={[{"label":"元の規則","cells":["a,b","ab,c","abc,d"]},{"label":"abを消すだけ","cells":["削除","左辺にabが残る","abcが来ない"]},{"label":"最初の直接依存を修復","cells":[{"text":"削除","focus":true},{"text":"a,b,cで作る","focus":true},"abc,dのまま"]}]} caption="直接の依存先abcを作れるようにすれば、さらに先のabcdの規則はそのまま再び使える。" />
+
+これは任意の古いBPE実装が三項の規則をそのまま処理できるという意味ではありません。規則の表現と適用順を対応させ、改変前後で残すことを意図した文字列を実際にencodeして確認します。別の結合が先に一部を取ってしまうと、同じ三文字があっても三項の左辺は成立しません。
+
+この処理は結合グラフの手術です。学習済みモデルへ接続する場合には、残した各語のIDと元の埋め込み行が整合しているかを別に検査します。語彙数だけをそろえても、分割・ID・表現が一緒に保存されるわけではありません。

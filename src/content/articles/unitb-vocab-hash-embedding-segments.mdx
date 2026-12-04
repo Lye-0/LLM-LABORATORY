@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-hash-embedding-segments"
+kind: "technology"
+title: "複数のハッシュ表で一文字の埋め込みを組み立てる"
+description: "同じバケットを共有した場合でも、一部の成分だけが同じなのか、全成分が同じなのかを区別する。"
+domains: ["tokenization"]
+aliases: ["hash embedding","multi-hash character embeddings"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-canine","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Canine: Pre-training an Efficient Tokenization-Free Encoder for Language Representation","url":"https://aclanthology.org/2022.tacl-1.5.pdf","locator":"§3.1、Unicode character embeddingsをK個のhash tableから連結"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 全ての文字ごとに大きい表を持つ以外の方法
+
+教育例では2個の表、各表4行・2成分を用意します。文字を二つのハッシュ関数へ通し、1番目の表から先頭2成分、2番目から末尾2成分を引きます。連結後の幅は4です。
+
+<EvaluationMarks axes={["表Aの行","表Bの行","共有するもの"]} rows={[{"label":"文字あ","cells":["2","0","基準"]},{"label":"文字い","cells":["2","3",{"text":"先頭の2成分だけ","focus":true}]},{"label":"文字う","cells":["1","0",{"text":"末尾の2成分だけ","focus":true}]},{"label":"文字え","cells":["2","0","両方の行が衝突"]}]} caption="文字列やUnicode自体が同じになるわけではなく、この埋め込み操作の出力が同じになる。" />
+
+全4文字を別個の4成分で持つ仮想例と違い、大きな文字集合でも学習する行数を表サイズで制御できます。独立で一様な4バケットへのハッシュと仮定するなら、特定の異なる二文字が同じ組に落ちる確率は(1/4)²＝1/16です。これは全語彙で衝突が一つでも起きる確率とは違います。実装のハッシュは決定的で、独立一様は教育計算の仮定です。
+
+同じ行を引く文字の勾配はその行へ合流します。表Aだけで衝突しても表Bで区別でき、後段の文脈にも手掛かりが残ります。一方、ハッシュそのものが似た意味の文字を意図的に近づけているわけではありません。

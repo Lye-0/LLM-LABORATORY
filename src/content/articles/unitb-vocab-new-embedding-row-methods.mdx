@@ -1,0 +1,28 @@
+---
+uid: "comparison:unitb-vocab-new-embedding-row-methods"
+kind: "comparison"
+title: "新しい語彙の一行を、コピー・近傍混合・学習した写像でどう作るか"
+description: "同じ二行の元埋め込みを固定し、WECHSEL・FOCUS・HYPEROFA・TokAlignが何を持ち越せるかを比べる。"
+domains: ["tokenization"]
+aliases: ["語彙拡張","embedding initialization","tokenizer transfer"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-wechsel","reason":"§3、静的な二言語空間と近傍混合"},{"id":"paper:unitb-vocab-focus","reason":"§3、共通語彙とSparsemax"},{"id":"paper:unitb-vocab-hyperofa","reason":"§3、外部空間から分解座標を予測"},{"id":"paper:unitb-vocab-tokalign","reason":"§3、共起を基にした語彙IDの整列"}]
+sources: [{"title":"WECHSEL: Effective initialization of subword embeddings for cross-lingual transfer of monolingual language models","url":"https://aclanthology.org/2022.naacl-main.293.pdf","locator":"§3、静的な二言語空間と近傍混合"},{"title":"FOCUS: Effective Embedding Initialization for Monolingual Specialization of Multilingual Models","url":"https://aclanthology.org/2023.emnlp-main.829.pdf","locator":"§3、共通語彙とSparsemax"},{"title":"HYPEROFA: Expanding LLM Vocabulary to New Languages via Hypernetwork-Based Embedding Initialization","url":"https://aclanthology.org/2025.acl-srw.6.pdf","locator":"§3、外部空間から分解座標を予測"},{"title":"TokAlign: Efficient Vocabulary Adaptation via Token Alignment","url":"https://aclanthology.org/2025.acl-long.207.pdf","locator":"§3、共起を基にした語彙IDの整列"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ元モデルに新Token「U」を加える
+
+元の学習済み行Aを(2,0)、Bを(0,2)とします。新しいTokenがどの旧Tokenに近いかを決める情報は、表記、補助語ベクトル、コーパスの共起など手法によって違います。ここで計算する数値は同じ図で仕組みを比べるための仮定値です。
+
+<EvaluationMarks axes={["対応を決めるもの","Uへ置く行","この例での自由度"]} rows={[{"label":"IDの対応・コピー","cells":["共通文字列または推定した1対1の対応",{"text":"Aなら(2,0)","focus":true},"元の候補1行"]},{"label":"近傍混合","cells":["補助空間で計算した重み",{"text":"0.75A+0.25B=(1.5,.5)","focus":true},"2点間の線分"]},{"label":"写像を学習","cells":["古い語から学んだ外部→モデル座標",{"text":"基底に拘束された予測値","focus":true},"元の2行の線分を外れ得る"]}]} caption="同じ補助ベクトルがなくても各手法が動く、という表ではない。候補となる元行の集合と外部情報の要件が異なる。" />
+
+WECHSELでは二言語を橋渡しする静的空間で近傍を決め、元モデルの行を温度付きで混ぜます。FOCUSでは新旧語彙の共通部分が候補です。重複項目が十分なら元モデルの行との対応が明確で、Sparsemaxにより弱い候補は0になります。たとえばAが共有されずBだけなら、WECHSELの上の混合をFOCUSで再現できるとは限りません。
+
+HYPEROFAでは補助語ベクトルから既存行の低次元座標を予測する関数を学び、対象語へ適用します。線分を越えた値を作れても、元の語で学んだ対応が新しい語にも当てはまるとは保証できません。TokAlignでは共有項目や共起表現からID対応を求め、モデルパラメータを対応する新しい行へ並べ直し、追加学習します。既存行を混ぜることと、出力語彙の対応を蒸留に使うことには異なる利点があります。
+
+## 何を確認して選ぶか
+
+まず、元と新の分割器で対象文を実際に分け、元モデルが知っている行と初期値の必要な行を調べます。次に重複文字列が少ないのか、多言語の外部表現が用意できるのか、教師と生徒の語彙IDを整列したいのかを確かめます。共通の原文・計算量・追加学習量で比較し、Token数が異なるPPLだけから決めず、同じ文字やバイトあたりの損失・下流課題・入出力の重み共有も検査します。

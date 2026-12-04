@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-sparse-anchor-projection"
+kind: "technology"
+title: "類似度を疎な混合係数へ射影し、使わない行をゼロにする"
+description: "合計が1になるように共通のしきい値を引き、残る候補数が入力で変わる仕組みを計算する。"
+domains: ["tokenization"]
+aliases: ["sparsemax simplex projection","疎な語彙アンカー"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-focus","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"FOCUS: Effective Embedding Initialization for Monolingual Specialization of Multilingual Models","url":"https://aclanthology.org/2023.emnlp-main.829.pdf","locator":"§3、式4、重なり語彙からの混合"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 毎回上位2語などと決めずに、混ぜる候補を選びたい
+
+三つの補助類似度を大きい順に並べます。出力の目標は「負の重みを使わず、重みの和を1にし、元のスコアからの二乗距離が最小」。Sparsemaxでは各値から同じしきい値λを引き、負になる成分を0にします。
+
+<EvaluationMarks axes={["候補A","候補B","候補C","合計"]} rows={[{"label":"入力","cells":["0.8","0.6","0.1","1.5"]},{"label":"仮に3候補でλ=1/6","cells":["0.633","0.433","−0.067","負がある"]},{"label":"A・Bだけでλ=0.2","cells":[{"text":"0.6","focus":true},{"text":"0.4","focus":true},"0","1.0"]}]} caption="λを引いて落ちた候補はゼロ。3候補のまま負をゼロにしただけでは合計が1を超える。" />
+
+この例は上位2件が残りましたが、(0.4,0.4,0.4)なら全て1/3です。しきい値はグローバルな固定ハイパーパラメータではなく、そのTokenに対する候補のスコアから決まります。FOCUSではこの係数を、対象語彙と元語彙の両方にある行へ掛けます。
+
+すべてを滑らかな正の係数にするsoftmaxと異なり、十分低い候補の元モデル表現は出力へ入らなくなります。ただし選ぶために全候補のスコアを計算していれば、係数が疎になったことだけで探索自体の時間まで減ったとは言えません。

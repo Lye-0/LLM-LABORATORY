@@ -1,0 +1,33 @@
+---
+uid: "paper:unitb-vocab-bpeknockout"
+kind: "paper"
+title: "BPE-knockoutで不都合な結合を消し、後続の語を残す"
+description: "形態境界をまたいだ結合に責任を割り当て、親の結合規則を修繕する操作をたどる。"
+domains: ["tokenization"]
+aliases: ["bpeknockout","BPE-knockout: Pruning Pre-existing BPE Tokenisers with Backwards-compatible Morphological Semi-supervision"]
+year: 2024
+originalTitle: "BPE-knockout: Pruning Pre-existing BPE Tokenisers with Backwards-compatible Morphological Semi-supervision"
+authors: "Thomas Bauwens, Pieter Delobelle"
+version: "Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers) 2024 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.naacl-long.324/"}
+identifiers: ["doi:10.18653/v1/2024.naacl-long.324","acl:2024.naacl-long.324"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"BPE-knockout: Pruning Pre-existing BPE Tokenisers with Backwards-compatible Morphological Semi-supervision","url":"https://aclanthology.org/2024.naacl-long.324.pdf","locator":"§3–5、Algorithm 1、merge graph・blame・repair"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"lesson:vocab-extension","reason":"既存モデルの語彙行との整合も確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一つのTokenを削ると、それを材料にした語まで消える？
+
+架空のBPE規則が「a＋b→ab」「ab＋c→abc」と続くとします。形態境界の教師がa｜bを示す例で、abが境界を壊すことが多いと判明しました。abを単に語彙から消せばabcの規則は入力材料を失い、abcまで使えなくなります。BPE-knockoutは結合の依存を見てこの連鎖を避けます。
+
+<EvaluationMarks axes={["abの規則","abcを作る規則","abcへの到達"]} rows={[{"label":"元のBPE","cells":["a,b→ab","ab,c→abc","可能"]},{"label":"単純な削除","cells":["削除","ab,c→abc","abが作れず不可"]},{"label":"knockoutの修繕","cells":[{"text":"削除","focus":true},{"text":"a,b,c→abc","focus":true},"3項組から到達可能"]}]} caption="教育用の結合グラフ。abcを作る最終規則を残すことと、今後必ずa｜bの分割を出すことは別。" />
+
+原典は形態的な境界と、Tokenizerがどの手順で境界をつぶしたかを突き合わせ、責任の大きい結合を特定します。削除したTokenを入力に使う後続規則では、そのTokenを元の構成要素へ展開します。複数要素の規則になっても長い項目を作る経路が残るため、すべての子孫の行を捨てずに済みます。
+
+## よい境界をどう測ったか
+
+著者は英語・ドイツ語・オランダ語で派生・複合語の境界との一致や、オランダ語RoBERTaでの下流課題を評価しました。原子単位まで分ければ境界を落としにくくても、余分な境界と長い系列が増えます。境界の適合率と再現率、下流課題の値、削った行数は別々に見ます。「後方互換」はすべての文字列が元と同じID列になる意味ではなく、対象と無関係な後続結合をむやみに壊さないための修繕です。

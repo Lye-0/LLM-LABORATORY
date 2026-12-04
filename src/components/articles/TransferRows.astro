@@ -1,0 +1,22 @@
+---
+interface Props { anchors: string[]; rows: [number, number][]; weights: number[]; outline?: string; }
+const { anchors, rows, weights, outline } = Astro.props;
+const result = [0,1].map(j=>weights.reduce((v,w,i)=>v+w*rows[i][j],0));
+---
+<figure>
+  <table>
+    <caption>新しい1行へ、元のどの行がいくら入るか</caption>
+    <thead><tr><th>元Token</th><th>元モデルの行</th><th>混合係数</th><th>新行への寄与</th></tr></thead>
+    <tbody>{anchors.map((token,i)=><tr>
+      <th>{token}</th><td>({rows[i].join(', ')})</td>
+      <td><span class="bar" style={`--mix:${weights[i]*100}%`}>{weights[i].toFixed(2)}</span></td>
+      <td>({rows[i].map(v=>(v*weights[i]).toFixed(2)).join(', ')})</td></tr>)}</tbody>
+    <tfoot><tr><th colspan="3">新Tokenの初期値</th><td>({result.map(x=>x.toFixed(2)).join(', ')})</td></tr></tfoot>
+  </table>
+  <figcaption>{outline ?? '係数は合計1。元の埋め込みのどの成分を合わせるかが、最後の列から読み取れます。'}</figcaption>
+</figure>
+<style>
+  figure{margin:1.3rem 0}table{width:100%;border-collapse:collapse}td,th{padding:.35rem;text-align:start;border-bottom:1px solid var(--line,currentColor)}
+  caption{text-align:start;margin-bottom:.5rem;font-weight:600}.bar{display:block;position:relative;padding:.12rem;border-bottom:.22rem solid transparent;background:linear-gradient(90deg,var(--accent,currentColor) var(--mix),transparent var(--mix)) left bottom / 100% .16rem no-repeat}
+  figcaption{margin-top:.6rem}@media(max-width:480px){td,th{padding:.22rem;font-size:.87rem}}
+</style>
