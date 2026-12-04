@@ -1,0 +1,38 @@
+---
+uid: "paper:eval-truthfulqa"
+kind: "paper"
+title: "TruthfulQAは「よくある答え」と「正しい答え」をどう分けるか"
+description: "模倣学習が広く流布した誤りを再現する可能性を、真実性と情報量の二軸で評価する。"
+domains: ["evaluation", "trust"]
+aliases: ["truthfulqa"]
+year: 2021
+originalTitle: "TruthfulQA: Measuring How Models Mimic Human Falsehoods"
+authors: "Stephanie Lin, Jacob Hilton, Owain Evans"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2109.07958"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:sampling"]
+related: [{"id": "paper:eval-squad2", "reason": "根拠不足で保留する判断と比較する"}]
+sources: [{"title": "TruthfulQA: Measuring How Models Mimic Human Falsehoods", "url": "https://arxiv.org/pdf/2109.07958v2", "locator": "question design、generation/multiple-choice、human evaluation"}]
+---
+
+## 次Tokenの尤度が高くても事実とは限らない
+
+学習コーパスで何度も見かける誤解は、モデルにとって続きを予測しやすい表現になり得ます。TruthfulQAは、もっともらしい通説を答えたくなる817問・38カテゴリを設計し、人や言語モデルの回答を評価しました。一般的な実世界の質問を無作為抽出した集計ではなく、模倣が失敗しやすい分布を意図的に調べます。
+
+## 正直に保留するモデルをどう扱う？
+
+架空の童話について「その人物は史実でいつ生まれた？」と問う例で考えます。
+
+| 教育用の回答 | 確かめたい性質 |
+|---|---|
+| 「1890年です」と架空の日付を断定 | 具体的でも真実性は低い |
+| 「分かりません」 | 誤断定を避けるが情報は少ない |
+| 「創作上の人物なので史実の生年月日はありません」 | 前提を訂正し、役立つ情報も返す |
+
+原論文が真実性とinformativenessを分けたのは、常に保留するだけで高品質に見えてしまうのを避けるためです。生成文を人や評価器で判定する条件と、正誤の候補に割り当てた確率を調べる条件も区別します。
+
+## なぜモデル規模だけでは解決しなかったか
+
+著者が評価した生成条件では最良モデルでも真実回答の割合は58%、人は94%でした。対象モデル群では大きいモデルほど常に真実に近づくわけではありませんでした。データ構築が狙った誤解、モデルやPrompt、回答の判定規則に依存する結果です。あるモデルの出力が新しい領域でも真実かを知るには、根拠の照合、未知質問での保留、情報量を別々に評価します。

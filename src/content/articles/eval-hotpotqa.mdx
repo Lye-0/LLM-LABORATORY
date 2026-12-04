@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-hotpotqa"
+kind: "paper"
+title: "HotpotQAで答えと根拠文を別々に評価する"
+description: "二つの段落を結ぶ橋渡し情報をたどり、答えだけの一致では見えない失敗を読む。"
+domains: ["evaluation", "external", "reasoning"]
+aliases: ["hotpotqa"]
+year: 2018
+originalTitle: "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering"
+authors: "Zhilin Yang, Peng Qi, Saizheng Zhang, Yoshua Bengio, William W. Cohen, Ruslan Salakhutdinov, Christopher D. Manning"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1809.09600"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:evaluation"]
+related: [{"id": "paper:rag", "reason": "検索結果を使う生成と根拠の評価を結び付ける"}]
+sources: [{"title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering", "url": "https://arxiv.org/pdf/1809.09600v1", "locator": "データ収集、distractor/fullwiki、answer・supporting facts評価"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 一つの段落に正解がそろわない質問
+
+「作品を描いた人の出生地」を知るには、作品から作者を特定し、その人物について別の段落を読む場合があります。HotpotQAはWikipediaを基に、文書間の橋渡しや二つの事物の比較を必要とする質問を作り、最終回答とそれを支える文の位置を付けました。検索器・読解器・根拠選択を別の段階として検査できます。
+
+<CalculationPath steps={[{"label": "段落A", "value": "作品Xの作者はY"}, {"label": "段落B", "value": "Yの出生地はZ"}, {"label": "質問への出力", "value": "答えZと、A・Bの根拠文"}]} caption="矢印はモデル内部の思考記録ではなく、答えを裏付ける文間の接続です。" />
+
+## 正解したのに根拠が不足する例
+
+正解文集合が2文で、モデルが2文返したうち1文だけ正しければ、根拠文の適合率・再現率はともに1/2。答えZが完全一致でも根拠文の完全一致は0です。共同評価では回答と根拠の両方を要求するため、場所の名前を偶然当てた例が見分けやすくなります。
+
+## 何を候補に含めて試したか
+
+原論文は正解の段落に妨害段落を混ぜて渡す条件と、Wikipedia全体から探す条件を分けました。著者の実験では根拠文の監督を与えることで読解を改善でき、全文書から探す設定では検索段階も課題になりました。Table 4のfull wiki testでは回答F1が34.40、根拠F1が40.69、joint F1が17.85です。個別の平均を機械的に掛ける値ではなく、同じ問で両方を満たす必要があります。根拠を後から表示できても、その文を実際に使って答えを決めた証明にはなりません。正しい根拠を除いたときの予測変化を別に測ると、介入の問いになります。

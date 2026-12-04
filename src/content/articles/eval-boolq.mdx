@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-boolq"
+kind: "paper"
+title: "BoolQで「はい」と「いいえ」の根拠を読む"
+description: "自然に生じた二択質問を使い、多数派基準と含意判断の転移を切り分ける。"
+domains: ["evaluation", "data"]
+aliases: ["boolq"]
+year: 2019
+originalTitle: "BoolQ: Exploring the Surprising Difficulty of Natural Yes/No Questions"
+authors: "Christopher Clark, Kenton Lee, Ming-Wei Chang, Tom Kwiatkowski, Michael Collins, Kristina Toutanova"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1905.10044"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:data-evaluation"]
+related: [{"id": "paper:bert", "reason": "事前学習表現を含意と読解へ適応する"}]
+sources: [{"title": "BoolQ: Exploring the Surprising Difficulty of Natural Yes/No Questions", "url": "https://arxiv.org/pdf/1905.10044v1", "locator": "データ収集、transfer experiments、accuracy比較"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 二択にすれば理解は簡単になる？
+
+答えを二語に制限すると出力形式は単純になります。一方、問いの言い換えや否定が段落の事実と整合するかを判断する仕事は残ります。BoolQでは実際に人が尋ねたyes/no質問に対応するWikipediaの段落と答えを集め、質問と段落を同時に読む分類問題にしました。
+
+## 出力の偏りを先に測る
+
+教育例として10問中6問がyesなら、常にyesと言うだけで6/10です。8問正解のモデルの改善は無作為な50%から30ポイント、と説明するだけでは強さを見誤ります。ラベル頻度を知る基準からは20ポイントです。
+
+<CalculationPath steps={[{"label": "段落", "value": "休館は水曜だけ"}, {"label": "問い", "value": "木曜にも閉まる？"}, {"label": "判断", "value": "段落の条件に照らしてno"}]} caption="「休館」という単語は段落にも問いにもあり、語の一致だけでは判定できません。" />
+
+## 別の教師課題を挟む理由
+
+著者はパラフレーズ、抽出QA、自然言語推論などのデータで事前に課題を学ばせる条件を比較しました。特に文同士の含意・矛盾を判定するMultiNLIを経由したBERTがBoolQで80.4%を記録し、最多ラベル基準は約62%、人の評価は約90%でした。段落の内容が質問の命題を支持するかという形が含意に近いため、転移を調べる意味があります。実際の質問がこの割合でyesになるとは限らず、不明という出力も別途設計する必要があります。

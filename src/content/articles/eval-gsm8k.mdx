@@ -1,0 +1,38 @@
+---
+uid: "paper:eval-gsm8k"
+kind: "paper"
+title: "GSM8Kの原論文は、解答を書くモデルと採点するモデルをなぜ分けたか"
+description: "同じ問題に対する複数の解答案を生成し、検証器が選んだ答えを評価する。"
+domains: ["reasoning", "evaluation"]
+aliases: ["gsm8k"]
+year: 2021
+originalTitle: "Training Verifiers to Solve Math Word Problems"
+authors: "Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz Kaiser, Matthias Plappert, Jerry Tworek, Jacob Hilton, Reiichiro Nakano, Christopher Hesse, John Schulman"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2110.14168"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:sampling", "lesson:fine-tuning"]
+related: [{"id": "paper:consistency", "reason": "多数決と検証器による選択の違いを比べる"}]
+sources: [{"title": "Training Verifiers to Solve Math Word Problems", "url": "https://arxiv.org/pdf/2110.14168v2", "locator": "dataset construction、verifier trainingとtest-time selection"}]
+---
+
+## 正しい解き方が候補の中にあるのに、選べない
+
+GSM8Kは複数段の算術を必要とする小学校程度の文章題と、人が書いた解答を集めました。原論文の提案は問題集だけではありません。解答を生成するモデルとは別に、生成された解答が正しいかを予測する検証器を学習し、推論時に候補を選びます。
+
+## 採点者をどのデータで学ぶ？
+
+生成器に訓練問題の解答案を多数作らせ、末尾の数値と正解数値を照合して各解答の教師信号を作ります。検証器は問題と解答列から正しさを予測します。テスト問題では正解を渡さず、生成器の複数候補を検証器のスコアで順位付けします。
+
+| 教育例「4冊ずつ3箱、2冊貸す」 | 最終値 | 検証器の例示スコア |
+|---|---:|---:|
+| 4＋3−2 | 5 | 0.1 |
+| 4×3−2 | 10 | 0.8 |
+| 4×3＋2 | 14 | 0.3 |
+
+最上位の解答案を返せば10です。正解候補が一つもなければ検証器だけでは作れません。反対に最終値だけが偶然合った誤った過程は、最終数値を教師にする限り「正しい」例に混ざります。
+
+## データを増やすと何が変わった？
+
+著者は通常のFine-tuningによる生成と、候補生成＋検証を比較し、GSM8Kの正答率改善と訓練データ拡大による検証の利点を報告しました。評価では候補を何本生成できるかが推論予算になります。各回答の最終値を数えて多数決するSelf-Consistencyと違い、同じ値を支持する票が少なくても検証器が高く採点した1本を採用できます。

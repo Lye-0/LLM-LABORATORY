@@ -1,0 +1,35 @@
+---
+uid: "paper:eval-race"
+kind: "paper"
+title: "RACEで段落と四つの選択肢を照合する"
+description: "試験作成者が用意した誤答を含む読解問題で、本文抜粋と選択肢推論の違いを追う。"
+domains: ["evaluation", "reasoning"]
+aliases: ["race"]
+year: 2017
+originalTitle: "RACE: Large-scale ReAding Comprehension Dataset From Examinations"
+authors: "Guokun Lai, Qizhe Xie, Hanxiao Liu, Yiming Yang, Eduard Hovy"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:1704.04683"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits", "lesson:evaluation"]
+related: [{"id": "paper:eval-squad", "reason": "抽出型読解との出力の違いを見る"}]
+sources: [{"title": "RACE: Large-scale ReAding Comprehension Dataset From Examinations", "url": "https://arxiv.org/pdf/1704.04683v5", "locator": "RACE-M/H、質問種類の分析、読解器・人手比較"}]
+---
+
+## 答えが本文の表現と違う読解問題
+
+RACEは中国の中・高校英語試験を集めたベンチマークです。本文、質問、四つの選択肢を読み、最もよい候補を選びます。作業者が段落から切り取れる語句を答えにする設定とは違い、要約、人物の意図、複数文から導く結論が必要な場合があります。
+
+## 候補ごとにスコアを付ける
+
+教育例の本文は「閉館に間に合わず本を返せなかった。翌朝入口に一番に並んだ」。翌朝の目的を問うと、「返却」「食事」「散歩」「買物」の四つのうち返却が最も支持されます。モデルでは同じ段落と質問に各候補を合わせ、例えばスコアを [2,0,1,−1] として最大の候補を返せます。バッチ2問なら最終スコアは2×4。候補の順序を替えると正解IDも移す必要があります。
+
+| 読み方 | つまずく箇所 |
+|---|---|
+| 本文に同じ語があるか | 「返せなかった」を見つけても、翌朝の目的に結びつかない |
+| 2文の因果をつなぐ | 未達成の目的と次の行動を照合できる |
+
+## なぜ既存の読解器で差が残った？
+
+Table 2は段落とそれに付いた質問をtrain・dev・testへ分け、全体で質問87,866・4,887・4,934件です。Table 5では全RACEでStanford ARが43.3%、GAが44.1%、人の上限推定が94.5%でした。Table 4の標本分類では単一文推論33.4%、複数文推論25.8%で、両方を足すと59.2%です。問題の難度や種類を分析し、既存の抽出型データより推論を要する問いが多いと報告しています。値は英語試験という選定条件と四択採点の下での結果です。言語運用能力の全側面や、自由記述で説明を生成する能力までは測りません。

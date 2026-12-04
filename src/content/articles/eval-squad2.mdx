@@ -1,0 +1,38 @@
+---
+uid: "paper:eval-squad2"
+kind: "paper"
+title: "本文に答えがないとき、SQuAD 2.0は何を評価するか"
+description: "語句を抜く操作に回答保留を加え、閾値で誤りの種類が変わる様子を追う。"
+domains: ["evaluation", "trust"]
+aliases: ["squad2"]
+year: 2018
+originalTitle: "Know What You Don't Know: Unanswerable Questions for SQuAD"
+authors: "Pranav Rajpurkar, Robin Jia, Percy Liang"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1806.03822"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:logits"]
+related: [{"id": "paper:eval-squad", "reason": "正解範囲を必ず持つ元の設定と比較する"}]
+sources: [{"title": "Know What You Don't Know: Unanswerable Questions for SQuAD", "url": "https://arxiv.org/pdf/1806.03822v1", "locator": "データ作成、unanswerable questions、実験と閾値"}]
+---
+
+## もっともらしい範囲が正解とは限らない
+
+元のSQuADでは正しい範囲が必ずありました。段落が「橋は夏に開通した」としか言っていないのに「橋を設計した人は？」と問われたら、最善の判断は保留です。著者は元の質問と似ていて、段落内の語に誘われやすい回答不能な質問を作業者に作らせ、既存の読解問題と組み合わせました。
+
+## スコアから答えるかを決める
+
+教育用に、最良範囲のスコアから保留のスコアを引いた差が閾値を超えたら答える読解器を考えます。
+
+| 質問 | 差 | 正しい判断 | 閾値0 | 閾値1 |
+|---|---:|---|---|---|
+| 開通時期 | 2.0 | 夏 | 回答 | 回答 |
+| 設計者 | 0.5 | 保留 | 誤回答 | 保留 |
+| 別の答えられる問 | 0.8 | 回答 | 回答 | 誤保留 |
+
+閾値を高くすると根拠のない断言を抑えても、答えられる質問を落とします。保留した件数だけで評価を良く見せることはできません。開発セットで閾値を選び、評価セットには固定した規則を適用します。
+
+## データ追加の難しさはどこに出たか
+
+原論文では5万件以上の回答不能問題を加えると、SQuAD 1.1で約86% F1の強い読解器が2.0で約66% F1でした。入力の語が重なることと、質問が求める関係が本文に書かれていることを分けて判定する必要が生じたためです。「世界のどこにも答えがない」という判定ではなく、その段落が答えを支持するかを測ります。
