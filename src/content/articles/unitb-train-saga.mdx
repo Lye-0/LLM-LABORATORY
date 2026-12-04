@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-saga"
+kind: "paper"
+title: "SAGAで古い勾配の表を使っても、推定の期待値が合うのはなぜか"
+description: "一つだけ新しく計算した勾配と古い平均を組み合わせ、全データの勾配を偏りなく推定する。"
+domains: ["optimization"]
+aliases: ["saga","SAGA: A Fast Incremental Gradient Method With Support for Non-Strongly Convex Composite Objectives"]
+year: 2014
+originalTitle: "SAGA: A Fast Incremental Gradient Method With Support for Non-Strongly Convex Composite Objectives"
+authors: "Aaron Defazio, Francis Bach, Simon Lacoste-Julien"
+version: "arXiv v3を参照。NeurIPS 2014掲載。初回投稿年で分類"
+identifiers: ["arxiv:1407.0202"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2014/hash/937964195d6fb3a55cd7cc578165f058-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:unita-train-second-moment-batch"]
+related: [{"id":"paper:unitb-train-gradnoise","reason":"ミニバッチ勾配のばらつきと比較する"}]
+sources: [{"title":"SAGA: A Fast Incremental Gradient Method With Support for Non-Strongly Convex Composite Objectives","url":"https://arxiv.org/pdf/1407.0202v3","locator":"§2–4、SAGA update、composite objectiveと有限和"},{"title":"NeurIPS 2014 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2014/hash/937964195d6fb3a55cd7cc578165f058-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## データ全体を毎回読まずに、素のSGDのばらつきを小さくする
+
+有限個の訓練例ごとに、最後に計算した勾配αを保管します。今一例iを一様に選び、**現在の勾配−その例の古い勾配＋全例の古い平均**を使います。現在と過去が近ければ、差として測る量の変動が小さくなる狙いです。
+
+<Matrix corner="2例の教育例" columns={["現在g","保存α","古い平均","SAGA推定"]} rows={["Aを引く","Bを引く"]} cells={[["5","4","(4＋0)/2=2","5−4＋2=3"],["1","0","2","1−0＋2=3"]]} emphasis={[[3],[3]]} caption="現在の全勾配平均は(5＋1)/2=3。素のSGDなら5または1、この仮定では補正が揺れを完全に消す。常にゼロ分散という保証ではない。" />
+
+一様抽選なら古いαᵢの期待値は古い平均そのものなので、補正は期待上打ち消し合います。一例を処理したあと、その行と平均を更新します。例えばAのαを4から5へ替えれば、平均は2から2.5。全件を足し直さず差分を件数で割って更新できます。重みが大きく変わって古い勾配と現在の勾配が無関係なら、分散低減は弱くなります。
+
+原論文は有限和の凸最適化と正則化のproximal operatorを扱い、実データで手法を比較しました。すべての訓練例に完全なモデル勾配を保存すれば巨大LLMでは非常に高価で、固定された有限例を再訪するという仮定もストリーミング学習では異なります。

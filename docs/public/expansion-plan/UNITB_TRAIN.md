@@ -45,3 +45,9 @@ VAE、IWAE、正規化フロー、Gumbel-Softmax、VQ-VAE、VQ-VAE-2、FSQ、COD
 DecomP、Graph of Thoughts、RAP、LATS、test-time computeの最適配分、DeepConf、再帰深度モデル、TALE、試験全体での予算配分、Budget Boundary Effects（後二つは2026年初出）の10論文。独立レビューで10:20–11:05の入出力、二枝の整列の合流、予想した状態と環境の観測の違い、4回の独立・逐次・2×2改訂の条件、DeepConfの平均4.33だが最低1という例を照合。配点を含めた増分0.75対0.4、上限10の途中で候補Cは未完・完走なら超過2という図も再計算した。
 
 5技術は改訂前後の遷移、追加費用あたりの得点、値の平均バックアップ、上位k語の確信度、共有コアの実行深度。正答80→78、平均バックアップ0.5→0.667→0.5、二語の均等平均1.204とエントロピー0.325、10層分を通って独立重み400を照合した。比較は同じ算数で独立解・逐次改訂・内部反復を使い分ける。誤登録だったBest-of-Nの前提種別を技術IDに修正し、作業用788ページビルドとB全80教材×4＝320条件の表示テストを通過した。
+
+## B06 勾配のノイズ、更新数とデータ並列
+
+9論文はAMSGrad、DoG、SAGA、An Empirical Model of Large-Batch Training、On Large-Batch Training、Measuring the Effects of Data Parallelism、Small Batch Size Training for Language Models、The Best Optimizer Depends on Batch Size（2026年初出）、Don’t Decay the Learning Rate。独立レビューでは平滑化したvの最大8、DoGの0.2/3、SAGAの2推定がともに3、バッチ64で分散0.25、純粋な座標上の鋭さとテスト精度の違い、32,000例対57,600例を計算した。Tokenで揃えるβの4乗とBを変えた二方向の違いも確認。
+
+4技術は有限母集団の補正、二つのノルムによるノイズ推定、相関した例の分散、制御変量の最適係数。分散1/2対1/3、ノイズ8/信号5、ρ=.5で分散3、a=1.5で分散1.75を再計算。比較は同じ256例で小バッチ8回更新・1台での累積・同期並列が何を揃えるかを示す。802ページビルド、B累計94教材×4＝376表示条件通過。次は語彙Headを変更せずに用いる復号・回答選択へ進む。

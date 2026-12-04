@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-amsgrad"
+kind: "paper"
+title: "AMSGradは過去のどの最大値を保存してAdamの振る舞いを変えるか"
+description: "二乗勾配の移動平均の減衰が実効学習率に与える影響と、過去最大の制約を比較する。"
+domains: ["optimization"]
+aliases: ["amsgrad","On the Convergence of Adam and Beyond"]
+year: 2019
+originalTitle: "On the Convergence of Adam and Beyond"
+authors: "Sashank J. Reddi, Satyen Kale, Sanjiv Kumar"
+version: "arXiv v1を参照。ICLR 2018掲載。arXiv版は2019年、先行する会議掲載は2018年"
+identifiers: ["arxiv:1904.09237"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf?id=ryQu7f-RZ"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:adam"]
+related: [{"id":"paper:unitb-train-smallsgd","reason":"履歴の忘れ方をバッチとTokenの関係から考える"}]
+sources: [{"title":"On the Convergence of Adam and Beyond","url":"https://arxiv.org/pdf/1904.09237v1","locator":"§3–5、Algorithm 2、Figures 1–2、online convex counterexample"},{"title":"ICLR 2018 掲載記録","url":"https://openreview.net/pdf?id=ryQu7f-RZ","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きい勾配が一度だけ現れ、すぐ忘れたとき
+
+Adamは各成分の勾配二乗の指数平均を分母へ使います。過去の大きい勾配が平均から減衰すると、同じ分子で比較した実効歩幅が再び増える場合があります。著者は凸なオンライン問題でAdamが収束しない反例を示し、分母用の二次統計に長い記憶を与えるAMSGradを提案しました。
+
+<Matrix corner="教育例・β₂=0.5" columns={["今回g²","指数平均v","今までのvの最大"]} rows={["1歩目","2歩目","3歩目"]} cells={[["16","8","8"],["0","4","8"],["4","4","8"]]} emphasis={[[2],[1,2],[1,2]]} caption="v₀=0。3歩目の分母は通常の簡略Adamで√4、AMSGradで√8。比較のためバイアス補正・ε・分子の履歴を省いている。" />
+
+最大を取るのは生の各g²でなく、その座標の**平滑化済みv**です。正の固定学習率を√vで割る部分だけを見るなら、最大を使って分母が減ることを防げます。ただし実際の更新量は一次モーメントや学習率スケジュールでも変わるので、各ステップの重み移動量が単調に小さくなる保証ではありません。
+
+原典は理論反例と、ロジスティック回帰・ニューラルネット等での実験を分けて示しました。特定反例における非収束はAdamが実用LLMですべて失敗するという結論ではなく、凸解析で必要な条件と過去の勾配の使い方を点検する結果です。

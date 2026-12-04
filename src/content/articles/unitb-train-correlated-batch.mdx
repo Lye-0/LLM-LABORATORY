@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-correlated-batch"
+kind: "technology"
+title: "似た例を同時に読むと、バッチ平均の分散はどこまで減るか"
+description: "同分散の二つの勾配の相関を変え、例数だけでは実効的なばらつきが決まらないことを計算する。"
+domains: ["optimization","representations"]
+aliases: ["correlated examples","gradient covariance","effective batch size"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-gradnoise","reason":"独立な近似のもとでのノイズ尺度へ進む"}]
+sources: [{"title":"An Empirical Model of Large-Batch Training","url":"https://arxiv.org/abs/1812.06162","locator":"§2、勾配の共分散とミニバッチ平均。本文の相関例は教育用の拡張"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ訓練例を2回入れたら、独立な2例と同じ精度が得られるか？
+
+二つの勾配g₁,g₂はそれぞれ同じ平均、分散4とします。一つの座標だけで十分です。平均の分散を展開すると、二つの分散に加えて共分散が2回入ります。
+
+<Formula tex={String.raw`\mathrm{Var}\left(\frac{g_1+g_2}{2}\right)=\frac{4+4+2\mathrm{Cov}(g_1,g_2)}4`} />
+
+<Matrix corner="相関ρ" columns={["共分散4ρ","平均の分散","何が起きたか"]} rows={["0","0.5","1"]} cells={[["0","2","独立なら半減"],["2","3","一部だけ打ち消す"],["4","4","同じ揺れが残る"]]} emphasis={[[1],[1],[1]]} caption="完全相関の例は同じ乱数や同じ例をそのまま複製した場合。似た文章を2本使えば必ずρ=1という仮定ではない。" />
+
+1例の分散4と比べれば、ρ=0.5の2例の平均は4/3≈1.33独立例分の分散に相当します。この数は勾配の座標・モデル状態・データ取り出し方に依存します。重複した文書を除くこと、同じ元文からのaugmentationを分けること、負例で話題を揃えることにはそれぞれ異なる目的があり、例数だけでは効果を評価できません。

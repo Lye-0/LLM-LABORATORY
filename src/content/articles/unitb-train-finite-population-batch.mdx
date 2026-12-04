@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-finite-population-batch"
+kind: "technology"
+title: "同じバッチ数でも、復元抽出と非復元抽出で勾配の分散が違う理由"
+description: "4例のうち2例を重複なく選ぶ6通りを列挙し、平均勾配のぶれを計算する。"
+domains: ["optimization","representations"]
+aliases: ["finite population correction","without replacement","batch gradient variance"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-batchincrease","reason":"非復元抽出とデータ数がバッチノイズに入る例"},{"id":"paper:unitb-train-gradnoise","reason":"独立抽出を近似的に使える条件を見る"}]
+sources: [{"title":"Don’t Decay the Learning Rate, Increase the Batch Size","url":"https://arxiv.org/abs/1711.00489","locator":"§2、noise scaleと有限データの因子"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 4個しかないデータをすべて選べば、抽選のぶれは残るか？
+
+各例のスカラー勾配を0,0,2,2とし、全体平均1、分母Nでの母分散1とします。B=2を選ぶとき、取り出した例を戻すかどうかで同じ平均の分布が変わります。
+
+<Matrix corner="平均値" columns={["0","1","2","平均値の分散"]} rows={["復元・独立","非復元・等確率"]} cells={[["1/4","1/2","1/4","1/2"],["1/6","4/6","1/6","1/3"]]} emphasis={[[3],[3]]} caption="同じ値0を持つ二例も別のデータ。非復元の順序なし2例選択は4 choose 2=6組で、同じ1つの例を二度選べない。" />
+
+有限母集団での平均分散はσ²/Bに(N−B)/(N−1)を掛けます。この例で1/2×2/3＝1/3。B=Nなら0になり、いつも真の全体平均を得ます。BがNより十分小さいと補正は1に近くなります。
+
+各ステップ内の非復元抽出と、一周の途中で既に使った例が次のバッチから消えるという時間的な相関も別の問題です。分散の式を読むときは、何を固定し何をランダムとした平均かを確認します。

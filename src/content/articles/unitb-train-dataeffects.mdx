@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-dataeffects"
+kind: "paper"
+title: "データ並列でバッチを増やしたとき、いつstep数は半分になるか"
+description: "目標精度までのstep数・処理例数・実時間の違いから、並列化の恩恵と飽和を見分ける。"
+domains: ["optimization","systems"]
+aliases: ["dataeffects","Measuring the Effects of Data Parallelism on Neural Network Training"]
+year: 2018
+originalTitle: "Measuring the Effects of Data Parallelism on Neural Network Training"
+authors: "Christopher J. Shallue, Jaehoon Lee, Joseph Antognini, Jascha Sohl-Dickstein, Roy Frostig, George E. Dahl"
+version: "arXiv v3を参照。JMLR 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1811.03600"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://www.jmlr.org/papers/v20/18-789.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss"]
+related: [{"id":"paper:unitb-train-gradnoise","reason":"勾配ノイズから飽和を予想する着眼点を読む"}]
+sources: [{"title":"Measuring the Effects of Data Parallelism on Neural Network Training","url":"https://arxiv.org/pdf/1811.03600v3","locator":"§2–5、target error・batch-size scaling、35 workloads"},{"title":"JMLR 2019 掲載記録","url":"https://www.jmlr.org/papers/v20/18-789.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「学習が速い」を、何回更新したかだけで判定しない
+
+同じ評価指標・同じ合格点への最初の到達stepを測ります。バッチを倍にしてstep数が半分なら、使う例の総数は同じ。GPUを増やし並列時間が変わらなければ、実時間の短縮も期待できます。しかしstep数が変わらなければ例の消費だけ増えます。
+
+<Matrix corner="教育例・同じ目標へ" columns={["バッチ","更新step","処理例数"]} rows={["基準","理想に近い","飽和"]} cells={[["32","1000","32,000"],["64","500","32,000"],["128","450","57,600"]]} emphasis={[[2],[1,2],[1,2]]} caption="64→128でstepは1.11倍しか短縮せず、例数は増えた。stepあたりの実時間はこの表に含まず、通信・並列度を別に測る。" />
+
+原論文は単一の学習率を全バッチへ流用せず、各条件でのハイパーパラメータ調整、訓練予算、到達目標によって結果がどう変わるかを調べました。あるバッチで学習率が不適合なだけなら、アルゴリズム本来の並列化限界と混同します。
+
+35ワークロード、168,160個の個別モデルの学習走行から7千万件超のLoss測定を収集した報告です。画像や言語等で理想に近い領域・利得が減る領域・飽和を分析しました。大きいバッチそのものが常に汎化を悪化させるという一般則は、この測定の設計では支持できません。目標・予算・調整条件ごとに判断します。

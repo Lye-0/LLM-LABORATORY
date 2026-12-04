@@ -1,0 +1,25 @@
+---
+uid: "comparison:unitb-train-batch-budget-comparison"
+kind: "comparison"
+title: "同じ256例を学ぶとき、勾配累積・小バッチ更新・データ並列は何を変えるか"
+description: "8個に小分けしたデータで、重みへ反映する時点・勾配の合計・通信を区別する。"
+domains: ["optimization","systems"]
+aliases: ["microbatch","勾配累積","データ並列"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-smallsgd","reason":"小さい更新単位の履歴をTokenで比較する"},{"id":"paper:unitb-train-dataeffects","reason":"目標精度までの更新数を測る"}]
+sources: [{"title":"Small Batch Size Training for Language Models","url":"https://arxiv.org/abs/2507.07101","locator":"small batchesとgradient accumulation"},{"title":"Measuring the Effects of Data Parallelism","url":"https://www.jmlr.org/papers/v20/18-789.html","locator":"step, examples, time-to-result"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 32例しか一度に載らないとき、256例の勾配をどう作るか？
+
+256例を32例ずつ8組にします。単一デバイスで勾配を8回累積して1回更新する、各32例ですぐ更新する、8デバイスでそれぞれ32例を読み勾配を集約して1回更新する、では違う学習になります。
+
+<Matrix corner="同じ256例" columns={["各組のforwardに使う重み","更新回数","同時に必要な活性"]} rows={["1台で累積","1台で小バッチ更新","8台で同期並列"]} cells={[["全組で同じ初期値","1","各32例分"],["組ごとに新しくなる","8","各32例分"],["全台で同じ初期値","1","各台で32例分"]]} emphasis={[[1],[0,1],[0]]} caption="各例のLossを同じ重みで加算でき、バッチ統計や乱数などの差を揃えた理想例。1台と8台の処理時間を同じと仮定していない。" />
+
+累積で各32例の平均勾配を足すなら、等サイズの8組では最後に8で割るか、各Lossを1/8にします。データ並列でも勾配をどの単位で平均したか確認します。サイズの異なる微小バッチを単純平均すると最後の小さい組が過大に寄与します。各組で更新する方式では、2組目以降の勾配をすでに動いた重みで求めるので、8回後の結果を1回の平均勾配へそのまま置換できません。
+
+デバイスの上限内で同じ大きい更新を再現したいなら累積、一定データ予算で更新機会を増やしたいなら小バッチ、複数台で一歩の待ち時間を短縮するならデータ並列が候補です。同期並列にも通信があり、1台の学習を8倍にするだけではありません。比較には更新数、Token/例数、Optimizer履歴の単位、実時間を併記します。

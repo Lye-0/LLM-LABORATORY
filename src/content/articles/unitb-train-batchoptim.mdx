@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-batchoptim"
+kind: "paper"
+title: "バッチサイズを変えると、最良のOptimizerまで入れ替わるのか"
+description: "座標ごとの曲率とノイズの比が異なるとき、一律の学習率換算で全方向を合わせられない理由を読む。"
+domains: ["optimization","foundations"]
+aliases: ["batchoptim","The Best Optimizer Depends on Batch Size"]
+year: 2026
+originalTitle: "The Best Optimizer Depends on Batch Size"
+authors: "Xingyu Dang, Kaiyue Wen, Sadhika Malladi"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2610.08975"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2610.08975v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-gradnoise"]
+related: [{"id":"paper:unita-train-muon","reason":"行列ごとの更新方向を変える方式を見る"}]
+sources: [{"title":"The Best Optimizer Depends on Batch Size","url":"https://arxiv.org/pdf/2610.08975v2","locator":"§3–5、noisy quadratic model、16倍batch変更と鋭い部分空間実験"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 学習率をバッチの倍率に合わせれば、どの手法の順位も保てるか？
+
+平均勾配が同じでも、各方向のノイズとLossの曲率は揃っていません。バッチを大きくしたとき、元から安定していた方向とノイズに埋もれていた方向では、同じ事前調整が同じ効果を与えるとは限りません。著者は座標ごとの曲率・分散を持つ二次モデルからこの問題を解析し、LLMで検証しました。
+
+<Matrix corner="仮の2方向" columns={["平均勾配の二乗","個別分散","B=1のノイズ比","B=16の比"]} rows={["方向A","方向B"]} cells={[["1","1","1","1/16"],["1","64","64","4"]]} emphasis={[[3],[3]]} caption="教育例は独立な平均での分散のみを描く。最良の歩幅には曲率も必要なので、この表だけで各Optimizerの優劣は決められない。" />
+
+方向Aは大バッチでノイズの影響が小さくなりますが、方向Bには目立つノイズが残ります。原論文は適切な換算が方向によって平方根的・線形の振る舞いの間で変わり得ることを示し、学習率やモメンタムの再調整後も手法の順位が変わる例を報告します。
+
+2026年の言語モデル実験では途中でバッチを16倍にし、最も鋭い約0.001%の方向にだけ小バッチの更新を維持すると、その後8%の学習区間で生じたLoss差を最大59.5%縮めました。同じ次元数のランダム部分空間とは結果が異なります。これは勾配空間のすべての問題が上位0.001%で決まるという法則ではなく、特定の介入条件での因果的診断です。
