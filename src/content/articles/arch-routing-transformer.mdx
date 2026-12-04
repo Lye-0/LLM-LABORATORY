@@ -1,0 +1,43 @@
+---
+uid: "paper:arch-routing-transformer"
+kind: "paper"
+title: "Routing Transformerは内容で遠方の参照候補をどう選ぶのか"
+description: "固定窓の外から似た表現を同じクラスタへ集め、その中だけでAttentionを計算する。"
+domains: ["attention","architectures"]
+aliases: ["routing transformer"]
+year: 2020
+originalTitle: "Efficient Content-Based Sparse Attention with Routing Transformers"
+authors: "Aurko Roy, Mohammad Saffar, Ashish Vaswani, David Grangier"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:2003.05997"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:embedding"]
+related: [{"id":"paper:arch-reformer","reason":"ハッシュで候補を集める方法と比較する"}]
+sources: [{"title":"Efficient Content-Based Sparse Attention with Routing Transformers","url":"https://arxiv.org/pdf/2003.05997v5","locator":"§3–5、online k-means routing、WikiText-103とPG-19"}]
+---
+
+
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 近くにいないが、同じ話題の語を読みたい
+固定した窓や周期だけでは文中の遠くにある同じ人物を見逃すことがあります。本論文はQuery/Key表現をオンラインで更新するクラスタ中心へ割り当て、内容に応じた疎な候補を作ります。近所を読むHeadと、クラスタ内の遠方を読むHeadを組み合わせます。
+
+## 選択自体はどう学ぶか
+クラスタ中心を最初に一度決めて固定すると、表現が学習で変わるにつれて割当てが合わなくなります。論文では正規化したベクトルと中心の内積を使い、学習中に割り当てられた表現から中心を更新します。各中心の候補をまとめて取り出すことで、任意のToken対を個別に飛び回る実装を避けます。
+
+<CalculationPath steps={[{"label":"位置5のQuery","value":"中心Aに近い"},{"label":"Aの候補","value":"位置0・3・5が残る"},{"label":"内容から選択","value":"因果マスク内で候補のValueを混ぜる"}]} caption="位置4が近くてもこのルーティングHeadの候補に入るとは限りません。" />
+
+## 6位置を2種類の中心へ分ける
+教育用に、位置0,3,5が中心A、1,2,4がBに近いとします。位置5のQueryは距離の遠い0にも到達し、すぐ前の4はルーティング候補から外れる場合があります。候補を選んだ後で、通常の内容スコアと因果マスクを使って実際の割合を決めます。
+
+| 操作 | 決めるもの |
+|---|---|
+| 中心への割当て | 比較する相手の集合 |
+| 集合内の内積とSoftmax | その相手への重み |
+| Valueの加重和 | 次層へ渡す表現 |
+
+クラスタを√T個、各群の大きさをおおむね√Tとすれば、群内の比較は全体でT√T程度です。クラスタの大きさが偏ると一部に計算が集中するので、実装では候補数や並べ替えのコストが重要になります。
+
+著者は長い書籍のPG-19で、長さ8,192・22層のモデルがテストPerplexity 33.2を得たと報告しました。これはクラスタが人間の話題分類と一致した証拠ではありません。情報が候補に入らなかった場合は、そのHeadでSoftmaxの重みをいくら学んでも直接は読めないという制限があります。

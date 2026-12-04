@@ -1,0 +1,39 @@
+---
+uid: "paper:arch-longformer"
+kind: "paper"
+title: "Longformerは窓の外の情報をどう全体へ渡すのか"
+description: "局所窓とタスクに応じたGlobal Tokenを組み合わせ、質問から長文を読む。"
+domains: ["attention","position"]
+aliases: ["longformer"]
+year: 2020
+originalTitle: "Longformer: The Long-Document Transformer"
+authors: "Iz Beltagy, Matthew E. Peters, Arman Cohan"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2004.05150"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:transformer-block"]
+related: [{"id":"paper:arch-bigbird","reason":"ランダムな辺も使う長文モデルと比べる"}]
+sources: [{"title":"Longformer: The Long-Document Transformer","url":"https://arxiv.org/pdf/2004.05150v2","locator":"§3–5、sliding window・global attention、WikiHop・TriviaQA・LED"}]
+---
+
+
+
+## 長い文書のほとんどの語は、まず近くの語と結び付く
+全位置対を同じ層で結ぶと、文書を2倍にしたときスコア数が4倍になります。Longformerは通常位置に一定幅の窓を設け、一部の位置に文書全体との接続を与えます。どの位置を全体接続にするかはタスクの意味を利用できます。質問応答なら質問部分をGlobalにします。
+
+## 8位置の文書を読む
+教育例で位置0を質問、1〜7を本文、通常位置の窓を左右1までとします。
+
+| Query | 読めるKeyの例 | 得られる役割 |
+|---|---|---|
+| 本文4 | 3,4,5と質問0 | 近い語と問いを結ぶ |
+| 質問0 | 0〜7 | 離れた根拠を集約 |
+| 次の層の本文1 | 質問0を含む | 前層で集めた本文7の情報も届く |
+
+同じ層の出力をその層の別位置が直ちに読み返すわけではないため、7→0→1は2層の経路です。全体接続と局所接続で投影を分ける設計も取り入れています。通常窓幅w、全体位置数gを固定すれば、主要なスコア数はT(w＋g)程度です。質問を全文に広げればこの節約は失われます。
+
+原論文Table 7の開発集合では、RoBERTa-baseからLongformer-baseに替えるとWikiHopの正答率は72.4から75.0、TriviaQAのF1は74.3から75.2でした。前者は正解候補を選べた割合、後者は回答の重なりを使う指標なので、数値を二つのタスク間で直接比べないようにします。
+
+## モデルとしてどう使われた？
+著者は文字単位言語モデルに加え、RoBERTaから長文Encoderを構築して追加事前学習し、長文のWikiHopやTriviaQAでRoBERTaより良い結果を報告しました。生成用のLEDではEncoder側を疎にし、Decoderが原文を読むCross-Attentionと区別します。必要な証拠が通常位置間に散っていると伝達経路は窓とGlobal位置に依存するので、対応できる長さと全位置を直接見られることは同義ではありません。

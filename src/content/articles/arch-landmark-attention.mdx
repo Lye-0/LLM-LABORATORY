@@ -1,0 +1,36 @@
+---
+uid: "paper:arch-landmark-attention"
+kind: "paper"
+title: "Landmark Attentionは本を丸ごと開かずに必要なページをどう探すか"
+description: "ブロック選択とブロック内選択の確率を分け、CPUに置いた過去を読み戻す。"
+domains: ["inference","attention"]
+aliases: ["landmark attention"]
+year: 2023
+originalTitle: "Landmark Attention: Random-Access Infinite Context Length for Transformers"
+authors: "Amirkeivan Mohtashami, Martin Jaggi"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2305.16300"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:sampling"]
+related: [{"id":"paper:paged","reason":"物理配置の管理と内容による検索を区別する"}]
+sources: [{"title":"Landmark Attention: Random-Access Infinite Context Length for Transformers","url":"https://arxiv.org/pdf/2305.16300v2","locator":"§3–4、group softmax、retrievalとpasskey評価、Appendix G"}]
+---
+
+
+
+## 過去の文章をブロックの代表で索引する
+本論文では入力の一定間隔に学習用のLandmark Tokenを挿入し、そのブロックを代表させます。新しいQueryは過去の代表を採点して必要なブロックを取得し、そのブロックの個々のK/Vで細部を読みます。外部の文章検索器を別に学習する方法と異なり、選ぶ能力を言語モデルのAttentionへ組み込みます。
+
+## 代表だけを平均して終わるわけではない
+教育例で2ブロックを選ぶ割合をA=0.8、B=0.2とし、各ブロック内の2位置の割合をA:(0.25,0.75)、B:(0.5,0.5)とします。
+
+| 位置 | 最終割合 |
+|---|---:|
+| Aの先頭・末尾 | 0.8×0.25＝0.2、0.8×0.75＝0.6 |
+| Bの先頭・末尾 | 0.2×0.5＝0.1、0.2×0.5＝0.1 |
+
+グループの割合と内部の割合の積が全体の各位置の重みになります。実際の生成で上位1ブロックだけ取り出せば転送は減りますが、落としたBにしか答えがなければそのステップで直接は読めません。Landmarkの表現そのものと、読み戻す細かな値を区別することが重要です。
+
+## 文脈を伸ばした実験が示す範囲
+著者はTransformer-XLとの言語モデル比較や長文から合言葉を取り出す評価を行い、LLaMA 7BへのFine-tuningとKVのCPU退避などを組み合わせて32Kを超える入力で推論できることを示しました。外部メモリからの転送は時間がかかり、合言葉の検索成功だけで長い議論を正確に推論できたとは言えません。取得数、位置設定、転送時間を合わせて比較します。

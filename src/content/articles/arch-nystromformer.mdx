@@ -1,0 +1,36 @@
+---
+uid: "paper:arch-nystromformer"
+kind: "paper"
+title: "Nyströmformerは代表Queryと代表Keyから何を復元するのか"
+description: "系列を区間平均で代表させ、三つの小行列を掛けてValueの流れを近似する。"
+domains: ["attention","compression"]
+aliases: ["nystromformer"]
+year: 2021
+originalTitle: "Nyströmformer: A Nyström-Based Algorithm for Approximating Self-Attention"
+authors: "Yunyang Xiong, Zhanpeng Zeng, Rudrasis Chakraborty, Mingxing Tan, Glenn Fung, Yin Li, Vikas Singh"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2102.03902"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:linear"]
+related: [{"id":"paper:arch-linformer","reason":"学習した位置投影でK/Vを縮める方式と比べる"}]
+sources: [{"title":"Nyströmformer: A Nyström-Based Algorithm for Approximating Self-Attention","url":"https://arxiv.org/pdf/2102.03902v3","locator":"§3–4、Nyström近似、segment means、Long Range Arena"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 全位置対の表を計算してから圧縮するのでは遅い
+Nyströmformerは行列の一部から全体を近似する考えをSoftmax Attentionに使います。ただし正規化済み行列を先に作るとT²の費用が掛かるため、QueryとKeyから区間ごとの平均を求め、それぞれm個のランドマークにします。
+
+<Formula tex={String.raw`Y\approx A\,B^{+}\,(C\,V)`} />
+
+Aは全Queryと代表Keyの行Softmax（T×m）、Bは代表Queryと代表Key（m×m）、Cは代表Queryと全Key（m×T）。Bの擬似逆を挟むことで、共通に含まれる代表間の対応を調整します。原論文はその反復近似と、Valueを通す局所的な畳み込み経路も使います。
+
+## m=1だと何が落ちる？
+教育用にT=2、m=1とします。Aは各行に唯一の候補しかなく(1,1)ᵀ、Bは[1]。C=(0.25,0.75)、V=(2,6)ᵀならCV=5。Aを掛けると両Queryの出力がともに5です。異なるQueryが別々の値を選ぶ表現はこの1代表だけでは作れません。
+
+<CalculationPath steps={[{"label":"全位置のV","value":"2、6"},{"label":"代表が集約","value":"0.25×2＋0.75×6＝5"},{"label":"各Queryへ展開","value":"この小例では両方5"}]} caption="近似本体を示し、追加の局所経路は省きました。" />
+
+## 実験では何を固定した？
+著者はGLUE・IMDb等の通常長で標準Attentionに近い成績を、長系列ではLong Range Arenaで他の効率化方式と競合する成績を報告しました。mを固定すると位置方向の計算は線形に近づきますが、代表の個数、区間の切り方、逆行列近似の安定性が精度と速度を左右します。

@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-evolved-transformer"
+kind: "paper"
+title: "Evolved Transformerは候補構造をどの段階でふるいに掛けたのか"
+description: "良い基準モデルから分岐した候補に訓練予算を配り、発見したEncoder・Decoderを比較する。"
+domains: ["architectures","optimization"]
+aliases: ["evolved transformer"]
+year: 2019
+originalTitle: "The Evolved Transformer"
+authors: "David R. So, Chen Liang, Quoc V. Le"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:1901.11117"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:transformer-block","lesson:evaluation"]
+related: [{"id":"paper:transformer","reason":"探索の出発点になった翻訳モデルを確認する"}]
+sources: [{"title":"The Evolved Transformer","url":"https://arxiv.org/pdf/1901.11117v4","locator":"§2–4、progressive dynamic hurdles、WMT14・モデルサイズ別比較"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 枝を一本増やすか、畳み込みに替えるか
+手で選んだTransformerの層構成の周りには、多くの候補があります。論文は既知のTransformerを進化的探索の出発点にし、演算の種類、並列枝、接続、幅などを変異させます。学習するのは各候補の重みで、探索で選ぶのは重みを置く構造そのものです。
+
+## 全候補を最後まで学習したら予算が尽きる
+教育例で4候補を最初に各10単位だけ学習し、評価基準を越えた2候補にだけさらに30単位を与えると、総量は4×10＋2×30＝100。最初から全員に40与える160より小さくなります。原論文のprogressive dynamic hurdlesは探索中の集団に基づく基準で追加予算を決めるので、この固定人数は仕組みの説明用です。
+
+<CalculationPath steps={[{"label":"変異","value":"基準構造から候補を作る"},{"label":"短い訓練","value":"検証性能が基準を越えた候補を残す"},{"label":"追加訓練","value":"有望な構造をより長く評価"}]} caption="早い段階で伸びない候補を落とすと、後から伸びる構造も逃し得ます。" />
+
+見つかったセルには広い畳み込みや分岐などが含まれます。個々の部品が常によいという証明ではなく、全体を訓練した条件での組み合わせです。
+
+## 探索後はどう比べた？
+WMT14英独の大きい設定で29.8 BLEUを報告。より小さい設定では元のbig Transformerと同程度の品質を37.6%少ないパラメータで得ました。探索した構造の訓練・配信費用に、候補選びそのものに掛かった計算も加えるかで、採用の判断は変わります。

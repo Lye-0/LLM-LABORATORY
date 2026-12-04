@@ -1,0 +1,35 @@
+---
+uid: "paper:arch-aft"
+kind: "paper"
+title: "AFTはKeyと位置バイアスを使って各成分をどう集めるのか"
+description: "位置ごとの一つの注目度と、成分ごとの正規化された混合の違いを追う。"
+domains: ["attention","architectures"]
+aliases: ["aft"]
+year: 2021
+originalTitle: "An Attention Free Transformer"
+authors: "Shuangfei Zhai, Walter Talbott, Nitish Srivastava, Chen Huang, Hanlin Goh, Ruixiang Zhang, Josh Susskind"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2105.14103"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:embedding"]
+related: [{"id":"paper:arch-lightweight-conv","reason":"局所窓での動的混合と比べる"}]
+sources: [{"title":"An Attention Free Transformer","url":"https://arxiv.org/pdf/2105.14103v2","locator":"§2–4、AFT-full/simple/local/conv、Enwik8・CIFAR10・ImageNet"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## QueryとKeyの全内積を保存せずに情報を渡す
+Attention Free Transformerでは、各成分ごとにKeyと学習した位置対バイアスを使ってValueを混ぜ、出力側でQueryのゲートを掛けます。通常の1 HeadのAttentionが全Value成分に同じ位置割合を用いるのに対し、AFTではKeyの成分が異なると割合も変わります。
+
+<Formula tex={String.raw`y_t=\sigma(q_t)\odot\frac{\sum_j\exp(k_j+w_{tj})\odot v_j}{\sum_j\exp(k_j+w_{tj})}`} />
+
+## 幅1なら二段の計算になる
+教育例でKeyを(0,ln 2)、位置バイアスをともに0、Valueを(3,9)、Queryを0とします。混合部分は(1×3＋2×9)/3＝7、最後のゲートσ(0)=0.5が掛かり3.5です。Queryで全位置の順位を毎回決めたわけではありません。
+
+<CalculationPath steps={[{"label":"位置ごとの採点","value":"指数の重み 1、2"},{"label":"正規化した混合","value":"21÷3＝7"},{"label":"Queryゲート","value":"7×0.5＝3.5"}]} caption="1成分での手計算。隠れ幅が増えると同じ計算を成分別に行います。" />
+
+著者は位置項を省くsimple版、局所バイアスを持たせるlocal版、畳み込み的に共有するconv版も比較しました。局所外の位置バイアスを0にしても指数は1なので、局所外との接続を完全に消すマスクとは違います。full版で位置対を持つことと、長さに対して線形な計算を無条件に達成することも区別します。
+
+CIFAR10とEnwik8の自己回帰モデリング、ImageNet-1K分類で競合する性能を報告しました。タスクに有効な位置構造やバイアスの共有方法で結果が変わります。

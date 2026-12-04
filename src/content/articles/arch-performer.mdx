@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-performer"
+kind: "paper"
+title: "Performerは指数内積をどう分解して全位置を集約するのか"
+description: "正のランダム特徴でSoftmaxカーネルを近似し、分子と分母を別に足す。"
+domains: ["attention","foundations"]
+aliases: ["performer"]
+year: 2020
+originalTitle: "Rethinking Attention with Performers"
+authors: "Krzysztof Choromanski, Valerii Likhosherstov, David Dohan, Xingyou Song, Andreea Gane, Tamas Sarlos, Peter Hawkins, Jared Davis, Afroz Mohiuddin, Lukasz Kaiser, David Belanger, Lucy Colwell, Adrian Weller"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2009.14794"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:linear"]
+related: [{"id":"paper:arch-linear-transformer","reason":"カーネルを選び直す線形Attentionと比べる"}]
+sources: [{"title":"Rethinking Attention with Performers","url":"https://arxiv.org/pdf/2009.14794v4","locator":"§2–4、FAVOR+の正ランダム特徴・直交化、系列モデリング実験"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 全ての位置を読みつつスコア表を省く
+Softmax Attentionの分子には exp(qᵀk) が現れます。これを有限次元の特徴φ(q)とφ(k)の内積で近似できれば、各Queryに対してKを最初から走査する必要がありません。PerformerのFAVOR+は正のランダム特徴を使い、直交化で推定のばらつきを抑えます。疎なマスクで特定の位置を切り捨てる方法とは誤差の発生箇所が違います。
+
+<Formula tex={String.raw`y_i\approx\frac{\phi(q_i)^\top\sum_j\phi(k_j)v_j^\top}{\phi(q_i)^\top\sum_j\phi(k_j)}`} />
+
+## 2位置の分子と分母を先に計算する
+教育用の特徴値をφ(k₁)=(1,2)、φ(k₂)=(3,1)、Valueを2と8、φ(q)=(1,1)とします。内積は3と4なので直接の混合は(3×2＋4×8)/7＝38/7です。先に特徴側で集計しても分子のベクトルは(26,12)、分母は(4,3)。最後にQueryと掛けて同じ38/7になります。
+
+この等しさは**与えた特徴での集計順**について厳密です。元の指数カーネルと特徴内積がどの程度近いかは別の問題です。特徴数をr、Valueの幅をdとすると集計行列はr×d。特徴数を増やすと近似の分散を減らせますがメモリと積和が増えます。
+
+## 何を確かめた？
+著者はAttention行列の近似誤差を測る実験と、画像ピクセル・系列・タンパク質配列などの下流比較を行いました。長いタンパク質配列でも局所と遠方の対応をもつパターンを扱い、既存の効率的Attentionと競合する結果を報告しています。ある入力で近似出力が近いことから、任意のモデルに無調整で差し替えた際の品質まで保証はできません。

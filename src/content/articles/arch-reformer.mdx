@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-reformer"
+kind: "paper"
+title: "Reformerは似たKeyをどこから探し、何を保存せずに学習するか"
+description: "検索候補を減らすLSHと、過去の活性を復元する可逆残差を区別する。"
+domains: ["attention","systems"]
+aliases: ["reformer"]
+year: 2020
+originalTitle: "Reformer: The Efficient Transformer"
+authors: "Nikita Kitaev, Łukasz Kaiser, Anselm Levskaya"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2001.04451"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:autograd"]
+related: [{"id":"paper:flash","reason":"近似による候補削減と厳密なタイル計算を比べる"}]
+sources: [{"title":"Reformer: The Efficient Transformer","url":"https://arxiv.org/pdf/2001.04451v2","locator":"§2–5、LSH attention、可逆層、Fig. 4–5"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 長い入力と深いモデルは別のメモリを使う
+長さTの全位置対を採点するとT²個の組が現れます。深さLの学習ではBackwardのための途中活性も増えます。Reformerは前者に局所性鋭敏型ハッシュ（LSH）、後者に可逆な残差ブロックを使います。さらにFFNを位置の塊に分けて計算し、一時領域を抑えます。
+
+## 似た向きのものだけを先に集める
+Q/Kを共有する表現をハッシュし、同じバケット付近に並べ直します。教育例で8位置を4個ずつの2群に分け、群内だけを総当たりすると候補対は64から32になります。実装ではソートしたチャンクや隣接チャンクを扱うため、この数は速度の実測値ではありません。異なるハッシュを複数回使えば良い候補を取り逃がす確率を下げられますが、ソートと照合の費用も増えます。
+
+## 消した入力をどう復元する？
+<Formula tex={String.raw`y_1=x_1+F(x_2),\quad y_2=x_2+G(y_1)`} />
+教育用に入力を(2,3)、Fを2倍、Gを恒等写像とします。出力は(8,11)。逆順に11−8＝3、8−2×3＝2と戻せます。FやG自体の逆関数は要りません。Backwardで関数を再計算できる条件をそろえる必要があり、乱数を使う層でも同じ演算を復元する工夫が要ります。
+
+## 著者の結果をどこまで使える？
+著者はenwik8と画像の長い系列でLSHの回数・層数・所要時間を比較し、enwik8の12層モデルで調整後にテスト1.05 bits/dimを報告しました。LSHは全候補Attentionの厳密な再計算ではありません。長さ、バケットの偏り、ハッシュ回数で品質と時間が変わり、短い入力では追加の並べ替えの方が重くなり得ます。

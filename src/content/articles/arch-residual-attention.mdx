@@ -1,0 +1,32 @@
+---
+uid: "paper:arch-residual-attention"
+kind: "paper"
+title: "RealFormerは層をまたいでAttentionの採点表を引き継ぐ"
+description: "隠れ状態の残差とスコアの残差を区別し、前層の好みを次層が打ち消す例を追う。"
+domains: ["attention","normalization"]
+aliases: ["residual attention"]
+year: 2020
+originalTitle: "RealFormer: Transformer Likes Residual Attention"
+authors: "Ruining He, Anirudh Ravula, Bhargav Kanagal, Joshua Ainslie"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2012.11747"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:transformer-block"]
+related: [{"id":"paper:arch-talking-heads","reason":"Head方向のスコア混合と層方向の継承を比べる"}]
+sources: [{"title":"RealFormer: Transformer Likes Residual Attention","url":"https://arxiv.org/pdf/2012.11747v3","locator":"§3–4、residual attention、Table 2のMLM accuracy"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 残差として運ぶのは隠れ状態だけか
+標準ブロックには入力の表現を次へ足す経路がありますが、どの位置をどれだけ参照するかは次層が改めて計算します。RealFormerはSoftmax前のAttentionスコアにも層をまたぐ経路を設け、以前の採点に現在のQ/Kからの採点を重ねます。
+
+<Formula tex={String.raw`S_\ell=S_{\ell-1}+Q_\ell K_\ell^\top/\sqrt d,\qquad A_\ell=\operatorname{softmax}(S_\ell)`} />
+
+1行の例で前層の採点が(ln 3,0)なら割合は(0.75,0.25)。現層で(0,ln 3)を加えると累積スコアは(ln 3,ln 3)、割合は半々になります。前層のValue出力を混ぜたのではなく、現在のValueに掛ける重みが変わりました。論文では深さによる過大なスコアを抑えるためrunning mean版も検討しています。
+
+## どの形を引き継ぐ？
+自己Attentionなら同じ系列長でHeadごとの位置×位置表を受け渡せます。異なる種類のAttentionが混在するモデルでは、対応するスコアの流れを区別する必要があります。前の層の割合に固定されるわけではなく、上の例のように新しい証拠で好みを変えられます。
+
+著者のTable 2では100万step事前学習後の開発MLM正解率が、BERT-LargeでPost-LN基準73.64%、RealFormer 73.94%。他の規模や下流課題も比較しています。この差は訓練条件込みの結果で、観測されたAttentionの疎さが単独で改善を起こしたという因果証明ではありません。

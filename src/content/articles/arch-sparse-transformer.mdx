@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-sparse-transformer"
+kind: "paper"
+title: "Sparse Transformerは位置の周期で遠方への道を作る"
+description: "局所参照と間引いた列の参照を重ね、全結合を使わずに長い履歴をたどる。"
+domains: ["attention","systems"]
+aliases: ["sparse transformer"]
+year: 2019
+originalTitle: "Generating Long Sequences with Sparse Transformers"
+authors: "Rewon Child, Scott Gray, Alec Radford, Ilya Sutskever"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1904.10509"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:position"]
+related: [{"id":"paper:arch-bigbird","reason":"固定パターンとランダムな辺の違いを読む"}]
+sources: [{"title":"Generating Long Sequences with Sparse Transformers","url":"https://arxiv.org/pdf/1904.10509v1","locator":"§3–5、strided/fixed attention、enwik8の評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 過去のすべてを一度に読む必要はある？
+長い画像列・音声列・テキストを自己回帰で扱うと、位置iは最大i個の過去を読みます。本論文は全候補をいくつかの疎なパターンへ因数分解し、層やHeadをまたぐ短い経路で遠い情報を届けます。実装では使わないブロックを実際に計算しないカーネルと、Backwardの再計算も重要です。
+
+## 16個を4個ずつ並べる
+教育例で第1層は直近4位置を読み、第2層は同じ余りの位置を4ずつ遡るとします。位置15は第2層で3,7,11,15を読めます。位置7の第1層には4〜7が集まっているので、位置4の情報が4→7→15と届きます。
+
+<Formula tex={String.raw`T=16,\quad w=4,\quad w+T/w=8`} />
+
+1位置の候補数は概算で局所4＋周期4。境界や重複を除く前の見積もりです。幅を√T程度にすると二つの種類の候補が釣り合い、総計はT√T程度になります。中間表現で情報を集約するため、直接全位置を任意の重みで混合するのと等しい計算にはなりません。
+
+## 周期さえ決めればよい？
+著者のenwik8ではstridedパターンがうまく働かず、過去ブロックの指定位置を読むfixedパターンが良好でした。同じモデルで評価時の最小文脈を6,144から12,160へ延ばすと、報告値は0.9952から0.9908 bits/byteへ下がっています。画像の規則的な行と可変長の単語では有効な経路が違います。候補数だけでなく、必要な位置へ何層で届くかを点検します。

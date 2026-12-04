@@ -1,0 +1,40 @@
+---
+uid: "paper:arch-bigbird"
+kind: "paper"
+title: "BigBirdは局所・全体・ランダムの3種類の辺をなぜ混ぜるのか"
+description: "疎な接続グラフを小さな文書でたどり、長さに対する計算量と情報経路を分ける。"
+domains: ["attention","architectures"]
+aliases: ["bigbird"]
+year: 2020
+originalTitle: "Big Bird: Transformers for Longer Sequences"
+authors: "Manzil Zaheer, Guru Guruganesh, Avinava Dubey, Joshua Ainslie, Chris Alberti, Santiago Ontanon, Philip Pham, Anirudh Ravula, Qifan Wang, Li Yang, Amr Ahmed"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2007.14062"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:position"]
+related: [{"id":"paper:arch-longformer","reason":"窓とGlobal Tokenだけの経路と比べる"}]
+sources: [{"title":"Big Bird: Transformers for Longer Sequences","url":"https://arxiv.org/pdf/2007.14062v2","locator":"§2–4、疎Attentionの理論、長文QAと長文分類"}]
+---
+
+
+
+## 全結合を外した後にも遠方へ届かせる
+窓だけを使うと近所の詳細は読めますが、遠くへは多くの層が必要です。BigBirdは近隣を読む辺、ランダムに選んだ遠方への辺、全体と通信するGlobal位置を組み合わせます。長い系列でも各位置が読む数をおおむね一定にするのが計算面の狙いです。
+
+## 遠い根拠が届く道を描く
+教育例で12位置を並べ、通常のQuery 3が位置2,3,4、ランダム辺で9、Global位置0を読むとします。
+
+| 根拠位置 | Query 3への経路 | 必要な層の例 |
+|---|---|---:|
+| 2 | 局所辺 | 1 |
+| 9 | 選ばれた遠方辺 | 1 |
+| 11 | 11を読んだ0を次層で読む | 2 |
+
+実装ではGPUでまとめて扱いやすいブロック単位のパターンも使います。辺は参照可能性を示し、その先を実際に強く重み付けするかは学習したQ/Kが決めます。Global位置を経由できても、そこに全ての内容が誤差なく保存されるとは限りません。
+
+## 参照する辺は何本になるか
+長さをN、Global位置をg個、通常の各位置が窓内とランダム辺で合計k位置を読むとします。重複を無視した上限は、通常位置の (N−g)×(k＋g) とGlobal位置の g×N の和です。gとkを一定に保てばNに比例します。Global位置もNに比例して増やすと、この節約は成立しません。
+
+## 証明とベンチマークを分ける
+著者は一定数のGlobal Tokenを含む疎構造の表現能力を理論的に解析し、通常の全結合Attentionと比較して同程度のハードウェアで最大約8倍の系列長を扱える設定を報告しました。QAや要約では、入力を途中で切らずにより多くの根拠を残せる点も成績に影響します。理論的な近似能力は、有限の学習データ・層数・ブロック長で全タスクの品質が等しいという主張ではありません。

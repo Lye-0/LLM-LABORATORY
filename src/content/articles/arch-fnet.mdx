@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-fnet"
+kind: "paper"
+title: "FNetは重みを学習しないフーリエ変換で語を混ぜる"
+description: "2点の変換を和と差で計算し、固定混合の後に学習する部分を区別する。"
+domains: ["architectures","representations"]
+aliases: ["fnet"]
+year: 2021
+originalTitle: "FNet: Mixing Tokens with Fourier Transforms"
+authors: "James Lee-Thorp, Joshua Ainslie, Ilya Eckstein, Santiago Ontanon"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2105.03824"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:transformer-block"]
+related: [{"id":"paper:arch-synthesizer","reason":"学習する混合表と固定変換を比べる"}]
+sources: [{"title":"FNet: Mixing Tokens with Fourier Transforms","url":"https://arxiv.org/pdf/2105.03824v4","locator":"§3–4、2次元Fourier mixing、GLUEと学習速度"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## Attentionの役割のうち、混ぜる機能だけを替える
+FNetはEncoderのSelf-Attentionを、系列軸と隠れ成分軸に対する離散フーリエ変換で置き換えます。複素値の結果の実部を使い、その後の残差・正規化・FFNなどを含むモデルを学習します。混合自体にはQuery/KeyもToken別のSoftmaxもありません。
+
+## 2位置の例は和と差になる
+系列方向だけを取り出した非正規化2点DFTの例です。入力が(3,1)なら、周波数0は3＋1＝4、周波数1は3−1＝2になります。両方の出力に両位置からの寄与が入ります。
+
+<Formula tex={String.raw`\begin{pmatrix}1&1\\1&-1\end{pmatrix}\begin{pmatrix}3\\1\end{pmatrix}=\begin{pmatrix}4\\2\end{pmatrix}`} />
+
+Attentionが「この語の内容に合うKey」を選ぶのに対し、ここでの係数は入力を替えても同じです。実モデルではこの変換を隠れ軸にも施すため、上の2成分をそのまま語彙確率と読むことはできません。後段の学習可能な非線形層が、混合表現から課題に有用な特徴を作ります。
+
+## 固定変換で何が得られた？
+著者は長さ512のBERT型事前学習・GLUE比較で、フルサイズFNetがBERTの精度指標の約92%を維持しながらGPUで約80%、TPUで約70%速く学習する結果を報告しました。これは全タスクで正答率92%という意味ではありません。DFTは文全体を混ぜるため、同じ操作を未来を見せられない自己回帰Decoderへそのまま移せません。

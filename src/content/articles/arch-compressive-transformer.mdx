@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-compressive-transformer"
+kind: "paper"
+title: "Compressive Transformerは古い記憶を捨てる前に何を縮めるのか"
+description: "直近の状態と圧縮済みの履歴を並べ、古い文脈の解像度と学習信号を読む。"
+domains: ["position","compression"]
+aliases: ["compressive transformer"]
+year: 2019
+originalTitle: "Compressive Transformers for Long-Range Sequence Modelling"
+authors: "Jack W. Rae, Anna Potapenko, Siddhant M. Jayakumar, Timothy P. Lillicrap"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1911.05507"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:decoder-stack"]
+related: [{"id":"paper:arch-transformer-xl","reason":"区間をまたぐメモリの基礎に戻る"}]
+sources: [{"title":"Compressive Transformers for Long-Range Sequence Modelling","url":"https://arxiv.org/pdf/1911.05507v1","locator":"§2–4、二段の記憶、圧縮用の補助目的、PG-19"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 古い文章は全て同じ価値で残すべきか
+Transformer-XLの有限メモリから追い出される状態を、さらに小さい記憶へ圧縮します。各層は現在の入力、直近の細かい記憶、より古い粗い記憶を参照します。履歴の長さを延ばす代わりに、古い部分の位置解像度を落とす選択です。
+
+## 6位置を4枠で保持する
+教育例で最近2位置はそのまま、古い4位置は2個ずつ平均します。値が(2,6,10,0,3,7)なら古い4位置は(4,5)、最近は(3,7)。合計4枠から広い過去を読めますが、元の10がどの位置にあったかは平均だけから復元できません。
+
+<CalculationPath steps={[{"label":"古い細粒度記憶","value":"2、6、10、0"},{"label":"圧縮した記憶","value":"4、5"},{"label":"参照時","value":"粗い4・5と最近の3・7を並べる"}]} caption="数値は平均プーリングを説明する小例。原論文は学習可能な圧縮も比較しています。" />
+
+## 圧縮器には何を覚えさせる？
+各成分を復元する誤差に加え、元の記憶を読んだAttention出力と、圧縮記憶を読んだ出力を近づける補助目的を調べました。同じ成分誤差でも、将来のQueryに必要な特徴を残せたかは別です。著者はWikiText-103で17.1 Perplexity、enwik8で0.97 bits/characterを報告し、長い書籍を扱うPG-19も提案しました。圧縮率を上げると保持可能な時間は伸びますが、個々の語を正確に引用する能力まで保たれるとは限りません。

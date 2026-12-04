@@ -1,0 +1,41 @@
+---
+uid: "paper:arch-xlnet"
+kind: "paper"
+title: "XLNetは単語を並べ替えずに予測順を変える"
+description: "位置の順番と確率分解の順番を分け、答えを隠したまま両側の語を使う。"
+domains: ["architectures","representations"]
+aliases: ["xlnet"]
+year: 2019
+originalTitle: "XLNet: Generalized Autoregressive Pretraining for Language Understanding"
+authors: "Zhilin Yang, Zihang Dai, Yiming Yang, Jaime Carbonell, Ruslan Salakhutdinov, Quoc V. Le"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1906.08237"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:loss"]
+related: [{"id":"paper:bert","reason":"マスク付き言語モデルとの教師信号の違いを確認する"}]
+sources: [{"title":"XLNet: Generalized Autoregressive Pretraining for Language Understanding","url":"https://arxiv.org/pdf/1906.08237v2","locator":"§2、permutation language modeling・two-stream self-attention、§3"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 左も右も読みながら自己回帰で学ぶ
+BERTは選んだ位置を壊して元の語を当てます。XLNetは入力中の位置を保ったまま、確率を分解する順番を訓練時に変えます。ある順では左が先に分かり、別の順では右が先に分かるので、両側の情報を使う経験ができます。
+
+<Formula tex={String.raw`p(x)=p(x_3)\,p(x_1\mid x_3)\,p(x_2\mid x_3,x_1)`} />
+
+これは文の語順が3,1,2になったという意味ではありません。位置2を予測する時点では、元の文の位置1と3の内容を参照できます。どの順番の項を学習するかを変え、実装ではマスクで参照関係を指定します。
+
+## なぜ隠れ状態が2系統必要？
+位置2について「どこを当てるか」は知りたいのに、その場所の正解そのものは見せられません。内容ストリームには語の内容を含め、後から予測する位置へ渡します。Queryストリームは当てたい位置を表し、その時点より前に確定した内容だけを参照します。
+
+| 予測順 | 対象 | Queryが使える内容 |
+|---:|---|---|
+| 1 | 位置3 | なし |
+| 2 | 位置1 | 位置3 |
+| 3 | 位置2 | 位置3、位置1 |
+
+同じ位置の内容ストリームを直接分類してしまうと、正解をコピーする近道が生じます。Transformer-XLの相対位置と区間メモリも取り込み、下流課題ではタスクに合う出力を付けて調整します。
+
+## 実験は何を比較している？
+著者は質問応答、自然言語推論、文書順位付けなど20課題でBERTを上回る設定を報告し、目的関数を比較する実験も行いました。大規模設定ではデータ・計算予算や基盤構造も関与します。個々の性能差の全てを順列だけの効果と考えず、同一条件のアブレーションを確認します。

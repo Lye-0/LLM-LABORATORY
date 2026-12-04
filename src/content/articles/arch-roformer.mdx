@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-roformer"
+kind: "paper"
+title: "RoFormerは相対位置の条件から回転をどう導いたのか"
+description: "距離だけに依存する位置効果という設計条件から、Headの成分ペアと長文評価へ進む。"
+domains: ["position","attention"]
+aliases: ["roformer"]
+year: 2021
+originalTitle: "RoFormer: Enhanced Transformer with Rotary Position Embedding"
+authors: "Jianlin Su, Yu Lu, Shengfeng Pan, Ahmed Murtadha, Bo Wen, Yunfeng Liu"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:2104.09864"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:position","lesson:attention"]
+related: [{"id":"technology:rotary-position","reason":"座標平面で回転を実際に追う"}]
+sources: [{"title":"RoFormer: Enhanced Transformer with Rotary Position Embedding","url":"https://arxiv.org/pdf/2104.09864v5","locator":"§3.1–3.3、理論・線形Attentionへの適用、Table 5のCAIL2019-SCM"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 位置を後から足すのではなく、照合の条件から設計する
+論文の問いは、絶対位置m,nで別々に作ったQueryとKeyを照合したとき、位置効果がn−mで表される変換を作れるか、というものです。2成分ずつを回すと転置した回転は逆回転になり、内積の中に回転角の差が残ります。各成分ペアには異なる周波数を用います。
+
+<Formula tex={String.raw`(R_m q)^\top(R_n k)=q^\top R_{n-m}k`} />
+
+## 距離が同じなら、単語の違いは消える？
+角度差90度で、元のq=(1,0)、k=(1,0)なら補正後内積は0。一方でk=(0,−1)に替えると、90度回転したkは(1,0)となり内積は1。同じ距離でも、内容の向きにより値は変わります。元の両位置を同じだけ動かす場合に保たれるのは、この**内容を固定したときの照合**です。
+
+複数ペアからの寄与を合わせると、各距離に対して異なる位相が重なります。論文は長い距離に対する依存の減衰性も議論しますが、個々の文で距離が大きいほど全スコアが単調に下がる規則ではありません。正規化のある線形Attentionへ適用するときの分子・分母の扱いも別に検討しています。
+
+## RoPEという部品とRoFormerというモデルを分けて評価する
+著者はこの位置表現を組み込んだRoFormerを学習し、中国語の法律文書の類似事例選択CAIL2019-SCMなどで性能を測定しました。Table 5では入力の打切り長を長くしたRoFormerの成績が改善し、WoBERTとの比較で約1.5ポイントの差を報告しています。長い入力ほど読める文章量も増えるため、これだけで未知の任意長へ外挿できるとは言えません。Qwenでの回転成分の並べ方は関連技術教材で照合できます。
