@@ -1,21 +1,37 @@
 分類	形式	主分野	初出年	恒久ID	教材	URL	原典
 研究関係図	専用	systems	—	atlas:attention-kernels	FlashAttentionの研究系譜	/research/atlas/attention-kernels/	—
+研究関係図	専用	data	—	atlas:challenging-negatives	難しい誤答を集め、出題の癖を見抜く	/research/atlas/challenging-negatives/	—
+研究関係図	専用	interpretability	—	atlas:circuit-discovery-testing	回路を探索した後で、どの振る舞いが残ったかを測る	/research/atlas/circuit-discovery-testing/	—
+研究関係図	専用	evaluation	—	atlas:contrast-construction	対照例を作り、一問単位と組単位で測る	/research/atlas/contrast-construction/	—
 研究関係図	専用	data	—	atlas:data-selection	Webデータ選別で、選んだ規則をどこまで使い回せるか	/research/atlas/data-selection/	—
+研究関係図	専用	architectures	—	atlas:depth-training-deployment	学習時に飛ばす層と、配備時に残す層	/research/atlas/depth-training-deployment/	—
+研究関係図	専用	compression	—	atlas:distillation-signals	教師の何を保つかで蒸留を選ぶ	/research/atlas/distillation-signals/	—
+研究関係図	専用	trust	—	atlas:evidence-and-abstention	根拠がない問いへの保留と、答えた事実の検証	/research/atlas/evidence-and-abstention/	—
 研究関係図	専用	moe	—	atlas:expert-routing	MoEで仕事を割り当てる側を変える	/research/atlas/expert-routing/	—
 研究関係図	専用	multimodal	—	atlas:image-text-embeddings	画像と文の照合から、画像内の位置を表す特徴へ	/research/atlas/image-text-embeddings/	—
+研究関係図	専用	position	—	atlas:long-history	区間をまたぐ記憶と、過去を選ぶ仕組み	/research/atlas/long-history/	—
 研究関係図	専用	compression	—	atlas:outliers-in-quantization	量子化で守るべき外れ値はどこにあるか	/research/atlas/outliers-in-quantization/	—
+研究関係図	専用	position	—	atlas:position-extrapolation	訓練より長い列で、位置を表すどの値を変えるか	/research/atlas/position-extrapolation/	—
 研究関係図	専用	posttraining	—	atlas:preference-pairs	選好ペアを学ぶとき、何を基準に勝ち負けを測るか	/research/atlas/preference-pairs/	—
 研究関係図	専用	compression	—	atlas:quantized-adapters	量子化と低ランク適応の関係	/research/atlas/quantized-adapters/	—
 研究関係図	専用	external	—	atlas:retrieval-generation	検索した文書はどこで回答に合流するか	/research/atlas/retrieval-generation/	—
+研究関係図	専用	external	—	atlas:retrieval-inputs	検索の成否は質問表現と文書のどちらで変わるか	/research/atlas/retrieval-inputs/	—
+研究関係図	専用	interpretability	—	atlas:sae-measurement	疎な辞書を作る研究と、その辞書を測る研究	/research/atlas/sae-measurement/	—
+研究関係図	専用	optimization	—	atlas:sam-neighborhood-step	SAMの近傍を変える操作と、本更新の歩幅を変える操作	/research/atlas/sam-neighborhood-step/	—
+研究関係図	専用	attention	—	atlas:sparse-attention-patterns	疎な参照行列のどのマスを開けるか	/research/atlas/sparse-attention-patterns/	—
 技術横断比較	専用	attention	—	comparison:a33arch-memory-update-rules	加算・忘却・訂正で、同じ鍵の記憶はどう変わる？	/reference/compare/methods/a33arch-memory-update-rules/	—
 技術横断比較	専用	systems	—	comparison:a33arch-parallel-axes	GPipe・PipeDream・Tensor並列・ZeROは、何を分けるのか	/reference/compare/methods/a33arch-parallel-axes/	—
 技術横断比較	専用	architectures	—	comparison:a33arch-residual-targets	通常の残差・RealFormer・mHCで、層を越えて渡すものを比べる	/reference/compare/methods/a33arch-residual-targets/	—
 技術横断比較	専用	moe	—	comparison:a33arch-routing-budget	Token-choice・Expert-choice・Mixture-of-Depthsで、枠を選ぶ向きはどう違う？	/reference/compare/methods/a33arch-routing-budget/	—
 技術横断比較	専用	posttraining	—	comparison:adapter-design-choices	LoRA・QLoRA・DoRA・AdaLoRAを、変えたい制約から選ぶ	/reference/compare/methods/adapter-design-choices/	—
 技術横断比較	専用	attention	—	comparison:attention-edges-kernel-io	Sparse Attention・Linear Attention・FlashAttentionは何を節約するのか	/reference/compare/methods/attention-edges-kernel-io/	—
+技術横断比較	専用	attention	—	comparison:cache-heads-latents	MHA・GQA・MQA・MLAは、過去の1位置に何個の値を残すか	/reference/compare/methods/cache-heads-latents/	—
 技術事典	既存教材参照	foundations	—	comparison:clone-detach	clone と detach	/reference/compare/clone-detach/	—
 技術事典	既存教材参照	tokenization	—	comparison:decode-tokens	decode と convert_ids_to_tokens	/reference/compare/decode-tokens/	—
+技術横断比較	専用	posttraining	—	comparison:distillation-axes	蒸留で何を一致させるか――チャネル・位置・例の間に残す情報	/reference/compare/methods/distillation-axes/	—
 技術事典	既存教材参照	foundations	—	comparison:eval-no-grad	eval・no_grad・inference_mode	/reference/compare/eval-no-grad/	—
+技術横断比較	専用	position	—	comparison:history-readout-resolution	長い履歴を読むとき、過去の各位置はどこまで区別できるか	/reference/compare/methods/history-readout-resolution/	—
+技術横断比較	専用	normalization	—	comparison:norm-shift-scale	LayerNormとRMSNormは、入力のどんな変化を消すか	/reference/compare/methods/norm-shift-scale/	—
 技術横断比較	専用	interpretability	—	comparison:reading-decoding-intervening	Logit Lens・Tuned Lens・SAE・Activation Patchingは何を確かめるのか	/reference/compare/methods/reading-decoding-intervening/	—
 技術事典	既存教材参照	foundations	—	comparison:view-reshape	view と reshape	/reference/compare/view-reshape/	—
 技術事典	既存教材参照	attention	—	lesson:attention	Self-Attention	/learn/attention/	—
@@ -69,6 +85,7 @@
 論文	専用	multimodal	2023	paper:a33eval-siglip	SigLIPで画像と文の「対応」を一組ずつ学べる理由	/papers/a33eval-siglip/	https://openaccess.thecvf.com/content/ICCV2023/papers/Zhai_Sigmoid_Loss_for_Language_Image_Pre-Training_ICCV_2023_paper.pdf
 論文	専用	multimodal	2025	paper:a33eval-siglip2	SigLIP 2は画像全体を当てる学習に、どんな局所の教師を足したか	/papers/a33eval-siglip2/	https://arxiv.org/html/2502.14786v1
 論文	専用	evaluation	2026	paper:a33eval-uner-v2	Universal NER v2は多言語で同じ「人名を見つける力」をどう測るか	/papers/a33eval-uner-v2/	https://arxiv.org/html/2604.12744v1
+論文	専用	optimization	2021	paper:a33train-asam	ASAMはなぜ重みの周囲を円から楕円に変えるのか	/papers/a33train-asam/	https://proceedings.mlr.press/v139/kwon21b.html
 論文	専用	posttraining	2025	paper:a33train-dapo	DAPOは、長い推論の強化学習でどの信号を残すか	/papers/a33train-dapo/	https://arxiv.org/html/2503.14476v1
 論文	専用	posttraining	2024	paper:a33train-deepseekmath	DeepSeekMathは数学の文章収集からGRPOの学習までをどうつないだか	/papers/a33train-deepseekmath/	https://arxiv.org/html/2402.03300v2
 論文	専用	posttraining	2025	paper:a33train-drgrpo	Dr. GRPOは、正誤が同じ回答でも長さによって変わる更新に何を見つけたか	/papers/a33train-drgrpo/	https://arxiv.org/html/2503.20783v1
@@ -77,11 +94,13 @@
 論文	専用	posttraining	2025	paper:a33train-gspo	GSPOはなぜ、Token別の確率比を系列全体の比に置き換えたか	/papers/a33train-gspo/	https://arxiv.org/html/2507.18071v1
 論文	専用	posttraining	2025	paper:a33train-high-entropy-tokens	推論の途中で、全Tokenの勾配を使う必要はあるか	/papers/a33train-high-entropy-tokens/	https://arxiv.org/html/2506.01939v1
 論文	専用	posttraining	2026	paper:a33train-native-reasoning	NRTは途中式の正解がなくても、どの思考列を学習するのか	/papers/a33train-native-reasoning/	https://arxiv.org/html/2602.11549v1
+論文	専用	optimization	2026	paper:a33train-polyak-sam	SAMで二度測る勾配から、次の歩幅をどう決めるか	/papers/a33train-polyak-sam/	https://arxiv.org/html/2606.01827v1
 論文	専用	posttraining	2025	paper:a33train-rlvr-boundaries	一度の正答率が上がると、解ける問題の範囲も広がるか	/papers/a33train-rlvr-boundaries/	https://arxiv.org/html/2504.13837v1
 論文	専用	reasoning	2025	paper:a33train-s1	s1は「考え終える時点」を変えて、何を検証したか	/papers/a33train-s1/	https://arxiv.org/html/2501.19393v1
 論文	専用	posttraining	2025	paper:a33train-simplescaling-rl	SimpleRL-Zooは、基盤が違うと強化学習の軌跡がどう変わることを示したか	/papers/a33train-simplescaling-rl/	https://arxiv.org/html/2503.18892v1
 論文	専用	posttraining	2026	paper:a33train-structured-reasoning	解答・確認・修正を分けると、モデルはいつ考え直すのか	/papers/a33train-structured-reasoning/	https://arxiv.org/html/2601.07180v1
 論文	専用	reasoning	2023	paper:a33train-verify-steps	途中式を採点すれば、正しい解答を見つけやすくなるか	/papers/a33train-verify-steps/	https://proceedings.iclr.cc/paper_files/paper/2024/file/aca97732e30bcf1303bc22ac3924fd16-Paper-Conference.pdf
+論文	専用	interpretability	2023	paper:acdc-circuit-discovery	ACDCは予測を保つ経路を、どの辺を外して探すのか	/papers/acdc-circuit-discovery/	https://proceedings.neurips.cc/paper_files/paper/2023/hash/34e1dbe95d34d7ebaf99b9bcaeb5b2be-Abstract-Conference.html
 論文	専用	optimization	2014	paper:adam	Adamは最初の勾配をなぜ補正してから使うのか	/papers/adam/	https://arxiv.org/pdf/1412.6980v9
 論文	専用	optimization	2017	paper:adamw	AdamWはなぜ重みの減衰を勾配から分けるのか	/papers/adamw/	https://arxiv.org/pdf/1711.05101v3
 論文	専用	attention	2023	paper:ainslie-gqa	GQA論文を読む — 過去のKとVをどのHeadで共有するか	/papers/grouped-query/	https://aclanthology.org/2023.emnlp-main.298.pdf
@@ -148,6 +167,8 @@
 論文	専用	reasoning	2022	paper:cot	途中の計算を書いた例題で、次の回答はどう変わるのか	/papers/cot/	https://arxiv.org/pdf/2201.11903v6
 論文	専用	compression	2015	paper:distill	蒸留では正解以外の候補から何を学べるのか	/papers/distill/	https://arxiv.org/pdf/1503.02531v1
 論文	専用	posttraining	2023	paper:dpo	DPOは二つの回答のどの差を学ぶのか	/papers/dpo/	https://arxiv.org/pdf/2305.18290v3
+論文	専用	interpretability	2024	paper:eap-integrated-gradients	EAP-IGはどの入力の勾配で、回路の辺を順位付けするか	/papers/eap-integrated-gradients/	https://arxiv.org/html/2403.17806v2
+論文	専用	inference	2022	paper:eta-desmoothing	η-samplingは、なぜ文脈ごとに確率の足切りを変えるのか	/papers/eta-desmoothing/	https://aclanthology.org/2022.findings-emnlp.249.pdf
 論文	専用	evaluation	2018	paper:eval-arc	ARC Challengeはどうして検索だけで解きにくいのか	/papers/eval-arc/	https://arxiv.org/pdf/1803.05457v1
 論文	専用	external	2022	paper:eval-atlas	Atlasは少数の例で読解器と検索器をどう合わせるか	/papers/eval-atlas/	https://arxiv.org/pdf/2208.03299v3
 論文	専用	interpretability	2019	paper:eval-attentionexplanation	Attentionの割合を、そのまま特徴の重要度と読めるか	/papers/eval-attentionexplanation/	https://arxiv.org/pdf/1902.10186v3
@@ -208,13 +229,38 @@
 論文	専用	data	2017	paper:eval-triviaqa	TriviaQAは正解文字列からどう読解用の根拠を集めたか	/papers/eval-triviaqa/	https://arxiv.org/pdf/1705.03551v2
 論文	専用	evaluation	2021	paper:eval-truthfulqa	TruthfulQAは「よくある答え」と「正しい答え」をどう分けるか	/papers/eval-truthfulqa/	https://arxiv.org/pdf/2109.07958v2
 論文	専用	evaluation	2019	paper:eval-winogrande	WinoGrandeで代名詞の参照先を変える一語を見つける	/papers/eval-winogrande/	https://arxiv.org/pdf/1907.10641v2
+論文	専用	trust	2025	paper:fig33-abstentionbench	AbstentionBenchでは、正しく答える力と保留する力をどう分けたか	/papers/fig33-abstentionbench/	https://arxiv.org/html/2506.09038v1
+論文	専用	evaluation	2019	paper:fig33-anli	ANLIはモデルの間違いから、次の含意判定の試験をどう作るか	/papers/fig33-anli/	https://aclanthology.org/2020.acl-main.441.pdf
+論文	専用	evaluation	2026	paper:fig33-blimppi	BLiMPPIは「否定語が近くにある」以上の何を測れるか	/papers/fig33-blimppi/	https://arxiv.org/html/2610.13607v1
+論文	専用	evaluation	2020	paper:fig33-contrast-sets	Contrast Setsは、同じ原問の近くにどんな反例を置くか	/papers/fig33-contrast-sets/	https://aclanthology.org/2020.findings-emnlp.117.pdf
+論文	専用	multimodal	2026	paper:fig33-mm-aqa	画像が欠けたとき、質問にはまだ答えられるか	/papers/fig33-mm-aqa/	https://arxiv.org/html/2604.14799v1
+論文	専用	evaluation	2025	paper:fig33-multiblimp	MultiBLiMPは主語と動詞の一致を101言語でどう測るか	/papers/fig33-multiblimp/	https://arxiv.org/html/2504.02768v1
+論文	専用	evaluation	2019	paper:fig33-paws	PAWSは「単語が同じなら言い換え」と覚えたモデルをどう見つけるか	/papers/fig33-paws/	https://aclanthology.org/N19-1131.pdf
+論文	専用	evaluation	2025	paper:fig33-simpleqa-verified	SimpleQA Verifiedは、モデルを固定したまま何を採点し直したか	/papers/fig33-simpleqa-verified/	https://arxiv.org/html/2509.07968v1
+論文	専用	evaluation	2020	paper:fig33-wilds	WILDSでは「未知のデータ」をどこで区切って測るか	/papers/fig33-wilds/	https://proceedings.mlr.press/v139/koh21a/koh21a.pdf
+論文	専用	representations	2016	paper:figtrain-attention-transfer	Attention Transferで合わせるのは、画像のどこに出た反応か	/papers/figtrain-attention-transfer/	https://arxiv.org/pdf/1612.03928v3
+論文	専用	compression	2022	paper:figtrain-dkd	DKDは、教師がほぼ正解した例からも何を学び直すか	/papers/figtrain-dkd/	https://arxiv.org/pdf/2203.08679v2
+論文	専用	compression	2014	paper:figtrain-fitnets	FitNetsは、教師より深く細い学生をどこから学習させるか	/papers/figtrain-fitnets/	https://arxiv.org/pdf/1412.6550v4
+論文	専用	architectures	2019	paper:figtrain-layerdrop	LayerDropは一つのTransformerから、どの深さのモデルを取り出すか	/papers/figtrain-layerdrop/	https://arxiv.org/pdf/1909.11556v1
+論文	専用	representations	2019	paper:figtrain-rkd	RKDで距離と角度を渡すと、違う幅の埋め込みをどう比べられるか	/papers/figtrain-rkd/	https://arxiv.org/pdf/1904.05068v2
+論文	専用	optimization	2016	paper:figtrain-stochastic-depth	Stochastic Depthでは、残差枝を休ませた層を何が通るか	/papers/figtrain-stochastic-depth/	https://arxiv.org/pdf/1603.09382v3
+論文	専用	position	2023	paper:fire-relative-bias	FIREは学習時に見た範囲で、遠い位置のAttentionバイアスをどう計算するか	/papers/fire-relative-bias/	https://proceedings.iclr.cc/paper_files/paper/2024/file/2f55a8b7b1c2c6312eb86557bb9a2bd5-Paper-Conference.pdf
 論文	専用	attention	2022	paper:flash	FlashAttentionはスコア行列を保存せずにどう正規化するのか	/papers/flash/	https://arxiv.org/pdf/2205.14135v2
 論文	専用	compression	2022	paper:gptq	GPTQは一つの重みを丸めた後、どこで誤差を取り戻すのか	/papers/gptq/	https://arxiv.org/pdf/2210.17323v2
 論文	専用	posttraining	2021	paper:hu-lora	LoRA論文を読む — 重みの変化を2枚の行列で学ぶ	/papers/lora-update/	https://arxiv.org/pdf/2106.09685v2
+論文	専用	external	2022	paper:hypothetical-document-retrieval	HyDEは、なぜ架空の文書を作ってから実在の文書を探すのか	/papers/hypothetical-document-retrieval/	https://aclanthology.org/2023.acl-long.99.pdf
+論文	専用	interpretability	2024	paper:jump-relu-sae	JumpReLU SAEは、特徴の発火と強度をどう切り分けるか	/papers/jump-relu-sae/	https://arxiv.org/html/2407.14435v1
+論文	専用	architectures	2025	paper:kimi-linear-hybrid	Kimi Linearは、固定サイズの記憶と全履歴のAttentionをどの層に残すか	/papers/kimi-linear-hybrid/	https://arxiv.org/html/2510.26692v2
 論文	専用	normalization	2016	paper:layernorm	LayerNormはどの値を集めて平均するのか	/papers/layernorm/	https://arxiv.org/pdf/1607.06450v1
 論文	専用	interpretability	2023	paper:lens	Tuned Lensは途中層から最終層の予測をどう読み出すのか	/papers/lens/	https://arxiv.org/pdf/2303.08112v6
+論文	専用	inference	2022	paper:locally-typical	Typical Samplingでは、なぜ一番確率の高いTokenが外れることがあるのか	/papers/locally-typical/	https://aclanthology.org/2023.tacl-1.7.pdf
+論文	専用	position	2025	paper:longrope2-mixed-window	LongRoPE2は長文の位置を広げながら、短文の読み方をどう保つか	/papers/longrope2-mixed-window/	https://arxiv.org/html/2502.20082v1
+論文	専用	position	2021	paper:longt5-transient-global	LongT5は遠くの手掛かりをどんな単位でEncoderから読めるようにするか	/papers/longt5-transient-global/	https://aclanthology.org/2022.findings-naacl.55.pdf
 論文	専用	architectures	2023	paper:mamba	Mambaは過去の何を状態に残すのか	/papers/mamba/	https://arxiv.org/pdf/2312.00752v2
+論文	専用	interpretability	2025	paper:matryoshka-sae	Matryoshka SAEは、辞書を大きくしても粗い特徴をどう残すか	/papers/matryoshka-sae/	https://proceedings.mlr.press/v267/bussmann25a.html
+論文	専用	position	2022	paper:memorizing-transformers	Memorizing Transformersは文書のどの記憶を検索し、通常のAttentionへ戻すのか	/papers/memorizing-transformers/	https://arxiv.org/pdf/2203.08913v1
 論文	専用	inference	2024	paper:mla	DeepSeek-V2のMLAは何をKV Cacheに保存するのか	/papers/mla/	https://arxiv.org/pdf/2405.04434v5
+論文	専用	attention	2025	paper:moba-block-routing	MoBAは平均Keyで段落を選び、選んだ場所で何を読み直すのか	/papers/moba-block-routing/	https://arxiv.org/pdf/2502.13189v1
 論文	専用	inference	2019	paper:mqa	MQAは生成のたびに何を読み直す量を減らすのか	/papers/mqa/	https://arxiv.org/pdf/1911.02150v1
 論文	専用	inference	2019	paper:nucleus	Top-pはなぜToken候補の個数を毎回変えるのか	/papers/nucleus/	https://arxiv.org/pdf/1904.09751v2
 論文	専用	inference	2023	paper:paged	PagedAttentionは別々の要求をどのように同じGPUへ載せるのか	/papers/paged/	https://arxiv.org/pdf/2309.06180v1
@@ -222,8 +268,11 @@
 論文	専用	external	2020	paper:rag	RAGは複数の検索文書を、どの時点で混ぜるのか	/papers/rag/	https://arxiv.org/pdf/2005.11401v4
 論文	専用	normalization	2019	paper:rmsnorm	RMSNormは平均を引かずに何をそろえるのか	/papers/rmsnorm/	https://arxiv.org/pdf/1910.07467v1
 論文	専用	interpretability	2023	paper:sae	Sparse Autoencoderはニューロンをどんな辞書で読み替えるのか	/papers/sae/	https://arxiv.org/pdf/2309.08600v3
+論文	専用	interpretability	2025	paper:sae-benchmark	SAEBenchは、同じ活性を復元する二つの辞書をどう見分けるか	/papers/sae-benchmark/	https://proceedings.mlr.press/v267/karvonen25a.html
+論文	専用	evaluation	2026	paper:sae-evaluation-reliability	SAEの得点が0.01上がったとき、辞書が改善したと言えるか	/papers/sae-evaluation-reliability/	https://arxiv.org/html/2605.18229v1
 論文	専用	compression	2022	paper:smoothquant	SmoothQuantは外れ値の難しさをどちらへ移すのか	/papers/smoothquant/	https://arxiv.org/pdf/2211.10438v7
 論文	専用	inference	2022	paper:speculative	投機的デコードは外れた候補をどう直せば分布を保てるのか	/papers/speculative/	https://arxiv.org/pdf/2211.17192v2
+論文	専用	attention	2026	paper:spla-residual-attention	SPLAは選ばれなかったブロックの寄与を、二重に数えずに戻す	/papers/spla-residual-attention/	https://arxiv.org/html/2601.22379v1
 論文	専用	mlp	2020	paper:swiglu	SwiGLUはMLPのどちらの枝に活性化を掛けるのか	/papers/swiglu/	https://arxiv.org/pdf/2002.05202v1
 論文	専用	moe	2021	paper:switch	Switch TransformerはTokenをどの専門家へ送るのか	/papers/switch/	https://arxiv.org/pdf/2101.03961v3
 論文	専用	optimization	2012	paper:train-adadelta	ADADELTAは過去の勾配と更新量をどう使い分けるか	/papers/train-adadelta/	https://arxiv.org/pdf/1212.5701v1
@@ -282,6 +331,7 @@
 論文	専用	posttraining	2023	paper:train-vera	VeRAは学習しない二つの行列でタスク差分をどう作るか	/papers/train-vera/	https://arxiv.org/pdf/2310.11454v2
 論文	専用	compression	2023	paper:train-wanda	Wandaは重みと入力の積で何を枝刈りするか	/papers/train-wanda/	https://arxiv.org/pdf/2306.11695v3
 論文	専用	architectures	2017	paper:transformer	Transformerは翻訳のどこを並列にしたのか	/papers/transformer/	https://arxiv.org/pdf/1706.03762v7
+論文	専用	position	2022	paper:xpos-length-extrapolation	xPosは回転したQとKの内積に、距離の減衰をどう作るか	/papers/xpos-length-extrapolation/	https://aclanthology.org/2023.acl-long.816.pdf
 技術事典	既存教材参照	interpretability	—	project:ablate-layer	層を置換し、役割を調べる	/projects/ablate-layer/	—
 技術事典	既存教材参照	interpretability	—	project:edit-embedding	Embeddingの一部を変更する	/projects/edit-embedding/	—
 技術事典	既存教材参照	interpretability	—	recipe:ablate-head	末尾TokenのAttention Headを一つだけ無効化する	/recipes/ablate-head/	—
@@ -318,6 +368,8 @@
 技術事典	専用	evaluation	—	technology:a33train-best-of	Best-of-Nで生成器と選択器のどちらが詰まっているかを測る	/reference/technologies/a33train-best-of/	—
 技術事典	専用	posttraining	—	technology:a33train-dynamic-prompt-sampling	正誤が混ざる問題を集めると、学ぶ問題の分布はどう変わるか	/reference/technologies/a33train-dynamic-prompt-sampling/	—
 技術事典	専用	posttraining	—	technology:a33train-policy-clip	PPOのクリップは、どちら向きの変化を止めるのか	/reference/technologies/a33train-policy-clip/	—
+技術事典	専用	optimization	—	technology:a33train-polyak-step	Polyak歩幅は、損失の高さと勾配から何を割り算するか	/reference/technologies/a33train-polyak-step/	—
+技術事典	専用	foundations	—	technology:a33train-rescaling-symmetry	ReLUの両側の重みを変えても、同じ関数になるのはなぜか	/reference/technologies/a33train-rescaling-symmetry/	—
 技術事典	専用	posttraining	—	technology:a33train-sequence-ratio	応答単位の確率比を、Paddingが混ざるバッチからどう取り出すか	/reference/technologies/a33train-sequence-ratio/	—
 技術事典	専用	reasoning	—	technology:a33train-token-entropy	生成のどの位置で候補が割れたかを語彙分布から読む	/reference/technologies/a33train-token-entropy/	—
 技術事典	専用	posttraining	—	technology:a33train-truncation-labels	生成上限に達した回答を、学習時にどう採点するか	/reference/technologies/a33train-truncation-labels/	—
@@ -327,6 +379,7 @@
 技術事典	専用	inference	—	technology:beam-search	Beam Searchで候補列を残すタイミング	/reference/technologies/beam-search/	—
 技術事典	専用	foundations	—	technology:broadcast-mask	Attention Maskの長さ1の軸はどこへ広がる？	/reference/technologies/broadcast-mask/	—
 技術事典	専用	compression	—	technology:channel-scale	チャネル別の量子化尺度で小さい重みを残す	/reference/technologies/channel-scale/	—
+技術事典	専用	interpretability	—	technology:circuit-overlap-transfer	二つの回路は、辺の重なりと課題を移した実験でどう比べるか	/reference/technologies/circuit-overlap-transfer/	—
 技術事典	専用	evaluation	—	technology:confidence-calibration	正答率と「自信が当たる度合い」を別に測る	/reference/technologies/confidence-calibration/	—
 技術事典	専用	external	—	technology:cosine-retrieval	検索ベクトルの内積とコサイン類似度を選ぶ	/reference/technologies/cosine-retrieval/	—
 技術事典	専用	interpretability	—	technology:cross-layer-transcoder	Cross-layer transcoderは、どの層で読み、どの層に書くのか	/reference/technologies/cross-layer-transcoder/	—
@@ -336,6 +389,11 @@
 技術事典	専用	foundations	—	technology:einsum-heads	einsumでAttentionのどの軸を残し、どの軸を足すか	/reference/technologies/einsum-heads/	—
 技術事典	専用	representations	—	technology:embedding-weight-sharing	入力Embeddingと出力Headで重みを共有すると、どこに勾配が集まるか	/reference/technologies/embedding-weight-sharing/	—
 技術事典	専用	moe	2021	technology:expert-load	MoEのルータで、偏り・空き枠・取りこぼしを測る	/reference/technologies/expert-load/	—
+技術事典	専用	evaluation	—	technology:fig33-contrast-consistency	対照セットの一貫性を測ると、同じ正答率のモデルはどう分かれるか	/reference/technologies/fig33-contrast-consistency/	—
+技術事典	専用	evaluation	—	technology:fig33-group-holdout	同じ文書の別チャンクを訓練と評価にまたがらせない	/reference/technologies/fig33-group-holdout/	—
+技術事典	専用	evaluation	—	technology:fig33-hypothesis-only	仮説だけを見せて、含意判定のデータに残った手掛かりを調べる	/reference/technologies/fig33-hypothesis-only/	—
+技術事典	専用	representations	—	technology:figtrain-fsp-matrix	FSP行列は二つの特徴マップのどの軸を掛け合わせるか	/reference/technologies/figtrain-fsp-matrix/	—
+技術事典	専用	compression	—	technology:figtrain-temperature-gradient	蒸留で温度を上げると、なぜ損失をT²倍するのか	/reference/technologies/figtrain-temperature-gradient/	—
 技術事典	専用	foundations	—	technology:finite-difference	有限差分で自作層の勾配を照合する	/reference/technologies/finite-difference/	—
 技術事典	専用	optimization	—	technology:gradient-norm-clipping	勾配ノルムを切ると、更新方向はどうなる？	/reference/technologies/gradient-norm-clipping/	—
 技術事典	専用	foundations	—	technology:kl-direction	二つの予測分布のKLは、どちらを基準に平均する？	/reference/technologies/kl-direction/	—
@@ -343,13 +401,19 @@
 技術事典	専用	interpretability	2020	technology:logit-readout	Logit Lensで途中層を語彙へ読み出す	/reference/technologies/logit-readout/	—
 技術事典	専用	foundations	—	technology:logsumexp	大きなLogitsから安定して対数確率を求める	/reference/technologies/logsumexp/	—
 技術事典	専用	optimization	—	technology:loss-scaling	低精度学習でLossを大きくする理由	/reference/technologies/loss-scaling/	—
+技術事典	専用	external	—	technology:marginal-relevance	MMRで、次に渡す段落の関連性と重複を比べる	/reference/technologies/marginal-relevance/	—
+技術事典	専用	evaluation	—	technology:matched-sparsity	SAEを同じ疎性で比べるには、グラフのどこを見るか	/reference/technologies/matched-sparsity/	—
+技術事典	専用	attention	—	technology:packed-block-pooling	複数文書を一列に詰めるとき、集約したKeyへ別文書の情報を混ぜない	/reference/technologies/packed-block-pooling/	—
 技術事典	専用	evaluation	—	technology:paired-bootstrap	同じ質問集合で得たモデル間の差に幅を付ける	/reference/technologies/paired-bootstrap/	—
 技術事典	専用	systems	—	technology:pipeline-bubble	パイプライン並列の空き時間を図で読む	/reference/technologies/pipeline-bubble/	—
 技術事典	専用	inference	—	technology:prefix-caching	接頭辞Cacheを別の要求で安全に使い回せる範囲	/reference/technologies/prefix-caching/	—
+技術事典	専用	external	—	technology:reciprocal-rank-fusion	Reciprocal Rank Fusionで異なる検索器の順位を合わせる	/reference/technologies/reciprocal-rank-fusion/	—
 技術事典	専用	inference	—	technology:repetition-penalty	反復ペナルティは正負のLogitsにどう作用する？	/reference/technologies/repetition-penalty/	—
 技術事典	専用	evaluation	—	technology:retrieval-mrr	検索の最初の正解と、正解文書の回収率を分ける	/reference/technologies/retrieval-mrr/	—
+技術事典	専用	inference	—	technology:retrieved-attention-mass	検索Attentionは、候補を何個当てれば元の出力を保てるか	/reference/technologies/retrieved-attention-mass/	—
 技術事典	専用	position	—	technology:rotary-interpolation	RoPEの位置補間はTokenの何を縮めるのか	/reference/technologies/rotary-interpolation/	—
 技術事典	専用	position	2021	technology:rotary-position	RoPEで位置の差が内積に現れる理由	/reference/technologies/rotary-position/	—
+技術事典	専用	interpretability	—	technology:sae-feature-ablation	SAE特徴を一つ消すとき、再構成残差をどこに戻すか	/reference/technologies/sae-feature-ablation/	—
 技術事典	専用	data	—	technology:sequence-packing	複数文書を1列に詰めるとき、どこを区切る？	/reference/technologies/sequence-packing/	—
 技術事典	専用	inference	—	technology:sequence-score	回答の系列確率をTokenごとのスコアから求める	/reference/technologies/sequence-score/	—
 技術事典	専用	evaluation	—	technology:sliding-perplexity	長い文章を窓でずらしてPerplexityを測る	/reference/technologies/sliding-perplexity/	—
