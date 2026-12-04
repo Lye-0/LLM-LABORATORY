@@ -1,0 +1,39 @@
+---
+uid: "paper:unitb-vocab-adaptivesoft"
+kind: "paper"
+title: "Adaptive Softmaxで正解が希少なときだけ、その語群の出力を計算する"
+description: "頻出語と希少語グループへの入口を同じ段で選び、グループ内条件付き確率との積から全語彙の分布を作る。"
+domains: ["tokenization","representations"]
+aliases: ["adaptivesoft","Efficient softmax approximation for GPUs"]
+year: 2016
+originalTitle: "Efficient softmax approximation for GPUs"
+authors: "Edouard Grave, Armand Joulin, Moustapha Cissé, David Grangier, Hervé Jégou"
+version: "International Conference on Machine Learning 2017 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v70/grave17a.html"}
+identifiers: ["arxiv:1609.04309"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Efficient softmax approximation for GPUs","url":"https://proceedings.mlr.press/v70/grave17a/grave17a.pdf","locator":"§2–4、GPU時間を考慮した階層と次元選択、EuroParl・One Billion Word"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:softmax-output-rank","reason":"出力層の表現力という別の課題と比べる"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import VocabHeadPaths from '../../components/articles/VocabHeadPaths.astro';
+
+## 学習時に欲しいのは正解一語の対数確率なのに、なぜ全語を見るのか
+
+普通のSoftmaxでは全語彙の指数和が正規化の分母に必要です。ある文脈で隠れ状態の幅d、語彙Vなら、出力射影は原則V本の内積を計算します。Adaptive Softmaxは語の頻度が偏っていることを利用し、頻出語を直接出す入口と、まれな語をまとめたグループへの入口を持つ確率モデルに変えます。
+
+<VocabHeadPaths />
+
+<Formula tex={String.raw`P(w\mid h)=P(C\mid h)P(w\mid C,h),\qquad -\log P(w\mid h)=-\log P(C\mid h)-\log P(w\mid C,h)`} />
+
+図でCという語の正解確率は0.20×0.75＝0.15、損失は−ln 0.15≒1.897です。正解が頻出の語Aなら−ln 0.50だけでよく、希少群の内部を評価する必要はありません。これは定義した階層分布の中では正確な確率です。既存の平坦なSoftmaxの確率値をそのまま保って近道したわけではありません。
+
+## 該当する行だけでミニバッチを作る
+
+希少群の射影は、その群の正解を持つ事例の隠れ状態だけに対して必要です。原典は語群の境界を決める際に単なる積和数でなく、GPUで小さすぎる行列積の効率も考慮し、頻度の低い群には小さい内部次元を割り当てます。全単語のスコアを一括で列挙する用途では群を全て開く場合があり、指定正解の学習時と節約できる量が異なります。
+
+著者はEuroParlや約80万語彙のOne Billion Wordで速度とPPLを比較しました。頻出語の確率質量やバッチサイズが違えば同じ境界は最適になりません。使用するGPUと語彙分布を一緒に確認します。

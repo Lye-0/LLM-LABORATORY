@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-adaptive-band-budget"
+kind: "technology"
+title: "頻度帯で埋め込みの幅を変えたとき、行と射影を両方数える"
+description: "語彙行の節約から追加射影の費用を引き、どの帯でパラメータを減らせるかを計算する。"
+domains: ["tokenization"]
+aliases: ["frequency band embedding budget","adaptive embedding parameters"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-adaptiveinput","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Adaptive Input Representations for Neural Language Modeling","url":"https://arxiv.org/pdf/1809.10853","locator":"§2–3、頻度別の表と射影"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## まれな語を4成分から2成分へ変えるだけで半分になるか
+
+同じ帯のn語を共通の4次元へ渡します。全語の行をもともと4成分で持つなら4n個です。2成分の行と共通の2×4の射影を使うと2n＋8個です。バイアスは省きます。
+
+<EvaluationMarks axes={["元の帯","縮小行＋共通射影","減る個数"]} rows={[{"label":"2語","cells":["8","4＋8＝12","−4（増える）"]},{"label":"4語","cells":["16","8＋8＝16","0"]},{"label":"100語","cells":["400","200＋8＝208",{"text":"192","focus":true}]}]} caption="入力表のこの帯だけを比較。モデル全体・出力表・optimizerの状態は別途数える。" />
+
+100行なら1語につき2個減り、合計200個の削減から8個の新しい射影を引いて192です。この例の損益分岐点はn=4。語数が少なければ単に幅を小さくしたことだけでパラメータ削減を主張できません。
+
+数を節約できても、2次元から4次元への線形射影の像は高々2次元です。全ての希少語が同じ部分空間を使う制約を導入したことになります。元の表の全ての任意の4次元行を保存できるわけではありません。

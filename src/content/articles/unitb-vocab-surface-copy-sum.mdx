@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-surface-copy-sum"
+kind: "technology"
+title: "同じ綴りが複数の入力位置にあるとき、語彙確率へ戻す"
+description: "位置分布を表記ごとに加算し、最大の位置だけ選ぶ場合との違いを数値で確かめる。"
+domains: ["tokenization"]
+aliases: ["copy distribution scatter add","入力位置から語への集約"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-ptrgen","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Get To The Point: Summarization with Pointer-Generator Networks","url":"https://aclanthology.org/P17-1099.pdf","locator":"§2.2、式9、元記事中の同語の位置質量"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一番注目した位置の語が最もコピーされやすいとは限らない
+
+原文が「青、赤、青」、入力位置の注意が(0.30,0.40,0.30)だとします。一番大きな単一位置は中央の赤です。しかしコピーする**語**としては青が二度あり、合計0.60です。
+
+<EvaluationMarks axes={["入力1：青","入力2：赤","入力3：青","出力語の質量"]} rows={[{"label":"青へ加える","cells":[{"text":"0.30","focus":true},"—",{"text":"0.30","focus":true},"0.60"]},{"label":"赤へ加える","cells":["—",{"text":"0.40","focus":true},"—","0.40"]}]} caption="最大位置は赤、最大表記は青。位置のargmaxと、語別に集約したあとのargmaxは交換できない。" />
+
+元の語彙経路が青0.2、赤0.8で生成ゲートが0.5なら、最終値は青0.5×0.2＋0.5×0.6＝0.4、赤0.6です。位置からの分布が語に変わった後も、語彙の分布と同じ語IDを指して初めて足せます。
+
+実装上は同じIDに上書きするのでなく加算します。元入力のPaddingやコピー不可位置に割り当てた質量、元文ごとに異なる拡張IDの番号にも注意します。可視化するときは「モデルが青へ最終確率0.4を置いた」ことと、「どちらの青に注意を向けたか」を区別します。

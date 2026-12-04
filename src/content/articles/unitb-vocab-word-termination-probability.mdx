@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-word-termination-probability"
+kind: "technology"
+title: "文字で次の単語を生成するとき、終了記号まで含めて確率を求める"
+description: "接頭辞を作る確率と、そこで単語が終わる確率を区別し、完成語とその続きを正しく比較する。"
+domains: ["tokenization"]
+aliases: ["word end probability","語末記号","文字列の条件付き確率"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-morphopen","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Using Morphological Knowledge in Open-Vocabulary Neural Language Models","url":"https://aclanthology.org/N18-1130.pdf","locator":"§2、character sequence generatorと表層語確率"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「a」が出た時点で、単語aが完成したと言えるか
+
+語の内部を文字で生成するとします。最初にaを出す確率0.8、aの後は終了が0.25、bが0.75、abの後に終了する確率は0.5。先頭がaであることと、単語がaだけで終わることの確率は違います。
+
+<EvaluationMarks axes={["先頭","続き","終了","経路確率"]} rows={[{"label":"接頭辞a","cells":["0.8","未指定","未指定","0.8"]},{"label":"単語a","cells":["0.8","—",{"text":"0.25","focus":true},"0.20"]},{"label":"単語ab","cells":["0.8",{"text":"0.75","focus":true},{"text":"0.5","focus":true},"0.30"]}]} caption="接頭辞の0.8にはaで終わる場合と、abなどさらに続く場合を含む。それらを別の完成語として数える。" />
+
+語単位の混合モデルの文字経路に入れるべきなのは、終了まで掛けた値です。単語aとabを0.8と0.6としてそのまま別の語彙候補に足すと、abの経路を接頭辞aへも二重計上してしまいます。
+
+終了記号は単語内モデルのための記号で、文章生成全体を終えるEOSとは役割を区別します。実装によっては区切りや境界状態を別の方法で定義するので、完成語の確率を導く前にどこで語が終わるかを確かめます。

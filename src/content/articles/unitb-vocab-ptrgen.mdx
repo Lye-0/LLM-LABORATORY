@@ -1,0 +1,39 @@
+---
+uid: "paper:unitb-vocab-ptrgen"
+kind: "paper"
+title: "Pointer-Generatorは語彙からの生成と原文からのコピーをどう足すか"
+description: "同じ名前が二位置にある例で語の確率を合算し、繰り返しを抑えるCoverageとの役割の差を追う。"
+domains: ["tokenization","representations"]
+aliases: ["ptrgen","Get To The Point: Summarization with Pointer-Generator Networks"]
+year: 2017
+originalTitle: "Get To The Point: Summarization with Pointer-Generator Networks"
+authors: "Abigail See, Peter J. Liu, Christopher D. Manning"
+version: "Proceedings of the 55th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2017 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P17-1099/"}
+identifiers: ["doi:10.18653/v1/P17-1099", "acl:P17-1099", "arxiv:1704.04368"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Get To The Point: Summarization with Pointer-Generator Networks","url":"https://aclanthology.org/P17-1099.pdf","locator":"§2–3、Fig. 3、式8–13、Table 1、CNN/DailyMail"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-eval-qags","reason":"生成後の要約を原文に照らす方法も読む"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import CopySourceSlots from '../../components/articles/CopySourceSlots.astro';
+
+## 元の語彙にない人名を、要約でどう書く？
+
+決め打ちの単語語彙に収録されていなくても、人名は元記事に書かれていることがあります。Pointer-Generatorは各Decoder stepで、固定語彙の分布と、原文中のどの位置から語を借りるかの分布を混ぜ、記事ごとに拡張された語彙上の分布を作ります。
+
+<CopySourceSlots />
+
+<Formula tex={String.raw`P(w)=p_{\rm gen}P_{\rm vocab}(w)+(1-p_{\rm gen})\sum_{i:x_i=w}a_i`} />
+
+仮に生成のゲートが0.4、語彙経路でミナの確率が0.10なら、最終は0.4×0.10＋0.6×0.70＝0.46。語彙外なら第一項が0になり、同じコピー分布で0.42です。原文にもない語彙外語はどちらからも出せません。aは入力長のベクトルで、語ごとに位置の値を合算してから二経路を足します。
+
+## 同じ記事の文を何度もコピーする問題
+
+Coverageは過去の注意分布を位置ごとに累積して今回の注意に渡し、以前と同じ箇所へ再び強く注意を向けたときの罰則も学習に使います。名前が重要で再登場すべき場合まで必ず禁止する規則ではありません。
+
+CNN/DailyMailのTable 1でpointer-generator＋coverageはROUGE-1 39.53、ROUGE-2 17.28。これは要約全体の参照との重なりで、未知人名を正確にコピーした確率ではありません。元記事に間違った名前があれば、そのままコピーすることで現実に正しくなるわけでもありません。

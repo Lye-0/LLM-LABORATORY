@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-morphopen"
+kind: "paper"
+title: "単語・文字・形態素の三経路から同じ表層語を生成する"
+description: "語幹と接辞を合成した語形に確率を戻す方法を追い、どの経路で出たかを正解として固定しない利点を考える。"
+domains: ["tokenization","representations"]
+aliases: ["morphopen","Using Morphological Knowledge in Open-Vocabulary Neural Language Models"]
+year: 2018
+originalTitle: "Using Morphological Knowledge in Open-Vocabulary Neural Language Models"
+authors: "Austin Matthews, Graham Neubig, Chris Dyer"
+version: "Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers) 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/N18-1130/"}
+identifiers: ["doi:10.18653/v1/N18-1130","acl:N18-1130"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Using Morphological Knowledge in Open-Vocabulary Neural Language Models","url":"https://aclanthology.org/N18-1130.pdf","locator":"§2–4、Fig. 1、word/character/morpheme generatorsと多言語比較"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-vocab-reusewords","reason":"文字列そのものを作る経路にもどる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの単語を語彙に必ず一行ずつ持つ必要はあるか
+
+「walked」なら一語として直接選ぶほか、文字w→a→l→k→e→dを順に出す、語幹walkと過去形の形態情報を選んで表層形を合成するという経路も考えられます。原典はこれらを文脈に応じて混ぜ、学習で見なかった語形にも確率を与える言語モデルを作りました。
+
+<EvaluationMarks axes={["経路の重み","その経路で目的語形が出る確率","寄与"]} rows={[{"label":"単語選択","cells":["0.50","0.10","0.050"]},{"label":"文字生成","cells":["0.20","0.01","0.002"]},{"label":"形態素生成","cells":["0.30","0.20","0.060"]}]} caption="独自の数値。表層形の確率は合計0.112。未登録の形なら直接選択は0でも残り二経路は使える。" />
+
+<Formula tex={String.raw`P(w\mid h)=\sum_m P(m\mid h)P(w\mid h,m)`} />
+
+形態素経路では語幹だけでなく接辞や対応の組を選び、言語の形態規則から実際の綴りへ結びます。複数の形態分析が同じ表記を持つ場合、観測した正解は表層語であって、一意の内部経路と限りません。正解語に入る各寄与をまとめて学習できる点が混合の意味です。
+
+著者はより形の変化の多い言語を含め、既出と未知の形、手作業の形態情報の利用を調べました。文字経路は広い語形を扱えますが生成に複数ステップが必要で、形態経路は言語ごとの分析資源を必要とします。人の言語学的説明と、モデルが確率上もっとも利用した経路が同じとは出力だけで決められません。

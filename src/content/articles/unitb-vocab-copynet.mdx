@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-copynet"
+kind: "paper"
+title: "CopyNetで生成候補と入力位置を一つの分母に入れる"
+description: "同じ表記の入力位置を足す確率と、次の出力にどの位置を使ったかを伝える選択的な読み取りを追う。"
+domains: ["tokenization","representations"]
+aliases: ["copynet","Incorporating Copying Mechanism in Sequence-to-Sequence Learning"]
+year: 2016
+originalTitle: "Incorporating Copying Mechanism in Sequence-to-Sequence Learning"
+authors: "Jiatao Gu, Zhengdong Lu, Hang Li, Victor O.K. Li"
+version: "Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2016 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P16-1154/"}
+identifiers: ["doi:10.18653/v1/P16-1154", "acl:P16-1154", "arxiv:1603.06393"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Incorporating Copying Mechanism in Sequence-to-Sequence Learning","url":"https://aclanthology.org/P16-1154.pdf","locator":"§3、Fig. 1–2、generation/copy scores・selective read"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-ptrgen","reason":"ゲートで二つの正規化分布を混ぜる方式と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 語を出したのか、元の並びの続きをコピーしたのか
+
+「青 館 前」と「赤 館 入口」の両方が原文にあります。「館」を出した次にどちらの場面を読みたいかは、直前に青をコピーしたか赤をコピーしたかで変わります。CopyNetは通常生成の語スコアと入力位置ごとのコピースコアを同じ分母で正規化し、ひとつの表記に対応する確率をまとめます。
+
+<EvaluationMarks axes={["指数スコア","語としての寄与"]} rows={[{"label":"語彙の「館」","cells":["2","2/Z"]},{"label":"原文の第2位置「館」","cells":["3","3/Z"]},{"label":"原文の第5位置「館」","cells":["1","1/Z"]},{"label":"他の全語・全位置","cells":["4","4/Z"]}]} caption="教育例では共通分母Z=10。「館」の確率は(2＋3＋1)/10＝0.6。語彙外なら語彙の経路はない。" />
+
+<Formula tex={String.raw`P(w)=\frac{\mathbf 1_{w\in V}e^{g_w}+\sum_{i:x_i=w}e^{c_i}}{\sum_{u\in V}e^{g_u}+\sum_j e^{c_j}}`} />
+
+次の時刻には、直前に生成した語に対応する原文位置から特徴を選択的に読みます。「館」の原文2位置に対するコピースコアの比が3対1なら、そこでの読取りも両位置の特徴を均等には扱いません。通常のAttentionが主に内容を広く参照するのに加え、どの場所から連続部分をコピーしていたかを伝えられます。
+
+原典は人工系列におけるコピー、中国語短文要約、対話など異なる設定でこの能力を検討しました。未知固有名が元文にある場合には強みがありますが、元文を活用して新しい語に変形する場合は単なる位置コピーだけでは表せません。

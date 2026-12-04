@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-largevocab"
+kind: "paper"
+title: "語彙サイズを変えた学習を、何Token・何文・何パラメータで比べるか"
+description: "語彙表の増加と列長の減少を同じ文字列で追い、継続事前学習で入出力の行を置き換える手順を読む。"
+domains: ["tokenization","representations"]
+aliases: ["largevocab","Large Vocabulary Size Improves Large Language Models"]
+year: 2024
+originalTitle: "Large Vocabulary Size Improves Large Language Models"
+authors: "Sho Takase, Ryokan Ri, Shun Kiyono, Takuya Kato"
+version: "Findings of the Association for Computational Linguistics: ACL 2025 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-acl.57/"}
+identifiers: ["doi:10.18653/v1/2025.findings-acl.57", "acl:2025.findings-acl.57", "arxiv:2406.16508"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Large Vocabulary Size Improves Large Language Models","url":"https://aclanthology.org/2025.findings-acl.57.pdf","locator":"§3–4、5k–500k語彙、Table 4・6、Swap/Swap&Insert"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"technology:unitb-vocab-id-permutation-invariance","reason":"同じ分割の改番と本当の分割変化を区別する"},{"id":"paper:unitb-vocab-pathpiece","reason":"語彙を固定して短くする研究と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ1億Tokenの訓練でも、同じ量の原文を見ているか
+
+ある文章を小語彙では12 Token、大語彙では8 Tokenで表せるとします。訓練枠が240 Tokenなら、それぞれ20文と30文です。逆に原文を20文に固定すれば240 Token対160 Token。学習の予算を何で固定したかで比較の意味が変わります。
+
+<EvaluationMarks axes={["語彙行数×幅","入力長","240 Tokenの枠"]} rows={[{"label":"小語彙の教育例","cells":["100×4=400","12/文","20文"]},{"label":"大語彙の教育例","cells":["200×4=800","8/文",{"text":"30文","focus":true}]}]} caption="語彙表に使う値は増加し、同じテキストの位置数は減る。出力Softmaxや内部計算への影響は違う向きに動き得る。" />
+
+著者は5k・10k・50k・100k・500kの語彙で英語と日本語の条件を比較し、訓練Token数をそろえた場合と原文を読む回数をそろえた場合などを区別しました。Token予算固定条件では、500k語彙が英語で約1.5 epoch、日本語で約2 epochを読む一方、5k語彙は1 epochという設定がありました。単に同じ量の文章を与えて語彙だけを増やした比較とは言えません。
+
+継続学習では語彙関連パラメータを交換し、共通Tokenの対応する既学習パラメータを挿入する条件も評価しています。日本語Table 4の100k語彙ではSwapの4課題平均70.8、Swap&Insertは73.1でした。語彙を永遠に増やせばよいという規則ではなく、表のメモリ、実際の語の頻度、言語、訓練枠と下流課題を合わせて選びます。

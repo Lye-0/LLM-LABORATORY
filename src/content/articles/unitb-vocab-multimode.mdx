@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-multimode"
+kind: "paper"
+title: "一つの隠れ状態では、離れた二候補を同時に高くできないのはいつか"
+description: "候補語の位置関係から単一Softmaxの制約を計算し、複数の観点を出力に使うmulti-facet softmaxを読む。"
+domains: ["tokenization","representations"]
+aliases: ["multimode","Softmax Bottleneck Makes Language Models Unable to Represent Multi-mode Word Distributions"]
+year: 2022
+originalTitle: "Softmax Bottleneck Makes Language Models Unable to Represent Multi-mode Word Distributions"
+authors: "Haw-Shiuan Chang, Andrew McCallum"
+version: "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2022 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.acl-long.554/"}
+identifiers: ["doi:10.18653/v1/2022.acl-long.554","acl:2022.acl-long.554"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Softmax Bottleneck Makes Language Models Unable to Represent Multi-mode Word Distributions","url":"https://aclanthology.org/2022.acl-long.554.pdf","locator":"§3–5、Fig. 1–2、multiple input hidden states・partitions・facets"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:softmax-output-rank","reason":"対数オッズのランク制約と確率の混合に戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 次語としてAまたはCがよく、間のBだけ避けたい
+
+語ベクトルを一次元のA=−1、B=0、C=1とします。バイアスを除く単一隠れ値hと内積を取ればlogitsは(−h,0,h)。hを正にするとCが上がりAが下がる。負にすれば逆、0では三者同率です。AとCを同時にBより上に置けません。
+
+<EvaluationMarks axes={["A","B","C"]} rows={[{"label":"観点 h=2 のlogits","cells":["−2","0",{"text":"2","focus":true}]},{"label":"観点 h=−2 のlogits","cells":[{"text":"2","focus":true},"0","−2"]},{"label":"二つの確率を半々で混合","cells":[{"text":"約.441","focus":true},"約.117",{"text":"約.441","focus":true}]}]} caption="各列は同じ語。hを平均して0にしてからSoftmaxすると全て1/3であり、Softmaxした後の混合と異なる。" />
+
+論文は多数の文脈をまとめた行列のランク制約に加え、個々の語の埋め込みの幾何が、ひとつの文脈で離れた複数の山を作る能力を縛ることを分析します。複数の観点ベクトルを作れば、片方がAに、もう片方がCに沿う分布を作れます。全成分が一つの狭い隠れ状態だけの単純な線形変換なら、独立性にも限界があります。
+
+提案したmulti-facet softmaxは複数の隠れ表現を観点の入力に使い、語彙を区分して観点を割り当てる工夫などを組み合わせます。全語について無制限に多数のsoftmaxを計算する場合の費用を抑える狙いです。著者はGPT-2・BERTの予測を含む実験でPPLを検討しました。一般の実モデルには多次元・バイアス等があるため、教育例の一次元の禁止パターンがそのまま全語に当てはまるわけではありません。

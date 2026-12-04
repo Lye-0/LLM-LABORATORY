@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-gate-posterior-copy"
+kind: "technology"
+title: "コピー用ゲートの値と「この正解語をコピーした確率」を分ける"
+description: "同じ表記に二つの経路から質量が入る場合に、出力の観測前・観測後で分母を変えて計算する。"
+domains: ["tokenization"]
+aliases: ["posterior copy probability","混合経路の事後寄与"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-reusewords","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Learning to Create and Reuse Words in Open-Vocabulary Neural Language Modeling","url":"https://aclanthology.org/P17-1137.pdf","locator":"§2.2・分析、cache生成とword生成の混合"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ゲートが0.4なら、正解語も40%の確率でコピーしたのか
+
+モデルが生成経路を0.6、コピー経路を0.4の割合で使うとします。ある名前wを語彙・文字生成する条件付き確率は0.02、キャッシュからその名前を引く条件付き確率は0.50です。経路を選ぶ事前の比と、wが選ばれたと分かった後の比は異なります。
+
+<EvaluationMarks axes={["経路の重み","その経路でw","積"]} rows={[{"label":"自由生成","cells":["0.6","0.02","0.012"]},{"label":"コピー","cells":["0.4","0.50",{"text":"0.200","focus":true}]},{"label":"語wの総確率","cells":["—","—","0.212"]}]} caption="wを観測した条件でのコピー寄与は0.200/0.212≒94.3%。ゲート0.4とは別。" />
+
+同じ0.4のゲートでも、元の履歴にwがなければコピー寄与は0です。逆に、その語をどちらの経路からも出せない場合、語の総確率0で割る式は定義できません。推論で一方の経路を実際にサンプルしたかと、分布の各項を分解して事後寄与を報告するかにも違いがあります。
+
+入力記事からコピーする仕組みと過去に生成した語のキャッシュでは、コピー候補の集合が異なります。同じ式の形を使える場合でも、どの記録に基づく質量を分母・分子へ入れたかを指定します。
