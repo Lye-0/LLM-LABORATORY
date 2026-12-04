@@ -1,0 +1,11 @@
+---
+const setups=[{n:20,cost:'2.72',acc:'54.9'},{n:13,cost:'3.63',acc:'70.2'},{n:0,cost:'5.45',acc:'73.5'}];
+---
+<figure class="depth"><figcaption>共通に処理する層と、専門家に分かれる層</figcaption>
+{setups.map(({n,cost,acc})=><section>
+  <strong>{n ? n+'層を共有' : '両方を個別に実行'}</strong>
+  <div class="track" role="img" aria-label={n+'層を共通化し、残り'+(20-n)+'層は各モデルで処理'}>
+  {Array.from({length:20},(_,i)=><i class:list={[i<n?'one':'two']}></i>)}</div>
+  <small>{cost} GFLOPs ／ 100択の精度 {acc}%</small>
+</section>)}<p>左から右へ20層。各列の1段は共有、2段は別々の計算。CIFAR-100のクラスを50ずつ分けた原論文Table 1(b)の実測。</p></figure>
+<style>.depth{margin:1rem 0;padding:1rem;border:1px solid var(--line)}figcaption{font-weight:700}.track{max-width:34rem;display:grid;grid-template-columns:repeat(20,1fr);align-items:center;gap:2px;height:1.6rem}.one{height:.38rem;background:var(--accent)}.two{height:.96rem;border-block:3px solid var(--text)}section{margin:.65rem 0}.depth p{margin-bottom:0}</style>
