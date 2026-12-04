@@ -1,0 +1,47 @@
+---
+uid: paper:weight-direction-reparameterization
+kind: paper
+title: Linearの重みを「向き」と「長さ」に分けて学習する
+description: 同じ二入力のニューロンを別のパラメータで表し、出力を再現したまま勾配の更新方向が変わる理由を追う。
+domains: [normalization, optimization, mlp]
+aliases: [weight normalization, weight reparameterization, 重み正規化]
+year: 2016
+originalTitle: 'Weight Normalization: A Simple Reparameterization to Accelerate Training of Deep Neural Networks'
+authors: Tim Salimans, Diederik P. Kingma
+version: NeurIPS 2016掲載版
+identifiers: ['arxiv:1602.07868']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://papers.nips.cc/paper_files/paper/2016/hash/ed265bc903a5a097f61d3ec064d96d2e-Abstract.html'}
+status: published
+experiment: not-run
+prerequisites: ['technology:radial-tangent-gradients']
+related: [{id: 'paper:scalenorm-radius', reason: '正規化する対象を重みの行からTokenの状態に替えた場合を比べる'}]
+sources: [{title: 'Weight Normalization', url: 'https://papers.nips.cc/paper/6114-weight-normalization-a-simple-reparameterization-to-accelerate-training-of-deep-neural-networks.pdf', locator: '§2–3の勾配・データ依存初期化、§5.3・図4のDRAW'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ニューロンが出す値を保って、学習する座標を変える
+
+通常のLinearは重みwの各成分を直接更新します。Weight Normalizationでは向きを決めるベクトルvと、倍率gを保存し、Forwardで使う重みを組み立てます。一つの出力ニューロンについて次の式です。
+
+<Formula tex={String.raw`u=\frac{v}{\lVert v\rVert_2},\qquad w=gu,\qquad y=w^\top x+b`} />
+
+例えば v=(3,4)、g=5 なら w=(3,4)。入力 (2,1)、バイアス0で出力は10です。vだけを (6,8) にしても、同じ向きなので実際に入力を掛ける重みは (3,4) のまま。gを10にすれば出力は20になります。幅がdの入力からk個の出力を作る層では、原則としてk行それぞれが独自の倍率と方向を持ちます。入力バッチの例を足し合わせる演算はありません。
+
+## なぜ、同じ出力でも訓練の進み方は変わる？
+
+有効な重みwに対する勾配が (1,0) だったとします。上の例ではu=(0.6,0.8)です。gへ向かう勾配は、(1,0)がuとどれだけ同じ方向を向くかで決まります。残りの垂直な成分がvへ返ります。
+
+<EvaluationMarks axes={['計算','値']} rows={[
+  {label:'倍率に届く',cells:['(0.6,0.8)・(1,0)','0.6']},
+  {label:'平行な成分',cells:['0.6 × (0.6,0.8)','(0.36,0.48)']},
+  {label:'向きに届く',cells:['(5/5) × [(1,0)−(0.36,0.48)]',{text:'(0.64,−0.48)',focus:true}]}
+]} caption="向きの勾配と元のvの内積は 3×0.64−4×0.48＝0。vを2倍すると同じForwardでも係数g/‖v‖は半分になり、vへの勾配の大きさも変わります。" />
+
+正のgでは重みの長さがgです。gが負なら向きが逆転し、長さはその絶対値になります。非零の重みはこの形式で表せるため、変わるのはニューロンの表現力よりも、Optimizerがどのパラメータに一歩を加えるかです。
+
+## 最初の一回にデータを使う理由
+
+向きだけを適当に初期化すると、各ニューロンの出力分布はそろいません。著者は初期のミニバッチを単位方向の重みに通し、その出力の標準偏差の逆数でgを、平均を打ち消すようにbを設定する初期化も提案しました。これで最初のバッチの活性化**前**のスケールを合わせられます。訓練の各Forwardで同じバッチ統計を持ち続ける必要はありません。
+
+再帰モデルDRAWの実験（図4）では、MNISTテスト集合の周辺対数尤度の下界が、通常のパラメータ化より早く改善しました。著者の比較は100エポックでどちらも収束前です。ここから読めるのはこの条件での改善速度であり、最終到達値の優劣や、任意のTransformerでの高速化は別に検証する必要があります。
