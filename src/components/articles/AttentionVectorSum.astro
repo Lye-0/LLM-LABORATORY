@@ -1,0 +1,12 @@
+<figure>
+  <svg viewBox="0 0 326 186" role="img" aria-label="横に0.2だけ動くToken A、縦に0.6だけ動くToken Bを足すと、出力ベクトルは(0.2,0.6)。">
+    <path d="M58 19V149H270" stroke="var(--muted)" fill="none"/>
+    <path d="M58 149H93l-6-4m6 4-6 4" stroke="var(--accent)" stroke-width="3" fill="none"/>
+    <path d="M94 149V44l-4 6m4-6 4 6" stroke="var(--amber)" stroke-width="3" fill="none"/>
+    <path d="M58 149L94 44" stroke="var(--text)" stroke-dasharray="4 4" fill="none"/>
+    <circle cx="94" cy="44" r="3" fill="var(--text)"/>
+    <g fill="var(--text)" font-size="12"><text x="103" y="41">出力 (0.2, 0.6)</text><text x="106" y="104">Bの寄与 0.6</text><text x="60" y="170">Aの寄与 0.2</text><text x="8" y="21">成分2</text><text x="239" y="166">成分1</text></g>
+  </svg>
+  <figcaption>共通の縮尺で寄与を順に足した図。BのAttention重みはAより小さくても、出力空間で進む距離はこちらの方が大きくなります。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:33rem;margin:auto}</style>
