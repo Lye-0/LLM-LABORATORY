@@ -1,0 +1,23 @@
+---
+uid: "technology:unita-train-reverse-jump-rate"
+kind: "technology"
+title: "遷移率2は「確率200%」にならない理由"
+description: "連続時間の遷移率から短時間の確率と、次に動く先の条件付き確率を別々に求める。"
+domains: ["data","architectures"]
+aliases: ["continuous-time Markov chain","jump rate","discrete diffusion"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-sedd","reason":"確率比が単位時間あたりの遷移率へどう入るかを見る"}]
+sources: [{"title":"Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution","url":"https://proceedings.mlr.press/v235/lou24a.html","locator":"§2、continuous-time discrete diffusion"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 単位時間あたり2回の変化率と、一回の確率
+
+状態AからBへ移る率が2/秒、Cへは1/秒とします。一定の率のモデルでは、Aを出るまでの待ち時間は率3/秒の指数分布です。「1秒のうちに必ず2回Bへ行く」という意味ではありません。
+
+<Matrix corner="時刻幅" columns={["その間Aを出ない","最初の移動が起きる","最初の移動先がBである確率（移動した条件）"]} rows={["0.01秒","1秒"]} cells={[["exp(−0.03)≈0.9704","約0.0296","2/3"],["exp(−3)≈0.0498","約0.9502","2/3"]]} emphasis={[[1],[1]]} caption="Aでの率は一定という教育例。長い区間の終端でBにいるかは、最初にBへ跳んだ後の遷移にも依存する。" />
+
+0.01秒のうちBへ最初に跳ぶ確率は約0.0296×2/3＝0.0197。一次近似の2×0.01＝0.02に近くなります。1秒では2×1をそのまま確率にはできません。現在の状態から出る総率と次に選ぶ行き先の比を分ければ、確率が1を越える混乱を防げます。拡散で時刻や状態により率が変わる場合は、十分な刻みや対応したサンプラーが必要です。

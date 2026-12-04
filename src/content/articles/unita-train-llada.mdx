@@ -1,0 +1,38 @@
+---
+uid: "paper:unita-train-llada"
+kind: "paper"
+title: "LLaDAでは回答欄を何回かに分けて確定する"
+description: "8Bの言語モデルをマスク拡散で学習し、指示文を固定したまま複数の回答位置を更新する仕組みを追う。"
+domains: ["architectures","posttraining"]
+aliases: ["llada","Large Language Diffusion Models"]
+year: 2025
+originalTitle: "Large Language Diffusion Models"
+authors: "Shen Nie, Fengqi Zhu, Zebin You, Xiaolu Zhang, Jingyang Ou, Jun Hu, Jun Zhou, Yankai Lin, Ji-Rong Wen, Chongxuan Li"
+version: "arXiv v3を参照。NeurIPS 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2502.09992"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/48b383b24230e0e6e649d9c98dae4d8c-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-mdlm"]
+related: [{"id":"paper:unita-train-dream","reason":"自己回帰モデルの初期値から拡散へ移す場合を見る"}]
+sources: [{"title":"Large Language Diffusion Models","url":"https://arxiv.org/pdf/2502.09992v3","locator":"§2–3、Algorithms 1–4、Tables 1–3"},{"title":"NeurIPS 2025 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/48b383b24230e0e6e649d9c98dae4d8c-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import MaskedDenoiseLanes from '../../components/articles/MaskedDenoiseLanes.astro';
+
+## 質問を与えた後、最初の回答Tokenから順に決める必要はあるか？
+
+LLaDAは時刻tを選び、文章中の各Tokenを確率tで隠し、残った左右の文脈から元語を予測します。予測する語が少ない低ノイズ時と、多い高ノイズ時を一つの期待損失にまとめます。指示fine-tuningでは質問をそのままにし、回答領域にノイズを加えます。推論では質問の後に回答用のmask列を置き、何回かのモデル評価で埋めます。
+
+<MaskedDenoiseLanes />
+
+## 同時に候補を出せるのに、どうして一回で全部決めない？
+
+全位置が空の最初の予測では、隣の回答位置にどんな語が入るかが決まっていません。各位置の候補を出し、低確信の候補を再マスクする実装なら、確定した語を新しい文脈として残りの位置を解けます。教育例で3候補の確信度が0.8,0.4,0.9、二か所を残すなら、真ん中を再びmaskへ戻します。確信度は正答の保証ではなく、語と語の整合を複数段階で改善するための選択規則です。長い回答を複数ブロックに区切る方式では、全系列で自由な順番に確定する場合とも異なります。
+
+## 学習と比較の条件
+
+著者は8Bモデルを2.3T Tokenで事前学習しました。同一評価手順にそろえたTable 1のMMLU 5-shotはLLaDA 65.9、LLaMA3 8Bは65.4。同表のLLaMA3側の訓練量は15Tで、同じデータ・学習量の制御実験ではありません。固定長の回答欄、denoising回数、各回の系列長を含めて、自己回帰生成との速度・品質を比較する必要があります。

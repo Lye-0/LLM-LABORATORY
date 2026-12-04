@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-dream"
+kind: "paper"
+title: "Dream 7Bで自己回帰モデルの予測位置を拡散に引き継ぐ"
+description: "右隣を当ててきた隠れ状態の役割と、近くの文脈の量に応じた学習信号を比べる。"
+domains: ["architectures","data"]
+aliases: ["Dream 7B","Dream 7B: Diffusion Large Language Models"]
+year: 2025
+originalTitle: "Dream 7B: Diffusion Large Language Models"
+authors: "Jiacheng Ye, Zhihui Xie, Lin Zheng, Jiahui Gao, Zirui Wu, Xin Jiang, Zhenguo Li, Lingpeng Kong"
+version: "arXiv v1の技術報告を参照"
+identifiers: ["arxiv:2508.15487"]
+publication: {"type":"技術報告","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2508.15487v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-llada"]
+related: [{"id":"paper:unita-train-prophetnet","reason":"予測する位置と条件として使う位置を分けて考える"}]
+sources: [{"title":"Dream 7B: Diffusion Large Language Models","url":"https://arxiv.org/pdf/2508.15487v1","locator":"§4.1–4.2、Figures 2–3、Tables 1–2"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## すでに「次Token予測」を学んだ重みを、穴埋めに活かせるか？
+
+Qwen2.5のような自己回帰モデルでは、位置iのhidden stateを語彙へ写すとi+1の語の予測になります。通常のmasked LMのように穴の位置そのもので元語を予測させると、この学習済み対応がずれます。Dreamは拡散の訓練でも、位置iからi+1の穴を予測するシフトを保ちます。参照できる文脈は双方向の欠損列に変わります。
+
+<Matrix corner="原文 A B C D" columns={["位置1","位置2","位置3","位置4"]} rows={["壊した入力","Dreamでの採点先","未シフトのMLM"]} cells={[["A","mask","C","mask"],["h₁→B","—","h₃→D","—"],["—","h₂→B","—","h₄→D"]]} emphasis={[[1,3],[0,2],[1,3]]} caption="既知のCを参照しながらBを復元してよい。正解B・DのToken内容は入力には出さない。どの隠れ位置へ語彙Headを接続するかの図。" />
+
+## 同じ割合の穴でも、各位置の難しさは同じか？
+
+長いmask列の中央と、両隣に可視Tokenがある穴では、局所的な手掛かりが異なります。CARTは時刻tだけで決まる全位置一律の重みを、可視Tokenとの距離を考慮した位置別の重みへ変えます。論文は幾何分布の混合を利用して近くの文脈の寄与を集約します。正解Tokenを見て難易度を直接教える方式とは異なり、現在の欠損状態から学習の重みを再計算します。
+
+## 7Bという数字以外の比較条件
+
+Table 1のMMLU 5-shotではDream 7Bが69.5、同じ報告で再評価したLLaDA 8Bが65.9。Dreamに記す0.6T Tokenは、既に学習済みのQwen2.5を初期化に使った上での追加学習です。ゼロから2.3T Token訓練したLLaDAに対して総費用が0.6/2.3と結論することはできません。途中穴の補完や生成順を変える柔軟性と、denoising反復を減らしたときの品質も別々に確認します。
