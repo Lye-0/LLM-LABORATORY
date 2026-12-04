@@ -1,0 +1,44 @@
+---
+uid: paper:attention-entropy-collapse
+kind: paper
+title: Attentionの集中と訓練の不安定化をどこで見分けるか
+description: 順位を固定したスコアを拡大し、行エントロピー、Softmaxの局所感度、重み行列のスペクトルノルムの違いを追う。
+domains: [optimization, attention, foundations]
+aliases: [sigmaReparam, attention entropy collapse, spectral reparameterization]
+year: 2023
+originalTitle: Stabilizing Transformer Training by Preventing Attention Entropy Collapse
+authors: Shuangfei Zhai, Tatiana Likhomanenko, Etai Littwin, Dan Busbridge, Jason Ramapuram, Yizhe Zhang, Jiatao Gu, Joshua M. Susskind
+version: ICML 2023採録版
+identifiers: ['arxiv:2303.06296']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.mlr.press/v202/zhai23a.html'}
+status: published
+experiment: not-run
+prerequisites: ['paper:jacobian-direction-spectrum', 'lesson:attention']
+sources: [{title: 'Stabilizing Transformer Training by Preventing Attention Entropy Collapse', url: 'https://proceedings.mlr.press/v202/zhai23a/zhai23a.pdf', locator: '§2–4、訓練中のentropy、下界、σReparamと各タスクの比較'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## どのKeyが1位かを見ても、集中の強さは分からない
+
+あるQueryの有効なKeyが二つだけあるとします。AのスコアからBのスコアを引いた差をsとすると、Aの重みはシグモイド(s)です。同じ順位でも、スコアの差が少し拡大するだけで、二つ目のValueに流れる量は小さくなります。
+
+<EvaluationMarks axes={['Aの重み','行のentropy（nat）','Aの重みの傾き']} rows={[
+  {label:'差0',cells:['0.500','0.693','0.250']},
+  {label:'差2',cells:['0.881','0.365','0.105']},
+  {label:'差6',cells:[{text:'0.998',focus:true},{text:'0.017',focus:true},'0.0025']}
+]} caption="自然対数を用いた二択の例。差2と差6では順位が同じでも分布の広さと勾配が変わります。マスクされたKeyは候補に含めていません。" />
+
+行エントロピーは −Σ p log p。二択の傾きは p(1−p) なので、ほぼ一つを選び切ると、同じスコア変化で動く重みも小さくなります。個々のQueryが必要な語へ集中することと、多数のHeadや位置で訓練中に突然ほぼ一点へ潰れることは、区別して観察します。
+
+## 著者は入力のベクトルと重み行列のどちらを変えたか
+
+原論文はAttentionのlogit行列のスペクトルノルムを使ってエントロピーの下界を解析し、線形層を次の形でパラメータ化するσReparamを検討しました。
+
+<Formula tex={String.raw`W_{\mathrm{eff}}=\gamma\frac{W}{\sigma_{\max}(W)}`} />
+
+σは行列が最も伸ばす方向の倍率。例えばWの対角が (4,1) ならσ＝4、γ＝2の実効行列の対角は (2,0.5)。方向ごとの比を保ち、最大の伸びを学習可能な係数で調整します。原論文はスペクトルノルムを反復計算で推定します。これは各入力のQやKを単位長にする操作とは異なり、入力の長さが変われば出力の長さも変わり得ます。
+
+## 何を確認し、何を保証していないか
+
+著者は翻訳・音声認識・画像分類・言語モデリングなどで訓練中のAttentionを観察し、不安定な実行でエントロピーの急落が生じること、σReparamを含む設定で安定性が改善する条件を報告しました。下界は「ノルムが大きければ必ず分布が潰れる」という上界ではありません。実験を読むときはHeadや時刻ごとの推移、損失、学習率、系列長とマスクを併記し、一つの行を見て訓練全体を診断しないようにします。

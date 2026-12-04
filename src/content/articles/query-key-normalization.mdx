@@ -1,0 +1,41 @@
+---
+uid: paper:query-key-normalization
+kind: paper
+title: 長いKeyが勝つ場合と、向きの近いKeyが勝つ場合を比べる
+description: 二つのKeyを単位円に戻して照合し、共通のスケールによる分布の鋭さと順位の変化を切り分ける。
+domains: [attention, normalization, optimization]
+aliases: [QKNorm, Query-Key Normalization, cosine attention]
+year: 2020
+originalTitle: Query-Key Normalization for Transformers
+authors: Alex Henry, Prudhvi Raj Dachapally, Shubham Shantaram Pawar, Yuxuan Chen
+version: Findings of EMNLP 2020採録版
+identifiers: ['acl:2020.findings-emnlp.379']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://aclanthology.org/2020.findings-emnlp.379/'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'paper:transformer']
+related: [{id: 'paper:rmsnorm', reason: '二乗平均平方根による正規化と、単位長への正規化を比較する'}, {id: 'paper:attention-entropy-collapse', reason: 'Attentionが極端に集中する場合を別の介入から調べる'}]
+sources: [{title: 'Query-Key Normalization for Transformers', url: 'https://aclanthology.org/2020.findings-emnlp.379.pdf', locator: '式3–5、Table 1–2、低資源翻訳'}]
+---
+import KeyDirections from '../../components/articles/KeyDirections.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 通常のスケーリングを入れても、Keyの長さは順位に残る
+
+Queryを (1,0)、Key Aを (1,0)、Key Bを (4,3) とします。AはQueryと同じ向き、Bは少し傾いているものの長さ5。内積は1対4でBが勝ちます。両スコアをHead幅2の平方根で割っても、差は縮まりますが順位は保たれます。
+
+<KeyDirections />
+
+QKNormでは各QueryとKeyを、各Headの特徴成分方向にL2正規化します。Bは (0.8,0.6) となり、余弦類似度はAが1、Bが0.8。最終スコアには学習する倍率gを掛けます。
+
+<Formula tex={String.raw`p_{ij}=\operatorname{softmax}_j(g\,\hat q_i^\top\hat k_j)`} />
+
+正のg＝5ならスコアは5対4で、Aに届く確率は1/(1＋exp(−1))≒0.731。g＝1なら同じ順位でも約0.550です。**順位が変わったのはKeyごとに長さをそろえた段階**で、正の共通倍率はその順位のまま集中度を変えました。単位円の図はQとKだけが対象で、Valueや残差枝の出力を同じ倍率で変える操作ではありません。
+
+## 長さを捨てたあと、なぜ倍率を学ぶ？
+
+余弦類似度だけでは差は最大でも2です。候補数が増えると、最良のKeyだけを強く選びたくても他のKeyの指数和が効きます。著者は訓練文の長さの統計からgの初期値を決め、その後の訓練で調整しました。実モデルの名前にQK Normと書かれていても、L2正規化、学習可能な特徴倍率、Head幅での除算の有無は実装で確認します。
+
+## 実験で比較された条件
+
+論文はTED TalksとIWSLTの低資源翻訳5言語対で、先行の正規化を用いたモデルと比較しました。Table 2でテストBLEUの改善は平均0.928ポイント。これは5言語対の翻訳スコアで、長いKeyを短くすると必ずLLMの生成品質が上がるという結果ではありません。重要度がベクトルの大きさに符号化されている場合には、長さの情報を捨てること自体が仕様の変更です。
