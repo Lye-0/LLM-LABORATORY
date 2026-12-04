@@ -1,0 +1,40 @@
+---
+uid: paper:unita-struct-concept-whitening
+kind: paper
+title: Concept Whiteningはなぜ白色化したあとに座標軸を回すのか
+description: 共分散を単位行列にしたまま概念方向を一つの軸に合わせ、読める座標をモデル内部に用意する。
+domains: [interpretability, representations]
+aliases: ["concept-whitening"]
+year: 2020
+originalTitle: "Concept Whitening for Interpretable Image Recognition"
+authors: "Zhi Chen, Yijie Bei, Cynthia Rudin"
+version: "Nature Machine Intelligence 2020、参照版 arXiv v5"
+publication: {"review":"査読掲載を確認","evidence":"https://www.nature.com/articles/s42256-020-00265-z","type":"学術誌論文"}
+identifiers: ['arxiv:2002.01650']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-concept-bottleneck","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Concept Whitening for Interpretable Image Recognition","url":"https://arxiv.org/pdf/2002.01650v5","locator":"§Methods、whiteningとorthogonal transformation、概念の層間比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 高い活性の軸に、あらかじめ意味を持たせる
+
+学習後の各チャネルへ名前を付けようとしても、赤さと丸さが同じ軸に混ざっているかもしれません。Concept Whiteningは層の正規化を変更し、潜在特徴を白色化したうえで、概念の例を用いて特定の軸をその概念の方向に揃えます。元モデルを固定して外部の判定器を学ぶ事後解釈とは、変更する場所が違います。
+
+<Formula tex={String.raw`z=W(x-\mu),\quad W\Sigma W^\top=I,\quad h=Qz,\quad Q Q^\top=I\ \Longrightarrow\ \mathrm{Cov}(h)=I`} />
+
+教育例で元の2成分の分散が4と1、共分散0とします。平均を引いて第1成分を2で割ると、両方の分散が1になります。ここまでは概念ラベルを見ていません。白色化後に「赤い」の例の平均方向が(1,1)/√2なら、その方向を最初の行に持つQで回転します。
+
+| 入力となる白色化座標 | Qの第1行との内積 | 概念軸の活性 |
+|---|---:|---:|
+| (1,1) | (1＋1)/√2 | √2 |
+| (1,−1) | (1−1)/√2 | 0 |
+
+片方の軸の活性だけを読めるようになる一方、直交回転は全空間の内積を保存します。白色化も回転も訓練データから定義する操作で、新しい分布でも共分散が完全にIになるとは限りません。
+
+## 認識と解釈をどう両立させた？
+
+著者はCNNの認識課題の学習と、指定概念の画像で潜在軸を整列させる更新を組み合わせました。学習した異なる層で、概念のサンプルが指定座標をどれだけ強く活性化するかを調べ、画像分類での予測性能も比較しています。軸の活性で概念を読めても、最終分類がその軸を利用するとは限りません。また、本来相関する概念を直交した座標に置く場合には、自然な概念の関係とモデルの制約がずれる可能性があります。

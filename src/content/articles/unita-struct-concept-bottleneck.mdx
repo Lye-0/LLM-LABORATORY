@@ -1,0 +1,39 @@
+---
+uid: paper:unita-struct-concept-bottleneck
+kind: paper
+title: 概念ボトルネックでは、画像の途中の診断を訂正すると何が変わるか
+description: 予測した概念を次の予測器へ渡す構造を作り、特定の概念だけを置き換えた時の最終予測を計算する。
+domains: [interpretability, representations]
+aliases: ["concept-bottleneck"]
+year: 2020
+originalTitle: "Concept Bottleneck Models"
+authors: "Pang Wei Koh, Thao Nguyen, Yew Siang Tang, Stephen Mussmann, Emma Pierson, Been Kim, Percy Liang"
+version: "ICML 2020、参照版 arXiv v3"
+publication: {"review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v119/koh20a.html","type":"会議論文"}
+identifiers: ['arxiv:2007.04612']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-concept-whitening","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Concept Bottleneck Models","url":"https://arxiv.org/pdf/2007.04612v3","locator":"§3、§5–6、Fig. 3–4、OAIと鳥の属性比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 人が確認できる途中結果を、予測の経路に入れる
+
+通常の分類器に事後的なProbeを付ければ隠れ状態から属性を読めますが、そのProbeの答えを書き換えても本体の答えは変わりません。Concept Bottleneck Modelでは入力から概念列を予測するg、概念から目的ラベルを予測するfを直列につなぎます。訓練時に概念ラベルを与えることで、推論時にも人が「この特徴は実際にはある」と中間結果を直す場所ができます。
+
+<Formula tex={String.raw`\hat c=g(x),\qquad \hat y=f(\hat c),\qquad y_{\rm fix}=f(c_1^{\rm corrected},\hat c_2,\ldots,\hat c_k)`} />
+
+教育例で鳥を分類するスコアを2×赤い頭＋翼の模様−1.5とし、スコアが正なら対象の種類とします。予測概念が(0,1)ならスコア−.5、赤い頭を1へ訂正すると1.5です。この変化が示すのはモデルの判定に対する介入であり、実際の鳥の色を変えた因果効果ではありません。
+
+| 訓練方法 | 概念予測器 | 最終予測器が訓練中に見るもの |
+|---|---|---|
+| independent | 概念ラベルで学ぶ | 正しい概念 |
+| sequential | まず概念を学んで固定 | 予測された概念 |
+| joint | 概念と最終課題の損失で調整 | 予測された概念 |
+
+正しい概念だけでfを訓練した場合、テスト時の誤った概念へ弱くなり得ます。逆に連続概念スコアを使って同時学習した場合、数値の細かな差が人のラベル以外の情報を運ぶ可能性があり、介入後にどう振る舞うかを別に試す必要があります。
+
+著者はOAIの膝画像とCUBの鳥画像を調べました。OAIではテスト時に2概念を正す設定で課題RMSEが0.4超から約0.3へ低下した例を報告しています。どの概念をどの順で直すか、専門家が概念を正しく判断できるかで利益は変わります。選んだ概念が目的ラベルに必要な情報を欠けば、ボトルネックそのものが最終性能を制約します。

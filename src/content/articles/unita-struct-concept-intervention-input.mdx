@@ -1,0 +1,32 @@
+---
+uid: technology:unita-struct-concept-intervention-input
+kind: technology
+title: 概念を訂正する実験で、確率とlogitのどちらを書き換えるか
+description: 途中値を1へ直す操作の意味を、次の層が受け取る数値と対応付ける。
+domains: [interpretability, representations]
+aliases: ["concept intervention","concept bottleneck correction","oracle concepts"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-concept-bottleneck","reason":"推論時に人が概念を訂正する際の学習方式と入力の違いを確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2007.04612v3","locator":"§6、test-time intervention"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 人が「この特徴はある」と言ったら、どの値を渡す？
+
+二値概念の予測器がlogit z＝0を返したなら、確率はσ(0)＝.5です。人が「ある」と訂正するときに数値1を代入しても、確率へ入れるか、logitへ入れるかで次の入力は違います。
+
+| 変更 | z | σ(z) |
+|---|---:|---:|
+| 訂正前 | 0 | .5 |
+| logitを1へ | 1 | 約.731 |
+| 確率を.99へ | ln(99)≈4.595 | .99 |
+
+<Formula tex={String.raw`z=\log(p/(1-p)),\qquad f(c)=2c-1`} />
+
+教育例のfが**確率**cを受け取るなら、上から出力は0、約.462、.98です。確率1に対応する有限のlogitはありません。原典でも訓練のしかたによって下流が見る概念表現が違うので、介入値をどの空間に置いたかが重要になります。人の二値判断だけから「自然な未訂正モデルなら出したはずの確信度」は決まりません。
+
+## 介入を再現できるようにする
+
+概念の正解を外部から得るのか、全概念でなくどれを直すのか、スコアは学習データの範囲で置くのかを決めます。残りの概念が訂正内容と矛盾することもあります。介入前後で下流の答えが変わったかだけでなく、直した概念の数、対象選択、失った正答と回復した正答を示すと、比較した改善の意味が伝わります。

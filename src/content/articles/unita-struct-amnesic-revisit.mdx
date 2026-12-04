@@ -1,0 +1,41 @@
+---
+uid: paper:unita-struct-amnesic-revisit
+kind: paper
+title: Amnesic Probingの効果は、関連する方向を消す方法でどれだけ変わるか
+description: 同じ品詞を狙うINLP・平均方向の射影・LEACEを比較し、下流精度と余分に壊した情報を区別する。
+domains: [interpretability, representations]
+aliases: ["amnesic-revisit"]
+year: 2025
+originalTitle: "Improving Causal Interventions in Amnesic Probing with Mean Projection or LEACE"
+authors: "Alicja Dobrzeniecka, Antske Fokkens, Pia Sommerauer"
+version: "Findings of ACL 2025、参照版 arXiv v1"
+publication: {"review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-acl.674/","type":"会議論文"}
+identifiers: ['arxiv:2506.11673']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-amnesic-probing","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Improving Causal Interventions in Amnesic Probing with Mean Projection or LEACE","url":"https://arxiv.org/pdf/2506.11673v1","locator":"§2–4、Table 1、Elazarらの再実装・MP・LEACEの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## ある方向を消して単語予測が崩れた。それはすべて品詞の効果か？
+
+同じ「品詞情報を消す」実験でも、数百次元を落とす操作と数次元だけを動かす操作では、関係のない語彙情報への影響が違い得ます。この研究はBERTの言語属性を扱った既存のamnesic probingを再検証し、反復するINLPに加えて、クラスの平均差を使うMean ProjectionとLEACEで消去した場合も比較しました。
+
+二群の教育例で平均差d＝(2,0)なら、中心化した表現(3,1)をその垂直方向に射影すると(0,1)。クラス平均をそろえるために無関係な第2軸まで繰り返し削る必要はありません。多クラスの場合は複数の平均差が張る部分空間が対象になります。LEACEはさらに表現全体の変動を考慮し、必要な平均変化を満たしつつ移動を抑えます。
+
+<Formula tex={String.raw`x'=x-d(d^\top x)/(d^\top d)\quad\text{（中心化した二群の教育例）}`} />
+
+## 同じ実験内で比較する
+
+| Table 1の単語予測精度 | 細かい品詞を対象 | 大まかな品詞を対象 |
+|---|---:|---:|
+| INLP再実装で除去 | 14.60 | 72.95 |
+| Mean Projectionで除去 | 65.39 | 86.87 |
+| LEACEで除去 | 70.96 | 90.18 |
+
+表の列は除いた属性、数値は操作したモデルの下流の単語予測精度です。大まかな品詞のProbe精度を報告した表ではありません。元研究のINLPと再実装の数値にも差があるため、再実装の列を基準にそろえると、操作だけで見かけの影響がどの程度動くかを読めます。
+
+著者はランダム方向を除く対照も加え、対象属性への介入と、読み出しに必要な別の情報まで壊す副作用を比較しました。弱い精度低下だけから品詞がモデルの計算に無関係とは断定できません。除去法が線形に読める成分のどこまでを狙い、他の表現をどれだけ維持したかを合わせて検討する必要があります。

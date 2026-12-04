@@ -1,0 +1,30 @@
+---
+uid: technology:unita-struct-cav-orientation
+kind: technology
+title: 概念方向の符号と長さをそろえて方向微分を比較する
+description: 同じ分離面で正負ラベルを入れ替えるとTCAVの票が反転する理由を二次元で確かめる。
+domains: [interpretability, representations]
+aliases: ["concept vector orientation","unit concept direction","directional derivative"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tcav","reason":"縞の概念方向へ沿った分類スコアの感度を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v80/kim18d/kim18d.pdf","locator":"§3、conceptual sensitivity"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ境界でも表と裏は逆になる
+
+概念ありと概念なしの例を線形に分けるとき、wᵀh＋bのゼロ集合が分離面です。wとbをともに−1倍すれば同じ境界を表します。しかしwをそのまま「概念を強くする方向」と解釈すると、符号が逆ならすべての方向微分も逆になります。
+
+| 教育例、対象logitの勾配は(2,−1) | ベクトル | 内積 |
+|---|---|---:|
+| 概念あり側の単位法線 | (1,0) | 2 |
+| 長さだけ3倍 | (3,0) | 6 |
+| 反対側 | (−1,0) | −2 |
+
+<Formula tex={String.raw`v=w/\lVert w\rVert_2,\qquad s=\nabla_h f_k(h)^\top v`} />
+
+正の定数倍はsの符号を変えないので、符号だけ数えるTCAVは同じです。大きさ自体を比較したり、滑らかな投票に変換したりする場合は長さも効きます。元のモデルの層・特徴の尺度、正負のクラス順、正規化の規則をそろえます。符号の検査には、概念ありと対照の検証例でvᵀhの分布を描き、どちらが大きい側に置かれたかを見る方法があります。
+
+勾配がゼロなら、どの向きでも瞬間的な線形近似は変化を予測しません。分類器の概念検出が失敗した場合と、概念は読めても対象出力がその位置で飽和している場合は、別のものとして検査します。

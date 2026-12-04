@@ -1,0 +1,42 @@
+---
+uid: paper:unita-struct-network-dissection
+kind: paper
+title: Network Dissectionでは一つのフィルタをどう「ドア検出器」と数えるか
+description: 活性を二値マスクにし、画素ラベルとの積集合と和集合を数える。座標回転で解釈が変わる理由を追う。
+domains: [interpretability, representations]
+aliases: ["network-dissection"]
+year: 2017
+originalTitle: "Network Dissection: Quantifying Interpretability of Deep Visual Representations"
+authors: "David Bau, Bolei Zhou, Aditya Khosla, Aude Oliva, Antonio Torralba"
+version: "CVPR 2017、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1704.05796v1"}
+identifiers: ['arxiv:1704.05796']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-net2vec","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Network Dissection: Quantifying Interpretability of Deep Visual Representations","url":"https://arxiv.org/pdf/1704.05796v1","locator":"§2.1–2.2、Broden、Random Rotation実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 学習後に特定のチャネルへ名前を付けたい
+
+CNNのある位置が強く反応しても、その位置にある物体、材質、色のどれを表すかは自明ではありません。Network DissectionはデータセットBrodenの意味ラベル付き画素と、各チャネルが強く発火した空間領域を突き合わせます。画像にその物体があるかだけでなく、どの領域で一致したかを数えます。
+
+## 活性の大きいところを二値化する
+
+各チャネルの全画像・全位置での活性分布から上側0.5%に対応する閾値を求めます。画像解像度へ合わせた活性マップで閾値を超えた領域を検出マスクM、ラベルの真の領域をLとします。下表は6画素の教育例です。
+
+| 平坦化した位置 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| チャネルが発火 | 1 | 1 | 0 | 1 | 0 | 0 |
+| 正解のドア | 0 | 1 | 0 | 1 | 1 | 0 |
+
+<Formula tex={String.raw`\mathrm{IoU}=\frac{\sum_x|M(x)\cap L(x)|}{\sum_x|M(x)\cup L(x)|},\qquad \text{教育例では }2/4=.5`} />
+
+両方が0の画素は分母に入りません。実際には関連する画像にわたり交差と和の画素数をそれぞれ合計し、論文の集計基準ではIoUが0.04を超えた場合に検出器として数えました。この閾値は物体の認識精度が4%という意味ではありません。
+
+## 同じモデルの働きでも、軸を変えると何が変わる？
+
+著者は層の表現にランダムな直交変換を掛け、逆変換で後続の予測を保存する対照も調べました。空間が運ぶ情報量を変えずに、個々の軸と自然言語ラベルとの一致は下がり得ました。これは単一チャネルとして読みやすさを評価しているからです。低IoUでも複数のチャネルを合わせて読み出せる可能性は残ります。またBrodenにない概念は、この手続きで名前を見つける候補には入りません。

@@ -1,0 +1,37 @@
+---
+uid: paper:unita-struct-net2vec
+kind: paper
+title: Net2Vecは複数のフィルタに分散した概念をどう読み出すか
+description: 二つのチャネルの反応を一つの概念マスクにし、単一フィルタの検出と分散した表現の違いを調べる。
+domains: [interpretability, representations]
+aliases: ["net2vec"]
+year: 2018
+originalTitle: "Net2Vec: Quantifying and Explaining how Concepts are Encoded by Filters in Deep Neural Networks"
+authors: "Ruth Fong, Andrea Vedaldi"
+version: "CVPR 2018、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1801.03454v2"}
+identifiers: ['arxiv:1801.03454']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-network-dissection","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Net2Vec: Quantifying and Explaining how Concepts are Encoded by Filters in Deep Neural Networks","url":"https://arxiv.org/pdf/1801.03454v2","locator":"§3.1–3.2、Fig. 3、Brodenの概念セグメンテーション"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つのチャネルに担当者がいない概念は、モデルにない？
+
+片方のフィルタは車輪の上側、もう片方は下側に反応するかもしれません。どちらの空間マスクも車輪全体とは完全に重なりませんが、組み合わせれば多くの領域を回収できます。Net2Vecは凍結済みCNNのチャネル群を基底とし、概念ごとに学んだ重みで読み出します。重みベクトルは「どのフィルタをどれだけ使ったか」を表すため、概念同士で共有されるフィルタも調べられます。
+
+| 4地点の教育例 | p₁ | p₂ | p₃ | p₄ |
+|---|---:|---:|---:|---:|
+| 閾値処理したフィルタA | 1 | 1 | 0 | 0 |
+| 閾値処理したフィルタB | 0 | 1 | 1 | 0 |
+| 車輪の正解マスク | 1 | 1 | 1 | 0 |
+
+各フィルタ単独のIoUは2/3。w＝(1,1)として足すと(1,2,1,0)、0.5を超える場所を取れば3/3になります。これはどの空間位置でも同じ重みを使う学習読出しの簡単な例です。実際には概念マスクの訓練データで係数を調整し、別データでセグメンテーションを評価します。
+
+<Formula tex={String.raw`\hat p_C(p)=\sigma\!\left(\sum_k w_{C,k}\,b_k(p)\right)`} />
+
+ここでbは閾値を適用した活性、pは画像位置です。画像に概念があるかという分類と、ピクセルごとの位置を予測する問題は教師が異なります。著者は両方を調べ、Brodenの物体・部品・材質といった概念カテゴリで、上位何個のconv5フィルタを使うかを変えた比較を行いました。単一フィルタでは分からない分散表現が見つかる一方、領域を復元できても元のCNNの分類判断がその読み方を使ったとは限りません。

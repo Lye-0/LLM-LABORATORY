@@ -1,0 +1,41 @@
+---
+uid: paper:unita-struct-alpha-tcav
+kind: paper
+title: α-TCAVは概念方向が少しぶれたときの「一票」をどう扱うか
+description: 方向微分ゼロ付近で符号判定が飛ぶ様子をグラフで比較し、概念例の標本数と確率的解釈を読む。
+domains: [interpretability, representations]
+aliases: ["alpha-tcav"]
+year: 2026
+originalTitle: "$α$-TCAV: A Unified Framework for Testing with Concept Activation Vectors"
+authors: "Ekkehard Schnoor, Jawher Said, Malik Tiomoko, Wojciech Samek, Alexander Jung"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.15688v2"}
+identifiers: ['arxiv:2605.15688']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tcav","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"$α$-TCAV: A Unified Framework for Testing with Concept Activation Vectors","url":"https://arxiv.org/pdf/2605.15688v2","locator":"§3 式13、Fig. 2、§4–5、CAVの変動とαの選択"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import ProbitVotes from '../../components/articles/ProbitVotes.astro';
+
+## 同じ「縞の概念」でも、画像を選び直すと方向がぶれる
+
+TCAVは概念例と対照例から学んだ方向に沿って、対象クラスのスコアが増えるかを数えます。方向微分が+0.001でも+10でも同じ1票です。サンプルを引き直して+0.001が−0.001になれば、差はわずかでも丸一票が反転します。論文はCAV自体を有限サンプルから得る確率変数として扱い、この不連続性と測定のばらつきを分析しました。
+
+<ProbitVotes />
+
+<Formula tex={String.raw`T_\alpha=\mathbb E_{x,w}\big[\Phi(\alpha\,\nabla f(h(x))^\top w)\big],\qquad \alpha>0`} />
+
+Φは標準正規分布の累積分布です。教育例でα＝1なら方向微分−.1と＋.1は約.460と.540になり、変化は.080。符号だけの方法は0→1です。大きなαではゼロ以外の点で段差に近づき、厳密にゼロならΦ(0)＝.5のまま。この値を概念の分類確率そのものと解釈することはできません。
+
+## 複数CAVの平均と同じ意味になる？
+
+一つのCAVを全例から推定する方法と、同じ予算をいくつかの小集合に分けて各CAVの符号票を平均する方法では、各方向を推定するときのデータ量が違います。例えば計100例を10分割すると各CAVは10例しか使えず、票の本数だけ増やした効果と、各票の方向が不安定になる効果が競合します。著者は一定の分布仮定の下でMulti-TCAVの期待値に整合するαや、概念方向の不確かさを使って正の影響の確率として較正する選び方を導き、数値実験で分散の振る舞いを比較しています。
+
+## 何がまだ分からない？
+
+標本の引き直しに対する分散が下がることと、概念名が正しいことは独立です。背景に偏った集合から安定したCAVを作っても、狙った属性を分離できたとは限りません。どの層・出力・概念例を使い、どの確率変数にわたって平均したか、αをどう決めたかを併記します。本記事は2026年10月のarXiv v2を参照しています。

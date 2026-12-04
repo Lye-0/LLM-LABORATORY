@@ -55,3 +55,9 @@
 論文はFastV、PruMerge、TokenPacker、HiRED、PyramidDrop、SparseVLM、VisionZip、LLaVA-Mini、DART、DivPrune。2025年初投稿は末尾3本、VisionZipは初投稿2024年・参照版改訂2026年。掲載根拠と読んだ版を分けて記録した。技術項目は整数でのタイル配分、相対性能の分母、代表間距離とカバー半径、質問を変えたときの画像特徴再利用、局所領域からの注入。
 
 独立レビューで、初回読込・全推論・理論FLOPsを区別できることを確認。DARTの64/576と93.7%の分母、HiREDのタイル図10＋8＋2、TokenPackerの格子24²→12²、SparseVLMの絶対GQA低下と保持率99.1%を照合した。MDX 15件、数式15個を検査した。
+
+## 第4組　概念の検出と介入（10論文・5技術）
+
+TCAV、Network Dissection、Net2Vec、ACE、Concept Bottleneck Models、Concept Whitening、Knowledge Neurons、Concept Activation Regions、Amnesic Probing再検証（2025年初投稿）、α-TCAV（2026年初投稿v2）。概念を検出する読出し、局所的な感度、訓練時に設けた介入経路を区別した。5技術はCAVの向きと尺度、IoU集計、座標回転対照、確率とlogitへの訂正、背景をそろえる対照。
+
+別担当がIoUの分母、CAVの内積、斜めの概念と複数領域、二値投票と滑らかな正規累積関数の±.1における差を再計算した。原典で査読掲載を確認した9件と、arXiv v2を確認したα-TCAVを区別。MDX 15件と数式15個を検査した。
