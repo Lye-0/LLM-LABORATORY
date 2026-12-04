@@ -27,9 +27,26 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
         {a.domains.map((d) => domains[d]).join(' / ')} · {a.year}
       </small>
       {a.kind === 'paper' && (
-        <p>
-          {a.authors} · {a.version} · {experimentLabels[a.experiment]}
-        </p>
+        <div class="bibliography">
+          <a class="original" href={a.sources[0].url} lang="en">
+            {a.originalTitle}
+          </a>
+          <br />
+          {a.authors.length > 280 ? (
+            <details>
+              <summary>{a.authors.split(', ')[0]} ほか · 全著者を表示</summary>
+              <p>{a.authors}</p>
+            </details>
+          ) : (
+            <span>
+              {a.authors}
+              <br />
+            </span>
+          )}
+          <small>
+            {a.year} · {a.version} · {experimentLabels[a.experiment]}
+          </small>
+        </div>
       )}
     </header>
     <span hidden data-pagefind-filter={'year:' + a.year}></span>
@@ -84,6 +101,14 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
     margin-inline: auto;
     min-width: 0;
   }
+  .bibliography {
+    margin-block: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .bibliography details {
+    margin-block: 0.5rem;
+  }
+  .original,
   .prior a,
   .article-toc a {
     color: var(--accent);

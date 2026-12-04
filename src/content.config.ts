@@ -50,7 +50,8 @@ const articles = defineCollection({
       common.extend({ kind: z.literal('technology') }),
       common.extend({
         kind: z.literal('paper'),
-        authors: z.string(),
+        originalTitle: z.string().min(1),
+        authors: z.string().min(1),
         version: z.string(),
         identifiers: z.array(z.string().min(1)).min(1),
         experiment: z.enum(

@@ -34,8 +34,32 @@ function lessonDomains(id: string) {
     .filter(([, ids]) => ids.split(' ').includes(id))
     .map(([key]) => key);
 }
+// Each entry points at the maintained lesson and keeps its canonical ID and URL.
+const technologyLessons = new Set([
+  'attention',
+  'attention-heads',
+  'attention-sink',
+  'embedding',
+  'linear',
+  'bpe',
+  'chat-template',
+  'decoder-stack',
+  'transformer-block',
+  'kv-cache',
+  'logits',
+  'sampling',
+  'autograd',
+  'loss',
+  'fine-tuning',
+  'lora',
+  'quantization',
+]);
+
 export async function legacyEntries() {
   const lessons = await getCollection('lessons');
+  const lessonIds = new Set(lessons.map(lesson => String(lesson.id)));
+  for (const id of technologyLessons)
+    if (!lessonIds.has(id)) throw Error('Unknown representative lesson ' + id);
   const index = [
     ...journeySteps.map((s) => ({
       id: 'motion:' + s.id,
@@ -107,6 +131,7 @@ export async function legacyEntries() {
       url: `/learn/${l.id}/`,
       kind: '教材',
       domains: lessonDomains(l.id),
+      ...(technologyLessons.has(l.id) ? { alsoTechnology: true } : {}),
       keywords: l.data.tags.join(' '),
     })),
     ...apiEntries.map((e) => ({

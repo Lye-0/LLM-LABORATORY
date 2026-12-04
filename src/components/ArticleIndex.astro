@@ -7,7 +7,11 @@ interface Props {
   kind: ArticleKind;
 }
 const { kind } = Astro.props;
-const { articles } = await registry();
+const { articles, entries } = await registry();
+const representatives =
+  kind === 'technology'
+    ? entries.filter((e) => e.alsoTechnology).sort((a, b) => a.title.localeCompare(b.title, 'ja'))
+    : [];
 const category = articleKinds[kind];
 const items = articles
   .filter((a) => a.data.kind === kind)
@@ -33,7 +37,7 @@ const items = articles
         分野・年で探す →
       </a>
       <div class="results">
-        {items.slice(0, 24).map((a) => (
+        {items.slice(0, 50).map((a) => (
           <a class="search-result" href={withBase(category.path + a.id + '/')}>
             <div>
               <small>
@@ -45,12 +49,25 @@ const items = articles
           </a>
         ))}
       </div>
-      {items.length > 24 && (
+      {items.length > 50 && (
         <a class="text-link" href={withBase('/search/?kind=' + encodeURIComponent(category.label))}>
           全{items.length}件を検索結果で見る →
         </a>
       )}
     </>
+  )}
+  {representatives.length > 0 && (
+    <section>
+      <h2>既存教材で学ぶ技術</h2>
+      <div class="results">
+        {representatives.map((entry) => (
+          <a class="search-result" href={withBase(entry.url)}>
+            <h3>{entry.title}</h3>
+            <p>{entry.description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
   )}
   {kind === 'research' && (
     <section>

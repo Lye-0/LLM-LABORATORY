@@ -13,6 +13,7 @@ export interface Entry {
   keywords: string;
   domains?: string[];
   year?: number;
+  alsoTechnology?: boolean;
 }
 export type Registry = Awaited<ReturnType<typeof buildRegistry>>;
 async function buildRegistry() {
@@ -45,7 +46,10 @@ async function buildRegistry() {
       description: data.description,
       kind: articleKinds[data.kind].label,
       url: articleKinds[data.kind].path + slug + '/',
-      keywords: [...data.aliases, ...(data.kind === 'paper' ? data.identifiers : [])].join(' '),
+      keywords: [
+        ...data.aliases,
+        ...(data.kind === 'paper' ? [data.originalTitle, data.authors, ...data.identifiers] : []),
+      ].join(' '),
       domains: data.domains,
       year: data.year,
     });
@@ -71,7 +75,8 @@ async function buildRegistry() {
     ]) {
       if (!related.has(from)) related.set(from, new Set());
       related.get(from)!.add(to);
-      bylines.set(from + '|' + to, caption);
+      const key = from + '|' + to;
+      if (from === a || !bylines.has(key)) bylines.set(key, caption);
     }
   }
   const parents = new Map(

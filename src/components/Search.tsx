@@ -10,6 +10,7 @@ interface Entry {
   keywords: string;
   domains?: string[];
   year?: number;
+  alsoTechnology?: boolean;
 }
 interface PagefindData {
   url: string;
@@ -124,7 +125,7 @@ export default function Search() {
         ({ entry: e }) =>
           (!domain || e.domains?.includes(domain)) &&
           (!year || String(e.year) === year) &&
-          (kind === 'すべて' || e.kind === kind),
+          (kind === 'すべて' || e.kind === kind || (kind === '技術事典' && e.alsoTechnology)),
       )
       .map(({ entry: e, title, all }) => {
         const score = !q

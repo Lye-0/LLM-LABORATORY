@@ -368,6 +368,7 @@ function isCurrentLink(href: string) {
           <span hidden data-pagefind-filter={'domain:' + d}></span>
         ))}
         {record && <span hidden data-pagefind-filter={'kind:' + record.kind}></span>}
+        {record?.alsoTechnology && <span hidden data-pagefind-filter="kind:技術事典"></span>}
         <slot />
         {record && neighbors.length > 0 && (
           <aside class="related-labs" aria-label="関連資料">
