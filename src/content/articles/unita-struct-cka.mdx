@@ -19,6 +19,7 @@ sources: [{"title":"原論文掲載版","url":"https://proceedings.mlr.press/v97
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import GramPairs from '../../components/articles/GramPairs.astro';
 
 ## 二つのモデルのニューロン1番を比べていい？
 
@@ -31,6 +32,8 @@ import Formula from '../../components/articles/Formula.astro';
 <Formula tex={String.raw`K=XX^\top=L=YY^\top=\begin{bmatrix}1&0&-1\\0&0&0\\-1&0&1\end{bmatrix},\qquad \mathrm{CKA}=\frac{\langle K,L\rangle_F}{\lVert K\rVert_F\lVert L\rVert_F}=\frac4{2\cdot2}=1`} />
 
 Yの2例目と3例目だけを取り違えればYの非ゼロ成分は(1,−1,0)。Xとの内積は−1なので、線形CKAはその二乗を二つの二乗ノルムで割った1/4です。データ順は整合させる必要があります。この操作と、表現側の座標軸の回転は別物です。一般には各特徴のサンプル平均を引いてからGram行列を作ります。全例に同じ表現しか出ない層では中心化後のノルムが0になるので、数式通りには定義できません。
+
+<GramPairs />
 
 ## どの変換まで同じとみなす？
 

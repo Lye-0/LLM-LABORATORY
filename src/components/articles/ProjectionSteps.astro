@@ -1,0 +1,5 @@
+---
+const vals=[[2,1,4],[0,1,4],[0,0,4]];
+---
+<figure><div class="phases">{vals.map((row,i)=><section><strong>{['元の表現','第1軸を除去','第2軸も除去'][i]}</strong>{row.map((n,j)=><div class="axis"><span>{'xyz'[j]}</span><span class="track"><b style={`width:${25*n}%`}></b></span><span>{n}</span></div>)}</section>)}</div><figcaption>横棒は各座標の値。第1の読み出しを無効にしても、中央には値1のy座標が残り、次の分類器は別の手掛かりを学べる。</figcaption></figure>
+<style>.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem}section{border:1px solid var(--line);padding:.45rem}.axis{display:grid;grid-template-columns:1rem 1fr 1rem;gap:.3rem;align-items:center}.track{height:.65rem;background:var(--surface)}b{display:block;height:100%;background:var(--accent)}</style>

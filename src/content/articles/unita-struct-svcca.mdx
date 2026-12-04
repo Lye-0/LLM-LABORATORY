@@ -19,10 +19,13 @@ sources: [{"title":"原論文掲載版","url":"https://proceedings.neurips.cc/pa
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import CanonicalMix from '../../components/articles/CanonicalMix.astro';
 
 ## ニューロン単位で比べて見落とすもの
 
 同じ画像を見せた二層が、一方は「明るさ」と「輪郭」を別々の成分で表し、他方は二つの和と差で表すとします。成分番号同士を照合すると異なって見えても、一方の座標を混ぜ直せばもう一方を読めます。SVCCAはサンプル全体の変動を用い、二層の線形結合のうち最も相関が高い組を探します。
+
+<CanonicalMix />
 
 | 観測例 | 層Xの成分 a,b | 層Yの成分 c＝a＋b, d＝a−b | (c＋d)/2 |
 |---|---|---|---:|

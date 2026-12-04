@@ -19,10 +19,13 @@ sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/2020.acl
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import ProjectionSteps from '../../components/articles/ProjectionSteps.astro';
 
 ## 分類器を捨てても、その入力には情報が残る
 
 表現からある属性を予測できる分類器を一個学び、その分類器の出力を捨てても、元の表現は変わりません。INLPは分類器の重みが利用する方向そのものを表現から落とします。それでも他の方向に相関が残れば、新しい分類器が利用できます。そこで射影後の表現からもう一度分類器を学ぶ操作を繰り返します。
+
+<ProjectionSteps />
 
 | 3成分の教育例 | 表現 | 今の重みが読む値 |
 |---|---|---:|

@@ -19,6 +19,7 @@ sources: [{"title":"原論文","url":"https://arxiv.org/pdf/2110.03860v2","locat
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import PoolingLine from '../../components/articles/PoolingLine.astro';
 
 ## Attentionだけを速くしても足りない理由
 
@@ -34,6 +35,8 @@ import Formula from '../../components/articles/Formula.astro';
 | 2 | 9 | B | 9.5 | .25 |
 | 3 | 1 | A | .5 | .25 |
 | 4 | 10 | B | 9.5 | .25 |
+
+<PoolingLine />
 
 二乗誤差は合計1です。圧縮後のTransformerはこの例なら4行の代わりに2行を処理します。復元値を毎層作って4行に戻す必要はなく、この誤差が代表を決める物差しになります。
 

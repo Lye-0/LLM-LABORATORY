@@ -1,0 +1,6 @@
+---
+const weights=[[.9,.1],[.8,.2],[.1,.9]];
+const source=[2,4,10];
+---
+<figure><div class="panels">{['① 各地点で横に競合','② 各スロットで縦に集約'].map((label,p)=><section><strong>{label}</strong><table><thead><tr><th>V</th><th>A</th><th>B</th></tr></thead><tbody>{weights.map((row,i)=><tr><th>{source[i]}</th>{row.map((a,j)=>{const weight=p?a/(j?1.2:1.8):a;return <td style={`--shade:${weight*100}%`}>{Number(weight.toFixed(3))}</td>})}</tr>)}</tbody></table><small>{p?'列の和はそれぞれ1（丸め前）':'行の和はすべて1'}</small></section>)}</div><figcaption>右表は左表のA列を1.8、B列を1.2で割ったもの。右表の各列でVを加重和すると、Aは約3.33、Bは約8.33を受け取る。</figcaption></figure>
+<style>.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem}table{width:100%;border-collapse:collapse}th,td{padding:.24rem;border:1px solid var(--line);text-align:center}td{background:linear-gradient(to right,color-mix(in srgb,var(--accent) 27%,transparent) var(--shade),transparent var(--shade))}</style>

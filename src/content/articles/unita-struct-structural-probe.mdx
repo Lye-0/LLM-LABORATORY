@@ -19,6 +19,7 @@ sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/N19-1419
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import TreeMetricPlane from '../../components/articles/TreeMetricPlane.astro';
 
 ## 隠れ状態から品詞を当てるだけでは分からないこと
 
@@ -27,6 +28,8 @@ import Formula from '../../components/articles/Formula.astro';
 ## 3語の木を2次元に置く
 
 教育例では動詞を原点(0,0)、鳥を(1,0)、餌を(0,1)へ写せたとします。これは元の隠れ状態の値ではなく、変換Bを通った後の座標です。
+
+<TreeMetricPlane />
 
 | 二語 | 二乗距離 | 木でたどる経路 |
 |---|---:|---|
