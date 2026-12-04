@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-structured-global-conv
+kind: paper
+title: 遠くまで届く畳み込みフィルタを、距離ごとに一係数ずつ持たずに作る
+description: 近傍を細かく、遠方を粗く表し、異なる尺度の部分カーネルをつなぐSGConvを読む。
+domains: [architectures, mlp, systems]
+aliases: ["structured-global-conv"]
+year: 2022
+originalTitle: "What Makes Convolutional Models Great on Long Sequence Modeling?"
+authors: "Yuhong Li, Tianle Cai, Yi Zhang, Deming Chen, Debadeepta Dey"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2210.09298v1"}
+identifiers: ['arxiv:2210.09298']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-hybrid-filter-scales","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"What Makes Convolutional Models Great on Long Sequence Modeling?","url":"https://arxiv.org/pdf/2210.09298v1","locator":"§3、kernel construction・decay・Long Range Arena/Speech Commands"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 1万Token先まで届かせるなら、係数も1万個必要か
+
+因果畳み込みは距離dの入力にフィルタ値k[d]を掛けて足します。各距離に独立の値を直接持つ方法では長さとともにパラメータも増えます。SGConvは複数尺度に短い学習ベクトルを用意し、距離の遠い部分を補間して長く展開し、距離帯に応じた減衰を付けて大域的なカーネルを構成します。
+
+<Formula tex={String.raw`y_t=\sum_{d=0}^{t}k[d]x_{t-d}`} />
+
+教育例で近くの二つの係数は独立に1,.8。遠方の四つを端点.6,.3から均等な線形補間で作れば.6,.5,.4,.3となり、計六位置へ四つの元係数で値を与えられます。パラメータ節約の代わりに、遠方で.6,.1,.9,.3のような急変を同じ自由度で作れません。原実装のカーネルそのものをこの六数で近似した例ではありません。
+
+著者は長い系列の畳み込みで、パラメータ数の伸び方と近距離がより強くなる構造を検査し、Long Range ArenaやSpeech CommandsなどでS4と比較しました。カーネルを実際にFFTで適用する時間と、学習する自由パラメータの個数は別の尺度です。

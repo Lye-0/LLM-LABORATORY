@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-monarch-factorization
+kind: paper
+title: 二つのブロック対角行列で、離れた成分をどう結び直す？
+description: グループ内の密な積とグループの組み替えを重ね、全体が密になり得る構造を読む。
+domains: [architectures, mlp, systems]
+aliases: ["monarch-factorization"]
+year: 2022
+originalTitle: "Monarch: Expressive Structured Matrices for Efficient and Accurate Training"
+authors: "Tri Dao, Beidi Chen, Nimit Sohoni, Arjun Desai, Michael Poli, Jessica Grogan, Alexander Liu, Aniruddh Rao, Atri Rudra, Christopher Ré"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2204.00595v1"}
+identifiers: ['arxiv:2204.00595']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-monarch-mixer","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"Monarch: Expressive Structured Matrices for Efficient and Accurate Training","url":"https://arxiv.org/pdf/2204.00595v1","locator":"§2–4、Monarch matrices・projection・GPU benchmarks"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import BlockShuffle from '../../components/articles/BlockShuffle.astro';
+
+## ブロック対角なら、グループの外と永遠につながらない？
+
+同じ二群の中だけで行列積を何回繰り返しても、情報は群を越えません。Monarchはブロック対角の因子を**異なるグループの組み合わせ**で掛けます。途中の固定並べ替えにより、一つ目では会わなかった位置が二つ目で会います。密な小行列のバッチ計算を使う構造なので、散らばった個別のゼロを利用する方法と実装上の性質が違います。
+
+<BlockShuffle />
+
+長さN=b²で、b個のb×bブロックを持つ因子はb³の係数。二因子なら2b³＝2N√Nで、一般のN×N密行列のN²より漸近的に少なくなります。教育例N=4では2×8＝16で密行列と同数ですが、N=256なら8,192対65,536。小さい図だけで削減率をそのまま推定しないようにします。
+
+原論文はモナーク行列による近似と密行列からの射影法を扱い、BERT等の訓練効率も比較しました。全体に非零要素があっても係数間には因子化の制約が残るため、任意の密行列を少数のパラメータで常に厳密再現できるわけではありません。

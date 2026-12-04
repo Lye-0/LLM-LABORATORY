@@ -1,0 +1,10 @@
+---
+const vals=[[1,2],[3,4]];
+---
+<figure><svg viewBox="0 0 360 155" role="img" aria-label="行は位置、列はチャネル。二つの位置の特徴(1,2),(3,4)から、位置の差は各列で2、特徴の差は各行で1。">
+ {['位置を混ぜる','特徴を混ぜる'].map((name,k)=><g transform={`translate(${k*171+3},0)`}><text x="79" y="18" text-anchor="middle">{name}</text>
+ {vals.map((row,r)=>row.map((v,c)=><g><rect x={30+c*53} y={36+r*35} width="49" height="31" fill="var(--surface)" stroke="var(--line)"/><text x={55+c*53} y={57+r*35} text-anchor="middle">{v}</text></g>))}
+ {(k===0?[0,1]:[]).map(c=><rect x={30+c*53} y="36" width="49" height="66" fill="none" stroke="var(--accent)" stroke-width="2"/>)}{(k===1?[0,1]:[]).map(r=><rect x="30" y={36+r*35} width="102" height="31" fill="none" stroke="var(--accent)" stroke-width="2"/>)}
+ <text x="81" y="128" text-anchor="middle">{k?'各行で 2−1, 4−3':'各列で 3−1, 4−2'}</text></g>)}
+</svg><figcaption>元の表はどちらも同じ。太枠が同じ変換へ入る要素を示し、重みは別の列または別の行でも共有されます。</figcaption></figure>
+<style>svg{display:block;width:min(100%,34rem)}text{font:12px system-ui;fill:var(--text)}</style>

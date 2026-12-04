@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-tcn-effective-memory
+kind: paper
+title: 受容野に入る過去を、実際にどれだけ覚えているかを調べる
+description: 因果的なdilated convolutionが届く範囲と、長い遅延のあとに再現できる情報を別々に測る。
+domains: [architectures, mlp, systems]
+aliases: ["tcn-effective-memory"]
+year: 2018
+originalTitle: "An Empirical Evaluation of Generic Convolutional and Recurrent Networks for Sequence Modeling"
+authors: "Shaojie Bai, J. Zico Kolter, Vladlen Koltun"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1803.01271v2"}
+identifiers: ['arxiv:1803.01271']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-convolutional-seq2seq","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"An Empirical Evaluation of Generic Convolutional and Recurrent Networks for Sequence Modeling","url":"https://arxiv.org/pdf/1803.01271v2","locator":"§3–5、TCN architecture・copy tasks・effective history"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 32位置前とつながる矢印があれば、その値はそのまま届く？
+
+TCNは因果畳み込みを使い、層に応じてタップの間隔を広げて長い受容野を得ます。カーネル幅2、dilation 1,2,4の三段、stride1の簡略例では、最も遠い入力は1＋2＋4＝7位置前で、現在を含む受容野は8位置。未来の位置は使いません。
+
+<Formula tex={String.raw`R=1+\sum_\ell(k_\ell-1)d_\ell`} />
+
+層ごとに一つの畳み込みを数えた式です。同じdilationで二層入る残差ブロックなら両方の寄与を数えます。一番古い位置からの各段の係数が.5ならその一経路だけの積は.125。受容野内にあっても、ゲートや他の経路との相殺で情報が弱まります。
+
+著者は標準的な再帰ネットとTCNを複数の系列課題で比較し、人工的な記憶課題も用いて、調べた範囲で畳み込みモデルの実効記憶が長い条件を報告しました。RNNの理論上の履歴長が無限であることと、学習後に必要情報を正しく再生できることを分けた点が重要です。

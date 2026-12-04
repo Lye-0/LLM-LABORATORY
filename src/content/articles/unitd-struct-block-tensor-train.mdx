@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-block-tensor-train
+kind: paper
+title: 等しい演算予算で、密な重みと構造化因子に何を割り当てる？
+description: Block Tensor-Trainの形状とランク、初期化・学習率が同時に比較結果を左右する理由。
+domains: [architectures, mlp, systems]
+aliases: ["block-tensor-train"]
+year: 2024
+originalTitle: "Compute Better Spent: Replacing Dense Layers with Structured Matrices"
+authors: "Shikai Qiu, Andres Potapczynski, Marc Finzi, Micah Goldblum, Andrew Gordon Wilson"
+version: "ICML 2024、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2406.06248v1"}
+identifiers: ['arxiv:2406.06248']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-monarch-factorization","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"Compute Better Spent: Replacing Dense Layers with Structured Matrices","url":"https://arxiv.org/pdf/2406.06248v1","locator":"§3–5、BTT・μP-inspired scaling・compute-normalized experiments"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## パラメータを減らした後、同じ幅の密な層に勝てばよいか
+
+固定幅で圧縮すると、節約した演算を使ってモデルの別の幅や構造のrankを増やす選択肢を見落とします。著者は密な行列の代わりに構造化因子を使う層を、同じ計算予算でどこまで性能を伸ばせるかという観点から比較しました。Monarchを含むBlock Tensor-Train（BTT）を提案します。
+
+教育例で入力位置を二添字(i,j)、出力を(k,l)と書き、4添字の重みを扱うと、因子間の中間添字rを介して情報が流れます。rの取り得る数を増やせば二つの因子をつなぐ自由度と積の費用がともに増えます。すべてを普通の二次元の低rank行列UVにすることと、どの元の添字を各ブロックに共有させるかを選ぶことは異なります。
+
+|比較で固定するもの|観察できるもの|
+|---|---|
+|入出力幅|その幅での近似力・演算削減|
+|学習FLOPs|節約分を幅やrankへ戻したときの損失|
+|ハードウェア時間|小ブロックや転置を含めた実効効率|
+
+原論文は初期化と学習率のスケーリングを調整し、画像・言語などで計算量に対する損失曲線を比較しました。同じFLOPsの同じサイズが常に同じ実時間であることや、すべての課題で特定のrankが最適であることまでは示しません。

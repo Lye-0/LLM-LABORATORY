@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-monarch-mixer
+kind: paper
+title: Tokenの混合と特徴の混合を、どちらも構造化行列で作る
+description: Monarch Mixerの二つの軸と、因果言語モデルで未来への経路を持たせない条件を読む。
+domains: [architectures, mlp, systems]
+aliases: ["monarch-mixer"]
+year: 2023
+originalTitle: "Monarch Mixer: A Simple Sub-Quadratic GEMM-Based Architecture"
+authors: "Daniel Y. Fu, Simran Arora, Jessica Grogan, Isys Johnson, Sabri Eyuboglu, Armin W. Thomas, Benjamin Spector, Michael Poli, Atri Rudra, Christopher Ré"
+version: "NeurIPS 2023、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2310.12109v1"}
+identifiers: ['arxiv:2310.12109']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-monarch-factorization","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"Monarch Mixer: A Simple Sub-Quadratic GEMM-Based Architecture","url":"https://arxiv.org/pdf/2310.12109v1","locator":"architecture・causal variants、BERT/ViT/GPT-style experiments"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import BlockShuffle from '../../components/articles/BlockShuffle.astro';
+
+## Attentionだけ線形化しても、幅の大きなFFNは残る
+
+系列長Nとモデル幅Dは別の軸です。Monarch Mixerは系列上の混合にも、チャネル上の混合にも、GPUの密な小ブロック積に適したMonarch型の演算を採用し、両方の軸で二乗より小さい増え方を目指します。元のTransformerを単に短くするのでなく、計算の原語を変更する設計です。
+
+<BlockShuffle />
+
+教育例で表のShapeが[16位置,64成分]なら、位置方向の行列は16×16、チャネル方向は64×64。前者だけを圧縮しても後者の積は残ります。構造化した場合も、一つの特徴をどのグループに混ぜ次にどう並べ替えるかで到達できる範囲が決まります。
+
+画像やBERTのように全文を読む課題と、自己回帰生成は未来参照の条件が異なります。一般のMonarch行列は両方向の成分を混ぜ得るので、論文は因果的な系列演算を作る構成も検討しました。360M規模のGPT型モデルでThe Pileの事前学習perplexityがTransformerに並ぶ条件を報告しています。同じperplexityでも個別の想起課題、実装カーネル、学習規模が異なれば推論時の振る舞いは再評価が必要です。

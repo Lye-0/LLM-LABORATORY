@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-spatial-gate-causal-mask
+kind: technology
+title: 位置混合MLPを生成に使うとき、どの重みが未来を漏らす？
+description: 入力全体に共有するゲートの行列と、現位置から可視な部分を小行列で指定する。
+domains: [architectures, mlp, foundations]
+aliases: ["spatial gate causal mask","gMLP autoregressive"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitd-struct-gmlp-spatial-gate","reason":"空間ゲートの演算を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2105.08050","locator":"spatial gating unit"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二番目の語のゲートが、三番目の語を読めてしまう
+
+位置混合をg=Whとし、行iが出力位置、列jが入力位置。因果生成でW₂₃が非零なら、二番目のゲートは未入力の三番目に依存します。これはAttention以外にも起きる未来参照です。
+
+<Formula tex={String.raw`W_{\rm causal}=\begin{pmatrix}a&0&0\\b&c&0\\d&e&f\end{pmatrix},\qquad g_2=bh_1+ch_2`} />
+
+教育例でh=(2,3,100)、b=.5,c=1なら2番目のゲートは4。三番目の100を−100に替えても変わりません。もしW₂₃=.1を残せば14から−6へ動き、未来の情報を使っていたと判定できます。
+
+前処理・正規化が時間全体へまたがる場合、位置行列だけを三角にしても別経路から未来を読む可能性があります。各Tokenの特徴軸のみを正規化する場合と、系列全体を単一の平均で処理する場合を区別します。

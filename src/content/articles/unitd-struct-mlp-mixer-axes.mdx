@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-mlp-mixer-axes
+kind: paper
+title: MLPだけで画像パッチ同士を混ぜるには、どの軸に行列を掛ける？
+description: 位置ごとに適用するFFNと、同じチャネルの全パッチを横断するMLPを小行列で分ける。
+domains: [architectures, mlp, systems]
+aliases: ["mlp-mixer-axes"]
+year: 2021
+originalTitle: "MLP-Mixer: An all-MLP Architecture for Vision"
+authors: "Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov, Lucas Beyer, Xiaohua Zhai, Thomas Unterthiner, Jessica Yung, Andreas Steiner, Daniel Keysers, Jakob Uszkoreit, Mario Lucic, Alexey Dosovitskiy"
+version: "arXiv、参照版 arXiv v4"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2105.01601v4"}
+identifiers: ['arxiv:2105.01601']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{id: 'paper:unitd-struct-resmlp-patches', reason: '同じ二軸を、線形な位置混合と二層のチャネル混合にする'}, {id: 'paper:unitc-struct-vit-patch-projection', reason: '入力パッチ列をSelf-Attentionで処理する比較対象へ'}]
+sources: [{"title":"MLP-Mixer: An all-MLP Architecture for Vision","url":"https://arxiv.org/pdf/2105.01601v4","locator":"Fig. 1、Mixer layer・ImageNet/JFT比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MixerAxes from '../../components/articles/MixerAxes.astro';
+
+## TransformerのFFNをたくさん重ねるだけで、別のパッチが見える？
+
+通常の位置別FFNは同じ行内の特徴を混ぜますが、それだけでは他の行を読みません。MLP-Mixerは[パッチ数P,特徴数C]を持つテンソルに、P方向のMLPを各チャネル共通で適用する段と、C方向のMLPを各パッチ共通で適用する段を交互に置きます。それぞれに残差と正規化があります。
+
+<MixerAxes />
+
+教育例Xの行が(1,2),(3,4)なら、位置の差を取る場合、1番チャネルは3−1=2、2番チャネルは4−2=2。チャネルの差を取る場合はパッチ1で2−1=1、パッチ2で4−3=1。行列の転置はどの軸をMLPの入力幅にするかを実装するもので、画像を物理的に回転する意味ではありません。
+
+原論文は大きな画像データでの事前学習や強い正則化の条件を調べ、畳み込み・Self-Attentionなしでも画像分類で競合することを示しました。位置混合の重みは入力のQ/Kから毎回作らず学習パラメータとして使い、パッチ数が変わる場合には行列形状の扱いが必要です。
