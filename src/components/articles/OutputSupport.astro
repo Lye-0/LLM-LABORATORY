@@ -1,0 +1,13 @@
+---
+const rows=[
+ {name:'Softmax',p:[Math.exp(1),1,Math.exp(-1)].map(x=>x/(Math.exp(1)+1+Math.exp(-1)))},
+ {name:'1.5-entmax',p:[((1+Math.sqrt(7))/4)**2,((Math.sqrt(7)-1)/4)**2,0]},
+ {name:'Sparsemax',p:[1,0,0]}
+];
+// 0.5 − τ = (1 + √7) / 4 for τ = (1 − √7) / 4.
+---
+<figure><table><caption>同じlogits (1,0,−1) をどの確率へ変えるか</caption>
+  <thead><tr><th>変換</th><th>A</th><th>B</th><th>C</th></tr></thead>
+  <tbody>{rows.map(r=><tr><th>{r.name}</th>{r.p.map(p=><td><span>{p.toFixed(3)}</span><i style={`width:${p*100}%`}></i></td>)}</tr>)}</tbody>
+</table><figcaption>各行の総和は丸め前に1。値0の候補はその次の一手に選ばれません。</figcaption></figure>
+<style>figure{margin:1.25rem 0}table{width:100%;border-collapse:collapse}caption,th{text-align:start}td,th{padding:.35rem;border-bottom:1px solid var(--line,currentColor)}td{width:21%}td i{display:block;height:.26rem;background:var(--accent,currentColor)}figcaption{margin-top:.5rem}</style>

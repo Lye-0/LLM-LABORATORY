@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-sigsoft"
+kind: "paper"
+title: "Sigsoftmaxで順位を変えずに、文脈ごとの語の確率比を変える"
+description: "指数にシグモイドを掛ける非線形項を見て、Softmaxの共通シフト不変性が変わることを数値で確かめる。"
+domains: ["foundations","representations"]
+aliases: ["sigsoft","Sigsoftmax: Reanalysis of the Softmax Bottleneck"]
+year: 2018
+originalTitle: "Sigsoftmax: Reanalysis of the Softmax Bottleneck"
+authors: "Sekitoshi Kanai, Yasuhiro Fujiwara, Yuki Yamanaka, Shuichi Adachi"
+version: "arXiv著者本文（NeurIPS 2018掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2018/hash/9dcb88e0137649590b755372b040afad-Abstract.html"}
+identifiers: ["arxiv:1805.10829"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Sigsoftmax: Reanalysis of the Softmax Bottleneck","url":"https://arxiv.org/pdf/1805.10829","locator":"§2–4、Sigsoftmax定義・対数空間、Tables 1–2"}]
+prerequisites: []
+related: [{"id":"paper:softmax-output-rank","reason":"線形Softmaxの対数確率行列の制約へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## すべてのlogitに同じ定数を足すと何が起きる？
+
+通常のSoftmaxは指数に共通倍率が掛かり、分母と分子で打ち消されます。Sigsoftmaxではexp(z)σ(z)を正にしてから正規化します。シグモイドも単調なので一つの行で最大の語は同じですが、同じスコア差でも絶対位置により確率の差が変わります。
+
+<Formula tex={String.raw`p_i=\frac{e^{z_i}\sigma(z_i)}{\sum_j e^{z_j}\sigma(z_j)},\qquad \log(p_i/p_j)=(z_i-z_j)+\log\sigma(z_i)-\log\sigma(z_j)`} />
+
+<EvaluationMarks axes={["logits","Softmaxで2番目","Sigsoftmaxで2番目"]} rows={[{"label":"元の位置","cells":["(0,1)","0.731",{"text":"約0.799","focus":true}]},{"label":"両方を2だけ増加","cells":["(2,3)","0.731",{"text":"約0.746","focus":true}]}]} caption="教育例。元の位置の比は e×0.731/0.5≈3.97、確率は3.97/(1+3.97)≈0.799。" />
+
+文脈数×語数のスコア行列が低ランクであっても、要素ごとにlog σ(z)が加わると対数確率の列間の関係が変わります。原典はこの性質をSoftmax bottleneckへの別の対策として解析し、単体の出力関数と複数分布の混合の両方を検討しました。密な正規化なので有限logitの出力が厳密に0になるわけではありません。
+
+PTBとWikiText-2でRNN言語モデルのPPLや出力のランクを比較しました。ランクの上限を緩められることと、どのタスクでも予測が必ず改善することは別です。学習された隠れ値や既存の出力層を変えず、推論時だけ後付けして同じモデルが得られるわけでもありません。

@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-vocab-target-support-gradient"
+kind: "technology"
+title: "予測確率が0の正解語にも、学習信号は届く？"
+description: "予測の台と勾配の台を分け、Fenchel–Young損失の1回の更新を追う。"
+domains: ["tokenization"]
+aliases: ["Fenchel–Young gradient","正解語と疎な予測"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-fenchel","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Learning Classifiers with Fenchel-Young Losses: Generalized Entropies, Margins, and Algorithms","url":"https://proceedings.mlr.press/v89/blondel19a/blondel19a.pdf","locator":"Fenchel–Young lossの勾配とregularized prediction"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 予測から消えた語のスコアを取り戻す
+
+疎な出力は語彙の一部をちょうど0にします。三語のスコアを (1,0,-1) とし、sparsemaxで単体へ射影すると予測は (1,0,0) です。正解がCだったときの値を考えます。
+
+<EvaluationMarks axes={["A","B","C"]} rows={[{"label":"スコア","cells":["1","0","−1"]},{"label":"予測確率","cells":["1","0","0"]},{"label":"正解のone-hot","cells":["0","0","1"]},{"label":"損失の勾配","cells":["+1","0",{"text":"−1","focus":true}]},{"label":"更新後のスコア","cells":["0.8","0",{"text":"−0.8","focus":true}]}]} caption="教育例。学習率0.2でスコア自体を直接更新しています。" />
+
+<Formula tex={String.raw`\nabla_z L_\Omega(z,y)=\hat y-y,\qquad z'=z-0.2(\hat y-y)`} />
+
+正解の座標には 0-1=-1 が入るので、一歩でCのスコアが0.2上がります。再度sparsemaxに掛けると (0.9,0.1,0) です。まだCの予測確率は0ですが、Cのスコアは確かに動きました。損失に同じ疎な予測の負の対数だけを使うと -log 0 が発生します。学習時の損失を予測写像と対にする理由がここにあります。実際のLinear層ではこの勾配がさらに重みと入力へ伝わります。

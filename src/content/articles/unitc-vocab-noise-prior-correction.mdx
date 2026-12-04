@@ -1,0 +1,28 @@
+---
+uid: "technology:unitc-vocab-noise-prior-correction"
+kind: "technology"
+title: "雑音を増やすと、同じ単語がデータ由来である確率はどう変わる？"
+description: "データと雑音を混ぜた箱を数え、NCEの二値分類器が学ぶ事後確率から単語の密度を取り戻す。"
+domains: ["tokenization"]
+aliases: ["NCE class prior","雑音比"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-mnihnce","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"A Fast and Simple Algorithm for Training Neural Probabilistic Language Models","url":"https://arxiv.org/pdf/1206.6426","locator":"§2–3、conditional NCEのクラス確率"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 単語を数えたあと、どちらの箱から来たかを当てる
+
+ある文脈で青は観測データの20%、雑音の5%に出るとします。観測データ100件と雑音100件を混ぜると、青を見た25件のうち20件がデータ由来です。雑音だけを4倍にすると、青の語としての出やすさを変えずに質問の答えが変わります。
+
+<EvaluationMarks axes={["データ中の青","雑音中の青","青のうちデータ由来"]} rows={[{"label":"各100件","cells":["20","5",{"text":"20/25 = 0.80","focus":true}]},{"label":"データ100件・雑音400件","cells":["20","20",{"text":"20/40 = 0.50","focus":true}]}]} caption="期待件数で考えた教育例。列の最後では青以外の語を分母から除いています。" />
+
+雑音をデータの k 倍入れ、モデルの密度を p、既知の雑音密度を q とすると、二値分類器の出力 D には混合比も入ります。
+
+<Formula tex={String.raw`D=\frac{p}{p+kq},\quad\frac{D}{1-D}=\frac{p}{kq},\quad p=kq\frac{D}{1-D}`} />
+
+後者で逆算すると 4×0.05×(0.5/0.5)=0.20。同じ分類器の値を語彙上の次語確率として読むと0.50になってしまいます。この逆算は雑音分布と混合比が分かり、対象語にも雑音質量がある場合に使えます。

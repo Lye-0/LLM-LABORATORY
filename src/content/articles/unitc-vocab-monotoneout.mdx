@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-monotoneout"
+kind: "paper"
+title: "語彙logitの後に学習可能な単調関数を置くと、どう分布が広がるか"
+description: "同じスコア差を異なる傾きで変換し、行内の順序を保ちながら対数オッズが非線形に変わる例を追う。"
+domains: ["foundations","representations"]
+aliases: ["monotoneout","Breaking the Softmax Bottleneck via Learnable Monotonic Pointwise Non-linearities"]
+year: 2019
+originalTitle: "Breaking the Softmax Bottleneck via Learnable Monotonic Pointwise Non-linearities"
+authors: "Octavian-Eugen Ganea, Sylvain Gelly, Gary Bécigneul, Aliaksei Severyn"
+version: "arXiv著者本文（ICML 2019掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v97/ganea19a.html"}
+identifiers: ["arxiv:1902.08077"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Breaking the Softmax Bottleneck via Learnable Monotonic Pointwise Non-linearities","url":"https://arxiv.org/pdf/1902.08077","locator":"§3–5、monotonic pointwise functions・PLIF、PTB/WT2"}]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-sigsoft","reason":"固定された非線形変換による方法と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 最大の語を保ったまま、確率の開きだけを学べるか
+
+すべての語のスコアzに共通の単調増加関数fを適用し、その後でSoftmaxを取ります。一つの文脈内ではzₐ＞zᵦならf(zₐ)＞f(zᵦ)なので順位を保存できます。ただし文脈をまたぐlogitの非線形な間隔は変えられます。
+
+<EvaluationMarks axes={["元の二語","元の差","変換後の差","高い語の確率"]} rows={[{"label":"負の領域","cells":["−2,−1","1","0.5",{"text":"0.622","focus":true}]},{"label":"正の領域","cells":["1,2","1","2",{"text":"0.881","focus":true}]}]} caption="教育用に負の領域の傾きを0.5、正の領域を2とした連続な折れ線。どちらも二番目が最高だが、同じ温度だけでは両方の差を再現できない。" />
+
+<Formula tex={String.raw`\log\frac{p_i}{p_j}=f(z_i)-f(z_j),\quad f\text{ は単調増加}`} />
+
+原典は点ごとの単調な関数が対数確率行列のランクを広げ得る条件を調べ、折れ線の傾き等をデータから学ぶ方法を提案しました。各語ごとに別の任意な順序を作る方式ではありません。訓練全体ではモデル本体のパラメータも変わるので、手法を入れて再学習した別モデル同士の順位が常に一致するとは限りません。
+
+著者はPenn TreebankとWikiText-2の言語モデリングで、同じ基準モデルへ単調関数を組み込んだ場合と他の出力方式を比較し、習得した傾きも分析しました。全語を評価する必要は残るため、語彙計算件数を削る目的のAdaptive Softmaxとは異なる変更です。

@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-vocab-vmfout"
+kind: "paper"
+title: "次語を語彙IDではなく単位球上の方向として予測する"
+description: "von Mises–Fisher密度で向きと集中度を分け、次の候補語をベクトル近傍から取り出す。"
+domains: ["foundations","representations"]
+aliases: ["vmfout","Von Mises-Fisher Loss for Training Sequence to Sequence Models with Continuous Outputs"]
+year: 2018
+originalTitle: "Von Mises-Fisher Loss for Training Sequence to Sequence Models with Continuous Outputs"
+authors: "Sachin Kumar, Yulia Tsvetkov"
+version: "arXiv著者本文（ICLR 2019掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/pdf/1812.04616v3"}
+identifiers: ["arxiv:1812.04616"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Von Mises-Fisher Loss for Training Sequence to Sequence Models with Continuous Outputs","url":"https://arxiv.org/pdf/1812.04616","locator":"§2–4、式1–5、Tables 1–2、continuous-output NMT"}]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-adaptivesoft","reason":"候補語の離散確率を明示する方式と比較する"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TargetWordCircle from '../../components/articles/TargetWordCircle.astro';
+
+## 語彙10万本の行全部との内積を毎stepの訓練で計算しない方法
+
+訳文の次語に対応する事前学習済みの単位ベクトルe(w)を教師にし、Decoderが出す連続ベクトルをその方向へ向けます。単に座標の二乗誤差にする代わり、原典は単位球面の確率密度von Mises–Fisherを使います。平均方向μと集中度κを区別でき、κが大きいほど方向を厳しく絞ります。
+
+<TargetWordCircle />
+
+<Formula tex={String.raw`f(e;\mu,\kappa)=C_m(\kappa)\exp(\kappa\,\mu^\top e),\quad \mu=\hat e/\|\hat e\|,\quad \kappa=\|\hat e\|`} />
+
+図のAとBの内積差は0.2です。κ=2でA対Bの密度比はexp(2×0.2)≒1.49、κ=5ならexp(1)≒2.72。共通の正規化定数はこの比で消えます。Cₘは**球上の積分**を正規化する定数であり、語彙A・B・Cの離散確率の総和を1にする分母ではありません。
+
+モデルから出た方向に近い語を選ぶには、復号時に語のベクトルを検索します。訓練中に全語のSoftmaxが要らなくても、近傍索引の作成や候補列の生成費用は残ります。著者はIWSLTやWMTの翻訳で比較し、対象条件で最大2.5倍の訓練高速化と競合する翻訳品質を報告しました。固定ベクトルに近い言い換えを返すことと、人の評価でいつも意味が正しいことを同一視しません。

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-mnihnce"
+kind: "paper"
+title: "次の単語をNCEで学ぶとき、文脈ごとに正規化はどう変わるか"
+description: "同じ出力語でも文脈ごとに違うモデルスコアを、既知のノイズ確率との二値判定で更新する。"
+domains: ["foundations","representations"]
+aliases: ["mnihnce","A Fast and Simple Algorithm for Training Neural Probabilistic Language Models"]
+year: 2012
+originalTitle: "A Fast and Simple Algorithm for Training Neural Probabilistic Language Models"
+authors: "Andriy Mnih, Yee Whye Teh"
+version: "arXiv著者本文（ICML 2012掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://icml.cc/2012/papers/"}
+identifiers: ["arxiv:1206.6426"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A Fast and Simple Algorithm for Training Neural Probabilistic Language Models","url":"https://arxiv.org/pdf/1206.6426","locator":"§2–4、conditional NCE、語彙全体のMLとの比較"}]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-contrastiveest","reason":"NCEの原理から読む"},{"id":"paper:unitb-vocab-adaptivesoft","reason":"正確な階層分布の学習と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ「雨」を前の文章によって予測し分けたい
+
+文脈A「空が暗くなり」、文脈B「晴天が続き」で同じ語w＝雨を考えます。ノイズの語頻度q(w)=0.05を両方で同じにして、モデルの条件付き確率だけAで0.3、Bで0.02と仮定します。ノイズを3つずつ使う例なら分母のノイズ分はどちらも0.15です。
+
+<EvaluationMarks axes={["モデルのp(w|h)","ノイズkq(w)","データ側の識別確率"]} rows={[{"label":"A","cells":["0.30","0.15",{"text":"0.30/0.45＝0.667","focus":true}]},{"label":"B","cells":["0.02","0.15",{"text":"0.02/0.17＝0.118","focus":true}]}]} caption="同じ語のノイズ頻度を使っても、文脈を含む二値判定の答えは変わる。" />
+
+語彙全てへ毎回Softmaxをかけて正規化する最尤訓練と違い、サンプルした語に対するスコアと既知のノイズ密度があれば、分類目的を組み立てられます。ただし条件付きモデルの正規化定数は本来hごとに異なり、実装がそれをどのように固定・推定するかが重要になります。元論文は定数を固定して学習する実用設定も検討しています。
+
+著者はlog-bilinearな言語モデルに適用し、ノイズ標本数を変えて訓練時間と予測性能を比較しました。少数の標本を用いた二値訓練が、毎stepで全語の厳密なSoftmax勾配と同じになるわけではありません。またサンプルを使うのは訓練側で、評価時に正確な正規化尤度を必要とするかは別の判断です。
