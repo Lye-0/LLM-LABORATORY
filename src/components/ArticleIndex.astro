@@ -23,6 +23,7 @@ const groups = Object.entries(domains)
   }))
   .filter((group) => group.items.length && (!field || group.id === field));
 const title = field ? groups[0].label + 'の論文' : kind === 'paper' ? 'すべての論文' : category.label;
+const alsoInField = field ? items.filter(entry => entry.domains?.slice(1).includes(field)).length : 0;
 const listing = field
   ? Object.entries({ ...domains, general: '分野の基礎・全般' }).map(([id,label]) => ({
       id, label, items: groups[0].items.filter(item=>(item.domains?.[1] ?? 'general')===id)
@@ -56,7 +57,7 @@ const listing = field
         ))}
       </nav>
       <a class="text-link" href={withBase('/search/?kind=' + encodeURIComponent(category.label) + (field ? '&domain=' + field : ''))}>
-        分野・年で探す →
+        {alsoInField ? `副分野として扱う${alsoInField}件も含めて検索する →` : '分野・年で探す →'}
       </a>
       {listing.map((group) => (
         <section class="catalog-group" id={'domain-' + group.id}>
