@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-focal-gradient"
+kind: "technology"
+title: "予測確率から作った損失の倍率は、勾配も同じ倍率にするか"
+description: "Focal Lossの積を微分し、倍率をdetachしたときと同じForwardが異なる更新になる例を追う。"
+domains: ["optimization","representations"]
+aliases: ["focal loss gradient","detached sample weight"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-focalloss","reason":"物体検出での応用"},{"id":"technology:unitb-train-straight-through","reason":"値と局所微分の異なる別の例"}]
+sources: [{"title":"Focal Loss for Dense Object Detection","url":"https://arxiv.org/pdf/1708.02002","locator":"§3、定義とFig. 1"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じ0.173の損失から、違う重み更新が出る
+
+二値の正解が1で、logit z=0、p=σ(z)=0.5とします。普通のCEは−ln 0.5≈0.693、Focal Lossでγ=2なら倍率(1−p)²=0.25なので損失は約0.173です。この瞬間の倍率値を固定してから逆伝播する実装は、Forward値だけを比較すると判別できません。
+
+<Formula tex={String.raw`\begin{aligned}L&=a\,c,\quad a=(1-p)^2,\quad c=-\log p\\\partial_z L&=a\,\partial_z c+c\,\partial_z a.\end{aligned}`} />
+
+<Matrix corner="同じ正解とlogit" rows={["CE経路","係数経路","元の合計","係数をdetach"]} columns={["この位置での算術","logit微分"]} cells={[["0.25×(0.5−1)","−0.125"],["0.693×[−2(1−0.5)×0.25]","−0.1733"],["二経路の和","−0.2983"],["最初の経路だけ","−0.125"]]} emphasis={[[],[],[1],[1]]} caption="dp/dz=0.25。数値が等しい係数でも、計算グラフから外すとその微分の項が消える。" />
+
+データ側の固定クラス重みなら、その重みはzに依存せず第2項は本当に0です。予測から作る係数でも、値だけを訓練へ渡す設計を明示的に選ぶ研究はあります。実装比較では、係数の作り方だけでなく、どこまで勾配を返す想定かを論文の目的関数と照合します。

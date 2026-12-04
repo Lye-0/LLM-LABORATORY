@@ -1,0 +1,30 @@
+---
+uid: "technology:unitc-train-word-loss-decomposition"
+kind: "technology"
+title: "平均損失の改善を、頻出語と希少語の寄与へ分ける"
+description: "語別の予測を共通の単位にそろえ、群内の改善と評価文書の出現頻度の違いを切り分ける。"
+domains: ["data","tokenization"]
+aliases: ["word-level loss decomposition","tokenization comparison"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-train-freqpretrain","reason":"頻出語と希少語へ分ける系統評価"},{"id":"technology:unitb-vocab-tokenization-comparable-loss","reason":"原文全体をByte単位にそろえた比較へ"}]
+sources: [{"title":"Exploiting Vocabulary Frequency Imbalance in Language Model Pre-training","url":"https://arxiv.org/pdf/2508.15390","locator":"語別損失の分解とtop word types"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 1語を1 Tokenで予測するモデルと、2 Tokenで予測するモデルを比べる
+
+同じ文章の同じ境界にある「海岸」が、モデルAでは一つのID、モデルBでは「海｜岸」の二つのIDだと仮定します。Aはその1語を確率0.4、Bは海を0.7、その後の岸を0.5で予測しました。語全体の指定した経路の確率はBで0.35となります。
+
+<Matrix corner="同じ語の出現" rows={["モデルA","モデルB"]} columns={["指定したToken列の確率","この語のNLL [nat]","この語内のToken平均"]} cells={[["0.40","−ln .40 ≈ .916",".916"],[".70×.50=.35","−ln .35 ≈ 1.050",".525"]]} emphasis={[[1],[2]]} caption="Token平均が小さいBのほうがこの語全体の指定経路へ付けた確率は低い。出現した語を基準にして集計すると単位がそろう。" />
+
+## 改善はその語をより良く予測したためか、評価文書の語彙が変わったためか
+
+頻出群・希少群の語単位の平均損失を、Aで(1,3)、Bで(0.8,3.1)とします。頻出群80%の同じ原文なら、損失差への寄与は0.8×(−0.2)=−0.16と0.2×(+0.1)=+0.02で、合計−0.14です。ところがBだけ希少群50%の別文書で測ると1.95、Aの元文書の1.4と比べて+0.55。頻出群が減ったことで見かけの方向が逆転しました。同じ文書で測った上で群別寄与を足せば、どの出現が全体を動かしたか追えます。
+
+頻出語群と希少語群で語別損失を出したら、語種を同じ比率で数えるmacro平均と、テキストで出現する回数に応じて数えるmicro平均も区別します。短い単語しかない群と長い語が多い群なら、Byte数など別の単位で正規化した比較も意味を持ちます。
+
+ここで比較したのは決められたTokenizerの一つの正準列です。別のToken列でも復号結果が同じ「海岸」になる場合、その文字列の総生成確率を知るには他の経路も足します。Tokenが語境界をまたぐ分割器では、各Tokenの損失をどの語へ割り当てるかを先に固定しなければ、この例の単純な対応は使えません。

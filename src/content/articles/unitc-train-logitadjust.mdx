@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-train-logitadjust"
+kind: "paper"
+title: "頻出クラスへの偏りを、なぜlogitから対数頻度を引いて調整できるか"
+description: "訓練時の事前確率を外してクラス均等で評価する場合の判断境界を、二択で導く。"
+domains: ["optimization","foundations"]
+aliases: ["logitadjust","Long-tail learning via logit adjustment"]
+year: 2020
+originalTitle: "Long-tail learning via logit adjustment"
+authors: "Aditya Krishna Menon, Sadeep Jayasumana, Ankit Singh Rawat, Himanshu Jain, Andreas Veit, Sanjiv Kumar"
+version: "arXiv v2を参照。ICLR 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2007.07314"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://research.google/pubs/long-tail-learning-via-logit-adjustment/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-effectiven","reason":"損失全体をクラス別に重み付けする操作と区別"}]
+sources: [{"title":"Long-tail learning via logit adjustment","url":"https://arxiv.org/pdf/2007.07314v2","locator":"§2–5、訓練時と後処理のlogit adjustment、Fig. 4"},{"title":"ICLR 2021 掲載記録","url":"https://research.google/pubs/long-tail-learning-via-logit-adjustment/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 「Aのほうがよく現れる」ことを、判定でどれだけ使うか
+
+クラスAが訓練例の90%、Bが10%なら、似た入力でも頻度の高いAが選ばれやすくなります。訓練分布の総正解数を最大化したい場合にこの事前確率を使うのは自然です。しかし各クラスの誤り率を同じ比率で評価したいときは、異なる決定規則が必要です。
+
+<Matrix corner="入力x" rows={["元モデルの事後確率","訓練時の事前確率","クラスの事前を外す比","二択で正規化"]} columns={["A","B"]} cells={[["0.75","0.25"],["0.90","0.10"],["0.75/0.90≃0.833","0.25/0.10=2.5"],["0.25","0.75"]]} emphasis={[[],[],[],[1]]} caption="クラスごとの入力分布を保ち、クラスの事前だけ均等に変更する教育例。等事前で選ぶ答えはBになる。" />
+
+ベイズ則では学習時の事後を事前で割ると、入力に共通する係数を除いてクラス条件付き尤度になります。logitが対数事後と同じクラス間の差を表すなら、後処理は zᵧ−τ log πᵧ で、例はτ=1です。対して論文の**学習時**の方式はsoftmaxの中へ +τ log πᵧ を加えて損失を最適化し、推論ではその補助項を外した学習済みlogitで判定します。後処理の引き算を訓練にもそのまま二重適用する手法ではありません。
+
+著者はlong-tailed CIFARやiNaturalistなどの実験を行い、Fig. 4ではクラス頻度で分けてどこで誤りが減るかを調べています。得たいのがクラス均等の判断か、配備環境の実際の出現率を含む確率かで適切な補正は変わります。語彙のまれな語すべてを同じだけ優先すれば、自然な文章生成の質が上がるという結論にはなりません。
