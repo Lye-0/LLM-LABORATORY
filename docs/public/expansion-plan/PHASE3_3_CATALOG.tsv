@@ -14,6 +14,7 @@
 研究関係図	専用	moe	—	atlas:expert-routing	MoEで仕事を割り当てる側を変える	/research/atlas/expert-routing/	—
 研究関係図	専用	interpretability	—	atlas:ffn-knowledge-editing	FFNで記憶を読む操作から、書き換える操作へ	/research/atlas/ffn-knowledge-editing/	—
 研究関係図	専用	multimodal	—	atlas:image-text-embeddings	画像と文の照合から、画像内の位置を表す特徴へ	/research/atlas/image-text-embeddings/	—
+研究関係図	専用	interpretability	—	atlas:in-context-algorithm-tests	文中の予測規則を学んだとき、どこまで算法を同定できるか	/research/atlas/in-context-algorithm-tests/	—
 研究関係図	専用	interpretability	—	atlas:input-token-attribution	注意行列から、元の入力語が予測したクラスへ届く過程を追う	/research/atlas/input-token-attribution/	—
 研究関係図	専用	position	—	atlas:long-history	区間をまたぐ記憶と、過去を選ぶ仕組み	/research/atlas/long-history/	—
 研究関係図	専用	mlp	—	atlas:mlp-gates-and-sparse-execution	MLPのゲートを変える研究と、発火しない成分を省く研究	/research/atlas/mlp-gates-and-sparse-execution/	—
@@ -74,6 +75,7 @@
 技術横断比較	専用	tokenization	—	comparison:unitb-vocab-vocab-readout-choice	次の語の確率は、語彙行・希少語の枝・原文・文字列のどこから来るか	/reference/compare/methods/unitb-vocab-vocab-readout-choice/	—
 技術横断比較	専用	attention	—	comparison:unitc-struct-attention-transfer-targets	Attentionを別構造へ移すとき、混合行列・局所出力・最終予測のどれを合わせる？	/reference/compare/methods/unitc-struct-attention-transfer-targets/	—
 技術横断比較	専用	multimodal	—	comparison:unitc-struct-audio-language-interface	音声とLLMをつなぐとき、文字列・連続prefix・音響IDのどこを渡す？	/reference/compare/methods/unitc-struct-audio-language-interface/	—
+技術横断比較	専用	interpretability	—	comparison:unitc-struct-icl-evidence-levels	文脈の例から何を学んだか、構成・予測・内部計測でどう見分ける？	/reference/compare/methods/unitc-struct-icl-evidence-levels/	—
 技術横断比較	専用	multimodal	—	comparison:unitc-struct-patch-target-choices	隠した画像パッチから、画素・コードID・Teacher分布・パッチ関係の何を学ぶか	/reference/compare/methods/unitc-struct-patch-target-choices/	—
 技術横断比較	専用	architectures	—	comparison:unitc-struct-recurrent-dependencies	再帰モデルは、時刻の何を待ってから次を計算するのか	/reference/compare/methods/unitc-struct-recurrent-dependencies/	—
 技術横断比較	専用	moe	—	comparison:unitc-struct-soft-routing-objects	Soft MoEの「混ぜる」は、Token、Expertの重み、選択のどこを指す？	/reference/compare/methods/unitc-struct-soft-routing-objects/	—
@@ -744,6 +746,7 @@
 論文	専用	multimodal	2021	paper:unitc-struct-beit-visual-tokens	同じ隠れパッチに対し、画素の代わりにvisual Tokenを当てる	/papers/unitc-struct-beit-visual-tokens/	https://arxiv.org/pdf/2106.08254v2
 論文	専用	moe	2024	paper:unitc-struct-bias-balancing	混んだExpertの次回の選ばれやすさだけを調整する	/papers/unitc-struct-bias-balancing/	https://arxiv.org/pdf/2408.15664v1
 論文	専用	multimodal	2023	paper:unitc-struct-blsp-behavior	音声と文字で、LLMに同じ「続き」を書かせて入力をつなぐ	/papers/unitc-struct-blsp-behavior/	https://arxiv.org/pdf/2309.00916v2
+論文	専用	interpretability	2026	paper:unitc-struct-context-markov-motifs	並びの頻度を読むモデルが、語の回数と遷移のどちらを使ったか調べる	/papers/unitc-struct-context-markov-motifs/	https://arxiv.org/pdf/2604.12151v3
 論文	専用	attention	2022	paper:unitc-struct-cosformer-distance	離れた位置の照合を弱めながら、Queryごとの全ペアを作らずに済む理由	/papers/unitc-struct-cosformer-distance/	https://arxiv.org/pdf/2202.08791v1
 論文	専用	attention	2026	paper:unitc-struct-diffusion-block-linear	書き直すブロックだけ正確に読み、確定した過去を線形状態へまとめる	/papers/unitc-struct-diffusion-block-linear/	https://arxiv.org/pdf/2608.06628v1
 論文	専用	multimodal	2021	paper:unitc-struct-dino-crops	同じ画像の別の切り抜きから、一致する表現を学ぶDINO	/papers/unitc-struct-dino-crops/	https://arxiv.org/pdf/2104.14294v2
@@ -752,20 +755,28 @@
 論文	専用	attention	2026	paper:unitc-struct-distill-then-replace	局所蒸留した後、課題を壊しにくいAttention層から順に交換する	/papers/unitc-struct-distill-then-replace/	https://arxiv.org/pdf/2601.11667v2
 論文	専用	attention	2026	paper:unitc-struct-efficient-transfer-hybrid	逆伝播を使わず、局所注意と遠方の補正を少数例で校正する	/papers/unitc-struct-efficient-transfer-hybrid/	https://arxiv.org/pdf/2611.31770v1
 論文	専用	multimodal	2026	paper:unitc-struct-entanglecodec-conditioning	発話内容と同時に声色や環境音も、同じ離散列へ入れるには？	/papers/unitc-struct-entanglecodec-conditioning/	https://arxiv.org/pdf/2606.02739v2
+論文	専用	interpretability	2022	paper:unitc-struct-forward-gradient-step	Attentionの一回のForwardが、回帰係数の勾配一歩と同じ式になる例	/papers/unitc-struct-forward-gradient-step/	https://arxiv.org/pdf/2212.07677v2
 論文	専用	architectures	2024	paper:unitc-struct-griffin-gated-recurrence	最近のTokenは個別に、古い履歴は状態を介して読むGriffin	/papers/unitc-struct-griffin-gated-recurrence/	https://arxiv.org/pdf/2402.19427v1
 論文	専用	architectures	2014	paper:unitc-struct-gru-lstm-study	同じ系列を、ゲートのないRNN・GRU・LSTMで覚えたら	/papers/unitc-struct-gru-lstm-study/	https://arxiv.org/pdf/1412.3555v1
 論文	専用	moe	2021	paper:unitc-struct-hash-experts	学習したRouterを持たず、Token IDからExpertを引く	/papers/unitc-struct-hash-experts/	https://arxiv.org/pdf/2106.04426v3
 論文	専用	attention	2024	paper:unitc-struct-hedgehog-features	線形Attentionでも「候補を鋭く選び、順番を保つ」特徴を学ぶ	/papers/unitc-struct-hedgehog-features/	https://arxiv.org/pdf/2402.04347v1
 論文	専用	multimodal	2021	paper:unitc-struct-ibot-patch-teacher	固定Tokenizerを用意せず、Teacherがパッチの予測目標を作る	/papers/unitc-struct-ibot-patch-teacher/	https://arxiv.org/pdf/2111.07832v3
+論文	専用	interpretability	2022	paper:unitc-struct-icl-algorithm-probes	同じ予測をするTransformerが、最小二乗法を実行したといえるか	/papers/unitc-struct-icl-algorithm-probes/	https://arxiv.org/pdf/2211.15661v3
+論文	専用	interpretability	2023	paper:unitc-struct-icl-algorithm-selection	文脈の例を使って、一つのTransformerが推定法まで選べる条件	/papers/unitc-struct-icl-algorithm-selection/	https://arxiv.org/pdf/2306.04637v2
+論文	専用	interpretability	2024	paper:unitc-struct-icl-feature-basis	曲線の集合でも、共有する基底を使うと文脈内の線形推定になる	/papers/unitc-struct-icl-feature-basis/	https://arxiv.org/pdf/2408.10147v2
+論文	専用	interpretability	2022	paper:unitc-struct-icl-function-classes	モデルの重みを変えず、毎回違う直線を例から当てる課題を作る	/papers/unitc-struct-icl-function-classes/	https://arxiv.org/pdf/2208.01066v3
 論文	専用	architectures	2025	paper:unitc-struct-liger-weight-transfer	学習済みAttentionのKey投影を、再帰状態のゲートへ転用する	/papers/unitc-struct-liger-weight-transfer/	https://arxiv.org/pdf/2503.01496v2
+論文	専用	interpretability	2025	paper:unitc-struct-linear-icl-training-dynamics	入力によって変動の大きい方向から、文脈内の回帰能力が育つ条件	/papers/unitc-struct-linear-icl-training-dynamics/	https://arxiv.org/pdf/2504.12916v2
 論文	専用	attention	2024	paper:unitc-struct-lolcats-transfer	元のAttentionの出力を合わせた後、LLM全体をLoRAで調整する	/papers/unitc-struct-lolcats-transfer/	https://arxiv.org/pdf/2410.10254v3
 論文	専用	multimodal	2021	paper:unitc-struct-mae-visible-patches	画像の4分の3を隠しても、大きなEncoderを軽く訓練できる理由	/papers/unitc-struct-mae-visible-patches/	https://arxiv.org/pdf/2111.06377v3
 論文	専用	attention	2024	paper:unitc-struct-mamba-in-llama	LLMの一部のAttentionを、学習済み投影を引き継ぐ再帰ブロックに替える	/papers/unitc-struct-mamba-in-llama/	https://arxiv.org/pdf/2408.15237v4
 論文	専用	moe	2022	paper:unitc-struct-megablocks	Expertが混んだとき、Tokenを捨てずにGPUで計算する	/papers/unitc-struct-megablocks/	https://arxiv.org/pdf/2211.15841v1
+論文	専用	interpretability	2023	paper:unitc-struct-mesa-sequence-learner	次の値を当てる訓練から、ひとつ下の予測問題を解く計算が育つ？	/papers/unitc-struct-mesa-sequence-learner/	https://arxiv.org/pdf/2309.05858v2
 論文	専用	architectures	2024	paper:unitc-struct-minimal-gates	GRUのどの依存を外すと、全時刻の状態を並列に求められる？	/papers/unitc-struct-minimal-gates/	https://arxiv.org/pdf/2410.01201v3
 論文	専用	attention	2024	paper:unitc-struct-mohawk-mixing	Softmaxと状態空間モデルを、Tokenが混ざる行列という共通の形で比べる	/papers/unitc-struct-mohawk-mixing/	https://arxiv.org/pdf/2408.10189v2
 論文	専用	multimodal	2024	paper:unitc-struct-moshi-streams	相手が話し終わる前の相づちを、音声モデルはどこに出力する？	/papers/unitc-struct-moshi-streams/	https://arxiv.org/pdf/2410.00037v2
 論文	専用	multimodal	2023	paper:unitc-struct-native-resolution-vit	異なる縦横比の画像を、形をそろえず同じパッチ列へ詰める	/papers/unitc-struct-native-resolution-vit/	https://arxiv.org/pdf/2307.06304v1
+論文	専用	interpretability	2025	paper:unitc-struct-ols-shift-test	通常の問題で最小二乗に似たモデルを、分布をずらしてもう一度調べる	/papers/unitc-struct-ols-shift-test/	https://arxiv.org/pdf/2507.09440v1
 論文	専用	architectures	2016	paper:unitc-struct-qrnn-pooling	行列積を先に並列計算し、時刻をまたぐ処理を要素積に絞る	/papers/unitc-struct-qrnn-pooling/	https://arxiv.org/pdf/1611.01576v2
 論文	専用	attention	2021	paper:unitc-struct-random-feature-attention	Softmaxの重みを乱数の特徴内積で近似し、履歴を先に集計する	/papers/unitc-struct-random-feature-attention/	https://arxiv.org/pdf/2103.02143v2
 論文	専用	architectures	2016	paper:unitc-struct-recurrent-highway	一つのTokenを読んで次へ進むまでに、何段の計算を入れるか	/papers/unitc-struct-recurrent-highway/	https://arxiv.org/pdf/1607.03474v5
@@ -779,6 +790,7 @@
 論文	専用	architectures	2017	paper:unitc-struct-sru-cell	隠れ状態の大きな行列積を外し、座標ごとにゲートを進める	/papers/unitc-struct-sru-cell/	https://arxiv.org/pdf/1709.02755v5
 論文	専用	moe	2022	paper:unitc-struct-stable-routing	訓練前半で行き先を学び、後半ではその行き先を固定する	/papers/unitc-struct-stable-routing/	https://arxiv.org/pdf/2204.08396v1
 論文	専用	multimodal	2021	paper:unitc-struct-swin-shifted-windows	固定窓を一段ずつずらすと、画像の境界を越えて何が届く？	/papers/unitc-struct-swin-shifted-windows/	https://arxiv.org/pdf/2103.14030v2
+論文	専用	interpretability	2025	paper:unitc-struct-transient-ridge	訓練途中で一度得た一般的な推定法が、なぜ後で失われる？	/papers/unitc-struct-transient-ridge/	https://arxiv.org/pdf/2501.17745v2
 論文	専用	multimodal	2020	paper:unitc-struct-vit-patch-projection	画像をTransformerの入力列にすると、1 Tokenには何が入る？	/papers/unitc-struct-vit-patch-projection/	https://arxiv.org/pdf/2010.11929v2
 論文	専用	multimodal	2023	paper:unitc-struct-vit-registers	空に見える背景パッチの大きな活性は、何に使われている？	/papers/unitc-struct-vit-registers/	https://arxiv.org/pdf/2309.16588v2
 論文	専用	multimodal	2022	paper:unitc-struct-whisper-seq2seq	音声を読んで、何語で何を出力するかをDecoderへ知らせる	/papers/unitc-struct-whisper-seq2seq/	https://arxiv.org/pdf/2212.04356v1
@@ -1128,18 +1140,23 @@
 技術事典	専用	multimodal	—	technology:unitc-struct-codec-delay-budget	同じ80ミリ秒の枠に8個の音響コードがあると、遅延は8倍になる？	/reference/technologies/unitc-struct-codec-delay-budget/	—
 技術事典	専用	moe	—	technology:unitc-struct-expert-block-fragmentation	Expertごとの端数が、実行するブロック数をどう増やす？	/reference/technologies/unitc-struct-expert-block-fragmentation/	—
 技術事典	専用	moe	—	technology:unitc-struct-expert-regret	Expertの定員が足りないとき、第二候補へ移す損を計算する	/reference/technologies/unitc-struct-expert-regret/	—
+技術事典	専用	foundations	—	technology:unitc-struct-inner-outer-checkpoint	文中の係数が変わったとき、モデルの重みが変わったことになる？	/reference/technologies/unitc-struct-inner-outer-checkpoint/	—
 技術事典	専用	attention	—	technology:unitc-struct-local-replacement-interaction	二層を一緒に置換した損失差から、各層単独では見えない干渉を測る	/reference/technologies/unitc-struct-local-replacement-interaction/	—
 技術事典	専用	multimodal	—	technology:unitc-struct-mask-reconstruction-budget	マスク率75%で、画素予測・EncoderのAttention・訓練費用はどう変わる？	/reference/technologies/unitc-struct-mask-reconstruction-budget/	—
 技術事典	専用	inference	—	technology:unitc-struct-matrix-cache-storage	固定長の状態でも、ベクトル・行列・局所KVの容量はいくら違う？	/reference/technologies/unitc-struct-matrix-cache-storage/	—
 技術事典	専用	architectures	—	technology:unitc-struct-memory-key-crosstalk	二つの値を行列に書いたとき、他のKeyの値がどれだけ混じる？	/reference/technologies/unitc-struct-memory-key-crosstalk/	—
+技術事典	専用	foundations	—	technology:unitc-struct-ood-algorithm-falsification	似ている二つの推定法を見分けるため、質問をどこへ置く？	/reference/technologies/unitc-struct-ood-algorithm-falsification/	—
 技術事典	専用	multimodal	—	technology:unitc-struct-patch-convolution-equivalence	パッチを展開してLinearに通す操作を、stride付き畳み込みで読む	/reference/technologies/unitc-struct-patch-convolution-equivalence/	—
 技術事典	専用	multimodal	—	technology:unitc-struct-patch-grid-resolution	ViTで解像度を変えたとき、位置表のどの行を補間する？	/reference/technologies/unitc-struct-patch-grid-resolution/	—
 技術事典	専用	multimodal	—	technology:unitc-struct-position-locked-patch-loss	異なる切り抜きの同じ行番号は、同じ場所を指す？	/reference/technologies/unitc-struct-position-locked-patch-loss/	—
+技術事典	専用	foundations	—	technology:unitc-struct-query-span-identifiability	係数全体が決まらなくても、この質問の答えだけは決まるか	/reference/technologies/unitc-struct-query-span-identifiability/	—
 技術事典	専用	attention	—	technology:unitc-struct-random-feature-normalizer	特徴近似で分子と分母がそれぞれずれると出力はどう変わる？	/reference/technologies/unitc-struct-random-feature-normalizer/	—
 技術事典	専用	attention	—	technology:unitc-struct-recall-loss-partition	想起が必要なTokenだけの改善は、全体Lossをどれだけ動かす？	/reference/technologies/unitc-struct-recall-loss-partition/	—
 技術事典	専用	multimodal	—	technology:unitc-struct-register-spatial-readout	registerを含む列を画像の地図へ戻すとき、どの行を残す？	/reference/technologies/unitc-struct-register-spatial-readout/	—
+技術事典	専用	foundations	—	technology:unitc-struct-ridge-mean-sum	例を二回繰り返したとき、同じridge係数が変わる条件	/reference/technologies/unitc-struct-ridge-mean-sum/	—
 技術事典	専用	moe	—	technology:unitc-struct-router-bias-margin	選択バイアスが何点動くと、Expertの順位が入れ替わる？	/reference/technologies/unitc-struct-router-bias-margin/	—
 技術事典	専用	moe	—	technology:unitc-struct-scatter-gradient-add	複数Expertから同じ入力行へ戻る勾配を、なぜ加算する？	/reference/technologies/unitc-struct-scatter-gradient-add/	—
+技術事典	専用	foundations	—	technology:unitc-struct-sequence-transition-denominator	順序の異なる二つの列で、頻度と遷移確率を数え直す	/reference/technologies/unitc-struct-sequence-transition-denominator/	—
 技術事典	専用	attention	—	technology:unitc-struct-softmax-weighted-residual	均等平均からのずれで遠方のValue寄与を計算する	/reference/technologies/unitc-struct-softmax-weighted-residual/	—
 技術事典	専用	architectures	—	technology:unitc-struct-state-dependent-gate	保持ゲートをそのまま勾配と読める条件を調べる	/reference/technologies/unitc-struct-state-dependent-gate/	—
 技術事典	専用	interpretability	—	technology:unitc-struct-state-read-counterfactual	状態への書き込みを消す検査と、別の成分で置き換える検査を比べる	/reference/technologies/unitc-struct-state-read-counterfactual/	—

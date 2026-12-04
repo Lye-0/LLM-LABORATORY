@@ -2,6 +2,7 @@
 import { withBase } from '../lib/paths';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { registry } from '../lib/article-registry';
+import { catalogScopes } from '../lib/search-data';
 import Search from '../components/Search';
 const { entries } = await registry();
 const facets = {
@@ -12,13 +13,22 @@ const facets = {
 ---
 
 <SiteLayout title="検索">
-  {import.meta.env.PROD && <script is:inline define:vars={{ indexUrl: withBase('/pagefind/pagefind.js') }}>
+  {import.meta.env.PROD && <script is:inline define:vars={{ indexUrl: withBase('/pagefind/pagefind.js'), catalogUrl: withBase('/search-data/'), catalogScopes }}>
     const params = new URLSearchParams(location.search);
     const query = params.get('q')?.trim();
     if (query && params.get('kind') === '本文') {
       const filters = {};
       for (const key of ['domain', 'year']) if (params.get(key)) filters[key] = params.get(key);
       import(indexUrl).then(search => search.preload(query, { filters })).catch(() => {});
+    } else if (query) {
+      const kind = params.get('kind');
+      const scope = Object.hasOwn(catalogScopes, kind) ? catalogScopes[kind] : 'all';
+      const preload = document.createElement('link');
+      preload.rel = 'preload';
+      preload.as = 'fetch';
+      preload.crossOrigin = 'anonymous';
+      preload.href = catalogUrl + scope + '.json';
+      document.head.append(preload);
     }
   </script>}
   <header class="page-header">
