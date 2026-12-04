@@ -14,6 +14,23 @@ interface ResearchMap {
 }
 export const researchMaps: ResearchMap[] = [
   {
+    slug:'image-text-embeddings',domain:'multimodal',title:'画像と文の照合から、画像内の位置を表す特徴へ',
+    question:'一枚の画像に説明文を対応付ける損失は、複数の画像や文をどこで比較するのか。細部の位置を読みたいとき、他に何を学ぶか。',
+    edges:[
+      {from:'a33eval-clip',to:'a33eval-siglip',relation:'代替',explanation:'CLIPでは画像と文の類似度行列を作り、正しい組の得点を同じ行・列の候補と比べる。SigLIPでは各ペアが対応するかをシグモイド損失で判定する。別の負例を足しても、先にあったペアの確率に共有のSoftmax分母は入らない。',evidence:'https://openaccess.thecvf.com/content/ICCV2023/papers/Zhai_Sigmoid_Loss_for_Language_Image_Pre-Training_ICCV_2023_paper.pdf'},
+      {from:'a33eval-siglip',to:'a33eval-siglip2',relation:'改良',explanation:'画像全体と文全体を照合する学習に、局所の特徴も使う目的を加える。文と画像が合うと判定できることと、「図の右上にある物体はどれか」を答えられることを別々に評価する。可変解像度に対応するのはNaFlex版なので、使うチェックポイントも確認する。',evidence:'https://arxiv.org/html/2502.14786v1'},
+    ],
+  },
+  {
+    slug:'data-selection',domain:'data',title:'Webデータ選別で、選んだ規則をどこまで使い回せるか',
+    question:'教師に選別を学ぶ方法と個々の処理を比較する方法を整理し、言語や学習規模を変えたときの検査へ進む。',
+    edges:[
+      {from:'eval-dclm',to:'eval-fineweb',relation:'比較',explanation:'DCLMは学習データの候補作成法をモデル訓練と評価で比べ、分類器を使った選別などを調べる。FineWebはクロールの清掃・重複除去・フィルターを順に調べる。同じデータ量でも、評価タスクやモデルを揃えて初めて規則の効果を比較できる。',evidence:'https://arxiv.org/abs/2406.17557'},
+      {from:'eval-fineweb',to:'a33eval-fineweb2',relation:'改良',explanation:'英語向けの処理を多言語へ拡張すると、同じ言語識別の閾値が各言語で同じ割合・質の文書を残すとは限らない。FineWeb2では言語ごとのスコア分布を調べる。処理対象の言語数と、下流評価が可能だった言語数を区別する。',evidence:'https://arxiv.org/html/2506.20920v1'},
+      {from:'eval-dclm',to:'a33eval-datadecide',relation:'比較',explanation:'小さいモデルでの順位を、大規模訓練に使う候補選びへ転用できるかという別の問いを立てる。DataDecideは候補ペアの勝者を目標規模でも正しく選べた割合を測る。これは個々のベンチマークの正答率ではない。',evidence:'https://proceedings.mlr.press/v267/magnusson25a.html'},
+    ],
+  },
+  {
     slug:'retrieval-generation', domain:'external', title:'検索した文書はどこで回答に合流するか',
     question:'検索を同じ上位2文書に固定しても、生成器が証拠を結合する位置は変わる。',
     edges:[
