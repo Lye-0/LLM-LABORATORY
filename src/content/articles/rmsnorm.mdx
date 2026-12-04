@@ -17,6 +17,7 @@ related: [{"id":"paper:layernorm","reason":"中心化する場合と比べる"}]
 sources: [{"title":"Root Mean Square Layer Normalization","url":"https://arxiv.org/pdf/1910.07467v1","locator":"§3–4、RMSNorm・partial RMSNormと各タスクの時間比較"}]
 ---
 
+import NormAxes from '../../components/articles/NormAxes.astro';
 import Formula from "../../components/articles/Formula.astro";
 
 ## 正規化には中心化も大きさの調整も必要？
@@ -36,6 +37,12 @@ LayerNormは平均を引き、分散でスケールします。著者はこの�
 | (4,5) | √20.5 | (0.883,1.104) | (−1,1) |
 
 2行目では分子と分母がともに2倍です。3行目では足し算の後に二乗するため同じ比率にはなりません。出力の平均は0である必要がなく、ゲインを掛ける前の平均二乗が1になります。実装でεを足すと、ほぼゼロの入力に対する発散を防げますが、正の尺度変化への不変性は近似になります。
+
+## 同じ文章の別の位置を書き換えたら？
+
+<NormAxes mode="rms" />
+
+この違いは自己回帰生成でも重要です。未来のTokenを変えると手前の位置の正規化結果まで動く計算を入れれば、Attentionのマスクだけではその経路を閉じられません。
 
 ## 計算を減らすと何が得られる？
 

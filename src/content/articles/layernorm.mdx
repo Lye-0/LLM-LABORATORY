@@ -17,6 +17,7 @@ related: [{"id":"paper:rmsnorm","reason":"中心化を省くと何が変わる�
 sources: [{"title":"Layer Normalization","url":"https://arxiv.org/pdf/1607.06450v1","locator":"§3–5、RNNの時刻別正規化と実験"}]
 ---
 
+import NormAxes from '../../components/articles/NormAxes.astro';
 import Formula from "../../components/articles/Formula.astro";
 
 ## 次の文を同じバッチに入れると結果が変わる？
@@ -36,6 +37,12 @@ BatchNormはある特徴について複数サンプルから統計を推定し�
 <Formula tex={String.raw`y_i=g_i(x_i-\mu)/\sqrt{v+\epsilon}+b_i`} />
 
 分散は特徴数dで割ります。正規化後、各特徴で学習するゲインとバイアスを掛け足すので、層は必要な尺度とオフセットを選び直せます。2行目を入れ替えても1行目の統計は変わりません。実装で形が [B,T,D] の隠れ状態なら、末尾Dを正規化すると平均の形は [B,T,1] です。誤ってTも平均すると別の位置の値が混ざります。
+
+## 同じ文章の別の位置を書き換えたら？
+
+<NormAxes mode="layer" />
+
+この違いは自己回帰生成でも重要です。未来のTokenを変えると手前の位置の正規化結果まで動く計算を入れれば、Attentionのマスクだけではその経路を閉じられません。
 
 ## なぜ再帰モデルで役に立つ？
 
