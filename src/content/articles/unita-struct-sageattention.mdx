@@ -1,0 +1,40 @@
+---
+uid: paper:unita-struct-sageattention
+kind: paper
+title: SageAttentionはなぜKeyの共通成分を引いてからINT8にするか
+description: 各行のスコアから同じ定数が消える数値例を使い、正規化で消える分と量子化誤差を区別する。
+domains: [attention, systems]
+aliases: ["sageattention"]
+year: 2024
+originalTitle: "SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration"
+authors: "Jintao Zhang, Jia Wei, Haofeng Huang, Pengle Zhang, Jun Zhu, Jianfei Chen"
+version: "ICLR 2025、参照版 arXiv v9"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2410.02367v9"}
+identifiers: ['arxiv:2410.02367']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-sageattention2","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration","url":"https://arxiv.org/pdf/2410.02367v9","locator":"§3–4、Key smoothing、QKのINT8、PVの精度とkernel比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 線形層の重みを量子化してもAttentionの二つの積は残る
+
+長い入力ではQKᵀと、確率行列をVへ掛ける処理が大きな費用になります。SageAttentionはこれらを一括で同じbit幅にするのでなく、誤差の出方とGPU命令の得意な型に合わせて積を分けます。QとKの積を高速なINT8に寄せる際、Keyに含まれる大きな共通成分を先に引くのが一つの工夫です。
+
+| 教育例・Queryが2 | K₁ | K₂ | 大きいスコアと小さいスコアの差 |
+|---|---:|---:|---:|
+| 元のKey | 100 | 101 | 202−200＝2 |
+| 全Keyから100.5を引く | −.5 | .5 | 1−(−1)＝2 |
+
+<Formula tex={String.raw`q^\top(k_j-\bar k)=q^\top k_j-q^\top\bar k,\qquad \mathrm{softmax}_j(s_j-c)=\mathrm{softmax}_j(s_j)`} />
+
+実数なら各Queryの行で同じ定数を引くだけなので出力確率は一致します。量子化前の範囲は小さくなり、例えば最大絶対値を127に写す刻みは101/127から.5/127へ縮みます。小さなスコア差を整数コードに残しやすくなる理由です。複数成分では各特徴次元の平均を位置軸へ引き、Queryが変われば引く定数も変わります。
+
+## どこに誤差が残る？
+
+INT8の積の値を元の尺度へ戻してSoftmaxする必要があり、丸め誤差はゼロではありません。著者はQKの量子化だけでなく、確率とVの積の入力・累積精度も調べ、精度と速度を両立するカーネルを実装しました。比較した設定でFlashAttention2比約2.1倍、xFormers比約2.7倍のOPSを報告しています。演算器の実効性能の比較であり、モデル全体のToken生成が同じ倍率になる値ではありません。
+
+評価では隠れ出力の数値誤差と下流タスクの変化を分けます。スコアが僅差なら小さな丸め差でも順位が変わりますし、同じ順位でも重み付きValueが変われば残差経路へ戻る値は異なります。

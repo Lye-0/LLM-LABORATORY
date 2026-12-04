@@ -1,0 +1,42 @@
+---
+uid: paper:unita-struct-sageattention2
+kind: paper
+title: SageAttention2ではQueryまで平滑化すると、どの補正項を戻す必要があるか
+description: Keyだけを中心化するときとの非対称性を、2位置のスコアの差で確かめる。
+domains: [attention, systems]
+aliases: ["sageattention2"]
+year: 2024
+originalTitle: "SageAttention2: Efficient Attention with Thorough Outlier Smoothing and Per-thread INT4 Quantization"
+authors: "Jintao Zhang, Haofeng Huang, Pengle Zhang, Jia Wei, Jun Zhu, Jianfei Chen"
+version: "ICML 2025、参照版 arXiv v7"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2411.10958v7"}
+identifiers: ['arxiv:2411.10958']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-sageattention","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"SageAttention2: Efficient Attention with Thorough Outlier Smoothing and Per-thread INT4 Quantization","url":"https://arxiv.org/pdf/2411.10958v7","locator":"§3–4、Q/Kのsmoothing、per-thread INT4、FP8と2段累積"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## INT8からINT4へ移ると何が厳しくなる？
+
+4 bitは16通りしか表せず、同じ実数範囲でも8 bitより刻みが粗くなります。SageAttention2はQ・Kをより小さい共有単位で量子化し、各スレッドが扱うデータの配置に合わせて尺度を使います。またKだけでなくQの外れ値も平滑化し、確率とVにはFP8を使い、積の累積精度を補う設計を組み合わせました。
+
+## Keyの平均は消せるが、Queryの平均はそのまま消せない
+
+Keyの中心化後の2値が−1と1、元のQueryが11、共通成分μが10だとします。残差q′は1。下表の少量の補正はKeyが異なると値も異なり、Softmaxが消せる行定数ではありません。
+
+| Key | 小さなq′で取った積 | μに由来する補正 | 合計 |
+|---|---:|---:|---:|
+| −1 | −1 | −10 | −11 |
+| ＋1 | 1 | 10 | 11 |
+
+<Formula tex={String.raw`q_i^\top k'_j=(q_i-\bar q)^\top k'_j+\bar q^\top k'_j`} />
+
+μに由来する値は同じQuery群の中で使い回せるので、丸めに強い小さな残差でINT4の積を取り、必要な分だけ別に足す発想になります。補正を省くとスコア差22が2まで縮み、確率が変わります。細粒度の尺度は精度を守りますが、一個ずつ自由に尺度を付けるほど尺度の保存と読み出しが膨らむので、GPUの命令配置が条件になります。
+
+## もう一つの積にも別の対策が要る
+
+オンラインSoftmaxが作る重みをVへ掛ける経路では、FP8入力からの多数の部分積を累積します。原論文は小区間の積をより高精度のバッファへ定期的に移して合計する二段の累積を採用しました。RTX 4090で報告されたOPSはFlashAttention2比約3倍、xFormers比約4.5倍。これは特定のGPUの演算カーネルの値で、INT4にした全てのモデルや全ての長さの速度を表していません。ノイズの強い拡散モデルや僅差の生成候補で許せる誤差は、個別の課題で確認する必要があります。

@@ -61,3 +61,9 @@
 TCAV、Network Dissection、Net2Vec、ACE、Concept Bottleneck Models、Concept Whitening、Knowledge Neurons、Concept Activation Regions、Amnesic Probing再検証（2025年初投稿）、α-TCAV（2026年初投稿v2）。概念を検出する読出し、局所的な感度、訓練時に設けた介入経路を区別した。5技術はCAVの向きと尺度、IoU集計、座標回転対照、確率とlogitへの訂正、背景をそろえる対照。
 
 別担当がIoUの分母、CAVの内積、斜めの概念と複数領域、二値投票と滑らかな正規累積関数の±.1における差を再計算した。原典で査読掲載を確認した9件と、arXiv v2を確認したα-TCAVを区別。MDX 15件と数式15個を検査した。
+
+## 第5組　Attentionカーネルとサービング（5論文・2技術）
+
+FlashAttention-4（2026年初投稿）、FlashInfer（2025年初投稿）、FlexAttention、SageAttention、SageAttention2。技術2件はブロック単位のスキップ効率、量子化誤差とスコア差。FlashAttention-3の既存記事からBlackwellの設計へつなぎ、二文書のマスクをTokenとタイルの両方で比較する図を追加。
+
+別担当は両側最大誤差からの順位条件、KeyとQueryの中心化で補正が異なる理由、部分Attentionを分母で合成する条件を再計算した。カーネルの最大OPSと、サービス全体のToken間遅延を分けて確認。7件のMDXと数式7個を検査。構造担当のPhase A累計は45論文・22技術、MDX 67件・数式70個。

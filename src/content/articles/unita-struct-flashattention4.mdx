@@ -1,0 +1,42 @@
+---
+uid: paper:unita-struct-flashattention4
+kind: paper
+title: FlashAttention-4は行列積だけが速くなったGPUで、何を並行させるか
+description: Blackwellで指数計算や共有メモリの比重が増す理由を時間配分で読み、条件付き再スケールとBackwardの改良へつなぐ。
+domains: [attention, systems]
+aliases: ["flashattention4"]
+year: 2026
+originalTitle: "FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling"
+authors: "Ted Zadouri, Markus Hoehnerbach, Jay Shah, Timmy Liu, Vijay Thakkar, Tri Dao"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2603.05451v1"}
+identifiers: ['arxiv:2603.05451']
+status: published
+experiment: not-run
+prerequisites: ['paper:flash', 'paper:arch-flashattention3']
+related: [{"id":"paper:unita-struct-flex-attention","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling","url":"https://arxiv.org/pdf/2603.05451v1","locator":"§2–5、Blackwell向けパイプライン・条件付き再スケール・B200 BF16評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 掛け算の装置を倍にしても、Attention全体は倍速にならない
+
+FlashAttentionはQKᵀとPVをタイル化し、途中のスコア全体を外部メモリに書き出さない仕組みです。ところがタイル内には、指数を計算して正規化する処理や、オンチップの領域間で値を運ぶ処理も残ります。FlashAttention-4は、HopperからBlackwellに移る際にTensor Coreが他の装置より大きく高速化した点から、どの作業を重ね、どれを減らすべきかを再検討しました。
+
+| 教育用の直列時間 | 行列積 | 指数・その他 | 合計 |
+|---|---:|---:|---:|
+| 元の装置 | 8 | 4 | 12 |
+| 行列積の速度だけ2倍 | 4 | 4 | 8 |
+
+<Formula tex={String.raw`\mathrm{speedup}_{\rm toy}=(8+4)/(8/2+4)=1.5`} />
+
+これは実GPUの時間ではありません。何が律速になるかを示す計算です。実装では独立な別タイルの転送・行列積とスカラー演算を重ねられますが、同じタイルのスコアがなければそのSoftmaxを完成できません。大きいタイルと非同期MMAの割当、専用Tensor Memoryの使い方まで一緒に設計する理由です。
+
+## 最大値の基準を毎回変える必要はある？
+
+オンラインSoftmaxでは指数が溢れないよう基準mを持ち、基準を変えると過去の分子と分母に同じ係数を掛けます。mを安全に保てる範囲で据え置けばその再スケールを省けます。どの基準でも有限精度で指数が安全に計算できる範囲なら、分子と分母から共通係数が消える原理は変わりません。原論文はこの条件付き処理と、専用指数器以外も活用するソフトウェア指数計算を組み合わせています。Backward側では2-CTAの協調などを使って共有メモリの通信やatomic addの負担を減らします。
+
+## 報告された「最大」をどこまで使える？
+
+著者のB200・BF16カーネル評価では最大1613 TFLOPs/s、cuDNN 9.13比で最大1.3倍、Triton比で最大2.7倍でした。これは同じGPU上の実装比較で、H100から交換するだけで得られる速度でも、全LLM推論の倍率でもありません。定義する注意パターンや量子化で演算自体を変える手法と、同じ密なAttentionの処理順を変える手法を分けて読む必要があります。

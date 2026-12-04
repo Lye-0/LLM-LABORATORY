@@ -1,0 +1,11 @@
+---
+const n=6;
+const doc=[0,0,0,1,1,1];
+const valid=(i:number,j:number)=>j<=i&&doc[i]===doc[j];
+const kinds=Array.from({length:3},(_,r)=>Array.from({length:3},(_,c)=>{
+  const count=[0,1].flatMap(i=>[0,1].map(j=>Number(valid(2*r+i,2*c+j)))).reduce((a,b)=>a+b,0);
+  return count===4?'全許可':count===0?'省略':'一部';
+}));
+---
+<figure><div class="pair"><section><strong>Token単位</strong><table><thead><tr><th>Q＼K</th>{doc.map((_,i)=><th>{i}</th>)}</tr></thead><tbody>{doc.map((_,i)=><tr><th>{i}</th>{Array.from({length:n},(_,j)=><td class:list={[{on:valid(i,j)}]}>{valid(i,j)?'○':'·'}</td>)}</tr>)}</tbody></table></section><section><strong>2×2タイル単位</strong><table><thead><tr><th>Q＼K</th>{[0,1,2].map(b=><th>{2*b}–{2*b+1}</th>)}</tr></thead><tbody>{kinds.map((row,r)=><tr><th>{2*r}–{2*r+1}</th>{row.map(kind=><td class:list={[{on:kind!=='省略'}]}>{kind}</td>)}</tr>)}</tbody></table></section></div><figcaption>長さ3の文書を2本詰めた教育例。同じ文書かつ過去のKeyだけに○を付ける。全要素が不許可のタイルは積全体を省け、一部だけ許可のタイルでは内部のマスクが必要。</figcaption></figure>
+<style>.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}table{width:100%;border-collapse:collapse}td,th{text-align:center;padding:.22rem;border:1px solid var(--line);font-size:.82rem}.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}</style>
