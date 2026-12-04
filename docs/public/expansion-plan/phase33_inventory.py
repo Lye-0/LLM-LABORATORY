@@ -24,6 +24,7 @@ class Bibliography(HTMLParser):
 entries = json.loads((DIST / 'search-index.json').read_text(encoding='utf-8'))
 groups = Counter()
 distribution = Counter()
+coverage = Counter()
 with (HERE / 'PHASE3_3_CATALOG.tsv').open('w', encoding='utf-8', newline='') as handle:
     table = csv.writer(handle, delimiter='\t', lineterminator='\n')
     table.writerow(['分類', '形式', '主分野', '初出年', '恒久ID', '教材', 'URL', '原典'])
@@ -47,11 +48,21 @@ with (HERE / 'PHASE3_3_CATALOG.tsv').open('w', encoding='utf-8', newline='') as 
         table.writerow([kind, mode, domain, year, entry['id'], entry['title'], url, source])
         groups[(kind, mode)] += 1
         distribution[(kind, domain, year)] += 1
+        if kind in ('論文', '技術事典'):
+            for position, tag in enumerate(dict.fromkeys(entry.get('domains', []))):
+                column = ('主分野の論文' if position == 0 else '副分野の論文') if kind == '論文' else mode
+                coverage[(tag, column)] += 1
 
 with (HERE / 'PHASE3_3_DISTRIBUTION.tsv').open('w', encoding='utf-8', newline='') as handle:
     table = csv.writer(handle, delimiter='\t', lineterminator='\n')
     table.writerow(['分類', '主分野', '初出年', '件数'])
     for key, count in sorted(distribution.items(), key=lambda pair: tuple(map(str, pair[0]))):
         table.writerow([*key, count])
+with (HERE / 'PHASE3_3_COVERAGE.tsv').open('w', encoding='utf-8', newline='') as handle:
+    table = csv.writer(handle, delimiter='\t', lineterminator='\n')
+    columns = ['主分野の論文', '副分野の論文', '専用', '既存教材参照']
+    table.writerow(['分野', *columns[:2], '専用技術', '参照技術'])
+    for tag in sorted({tag for tag, _ in coverage}):
+        table.writerow([tag, *(coverage[tag, column] for column in columns)])
 for group, count in sorted(groups.items()):
     print(*group, count)
