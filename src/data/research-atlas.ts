@@ -14,6 +14,39 @@ interface ResearchMap {
 }
 export const researchMaps: ResearchMap[] = [
   {
+    slug:'retrieval-generation', domain:'external', title:'検索した文書はどこで回答に合流するか',
+    question:'検索を同じ上位2文書に固定しても、生成器が証拠を結合する位置は変わる。',
+    edges:[
+      {from:'eval-dpr',to:'rag',relation:'併用',explanation:'質問と文書を別々にベクトル化し内積で候補を選ぶDPRを、RAGでは生成器の手前に置く。文書ごとの回答確率に検索器の確率を掛けて足せば、正解文書IDがなくても回答の尤度から質問側を学習できる。',evidence:'https://arxiv.org/pdf/2005.11401v4'},
+      {from:'rag',to:'eval-fid',relation:'比較',explanation:'RAGの系列単位版では文書Aを読んだ生成確率と文書Bを読んだ生成確率を最後に混ぜる。FiDではAとBを個別にEncoderへ通し、Decoderが二つの記憶をまたいで語を選ぶ。前者での確率の重みと後者でのAttentionの重みは別の量。',evidence:'https://arxiv.org/pdf/2007.01282v2'},
+      {from:'eval-fid',to:'eval-atlas',relation:'改良',explanation:'AtlasのReaderは文書を別々に符号化するFiD型。検索器にも学習信号を与え、少数の回答例を使うときと学習前に大規模に準備するときの両方で検索と生成を合わせる。知識を変えたいときには、重みと索引を別々に更新・評価できる。',evidence:'https://arxiv.org/pdf/2208.03299v3'},
+    ],
+  },
+  {
+    slug:'preference-pairs',domain:'posttraining',title:'選好ペアを学ぶとき、何を基準に勝ち負けを測るか',
+    question:'同じ質問に対する二つの回答から学ぶとき、参照モデル、回答の長さ、教師あり損失の役割を分ける。',
+    edges:[
+      {from:'dpo',to:'train-simpo',relation:'比較',explanation:'DPOは選んだ回答と退けた回答について、方策と参照方策の対数確率比を比較する。SimPOは参照方策を使わず、各回答のToken平均対数確率と目標マージンを使う。長さが異なる回答ペアでは、総和と平均の違いも選好スコアへ入る。',evidence:'https://arxiv.org/pdf/2405.14734v3'},
+      {from:'dpo',to:'train-orpo',relation:'代替',explanation:'ORPOは選好ペアを使う別の学習目的として、望ましい回答への教師あり損失と、選好回答と非選好回答のオッズ比を大きくする項を合わせる。参照モデルの推論を省ける一方、教師ありの重みとペアの品質が効く。',evidence:'https://arxiv.org/pdf/2403.07691v2'},
+    ],
+  },
+  {
+    slug:'expert-routing',domain:'moe',title:'MoEで仕事を割り当てる側を変える',
+    question:'各Tokenが好きな専門家を選ぶと、一つの専門家に仕事が集中する。逆に各専門家がTokenを選ぶとどうなるか。',
+    edges:[
+      {from:'arch-mixture-of-experts',to:'switch',relation:'改良',explanation:'少数の専門家へ振り分ける仕組みを引き継ぎ、SwitchはTokenあたり1専門家へのルーティングを採用する。複数専門家の出力を集める費用を抑えながら、容量超過と負荷の偏りを扱う必要がある。',evidence:'https://arxiv.org/pdf/2101.03961v3'},
+      {from:'switch',to:'arch-expert-choice',relation:'比較',explanation:'4個のTokenが同じ専門家を選ぶ場合、Token側でtop-1を取っても負荷は均等にならない。Expert Choiceでは専門家ごとに受け入れるToken数を決めて選ぶ。専門家の仕事量は揃う一方、1個のTokenが選ばれる回数は揃わない。',evidence:'https://arxiv.org/pdf/2202.09368v2'},
+    ],
+  },
+  {
+    slug:'outliers-in-quantization',domain:'compression',title:'量子化で守るべき外れ値はどこにあるか',
+    question:'活性の大きな次元と、量子化したときの損失が大きな重み成分は、同じものだろうか。',
+    edges:[
+      {from:'train-llm-int8',to:'train-awq',relation:'比較',explanation:'LLM.int8()は大きな活性が現れる次元を分け、その部分の行列積を高い精度で計算する。AWQは較正入力の活性から重要なチャネルを見つけ、重みをスケーリングして低ビットの重み量子化誤差を調整する。同じ「活性を見る」でも演算を分ける場所が異なる。',evidence:'https://arxiv.org/pdf/2306.00978v6'},
+      {from:'gptq',to:'train-spqr',relation:'比較',explanation:'GPTQでは順に重みを丸め、残りの重みを調整して層出力の誤差を補う。SpQRは大部分を低ビットで保存し、とくに誤差の大きな少数の重みを別に高精度で保存する。平均ビット数には例外の値と位置を記録する費用も入る。',evidence:'https://arxiv.org/pdf/2306.03078v1'},
+    ],
+  },
+  {
     slug: 'attention-kernels', domain: 'systems', title: 'FlashAttentionの研究系譜',
     question: '同じAttentionを計算するとき、GPUメモリの往復、仕事の分け方、転送の待ち時間のどこを改善したのか。',
     edges: [
