@@ -14,11 +14,22 @@ class Bibliography(HTMLParser):
     def __init__(self):
         super().__init__()
         self.source = ''
+        self.title = ''
+        self.reading_title = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == 'a' and not self.source and 'original' in attrs.get('class', '').split():
             self.source = attrs['href']
+            self.reading_title = True
+
+    def handle_data(self, data):
+        if self.reading_title:
+            self.title += data
+
+    def handle_endtag(self, tag):
+        if tag == 'a':
+            self.reading_title = False
 
 
 entries = json.loads((DIST / 'search-index.json').read_text(encoding='utf-8'))
@@ -27,7 +38,7 @@ distribution = Counter()
 coverage = Counter()
 with (HERE / 'PHASE3_3_CATALOG.tsv').open('w', encoding='utf-8', newline='') as handle:
     table = csv.writer(handle, delimiter='\t', lineterminator='\n')
-    table.writerow(['分類', '形式', '主分野', '初出年', '恒久ID', '教材', 'URL', '原典'])
+    table.writerow(['分類', '形式', '主分野', '初出年', '恒久ID', '教材', 'URL', '原典', '正式論文名', '副分野'])
     for entry in sorted(entries, key=lambda item: item['id']):
         kind = entry['kind']
         reused = entry.get('alsoTechnology', False)
@@ -40,12 +51,16 @@ with (HERE / 'PHASE3_3_CATALOG.tsv').open('w', encoding='utf-8', newline='') as 
         domain = (entry.get('domains') or ['foundations'])[0]
         year = entry.get('year', '—')
         source = '—'
+        original_title = ''
         if kind == '論文':
             parser = Bibliography()
             parser.feed((DIST / urlsplit(url).path.strip('/') / 'index.html').read_text('utf-8'))
-            assert parser.source, url
+            original_title = ' '.join(parser.title.split())
+            assert parser.source and original_title, url
             source = parser.source
-        table.writerow([kind, mode, domain, year, entry['id'], entry['title'], url, source])
+        secondary = ', '.join(entry.get('domains', [])[1:])
+        table.writerow([kind, mode, domain, year, entry['id'], entry['title'], url, source,
+                        original_title, secondary])
         groups[(kind, mode)] += 1
         distribution[(kind, domain, year)] += 1
         if kind in ('論文', '技術事典'):
