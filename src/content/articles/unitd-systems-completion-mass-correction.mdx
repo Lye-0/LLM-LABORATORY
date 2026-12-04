@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-completion-mass-correction"
+kind: "technology"
+title: "合法なTokenの確率に、将来の成功率を掛けるのはなぜ？"
+description: "局所マスク後の確率と、有効な完成列に条件を付けた確率の差を四つの枝で読み直す。"
+domains: ["systems","inference","tokenization"]
+aliases: ["conditional completion mass","grammar distribution"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-gad","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Grammar-Aligned Decoding","url":"https://arxiv.org/pdf/2405.21047","locator":"grammar-aligned conditional distribution"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+最初のToken A、B、Xの元確率を0.4、0.4、0.2とし、Xはすでに違反。AとBから有効に終わる確率を0.25、0.75とします。Xだけを外す場合と、最後まで有効な場合だけ集める場合を比べます。
+
+<EvaluationMarks axes={["元の確率","局所の正規化","有効完了質量","完成に条件付け"]} rows={[{"label":"A","cells":["0.4","0.5","0.4×0.25＝0.10",{"text":"0.25","focus":true}]},{"label":"B","cells":["0.4","0.5","0.4×0.75＝0.30","0.75"]},{"label":"X","cells":["0.2","0","0","0"]}]} caption="局所の分母は0.8、完成の分母は0.4。将来成功率が等しい場合に限り、この例で二つの比が一致する。" />
+
+実用的な文法では将来成功率の厳密な計算に多くのサンプルや大きな探索が必要です。形式に通る出力だけを求める用途なら局所チェックでも役立ちます。原モデルが制約を満たした場合の分布を保存したいなら、どの事象に条件付けるか先に決めます。

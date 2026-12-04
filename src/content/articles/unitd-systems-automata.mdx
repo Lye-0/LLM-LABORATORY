@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-automata"
+kind: "paper"
+title: "文字の制約とTokenの復号を合成して、生成可能なID列を求める"
+description: "異なる分割が同じ表記へ戻るとき、正規言語の条件を語彙側へ写す仕組みとstackを要する拡張を読む。"
+domains: ["systems","inference","tokenization"]
+aliases: ["automata","Automata-based constraints for language model decoding"]
+year: 2024
+originalTitle: "Automata-based constraints for language model decoding"
+authors: "Terry Koo, Frederick Liu, Luheng He"
+version: "COLM 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf?id=BDBdblmyzY"}
+identifiers: ["arxiv:2407.08103"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Automata-based constraints for language model decoding","url":"https://arxiv.org/pdf/2407.08103","locator":"finite-state composition・deterministic context-free constraints"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-vocab-tokenfst","reason":"正準分割だけを許す場合との違いを見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「ab」を出したいとき、語彙のどの経路を残す？
+
+文字列の側の受理器はa→bで完了します。モデルの語彙にはa、b、abがあり、1個のTokenで文字側の状態が2段進むこともあります。著者はTokenから文字への変換と文字側の受理条件を合成し、各Tokenの後でどの状態にいるかを得る形式的な方法を構成しました。
+
+<EvaluationMarks rowHeading="ID列" axes={["文字側で進む距離","完了時の判定"]} rows={[{"label":"[ab]","cells":["0→2",{"text":"受理","focus":true}]},{"label":"[a,b]","cells":["0→1→2",{"text":"受理","focus":true}]},{"label":"[a,a]","cells":["0→1→失敗","拒否"]}]} caption="文字の条件「ab」だけを課す例。全ての列を訓練Tokenizerの正準形に限るなら、その条件も追加する。" />
+
+原論文は正規言語に対する閉形式の構成と決定的文脈自由言語への拡張を論じ、語彙の分岐が多い場合も扱います。文字の集合が有限であることと、任意の深さの入れ子を有限個の状態だけで数えられることは違います。構築費・状態サイズは、生成中に節約した検査時間と別に確認します。

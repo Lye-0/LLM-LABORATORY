@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-diffautomata"
+kind: "paper"
+title: "拡散モデルが複数位置を同時に選ぶとき、文法をどう適用する？"
+description: "位置独立の分布から、有限オートマトンが受理する列への条件付き分布を構成する。"
+domains: ["systems","inference","tokenization"]
+aliases: ["diffautomata","Constrained Decoding for Diffusion Language Models via Efficient Inference over Finite Automata"]
+year: 2026
+originalTitle: "Constrained Decoding for Diffusion Language Models via Efficient Inference over Finite Automata"
+authors: "Meihua Dang, Stefano Ermon"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2607.07026"}
+identifiers: ["arxiv:2607.07026"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Constrained Decoding for Diffusion Language Models via Efficient Inference over Finite Automata","url":"https://arxiv.org/pdf/2607.07026","locator":"finite automata・parallel sampling・DreamとLLaDAの実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-gad","reason":"自己回帰モデルの有効な完了率との違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 各位置の最大を別々に選んだら条件を壊した
+
+二文字が同じなら受理するとし、1文字目Aの確率0.8、2文字目Aの確率0.3なら、独立に最大を選んだ列ABは違反です。著者はdenoisingの1ステップの位置ごとの積分布を有限オートマトン上で扱い、文法を満たす場合に条件付けて選びました。
+
+<EvaluationMarks axes={["元の質量","受理","条件付け後"]} rows={[{"label":"AA","cells":["0.8×0.3＝0.24","○",{"text":"0.24/0.38≈0.632","focus":true}]},{"label":"BB","cells":["0.2×0.7＝0.14","○","0.368"]},{"label":"AB・BA","cells":["残り0.62","×","0"]}]} caption="1ステップで仮定する平均場分布のもとでの計算。拡散過程の全反復の未知の真の文章分布とは異なる。" />
+
+BFCL-LiveのDreamではgreedyの正答率が63.9%から71.5%、確率的生成で22.3%から69.0%に上がる条件を報告しました。構造適合と内容の正答率は分けて評価でき、任意の入れ子文法が有限状態だけで扱えるわけでもありません。

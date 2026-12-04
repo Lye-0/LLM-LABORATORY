@@ -17,3 +17,9 @@ PowerSGD・PowerSGD+、QSGD、signSGD多数決、Error Feedback、Deep Gradient 
 Triton初期論文、TVM、Tensor Comprehensions、Ansor、TensorIR、ROLLER、Welder、Mirage、TileLang、ThunderKittens、Nautilusの11論文と5技術。逐次の入出力とk方向の部分和を混同しない専用図を作り、既存のLiger-Kernelとつないだ。2019年のTritonのC言語系・中間表現を、現行Python APIと区別した。
 
 独立担当がk前半と後半から同一出力へ11＋11＝22、積の括弧で800対40,000、GPUの入力タイルだけで2/4 FLOP毎Byte、端数10のロード・ストアは8,9のみ、2領域16 KiB、チューニング30秒の損益分岐75,000実行を読めた。線の色を指す図の説明を、kの前半と後半を意味する表現に修正。報告した速度は必ずしもコンパイル時間を含まないため、実行速度・調整予算・数値等価性を別々に記録する。16件MDXと数式を検証済み。
+
+## 4　文法を守る生成の実行系
+
+Outlines、オートマトン合成、DOMINO、XGrammar/2、Grammar-Aligned Decoding、PICARD、NeuroLogic、Earley状態刈込み、拡散モデルの有限状態制約、検査器の機械検証の11論文・6技術。既刊の有限状態Tokenizerと全文字列の条件付けを起点に、parser、語彙mask、元の確率分布、構文と意味の正答を区別した。
+
+独立担当が有効な二つのID列、blue,の一Tokenが色名と区切りを消費する例、局所A＝0.5と有効完了後A＝0.8の専用図、拡散の位置同時分布0.24/0.38、位置の違うEarley状態を再計算した。6技術でも完了済みXYがEOS/Zの両方を許す場合、異なる括弧stack、集合が同数でも余分な9と不足4がある場合、独立位置で有効なABとBAの合計0.18を確認。MDX・表示式を検証した。有限のテスト例、形式証明、実行性能は別に扱う。

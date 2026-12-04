@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-earleyprune"
+kind: "paper"
+title: "Earleyの候補状態を整理して、文法maskの作成を軽くする"
+description: "規則のどの位置までを読んだかを状態として追い、冗長な状態を除く費用削減を調べる。"
+domains: ["systems","inference","tokenization"]
+aliases: ["earleyprune","Earley-Driven Dynamic Pruning for Efficient Structured Decoding"]
+year: 2025
+originalTitle: "Earley-Driven Dynamic Pruning for Efficient Structured Decoding"
+authors: "Xintong Sun, Chi Wei, Minghao Tian, Shiwen Ni"
+version: "arXiv 2025年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2506.01151"}
+identifiers: ["arxiv:2506.01151"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Earley-Driven Dynamic Pruning for Efficient Structured Decoding","url":"https://arxiv.org/pdf/2506.01151","locator":"ZapFormat・state cache・Formatronでの実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-xgrammar","reason":"stackの共有と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「ab」と「ac」の二通りを追うとき、どの状態が生き残る？
+
+Earley parserの項目は、規則内の点で既読部分を示し、開始位置も保持します。複数解釈を同時に追うと候補が増え、各生成位置の語彙mask生成が高価になります。ZapFormatは無効・冗長な項目を動的に取り除き、同じ状態なら計算を再利用する方式です。
+
+<EvaluationMarks axes={["規則","aの後","bの後"]} rows={[{"label":"規則1","cells":["S→a b","S→a・b",{"text":"S→a b・","focus":true}]},{"label":"規則2","cells":["S→a c","S→a・c","枝が外れる"]}]} caption="点の位置や規則の開始位置が異なれば、同じ非終端の項目でも無条件に一つへ合流させることはできない。" />
+
+原論文はFormatronに組み込み、構造化デコードの比較で1.5–2倍の速度向上を報告しました。有効な続きを誤って捨てれば別の文法になります。メモリに残す状態数、maskの計算時間と、LLMのForwardを含む全体時間を別々に評価します。

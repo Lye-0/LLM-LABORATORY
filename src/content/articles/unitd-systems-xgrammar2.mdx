@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-xgrammar2"
+kind: "paper"
+title: "XGrammar 2で、出力中のタグを合図に文法を切り替える"
+description: "一つの返答内で自由文と構造化区間を切り替え、似た制約を持つ別要求との前計算共有を調べる。"
+domains: ["systems","inference","tokenization"]
+aliases: ["xgrammar2","XGrammar-2: Dynamic and Efficient Structured Generation Engine for Agentic LLMs"]
+year: 2026
+originalTitle: "XGrammar-2: Dynamic and Efficient Structured Generation Engine for Agentic LLMs"
+authors: "Linzhang Li, Yixin Dong, Guanjie Wang, Ziyi Xu, Alexander Jiang, Tianqi Chen"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2601.04426"}
+identifiers: ["doi:10.1145/3786335.3813124","arxiv:2601.04426"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"XGrammar-2: Dynamic and Efficient Structured Generation Engine for Agentic LLMs","url":"https://arxiv.org/pdf/2601.04426","locator":"TagDispatch・Cross-Grammar Cache・動的負荷の評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-xgrammar","reason":"固定した文法のmask計算へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 全員が同じ固定schemaを使うとは限らない
+
+ユーザーごとに表示したい項目が異なり、一つの回答でも説明の後に構造化データを出す場合があります。schema全体でしかキャッシュを作れないと、少し項目が変わるだけでも全体を作り直します。XGrammar 2はタグによる構造の切替を第一級の操作とし、要求間で共有できる部分構造を再利用します。
+
+<EvaluationMarks rowHeading="出力位置" axes={["現在のモード","許可候補の決まり方"]} rows={[{"label":"説明文","cells":["自由文","通常の語彙"]},{"label":"開始タグを検出","cells":["指定の構造へ遷移",{"text":"対応schemaのmask","focus":true}]},{"label":"閉じた後","cells":["外側のモードへ","設定した遷移に従う"]}]} caption="教育例。タグ文字列が一つのIDとは限らないため、接頭部分と完了を区別する必要がある。" />
+
+たとえば二つのフォームが住所の文法を共有し、一つだけ身長欄も持つとき、共通部分だけをキャッシュする余地があります。原論文は要求ごと・要求内の双方で構造が動く負荷を評価しました。コンパイル済みの共通部分と、各要求が今どこまで出力したかという状態は別々に保持しなければなりません。

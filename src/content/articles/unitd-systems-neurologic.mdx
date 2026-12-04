@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-neurologic"
+kind: "paper"
+title: "NeuroLogicで、語句の条件を満たしつつある生成候補を残す"
+description: "肯定・否定を含む語句制約と通常のbeamでの順位を区別し、状態ごとに枝を管理する仕組みを読む。"
+domains: ["systems","inference","tokenization"]
+aliases: ["neurologic","NeuroLogic Decoding: (Un)supervised Neural Text Generation with Predicate Logic Constraints"]
+year: 2020
+originalTitle: "NeuroLogic Decoding: (Un)supervised Neural Text Generation with Predicate Logic Constraints"
+authors: "Ximing Lu, Peter West, Rowan Zellers, Ronan Le Bras, Chandra Bhagavatula, Yejin Choi"
+version: "NAACL 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.naacl-main.339/"}
+identifiers: ["acl:2021.naacl-main.339","arxiv:2010.12884"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"NeuroLogic Decoding: (Un)supervised Neural Text Generation with Predicate Logic Constraints","url":"https://arxiv.org/pdf/2010.12884","locator":"§3・predicate logic constraints・4課題での実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-picard","reason":"構文による選別と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「海か湖」を必須にするなら、どの途中候補を残す？
+
+「静かな」はまだ条件を満たしませんが、後ろに「湖」が出れば有効です。一方、禁止語をすでに含む列は後で別の語を足しても救えません。NeuroLogicは語句に関する述語を論理式で扱い、充足状態の異なる候補を探索中に残す方式を提案します。
+
+<EvaluationMarks axes={["海または湖","禁止語「砂漠」なし","判断"]} rows={[{"label":"静かな","cells":["未達","維持","続けられる"]},{"label":"青い湖","cells":["達成","維持","終了候補"]},{"label":"砂漠の湖","cells":["達成","違反",{"text":"修正できない","focus":true}]}]} caption="制約に沿う文章か、質問に答えているか、流暢かは別々に検査する。" />
+
+通常のbeamは高スコアの似た候補だけを残し、必須句の冒頭を選んだ候補を全て落とすことがあります。著者は充足状態を使って探索し、4種の課題で従来法と比較しました。有限のbeamが全ての条件を満たす最高確率の文を必ず発見することまでを保証するものではありません。

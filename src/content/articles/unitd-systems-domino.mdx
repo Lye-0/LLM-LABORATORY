@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-domino"
+kind: "paper"
+title: "DOMINOで、文法の境界をまたいで正しいTokenまで排除しない"
+description: "生成器のTokenizerと文法が認識する単位をそろえ、通常の生成を不要に変えない制約を考える。"
+domains: ["systems","inference","tokenization"]
+aliases: ["domino","Guiding LLMs The Right Way: Fast, Non-Invasive Constrained Generation"]
+year: 2024
+originalTitle: "Guiding LLMs The Right Way: Fast, Non-Invasive Constrained Generation"
+authors: "Luca Beurer-Kellner, Marc Fischer, Martin Vechev"
+version: "ICML 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/beurer-kellner24a.html"}
+identifiers: ["arxiv:2403.06988"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Guiding LLMs The Right Way: Fast, Non-Invasive Constrained Generation","url":"https://arxiv.org/pdf/2403.06988","locator":"subword alignment・precomputation・speculative decoding"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-outlines","reason":"状態ごとの許可Token索引へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正しい末尾の記号が語と一緒のTokenなら？
+
+配色の候補をblue、greenに限定し、直後にカンマを要求するとします。語彙に「blue,」があれば、これは色名と区切りの二つを一度に消費する正当なTokenです。語の終端までしか見ない検査はこれを落とし、学習済みモデルの自然な経路を変えます。
+
+<EvaluationMarks rowHeading="候補Token" axes={["色名として","区切りとして","結果"]} rows={[{"label":"blue","cells":["完了","次で必要","許可"]},{"label":"blue,","cells":["完了","同じToken内で完了",{"text":"許可","focus":true}]},{"label":"blux","cells":["不一致","—","拒否"]}]} caption="「許可」は現在の接頭辞から文法的に継続可能という意味。blue,を必ず単一IDとする特定Tokenizerは仮定していない。" />
+
+著者は文法の遷移とsubword語彙を整合させ、前計算とspeculativeな実行も利用して余分な遅延を削減しました。条件により無制約生成に近い費用、ほぼ2倍の速度となった構成も報告されています。正しい列を無用に排除しないことと、全ての正しい全文を元モデルの条件付き確率の通りに抽選することは別々の要件です。
