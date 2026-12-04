@@ -1,0 +1,52 @@
+---
+uid: "paper:a33train-high-entropy-tokens"
+kind: "paper"
+title: "推論の途中で、全Tokenの勾配を使う必要はあるか"
+description: "語彙分布が割れる位置を見つけ、方策損失のマスクと生成時のAttentionマスクを区別します。"
+domains: ["posttraining","reasoning"]
+aliases: ["forking tokens","high entropy tokens","RLVR","80/20"]
+year: 2025
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/a797c2d2e0c1fdabf4d1ab8cd0b465c6-Abstract-Conference.html"}
+originalTitle: "Beyond the 80/20 Rule: High-Entropy Minority Tokens Drive Effective Reinforcement Learning for LLM Reasoning"
+authors: "Shenzhi Wang, Le Yu, Chang Gao, Chujie Zheng, Shixuan Liu, Rui Lu, Kai Dang, Xionghui Chen, Jianxin Yang, Zhenru Zhang, Yuqiong Liu, An Yang, Andrew Zhao, Yang Yue, Shiji Song, Bowen Yu, Gao Huang, Junyang Lin"
+version: "arXiv v1（初稿）、NeurIPS 2025 掲載"
+identifiers: ["arxiv:2506.01939"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-dapo","reason":"元のDAPOの全Tokenでの損失を比較基準に戻す"}]
+sources: [{"title":"Beyond the 80/20 Rule: High-Entropy Minority Tokens Drive Effective Reinforcement Learning for LLM Reasoning","url":"https://arxiv.org/html/2506.01939v1","locator":"§3–5、Fig. 5–7、Qwen3の規模別DAPO比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「したがって」の次と、解き方を決める次の一語
+
+定型句の続きを予測する位置では次の語がほぼ決まります。一方、場合を分けるか式を変形するかを決める位置では、複数候補が競うことがあります。どちらのTokenも最終的には同じ解答の正否を報酬として受け取ります。本研究は、**現在の分布がどれくらい割れているか**を位置ごとに測り、更新に残す位置を選びました。
+
+## そのTokenが珍しいことと、その位置が不確かなことは同じ？
+
+語彙2種類の教育例です。自然対数を使い、候補全体の分布のエントロピーを求めます。
+
+<Formula tex={String.raw`H_t=-\sum_{v=1}^{V}p_\theta(v\mid h_t)\log p_\theta(v\mid h_t)`} />
+
+| 位置の候補確率 | 分布のエントロピー | その場で起こり得ること |
+|---|---:|---|
+| (0.99,0.01) | 約0.056 nat | まれに0.01の候補を抽選しても、分布自体は鋭い |
+| (0.50,0.50) | 約0.693 nat | どちらを抽選しても元の二択は拮抗している |
+
+選ばれたTokenの負の対数確率を一個だけ計算すれば1行目の珍しい候補は約4.605になります。しかし論文が順位付けに使った量は語彙分布から得るHです。単に「低確率の語だけを学ぶ」と読み替えると別の方法になります。
+
+## 上位20%を残すと、残りの文章は消える？
+
+たとえば5位置のHが0.04、0.09、0.67、0.23、0.08なら、上位1位置は3番目です。そこにのみ方策勾配項を直接適用します。4・5番目を生成・採点するときにも1〜3番目の履歴は必要です。位置マスクは**どこの対数確率を目的に足すか**を変更し、文章やAttentionの参照先を間引く操作ではありません。
+
+全位置が同じネットワークの重みを共有しているので、3番目で学習を一度行えば、直接マスクされた位置でも次のForwardの出力は変わり得ます。したがって「20%のTokenを使う」を、計算費や学習対象のパラメータ数がちょうど5分の1になるという主張に変換することはできません。
+
+## 本当に少数の位置が効いていたか？
+
+どの単位で上位を選ぶかも実験条件です。原典の式6では、各回答から必ず同数ずつ選ぶ代わりに、（マイクロ）バッチ内の有効な生成位置のエントロピーから閾値を決めます。不確かな箇所が多い回答からは、別の回答より多くの位置が残ることがあります。
+
+原典v1はDAPOを基に、同じQwen3の基盤に対して上位20%、下位80%、全Tokenなどを比較しました。Fig. 6–7では8Bで全Tokenに近い性能、32Bでは全Token更新に対しAIME 2025のAcc@16で11.04ポイントの改善を報告しました。ここでは16回生成した回答の正答率を平均し、16回答の多数決で一つを選んだ得点とは区別します。一方で上位20%だけにすると、調べた各モデルサイズで回答が長くなっています。少ない位置に損失を置くことと、生成結果が短くなることは独立です。
+
+高いエントロピーは解法の分岐を探す統計的な手掛かりです。数字の表記揺れや同義語でも上がるので、個々の位置の意味までは決まりません。自分のデータで試すときは、実際の上位位置の前後を読み、上位・下位・無作為の同数マスクを並べて比較します。

@@ -1,0 +1,50 @@
+---
+uid: "paper:a33train-dapo"
+kind: "paper"
+title: "DAPOは、長い推論の強化学習でどの信号を残すか"
+description: "四つの変更を、候補生成・採点・バッチ作成・Tokenの更新へ順番に配置し、長い回答と一様な採点の影響を追います。"
+domains: ["posttraining","reasoning"]
+aliases: ["DAPO","dynamic sampling","clip higher","overlong reward shaping"]
+year: 2025
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/a4277440d50f1f15d2cb4c14f7e0c0d2-Abstract-Conference.html"}
+originalTitle: "DAPO: An Open-Source LLM Reinforcement Learning System at Scale"
+authors: "Qiying Yu, Zheng Zhang, Ruofei Zhu, Yufeng Yuan, Xiaochen Zuo, Yu Yue, Tiantian Fan, Gaohong Liu, Lingjun Liu, Xin Liu, Haibin Lin, Zhiqi Lin, Bole Ma, Guangming Sheng, Yuxuan Tong, Chi Zhang, Mofan Zhang, Wang Zhang, Hang Zhu, Jinhua Zhu, Jiaze Chen, Jiangjie Chen, Chengyi Wang, Hongli Yu, Weinan Dai, Yuxuan Song, Xiangpeng Wei, Hao Zhou, Jingjing Liu, Wei-Ying Ma, Ya-Qin Zhang, Lin Yan, Mu Qiao, Yonghui Wu, Mingxuan Wang"
+version: "arXiv v1（初稿）、NeurIPS 2025 掲載"
+identifiers: ["arxiv:2503.14476"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"同じ問題で作る相対的な学習信号の出発点を読む"}]
+sources: [{"title":"DAPO: An Open-Source LLM Reinforcement Learning System at Scale","url":"https://arxiv.org/html/2503.14476v1","locator":"§3、Algorithm 1、Table 1、Fig. 5–6"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 解答は自動採点できるのに、なぜ学習が止まる？
+
+数学の問題に16通りの解答を生成したとします。すべて正解なら喜ばしい結果ですが、同じ質問内の順序から「どの解き方を増やすべきか」を決めることはできません。一方、長い解答を途中で打ち切って不正解扱いにすると、本来は解けた途中式を罰するかもしれません。DAPOはこうした大規模なオンライン学習の失敗を調べ、データ収集と更新の双方を改めました。
+
+| 現象 | 変更の場所 | DAPOで行うこと |
+|---|---|---|
+| すべて正解、またはすべて不正解 | 回答をグループ化した後 | 正否が混ざる問題をバッファへ集める |
+| 選ばれにくいTokenを増やす余地が小さい | 方策の代理目的 | 確率比のクリップの上下幅を別にする |
+| 長短の回答で各Tokenの重みが違う | バッチ内の損失集約 | すべての有効な応答Tokenを分母に置く |
+| 長さ上限の近くで報酬が急変する | 回答終了時の採点 | 上限に近い区間に段階的な長さの罰を設ける |
+
+## 問題を増やしてから、混ざっているグループを集める
+
+教育用に1問4回答として、正否が(1,1,1,1)、(0,1,0,1)、(0,0,0,0)の3問を考えます。第2問は平均0.5、平均との差は±0.5。第1・第3問は全候補の差が0です。Dynamic Samplingでは第1・第3問のような**同点のグループ**を更新バッファに入れず、必要な数だけ追加の問題を生成・採点します。この例で採用されるのは第2問の四回答です。その中の不正解だけを捨てると、低い点の候補を相対的に下げる信号まで失います。
+
+## 上限を広げたのはTokenの確率か、確率比か？
+
+上限1.20のとき、元の確率が0.01のTokenを増やすクリップ境界は0.012、元が0.50なら0.60です。増やせる**絶対量**に差があります。著者は増やす側を1.28へ広げ、下げる側は0.80にしました。前者の境界は0.0128になります。これは探索の余地を増やす狙いで、実際の確率を必ずこの区間に収める操作ではありません。生成時のTop-p抽選は別の段階で動きます。
+
+次に、2 Tokenと6 Tokenの回答が1本ずつあり、そのTokenごとの代理目的がそれぞれ1と0と仮定します。各回答の平均を等重みにすれば0.5、全8 Tokenの平均なら0.25。後者では長い解答に現れた一つの判断にも、短い解答に現れた一つの判断と同じ重みが付きます。
+
+<Formula tex={String.raw`J_{\rm token}=\frac{\sum_i\sum_{t=1}^{T_i}J_{i,t}}{\sum_i T_i}`} />
+
+## 高得点に見える数字の分母は何か
+
+著者は整数で採点できるよう整えたDAPO-Math-17K、Qwen2.5-32B系の基盤、1問16サンプル、生成上限20,480 Tokenを使いました。初稿Table 1でAIME 2024のNaive GRPOは30、全変更を導入した方式は50。これは温度1.0・top-p 0.7で評価集合を32回生成して得た平均正答率（%）です。32回の多数決で半数を解いたという数値ではありません。
+
+改善にはバッチと報酬の設計も含まれます。全変更をまとめた両端だけから四手法それぞれの独立効果は求められません。実装を比較するときは、更新step数だけでなく、捨てたグループも含む総生成Token数、打ち切った回答の割合、検証集合の得点を並べると費用と効果を切り分けられます。

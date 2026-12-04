@@ -1,0 +1,52 @@
+---
+uid: "paper:a33train-entropy-mechanism"
+kind: "paper"
+title: "推論の強化学習では、なぜ選べる続きを失うことがあるのか"
+description: "候補の確率と優位性を別々に読み、どの更新がエントロピーの低下を進めるかを追います。"
+domains: ["posttraining","reasoning"]
+aliases: ["entropy collapse","Clip-Cov","KL-Cov","policy entropy"]
+year: 2025
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2505.22617v1"}
+originalTitle: "The Entropy Mechanism of Reinforcement Learning for Reasoning Language Models"
+authors: "Ganqu Cui, Yuchen Zhang, Jiacheng Chen, Lifan Yuan, Zhi Wang, Yuxin Zuo, Haozhan Li, Yuchen Fan, Huayu Chen, Weize Chen, Zhiyuan Liu, Hao Peng, Lei Bai, Wanli Ouyang, Yu Cheng, Bowen Zhou, Ning Ding"
+version: "arXiv v1（初稿）"
+identifiers: ["arxiv:2505.22617"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-high-entropy-tokens","reason":"確率と優位性の共分散を、分布エントロピーによる位置選択と比較する"}]
+sources: [{"title":"The Entropy Mechanism of Reinforcement Learning for Reasoning Language Models","url":"https://arxiv.org/html/2505.22617v1","locator":"§2–4、式10–13、Table 2"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 正答が増える途中で、別の解き方が消える
+
+一つのやり方が成功すると、その語をまた選ぶ確率が上がります。その変化自体は学習の目的にかないます。しかし他の解き方を試す確率まで極端に小さくなると、より高い報酬の解法を見つけにくくなります。この論文はRL中の分布の広がりを追い、どのTokenの更新で選択肢が狭くなるかを調べました。
+
+同じ語彙2種類でも分布(0.5,0.5)のエントロピーは約0.693 nat、(0.9,0.1)では約0.325 nat。減ったという観測だけでは、正しい方法へ確信が高まったのか、もっともらしい誤答に固定されたのかは分かりません。著者はモデルが各Tokenを選んだ対数確率と、そのTokenの優位性を組み合わせて解析します。
+
+## 二つの平均との差が同じ向きなら何を意味する？
+
+教育用に確率の高低と優位性の組を二標本だけで比べます。選んだTokenの対数確率が−0.2、−1.2であれば平均は−0.7です。優位性を+1、−1とし、各標本について二つの平均との差を掛けます。
+
+<Formula tex={String.raw`c_i=(\log p_i-\overline{\log p})(A_i-\bar A)`} />
+
+| 標本 | 対数確率の偏差 | 優位性の偏差 | 積 |
+|---|---:|---:|---:|
+| すでに選びやすく報酬もよい | +0.5 | +1 | +0.5 |
+| 選びにくく報酬も低い | −0.5 | −1 | +0.5 |
+
+既に選びやすいTokenをもっと選び、選びにくいTokenをさらに避けると、分布は集中する方向へ進みます。同じ二つの対数確率でも優位性を入れ替えれば、積の符号は逆です。ここで観察しているのは標本ごとの共分散への寄与です。個々のTokenの寄与が正であることは、その語が間違いという判定ではありません。
+
+## どの勾配を抑え、何を残す？
+
+Clip-Covでは指定した寄与範囲の標本から少数を無作為に選び、そのTokenの方策勾配を止めます。KL-Covでは寄与の上位部分に、回答を生成した更新前のrollout方策と現在の方策のずれを抑えるKL項を掛けます。全位置を同じ強さで確率一様に戻す操作ではありません。原典の目的は不確かさを最大化することより、更新のごく一部が探索を早く失わせる現象を抑えることです。
+
+これを高エントロピーTokenの選択法と比べると、Hが高い位置は語彙分布全体で選択が割れた位置、cが大きい標本は**選ばれた**Tokenの確率と報酬が一緒に偏った例です。必要な情報も選ぶ対象も一致しません。
+
+## どの条件で試されたか
+
+著者はDAPO-MATHでQwen2.5の7B・32Bを訓練しました。各質問8回答、1回の収集に256問、生成上限8,192 Tokenという設定です。Table 2ではGRPOに対し、著者の方法が数学ベンチマーク群の平均で改善を示しました。AIMEとAMCは温度0.6の生成で評価し、他の評価にはgreedyを用いています。温度の異なる数値を一律に単発の決定的な正答率と扱えません。
+
+手元では、バッチ内エントロピー、正答率、異なる解法の種類、生成長を同じ学習ステップで記録します。エントロピーの維持に成功しても、言い換えだけ増えて正答率が下がれば、解法の探索に成功したとは判断できません。

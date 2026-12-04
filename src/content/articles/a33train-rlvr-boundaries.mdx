@@ -1,0 +1,51 @@
+---
+uid: "paper:a33train-rlvr-boundaries"
+kind: "paper"
+title: "一度の正答率が上がると、解ける問題の範囲も広がるか"
+description: "同じ2問でpass@1とpass@8の順位が逆転する例から、RLVR論文がいう「能力の境界」の測り方と限界を読みます。"
+domains: ["posttraining","reasoning","evaluation"]
+aliases: ["RLVR","reasoning capacity boundary","pass@k","sampling coverage"]
+year: 2025
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/537d5aa768c2d534016a4d06f87bc8fb-Abstract-Conference.html"}
+originalTitle: "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?"
+authors: "Yang Yue, Zhiqi Chen, Rui Lu, Andrew Zhao, Zhaokai Wang, Yang Yue, Shiji Song, Gao Huang"
+version: "arXiv v1（初稿）、NeurIPS 2025 掲載"
+identifiers: ["arxiv:2504.13837"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"technology:a33train-best-of","reason":"候補に正解が入る割合と、選択器が選べる割合を分ける"}]
+sources: [{"title":"Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?","url":"https://arxiv.org/html/2504.13837v1","locator":"§2–3、Fig. 1・2、サンプリング条件と推論軌跡分析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Train33Coverage from '../../components/articles/Train33Coverage.astro';
+
+## 平均点が上がっても、解けなくなった問題がある？
+
+自動採点できる正答に報酬を与えるRLVRをかけると、普段の生成は正解に寄りやすくなります。一方で、一回だけの採点では「以前からまれに出ていた正答が頻繁に出るようになった」のか、「以前はほとんど出せなかった解法が新しく出るようになった」のかは区別できません。この研究は一問当たりの生成回数を増やし、モデルごとの成功範囲を比較しました。
+
+## 同じ二問で、評価するkだけを変える
+
+教育用の模型です。最初の方策はA・Bのどちらも確率0.3で解けるとします。強化学習後の方策はAで0.9、Bで0。単発の平均は0.30から0.45へ上がります。それぞれ独立にk回生成すると、一度でも正解が入る確率は全試行が外れる確率の補数です。
+
+<Formula tex={String.raw`C(k)=\frac{1}{M}\sum_{q=1}^{M}\big[1-(1-p_q)^k\big]`} />
+
+| 模型の方策 | Aのpass@8 | Bのpass@8 | 2問平均 |
+|---|---:|---:|---:|
+| 学習前 | 1−0.7⁸≈0.942 | 約0.942 | 約0.942 |
+| 学習後 | 1−0.1⁸≈1 | 0 | 約0.500 |
+
+<Train33Coverage />
+
+平均正答率を代入して1−(1−0.45)⁸を計算すると、AとBの間の偏りを消してしまいます。先に問題ごとの値を出してから平均する順序が重要です。また、pass@8は事後的に正解を見分けられる場合の被覆です。8候補からオンラインの採点器に選ばせた一回答は、誤った候補を選ぶ場合があります。
+
+## 著者は何を揃え、どこに違いを認めた？
+
+原典v1は数学・コード・視覚推論を対象に、基盤とRL後を複数のkで評価しました。主要な生成設定は温度0.6、top-p 0.95、上限16,384 Token。モデル間の比較でfew-shotの正解例を片方だけに加える影響にも注意しています。Fig. 1ではRL更新につれてpass@1が改善しながら、pass@256が低下する条件を示します。多くの生成から正答を見つける評価と、普段の一回で当てる評価が、異なる偏りを拾った結果です。
+
+さらにRLモデルの軌跡を基盤側がどの程度の尤度で説明できるかを調べ、既存分布内の解き方を強くしたという解釈を検討しています。有限のkで一度も成功しなかったとき、真の確率が0であるとは言えません。温度やtop-p、生成上限を替えると観測できる範囲も変わります。
+
+## この実験から、次のモデルの何を調べられる？
+
+個々の質問を「両方で解ける」「基盤のみ」「RL後のみ」「両方で未観測」に分け、何回・どの設定で観測した分類かを残します。回答抽出の失敗や偶然の正答が多い問題は、途中式や検証を別途確認します。原典が調べた基盤・アルゴリズム・計算予算の範囲での実証結果と、あらゆる学習で新しい能力が生まれないという一般則を同一視できません。
