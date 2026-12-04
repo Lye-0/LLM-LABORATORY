@@ -1,0 +1,28 @@
+---
+uid: technology:unitb-struct-rollout-flow-bottleneck
+kind: technology
+title: 二層にまたがる注意の経路で、経路積と輸送容量を比較する
+description: 同じグラフを使い、道ごとの積と最小容量が異なる値を返す理由を確かめる。
+domains: [interpretability, attention, foundations]
+aliases: ["attention rollout","capacity bottleneck"]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:linear']
+related: [{"id":"paper:unitb-struct-attention-flow","reason":"rolloutとflowの定義を参照する"}]
+sources: [{"title":"原典で確かめる","url":"https://aclanthology.org/2020.acl-main.385/","locator":"§2、attention flow"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TwoLayerRoute from '../../components/articles/TwoLayerRoute.astro';
+
+## 同じ線の太さを、確率と容量のどちらで読む？
+
+<TwoLayerRoute />
+
+図の出力Bから入力Aに届く量を考えます。出力は中間A/Bへ.5ずつ。中間Aから入力Aへ1、中間Bから入力Aへ.4です。順に選ぶ比率として読めば、rolloutは.5×1＋.5×.4＝.7です。
+
+各辺の数字を一度に流せる容量として読むと、上の枝はmin(.5,1)＝.5、もう一方はmin(.5,.4)＝.4を運べます。ここでは二経路が辺を共有しないので、入力Aを一つの行先にした最大流は.9。両経路のAへの最後の部分が一本の容量.6の辺に合流する別図なら、合計も.6以下です。
+
+<Formula tex={String.raw`\text{一つの直列経路: }\quad w_{\rm rollout}=p q,\qquad f_{\max}=\min(p,q)`} />
+
+行先ごとに別々に計算した最大流は、それぞれ同じ辺を使えるため、全入力への確率分布として直接足し合わせられません。出力Tokenに対し寄与の比を表示するなら、個別計算後の正規化を明示します。

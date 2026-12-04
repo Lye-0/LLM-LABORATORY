@@ -1,0 +1,32 @@
+---
+uid: technology:fixed-point-residual
+kind: technology
+title: 反復の前後で値が0.01しか変わらないとき、解までの距離も0.01か
+description: 同じ残差を持つ二つの更新式を使い、停止判定で観測できる量と解の誤差を区別する。
+domains: [foundations, architectures, inference]
+aliases: [fixed-point residual, contraction, stopping tolerance, 収束判定]
+status: published
+prerequisites: ['paper:deep-equilibrium-state']
+related: [{id: 'atlas:recurrent-depth-and-equilibrium', reason: '内部の反復を止める条件を研究ごとに比べる'}, {id: 'paper:stabilizing-equilibria', reason: '局所的な傾きを正則化する理由を読む'}]
+sources: [{title: 'Deep Equilibrium Models', url: 'https://arxiv.org/pdf/1909.01377', locator: '固定点と根探索での残差'}, {title: 'Stabilizing Equilibrium Models by Jacobian Regularization', url: 'https://proceedings.mlr.press/v139/bai21b/bai21b.pdf', locator: '状態のJacobianと固定点反復の安定性'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 本当の答えが分からないから、前後の値を比べる
+
+隠れ状態zをもう一度モデルに通し、F(z)−zを調べます。これを固定点の残差と呼びます。実行中はこの差を測れますが、真の解が未知なら解までの距離は直接測れません。
+
+<EvaluationMarks axes={['今のz','次のF(z)','残差の絶対値','解2までの距離']} rows={[
+  {label:'0.5z＋1',cells:['1.98','1.99','0.01',{text:'0.02',focus:true}]},
+  {label:'0.99z＋0.02',cells:['1.00','1.01','0.01',{text:'1.00',focus:true}]}
+]} caption="両方とも固定点は2ですが、後者は一回で誤差の1%しか取り戻しません。残差だけを読めば、解の近さが50倍異なることを見逃します。" />
+
+## 傾きの上限が分かればどこまで言える？
+
+Fが考えている領域内で距離を最大q倍（0以上1未満）に縮め、そこに固定点z★があるとします。zからz★までを、いったんF(z)を経由して測る三角不等式を使います。
+
+<Formula tex={String.raw`\|z-z^*\|\le \|z-F(z)\|+q\|z-z^*\|`} />
+<Formula tex={String.raw`\|z-z^*\|\le \frac{\|F(z)-z\|}{1-q}`} />
+
+q＝0.5なら0.01/0.5＝0.02、q＝0.99なら0.01/0.01＝1。例ではちょうど等号になります。モデルで一度だけ測った方向微分を、領域全体のqだと仮定することはできません。反復回数や残差と併せ、予算を増やしたときの予測の変化も記録すると、停止条件が目的に合っているかを検討できます。

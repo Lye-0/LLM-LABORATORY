@@ -21,6 +21,14 @@ export const researchMaps: ResearchMap[] = [
   ...trainingAtlas,
   ...evaluationAtlas,
   {
+    slug: 'recurrent-depth-and-equilibrium', domain: 'architectures', title: '共有した層を何回動かし、どの状態を出力するか',
+    question: '一つのTokenを決めるまでに追加する内部計算を、どこで止めるか。学習中に保存する量は何で決まるか。',
+    edges: [
+      {from:'deep-equilibrium-state',to:'stabilizing-equilibria',relation:'改良',explanation:'DEQの解を定義する共有ブロックを保ち、解付近で状態を少し動かした場合の増幅を正則化する。収束に必要な関数評価回数と、最終予測を別々に検査する。',evidence:'https://proceedings.mlr.press/v139/bai21b/bai21b.pdf'},
+      {from:'deep-equilibrium-state',to:'unitb-train-recurrentdepth',relation:'比較',explanation:'平衡モデルは固定点の式をどこまで満たしたかに注目する。再帰深度型言語モデルでは共有コアを何回使うかを計算予算として選べる。有限回の状態が必ず平衡点であるとは仮定しない。',evidence:'https://arxiv.org/abs/2502.05171'},
+    ],
+  },
+  {
     slug: 'vocabulary-read-write', domain: 'tokenization', title: '語彙を読む計算と、次の語を書き出す計算',
     question: '語彙の行数、各帯の幅、出力確率の分母をそれぞれ変えると、どの計算が節約され、どんな語が出せるか。',
     edges: [

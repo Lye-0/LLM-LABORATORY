@@ -1,0 +1,31 @@
+---
+uid: comparison:unitb-struct-input-attribution
+kind: comparison
+title: 入力語の影響をたどるとき、線の太さ・ベクトル・クラスのどれを残す？
+description: 同じ二層の例で、rollout、最大流、GlobEnc、ALTI、DecompXがそれぞれ答える質問を比較する。
+domains: [interpretability, attention, evaluation]
+aliases: [attention rollout, effective attention, GlobEnc, ALTI, DecompX]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:linear']
+related: [{id: 'paper:unitb-struct-attention-flow', reason: '経路の積と容量を分ける'}, {id: 'paper:unitb-struct-alti', reason: '合計と各寄与の向きを調べる'}, {id: 'paper:unitb-struct-decompx', reason: '語別のベクトルを分類Headまで保持する'}, {id: 'paper:residual-norm-token-mixing', reason: '残差も含むToken混合の前提を確かめる'}]
+sources: [{title: 'Attention Flow', url: 'https://aclanthology.org/2020.acl-main.385/', locator: '§2'}, {title: 'GlobEnc', url: 'https://aclanthology.org/2022.naacl-main.19/', locator: '§3–4'}, {title: 'ALTI', url: 'https://aclanthology.org/2022.emnlp-main.595/', locator: '式9–11'}, {title: 'DecompX', url: 'https://aclanthology.org/2023.acl-long.149/', locator: '§3'}]
+---
+import TwoLayerRoute from '../../components/articles/TwoLayerRoute.astro';
+
+## 入力Aの重要度を一つの数で表示したい
+
+二層先の出力Bに対して「Aから来た」と言える意味は一つではありません。つながる道をたどりたいのか、届いたベクトルがどの語に由来するか知りたいのか、予測したクラスを後押しした語を知りたいのかを先に決めます。
+
+<TwoLayerRoute />
+
+| 方法 | 層をつなぐ前に何を残す？ | この例をどう読む？ |
+|---|---|---|
+| Rollout | 各層で残差を考慮した注意の比率 | 入力Aに戻る二経路の積を足し.7 |
+| Flow | 層間の辺の容量 | この出力とAの組の最大流は.5＋.4＝.9 |
+| GlobEnc | 正規化・残差を考慮した寄与ベクトルのノルム由来の量 | 生の注意の比率を置き換え、層間で集約する |
+| ALTI | 残差・正規化を含む合計から各位置の寄与までのL1距離で作る相互作用 | 同じ長さでも向きによって各辺が変わる |
+| DecompX | 元入力に由来するベクトルを層間でも分けて運ぶ | 分類行に対する正負を最終段で読める |
+
+例えば最終段でA由来の(2,0)とB由来の(0,2)が残れば、大きさは両方2でも、分類行(1,−1)に対しては＋2と−2です。絶対値や正の比率だけを残すと、どちらがそのラベルの選択に逆らったかは失われます。
+
+入力語を消して再実行する検査では、他の全Tokenの表現やAttention自体も変わります。選んだ帰属法の数字と削除後の性能差を比べるときは、削除・置換のルール、出力のクラス、評価する層と入力文をそろえます。

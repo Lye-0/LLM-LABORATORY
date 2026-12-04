@@ -84,6 +84,17 @@ export const structureAtlas: ResearchMap[] = [
     ],
   },
   {
+    slug: 'input-token-attribution',
+    domain: 'interpretability',
+    title: '注意行列から、元の入力語が予測したクラスへ届く過程を追う',
+    question: '注意行列をたどるときに落ちる情報を、残差・正規化・ベクトルの方向から検査する。',
+    edges: [
+      {from:'unitb-struct-attention-flow',to:'unitb-struct-globenc',relation:'改良',explanation:'GlobEncは層別の結果を連結するrolloutを取り入れ、各辺の基礎に生の注意だけでなく正規化を含むEncoderの寄与量を使う。辺の作り方と層をまたぐ集約を分ける。',evidence:'https://aclanthology.org/2022.naacl-main.19/'},
+      {from:'residual-norm-token-mixing',to:'unitb-struct-alti',relation:'引用',explanation:'残差と正規化を含むAttentionブロックを入力位置別のベクトルに分解する研究を参照し、ALTIは出力とのL1距離によってその方向も考慮する。',evidence:'https://aclanthology.org/2022.emnlp-main.595/'},
+      {from:'unitb-struct-globenc',to:'unitb-struct-decompx',relation:'改良',explanation:'層ごとにスカラー化した行列を掛ける場合に対し、DecompXは入力位置別ベクトルを層を越えて伝播し、FFNと分類器を含める。正負を持つクラスごとの読み出しを区別できる。',evidence:'https://aclanthology.org/2023.acl-long.149/'},
+    ],
+  },
+  {
     slug: 'context-head-functions',
     domain: 'interpretability',
     title: '反復列の続きを読むHeadから、文脈内の課題実行へ',

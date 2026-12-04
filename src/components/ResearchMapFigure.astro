@@ -15,6 +15,7 @@ import ResidualNormRoutes from './articles/ResidualNormRoutes.astro';
 import MlpDownColumns from './articles/MlpDownColumns.astro';
 import EditProjectionPlane from './articles/EditProjectionPlane.astro';
 import InductionShift from './articles/InductionShift.astro';
+import TwoLayerRoute from './articles/TwoLayerRoute.astro';
 import LoraPaths from './articles/LoraPaths.astro';
 import XposEnvelope from './articles/XposEnvelope.astro';
 import BigBirdMasks from './articles/BigBirdMasks.astro';
@@ -32,7 +33,11 @@ import AttentionSupport from './articles/AttentionSupport.astro';
 
 import VocabHeadPaths from './articles/VocabHeadPaths.astro';
 
+import EquilibriumSteps from './articles/EquilibriumSteps.astro';
+
 const illustrations = {
+  'input-token-attribution': [TwoLayerRoute,'入力へ戻る二経路の積と容量を分けて読む','/reference/compare/methods/unitb-struct-input-attribution/'],
+  'recurrent-depth-and-equilibrium': [EquilibriumSteps,'同じ更新を反復する場合と、その固定点を解く場合','/papers/deep-equilibrium-state/'],
   'context-head-functions': [InductionShift,'以前の同じ語と、続きの語がある位置を分ける','/papers/unitb-struct-induction-heads/'],
   'vocabulary-read-write': [VocabHeadPaths,'語の確率と、語群の中での条件付き確率','/papers/unitb-vocab-adaptivesoft/'],
   'ffn-knowledge-editing': [EditProjectionPlane,'保存したいキーに沿った修正量だけを落とす','/papers/unitb-struct-alphaedit/'],

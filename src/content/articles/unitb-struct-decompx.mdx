@@ -1,0 +1,31 @@
+---
+uid: paper:unitb-struct-decompx
+kind: paper
+title: 入力語ごとのベクトルを、分類の最後まで分けて運ぶ
+description: 層ごとに寄与を一つの数に縮めた場合に失う方向と、分類の符号を簡単な例で示す。
+domains: [interpretability, attention, evaluation]
+aliases: ["decompx","DecompX"]
+year: 2023
+originalTitle: "DecompX: Explaining Transformers Decisions by Propagating Token Decomposition"
+authors: "Ali Modarressi, Mohsen Fayyaz, Ehsan Aghazadeh, Yadollah Yaghoobzadeh, and Mohammad Taher Pilehvar"
+version: "ACL Anthology 会議録掲載版 2023.acl-long.149"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.acl-long.149/"}
+identifiers: ["doi:10.18653/v1/2023.acl-long.149"]
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:transformer-block']
+related: [{"id":"paper:unitb-struct-alti","reason":"注意重みと入力への帰属が異なる条件を比較する"}]
+sources: [{"title":"DecompX: Explaining Transformers Decisions by Propagating Token Decomposition","url":"https://aclanthology.org/2023.acl-long.149/","locator":"§3、分解ベクトルの伝播、FFNとClassifierへの帰属"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 前層で同じ大きさの寄与がある。次層でも同じか
+
+二つの語から、ある位置に届いた寄与をc₁=(1,0), c₂=(0,1)とします。各語の長さだけに縮めると両方1です。次の分類器の行w=(3,−2)には、最初の語が＋3、次の語が−2を与え、二つを合わせたLogitは＋1。途中で大きさだけを記録すると、この相殺を復元できません。
+
+<Formula tex={String.raw`h=c_1+c_2,\qquad w^\top h=w^\top c_1+w^\top c_2=3-2=1`} />
+
+DecompXはEncoder各層で、各入力Tokenに帰属させたベクトルを分けて次層へ運びます。Attentionだけでなく非線形FFN、分類Headまで追い、どのクラスを選ぶ方向に寄与したかを調べます。非線形演算は各成分に独立適用して足せません。たとえばReLU(2−3)＝0ですが、ReLU(2)＋ReLU(−3)＝2。そこで実際の合計入力に対する活性化の動作をもとに分解を伝播させます。バイアスを各語へどう分けるかにも選択が残ります。
+
+著者はテキスト分類で、帰属が高い語の摂動などを用いて、既存のベクトルベースの分析や勾配による手法と比較しました。最後に分けた量を足せば元の予測を再構成できることと、入力文から本当にその語を削ったときの変化は別です。後者では他の位置のAttentionも全層で再計算されます。

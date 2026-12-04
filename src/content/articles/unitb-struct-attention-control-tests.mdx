@@ -1,0 +1,34 @@
+---
+uid: paper:unitb-struct-attention-control-tests
+kind: paper
+title: 意味のあるAttentionの説明かを、どんな対照で調べる？
+description: 同じ出力になる別の注意分布を一度見つけた後、均一な分布や学習条件を使って検査する。
+domains: [interpretability, attention, evaluation]
+aliases: ["attention-control-tests","Attention is not not Explanation"]
+year: 2019
+originalTitle: "Attention is not not Explanation"
+authors: "Sarah Wiegreffe and Yuval Pinter"
+version: "ACL Anthology 会議録掲載版 D19-1002"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D19-1002/"}
+identifiers: ["doi:10.18653/v1/D19-1002"]
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:transformer-block']
+related: [{"id":"paper:eval-attentionexplanation","reason":"注意重みと入力への帰属が異なる条件を比較する"}]
+sources: [{"title":"Attention is not not Explanation","url":"https://aclanthology.org/D19-1002/","locator":"§2–3、四つの対照実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 別の分布でも同じ予測が出た。そこから何が言える？
+
+ある文でモデルが(0.8,0.1,0.1)を使い、予測が肯定になった。別の注意重みでも肯定のままなら、この一例で出力を保つ重みは一意ではありません。一方、そのAttention機構を使ってモデルが何を学んだか、別の重みを文ごとに自由に当てるだけでなく同一の生成規則で再現できるかは、別の実験を要します。
+
+|対照|固定するもの|何を調べる？|
+|---|---|---|
+|均一重み|各位置への重みを等分|入力に応じた注意の選択が性能に寄与するか|
+|乱数種を変える|学習課題・設計|普通にもう一度学習したときにどこまで重みが変わるか|
+|学習済みの重みを固定する検査|指定した学習済み成分|他の学習可能部分で補償できるか|
+|逆向きの目的を持つ学習|出力の似方と注意を離す目標|別の注意を使うモデルを一貫して構築できるか|
+
+三位置のValueがすべて(1,2)なら、元の分布でも均一分布でも出力は(1,2)。均一で変化しないとき、どのケースでも元の注意が妥当な説明になるとは結論できません。著者は複数のNLPデータと主に再帰型の分類モデルで四つの検査を比較し、「説明」と呼ぶときの問いと対照条件の明示を求めました。Transformerの全層・すべてのHeadを無条件に視覚的説明と認める主張ではありません。
