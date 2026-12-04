@@ -1,0 +1,11 @@
+<figure>
+  <svg viewBox="0 0 330 188" role="img" aria-label="横軸は過去の先頭0から現在1、縦軸は入力の値。0から2に跳ぶ段差に、平均1の水平線または−0.5から2.5へ上がる直線を当てる。">
+    <path d="M40 17V149H300" fill="none" stroke="var(--muted)"/>
+    <path d="M42 121H169V41H296" fill="none" stroke="var(--text)" stroke-width="3"/>
+    <path d="M42 81H296" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4"/>
+    <path d="M42 141L296 21" fill="none" stroke="var(--amber)" stroke-width="2"/>
+    <g fill="var(--text)" font-size="12"><text x="17" y="125">0</text><text x="17" y="85">1</text><text x="17" y="45">2</text><text x="36" y="167">0</text><text x="153" y="167">1/2</text><text x="291" y="167">1</text><text x="102" y="185">正規化した過去の時刻</text></g>
+  </svg>
+  <figcaption>段差が観測済みの履歴。破線は平均だけを保存した復元、斜線は平均と傾向を保存した復元です。2係数にすると上昇傾向が見えますが、中央の不連続は消えます。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:34rem;margin:auto}</style>
