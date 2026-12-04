@@ -16,6 +16,7 @@ sources:
 ---
 
 import CalculationPath from '../../components/articles/CalculationPath.astro';
+import ReadoutContours from '../../components/articles/ReadoutContours.astro';
 
 import Formula from '../../components/articles/Formula.astro';
 
@@ -39,6 +40,8 @@ Bの順位は2位から1位へ動きました。これは途中でAを実際に�
 <CalculationPath steps={[{"label":"同じ位置を選択","value":"層ℓの [B,T,D] → [B,D]"},{"label":"最終正規化","value":"各行のD成分を正規化"},{"label":"語彙への投影","value":"[B,D] → [B,V] → Top-k"}]} caption="途中層から出た観測用の枝です。そこから選んだTokenを次の入力に足す操作は含みません。" />
 
 ## スコア差が動かなくても、隠れ状態は変わる？
+
+<ReadoutContours />
 
 上の途中層の (2,1) に (1,1) を足すと、状態は (3,2) に動きます。表と同じ重みで読めば、3候補のスコアは (2,1,−2) から (3,2,−3) に変わります。AとBの差はどちらも1です。二つの行の差が (1,−1) なので、動かした方向と直交するからです。
 
