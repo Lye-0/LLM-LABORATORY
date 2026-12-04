@@ -1,0 +1,8 @@
+---
+const rows=[[9,8,7],[2,1,0]];
+---
+<figure><svg viewBox="0 0 373 164" role="img" aria-label="各入力Top2はAが9,8、Bが2,1。バッチTop4はAが9,8,7、Bが2。同じ4枠でも採用場所が異なる。">
+ {['各入力で2枠','2入力を合わせ4枠'].map((name,m)=><g transform={`translate(${m*182+5},0)`}><text x="86" y="23" text-anchor="middle">{name}</text>{rows.map((row,r)=><g><text x="0" y={61+r*45}>{r?'B':'A'}</text>{row.map((n,c)=>{const keep=m===0?c<2:r===0||c===0;return <g><rect x={17+c*52} y={38+r*45} width="45" height="32" stroke={keep?'var(--accent)':'var(--line)'} stroke-width={keep?2:1} fill={keep?'var(--surface)':'none'} stroke-dasharray={keep?undefined:'3 2'}/><text x={39+c*52} y={60+r*45} text-anchor="middle">{n}</text></g>})}</g>)}</g>)}
+ <text x="8" y="148">実線の4成分を残す。Aの7とBの1が入れ替わる。</text>
+</svg><figcaption>同じ平均発火数2でも、全体から選ぶと各Tokenあたりの採用数は変わります。</figcaption></figure>
+<style>svg{display:block;width:min(100%,35rem)}text{font:12px system-ui;fill:var(--text)}</style>

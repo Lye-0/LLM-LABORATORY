@@ -93,6 +93,7 @@ export const researchMaps: ResearchMap[] = [
     edges:[
       {from:'toy-feature-superposition',to:'sae',relation:'比較',explanation:'人工モデルでは入力特徴が既知なので、3方向を2成分に詰めたときの干渉を正解と比較できる。学習済み言語モデルのSAEでは、元の特徴は与えられず、活性を再構成する辞書を推定してから各特徴の解釈や介入を検査する。',evidence:'https://transformer-circuits.pub/2022/toy_model/index.html'},
       {from:'sae',to:'jump-relu-sae',relation:'改良',explanation:'少数の辞書方向を足す構造を使い、Encoderでどの特徴を採るかを学習可能な境界で決める。採用した係数の大きさと、採用個数に掛ける罰則を区別する。',evidence:'https://arxiv.org/html/2407.14435v1'},
+      {from:'jump-relu-sae',to:'unitd-struct-batchtopk-budget',relation:'比較',explanation:'JumpReLUは学習した境界を各latentに使う。BatchTopKはまずバッチ全体の採用枠を指定して、その場で複雑な入力へ多くの発火を渡せる。同じ平均発火数でも、どの入力で特徴が見落とされたかは別に測る。',evidence:'https://arxiv.org/abs/2412.06410'},
       {from:'jump-relu-sae',to:'sae-benchmark',relation:'比較',explanation:'前者は疎性を揃えた再構成と特徴の解釈を調べる。後者は異なる方式の辞書に対して、概念の読み出しや介入など用途ごとの評価を行う。ここでの線は教材を読み比べる経路を示す。',evidence:'https://proceedings.mlr.press/v267/karvonen25a.html'},
       {from:'sae-benchmark',to:'sae-evaluation-reliability',relation:'引用',explanation:'後続研究はSAEBenchの指標を直接対象に、同じ辞書を測り直す揺れ、正解方向を持つ人工辞書での相関、訓練中の識別力を調べた。条件ごとの制約を確認する監査であり、全評価項目を一括して否定する結果ではない。',evidence:'https://arxiv.org/html/2605.18229v1'},
     ],

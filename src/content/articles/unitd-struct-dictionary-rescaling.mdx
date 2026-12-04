@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-dictionary-rescaling
+kind: technology
+title: 辞書方向を2倍、発火を半分にすると、再構成と疎性罰則はどう変わる？
+description: 同じ復元でもL1の大きさが変わるスケール自由度から、辞書方向の正規化や評価条件を読む。
+domains: [interpretability, representations]
+aliases: ["decoder norm","SAE scale ambiguity"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-gated-sae-amplitude","reason":"振幅推定と疎性の罰則へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2404.16014","locator":"shrinkage and sparsity penalties"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 係数2と方向(3,0)を使ったら復元は(6,0)
+
+辞書方向を(6,0)、係数を1に変えても復元は同じです。正の定数cで方向を伸ばし、係数を逆数だけ小さくすれば、疎符号の線形な復号側からは区別できません。
+
+<Formula tex={String.raw`a d=(a/c)(cd),\qquad \|a/c\|_1=\|a\|_1/c\quad(c>0)`} />
+
+発火した個数L0は1のままですがL1は2から1へ下がります。「より疎になった」と評価する前に、辞書の列長が同じ尺度に保たれているか、スケールを考慮した罰則が使われたかを確認します。
+
+この等式は観測された係数と復号方向の組についてです。実際のEncoder、バイアス、しきい値も伴うネット全体では、辞書の列だけを勝手に伸ばしても適切な係数へ自動で変わるわけではありません。再構成、生の発火値、発火頻度を別々に比較します。

@@ -17,3 +17,9 @@
 論文10件はMLP-Mixer、ResMLP、gMLP、Monarch、Monarch Mixer、SGConv、StripedHyena 2、TCN、ConvS2S、Block Tensor-Train。5技術は二軸、dilationの到達集合、空間ゲートの因果性、ブロック積の到達範囲、長いフィルタの自由度。既存Hyenaと既存ViT側へ接続した。
 
 別担当が位置差2と特徴差1、gate出力8/15、長さ256のMonarch係数8,192対65,536、dilation 1/2/4で受容野8、未来値の反転で不正なゲート入力が14→−6へ動くことを確認した。D累計45 MDX・32数式を検査した。
+
+## 第4組　疎な辞書の発火、取り逃がし、モデル間差分
+
+10論文は大規模TopK SAE、Gated SAE、BatchTopK、吸収、hedging、単層transcoder、2026年の異構造モデルdiffing・Delta-Crosscoder・推論特徴の反証・DualSAE。5技術は辞書のスケール、バッチ境界、階層特徴のrecall、辺の前活性寄与、対の差分誤差。既存のCross-layer transcoder、Matryoshka、SAE評価Atlasへ接続した。
+
+独立担当は発火4枠の3対1配分、親特徴の再現率、誤差の方向、前活性と実際の下流発火、尺度を伸縮して同じ復元でもL1だけ変わることを確認した。D累計60 MDX・44数式を検査した。

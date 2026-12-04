@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-delta-crosscoder
+kind: paper
+title: ほとんど同じモデル同士で、微調整による小さな差を拾う
+description: 共有信号が大きいときの別々の復元と、対応入力で測った差分を直接合わせる目的を読む。
+domains: [interpretability, representations, mlp]
+aliases: ["delta-crosscoder"]
+year: 2026
+originalTitle: "Delta-Crosscoder: Robust Crosscoder Model Diffing in Narrow Fine-Tuning Regimes"
+authors: "Aly Kassem, Thomas Jiralerspong, Negar Rostamzadeh, Golnoosh Farnadi"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2603.04426v1"}
+identifiers: ['arxiv:2603.04426']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-cross-architecture-dictionary","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Delta-Crosscoder: Robust Crosscoder Model Diffing in Narrow Fine-Tuning Regimes","url":"https://arxiv.org/pdf/2603.04426v1","locator":"method・paired activations・10 model organisms"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 全体をよく復元しただけで、変わった部分も復元できたか
+
+教育例でbase活性(100,0)、微調整後(100,1)とします。両方を(100,0)で近似すれば総量に対する再構成は非常によく見えますが、モデル間の差(0,1)はすべて落ちます。Delta-Crosscoderは対応入力の両活性を扱い、差そのものの再構成へ重きを置き、BatchTopKの疎性と組み合わせます。
+
+<Formula tex={String.raw`\|(x^B-x^A)-(\hat x^B-\hat x^A)\|_2^2=\|(0,1)-(0,0)\|_2^2=1`} />
+
+差分を取ると共通の100は消えます。しかし入力Aに異なる例Bを誤対応させれば差の中に入力自体の違いが入るので、同一入力・対応位置・関連する層のペアが必要です。異なる幅・任意の基底のモデル同士では単純引き算を定義できません。
+
+原論文は狭い微調整による局所的な行動差を持つ複数の制御モデルを使い、方向を見つけるだけでなく対応する方向に介入した行動変化も調べました。10のmodel organismでの結果は、任意の実運用モデル間で全差異を網羅できるという証明ではありません。

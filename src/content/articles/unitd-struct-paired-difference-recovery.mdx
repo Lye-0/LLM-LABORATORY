@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-paired-difference-recovery
+kind: technology
+title: 二つのモデルの復元誤差が同じでも、差分の復元誤差は同じか
+description: 対応入力の二つの誤差が相殺するか重なるかをベクトルの式で確かめる。
+domains: [interpretability, representations]
+aliases: ["paired difference reconstruction","crosscoder residual"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-delta-crosscoder","reason":"2モデルの差を優先する辞書学習へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2603.04426","locator":"delta reconstruction objective"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## それぞれの再構成が1だけずれた
+
+スカラーの実活性A=100、B=102を考えます。推定A=99,B=101なら個別誤差はいずれも−1でも差は2で正確。A=101,B=101だと各誤差の絶対値は同じ1なのに予測差0、真との差は−2になります。
+
+<Formula tex={String.raw`e_{\Delta}=(\hat x^B-\hat x^A)-(x^B-x^A)=e_B-e_A`} />
+
+二つの個別MSEだけを報告すると、誤差の符号・方向がそろっているかは分かりません。差分MSEを評価するときには、同じ入力・同じ位置で、本来の差が測れる座標系を使います。別の幅のモデルには対応写像やモデル別の復号が必要で、単に要素番号で引き算はできません。
+
+差分をよく復元できても、それが利用者の知りたい振る舞いの変化と関係するとは限らず、対応する出力や介入で確認します。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-transcoder-preactivation-edge
+kind: technology
+title: 学習した二つの辞書方向から、特定入力の前活性寄与を計算する
+description: 向きの内積、現在の発火量、次のゲートの開閉を三段に分ける。
+domains: [interpretability, representations]
+aliases: ["transcoder virtual weights","feature edge contribution"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-transcoder-mlp","reason":"MLPを近似した特徴回路の原典へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2406.11944","locator":"input-invariant and input-dependent circuit terms"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import FeatureEdgeDot from '../../components/articles/FeatureEdgeDot.astro';
+
+<FeatureEdgeDot />
+
+上流の辞書方向d=(2,1)、下流の読み方向e=(1,−1)なら、内積は1。一つのpromptでa=3なら寄与3です。別の上流成分やバイアスが−5を足せば、次の特徴の前活性は−2でReLU後は0。上流単独の方向に正の結び付きがあっても、下流は発火しません。
+
+<Formula tex={String.raw`u_k=b_k+\sum_j a_j(e_k^\top d_j),\qquad a_k'=\max(0,u_k)`} />
+
+候補辺のスコアを作る際、固定内積だけ、入力固有のaを掛けた値、下流ゲート通過後の効果では答える問いが違います。正の辺を一つ強めて発火に十分な変化を与えると、その前後で微分も変わります。元モデルのMLPと代理transcoderの差がある場合は、代理の辺だけで説明した範囲を評価します。
