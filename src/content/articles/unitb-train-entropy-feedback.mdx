@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-entropy-feedback"
+kind: "technology"
+title: "Tokenの驚きに応じて候補の幅を戻すフィードバックを追う"
+description: "同じ目標で珍しい語と普通の語を続けて引いたとき、制御値がどう変わるかを時系列で計算する。"
+domains: ["optimization","representations"]
+aliases: ["surprisal control","negative feedback decoding","target perplexity"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-mirostat","reason":"実際の候補集合と制御量の関係へ進む"}]
+sources: [{"title":"Mirostat","url":"https://arxiv.org/abs/2007.14966","locator":"Mirostat update ruleとtarget cross entropy"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 長い応答が、予測しやすい言い回しへ偏っていく
+
+もし直近の生成が目標よりありふれたTokenばかりなら、次の候補集合を少し緩めたい。逆に意外な語ばかりなら絞りたい。教育用にμₜ₊₁=μₜ−η(sₜ−τ)、目標τ=2 bit、η=0.5、μ₀=3として数の動きを追います。
+
+<Matrix corner="観測順" columns={["観測した確率","s=−log₂p","次のμ"]} rows={["1","2","3"]} cells={[["1/2","1","3.5"],["1/4","2","3.5"],["1/16","4","2.5"]]} emphasis={[[2],[2],[2]]} caption="3語の平均surpriseは7/3 bitで目標より大きく、最後のμは初期より小さい。μは語数そのものではなく候補を制御するパラメータ。" />
+
+誤差を小さくする向きに戻す負帰還でも、1回の観測は偶然に左右されます。ηが大きいと反応は速く、出力と逆方向の振れも増え得ます。τ=2 bitに対応するperplexityは2²=4。平均驚きがこの値に近づくことは、常に4語から一様に引いたことや、回答が事実として正しいことを意味しません。
+
+どの分布でサンプルしどの分布の確率をログへ記録したかは明示します。切り落とす前の確率と候補内で再正規化した確率は同じではありません。

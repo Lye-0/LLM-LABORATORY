@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-utility-decision"
+kind: "technology"
+title: "次の一語の確率と、完成した答えの期待効用を見分ける"
+description: "同じ分布に異なる損失を当てると、最適な提出値が最頻・平均・中央値に分かれる例を計算する。"
+domains: ["optimization","representations"]
+aliases: ["minimum Bayes risk","Bayes decision","expected utility"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-mbr","reason":"応答候補を疑似参照で比較する方法を見る"}]
+sources: [{"title":"Sampling-Based Approximations to Minimum Bayes Risk Decoding","url":"https://aclanthology.org/2022.emnlp-main.754/","locator":"§2、selection by expected utility"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 最も起こりそうな結果を答えることが、いつも一番得か？
+
+真の数が0,1,10のいずれかで、確率が0.4,0.35,0.25と仮定します。採点が完全一致なら単独で最も多い0が有利。一方、誤りの大きさも罰する採点では他の選択があり得ます。
+
+<Matrix corner="提出候補" columns={["完全一致確率","絶対誤差の期待値","二乗誤差の期待値"]} rows={["0","1","2.85"]} cells={[["0.40","2.85","25.35"],["0.35","2.65","20.65"],["0","約3.575","約17.228"]]} emphasis={[[0],[1],[2]]} caption="最後の列の最小は平均0×.4+1×.35+10×.25=2.85。絶対誤差の最小は中央値1、完全一致なら0。答えの候補を実数に広げた場合の比較。" />
+
+1を出したときの絶対誤差は0.4×1＋0.35×0＋0.25×9＝2.65です。二乗誤差は0.4×1＋0.25×81＝20.65。分布を変えていなくても、どんな失敗を重く扱うかで決定が変わります。
+
+実際の翻訳では真の分布を直接知らず、モデルからのサンプルで期待効用を近似します。効用が語の一致だけなら事実性の失敗を拾えず、答え候補そのものを狭くすれば分布全体での最適決定とも一致しません。

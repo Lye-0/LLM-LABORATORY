@@ -1,0 +1,25 @@
+---
+uid: "comparison:unitb-train-decoder-choice"
+kind: "comparison"
+title: "復号で足す信号を、属性・層・完成回答の効用から選ぶ"
+description: "同じ二候補について、外部の教師を使うか、内部の分布を比べるか、生成後に選ぶかを切り分ける。"
+domains: ["reasoning","systems"]
+aliases: ["decoding methods","controlled generation","MBRと対照復号"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-fudge","reason":"将来属性を語選択へ戻す"},{"id":"paper:unitb-train-dola","reason":"層ごとの語彙証拠を比較する"},{"id":"paper:unitb-train-mbr","reason":"完成文の期待効用を計算する"}]
+sources: [{"title":"FUDGE","url":"https://aclanthology.org/2021.naacl-main.276/","locator":"§2、属性付き分布"},{"title":"DExperts","url":"https://aclanthology.org/2021.acl-long.522/","locator":"§2、対数スコアの合成"},{"title":"MBR decoding","url":"https://aclanthology.org/2022.emnlp-main.754/","locator":"§2、decision space"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ入力の同じA/B候補をどう変える？
+
+あるprefixにベース分布(0.6,0.4)を持つ生成器を使います。望む属性を残す、後段の語彙証拠を生かす、完成した回答全体の効用を比べる、では、どの段階に何を足すかが違います。
+
+<Matrix corner="方式" columns={["追加で用意するもの","A,Bの何を比べるか","いつ決めるか"]} rows={["FUDGE","DExperts","DoLa","MBR"]} cells={[["将来属性の分類器","各候補を仮置きした属性確率","次語ごと"],["属性別のLM","expert/比較側の確率比","次語ごと"],["同じモデルの途中層","最終層/途中層の相対変化","次語ごと"],["完成候補と疑似参照","文章対の効用の平均","生成した後"]]} emphasis={[[1],[1],[1],[2]]} caption="表のA/Bは最初の3行で次の語候補。最終行のみ、それぞれから始まる完成文が揃って初めて比較できる。" />
+
+FUDGEの属性確率がA=0.2,B=0.9なら積は0.12と0.36で、再正規化すると(0.25,0.75)。DExpertsで属性モデルの比がA=2,B=1なら(1.2,0.4)を正規化し(0.75,0.25)。同じベースでも追加信号の意味により逆の選択になります。DoLaでは固定の属性教師はなく、同じ語が出力層の深さでどう強まったかを読みます。
+
+特定の文体が目標ならその属性に適した信号、知識を引き出したいなら層比較の適用条件、翻訳の品質や要約の一致なら完成文の効用とその費用を調べます。これらは異なる実験から得た性能順位ではありません。候補を複数生成した後でMBRを使う場合は、その候補生成にも復号設定を併用可能です。

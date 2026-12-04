@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-dexperts"
+kind: "paper"
+title: "DExpertsで基本分布へ「望む属性に寄せる」倍率を足す"
+description: "属性データで学習した二つのモデルの尤度比と、ベースの確率がどう合成されるかを追う。"
+domains: ["posttraining","systems"]
+aliases: ["dexperts","DExperts: Decoding-Time Controlled Text Generation with Experts and Anti-Experts"]
+year: 2021
+originalTitle: "DExperts: Decoding-Time Controlled Text Generation with Experts and Anti-Experts"
+authors: "Alisa Liu, Maarten Sap, Ximing Lu, Swabha Swayamdipta, Chandra Bhagavatula, Noah A. Smith, Yejin Choi"
+version: "arXiv v2を参照。ACL 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2105.03023"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.acl-long.522/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-fudge","reason":"部分列から将来属性を推定する別の方式を見る"}]
+sources: [{"title":"DExperts: Decoding-Time Controlled Text Generation with Experts and Anti-Experts","url":"https://arxiv.org/pdf/2105.03023v2","locator":"§2–4、product of experts、sentiment controlと評価"},{"title":"ACL 2021 掲載記録","url":"https://aclanthology.org/2021.acl-long.522/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## ある言い回しが単に自然なのか、狙った文体に特有なのか？
+
+ベースLMとは別に、目的の文体で学習したexpertと、それと反対の特徴を持つ比較用LMを用意します。同じprefixから語彙Logitsを出し、基本＋α(expert−比較側)を最後にSoftmaxします。単語としての自然さをベースから保ちつつ、属性に特徴的な比を使う仕組みです。
+
+<Matrix corner="2候補・α=1" columns={["基本p","expert / 比較側","未正規化の積","正規化後"]} rows={["A","B"]} cells={[["0.6","0.8/0.4=2","1.2","0.90"],["0.4","0.2/0.6=1/3","0.133…","0.10"]]} emphasis={[[3],[3]]} caption="2候補のみの教育例。expert 0.8をそのまま採用するのでなく、両モデルの相対差と元の確率が両方効く。" />
+
+α=0ならベースに戻ります。αを大きくすると属性信号を強くできますが、流暢さを失ったり、比較側のデータ固有の偏りを持ち込むことがあります。原典はベース側の候補で絞ることや、小さい(anti-)expertでの動作も検討しています。モデル間で同じ表記と語彙位置が対応していることが前提です。
+
+著者は感情制御などの文章生成で、目的属性と流暢さを自動・人手評価し、異なるモデル規模やベースの条件を比較しました。デコード時の積で出力が変わる一方、ベース重みが学び直したわけではありません。外部の属性判定器が高得点という結果だけでは、意味や事実を常に維持したとは言えません。

@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-js-layer-choice"
+kind: "technology"
+title: "二つの語彙分布のずれを、対称なJSで測る"
+description: "共通の混合分布を作ってから二方向のKLを平均し、途中層を選ぶ数値を計算する。"
+domains: ["optimization","representations"]
+aliases: ["Jensen-Shannon divergence","layer distribution change","JSD"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-dola","reason":"復号位置ごとの途中層選択に使う方法を見る"},{"id":"technology:kl-direction","reason":"KLで平均を取る向きを確認する"}]
+sources: [{"title":"DoLa","url":"https://arxiv.org/abs/2309.03883","locator":"§2.2、dynamic premature layer selection"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## KLを両方向に足せば、どんな分布も比較できるか？
+
+片方で確率が0の語が他方にあれば、直接のKLが無限大になる場合があります。JS divergenceではまずM=(P＋Q)/2を作り、PとQの各々を同じMに対して比較します。
+
+<Matrix corner="P=(1,0)、Q=(0,1)" columns={["Aの項","Bの項","KL"]} rows={["P対M","Q対M"]} cells={[["1 ln 2","0","ln 2"],["0","1 ln 2","ln 2"]]} emphasis={[[2],[2]]} caption="M=(1/2,1/2)。自然対数なら平均JS=ln2≈0.693。ゼロの重みを持つ項は極限で0とする。P,Qを入れ替えても変わらない。" />
+
+P＝QならMも同じでJS=0。二分布を等しく混ぜたJSは0からln 2に収まります。語彙が三つ以上でも上限の意味は同じです。JSが大きいのはどの語に重みを置くかが違うという意味で、どちらの分布が真実かというラベルは含みません。
+
+途中層の選択で使う場合は、同じprefix・同じ語彙軸に写した候補分布を比べます。単語別の最終/途中比で候補を再順位付けする操作とは順番も計算内容も違います。

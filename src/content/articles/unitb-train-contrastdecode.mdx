@@ -1,0 +1,35 @@
+---
+uid: "paper:unitb-train-contrastdecode"
+kind: "paper"
+title: "Contrastive Decodingで、弱いモデルにも出やすい候補をどう扱うか"
+description: "強いモデルの候補集合を先に制限し、強弱モデルの対数確率差を比較する。"
+domains: ["reasoning","systems"]
+aliases: ["contrastdecode","Contrastive Decoding: Open-ended Text Generation as Optimization"]
+year: 2022
+originalTitle: "Contrastive Decoding: Open-ended Text Generation as Optimization"
+authors: "Xiang Lisa Li, Ari Holtzman, Daniel Fried, Percy Liang, Jason Eisner, Tatsunori Hashimoto, Luke Zettlemoyer, Mike Lewis"
+version: "arXiv v2を参照。ACL 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2210.15097"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.acl-long.687/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-dola","reason":"二つのモデルではなく一モデルの層を比較する"}]
+sources: [{"title":"Contrastive Decoding: Open-ended Text Generation as Optimization","url":"https://arxiv.org/pdf/2210.15097v2","locator":"§3–5、adaptive plausibility constraint、open-ended generation"},{"title":"ACL 2023 掲載記録","url":"https://aclanthology.org/2023.acl-long.687/","locator":"正式書誌・掲載形態"}]
+---
+
+import ContrastCut from '../../components/articles/ContrastCut.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 比だけを見ると、強いモデルもほとんど出さない語が勝つ
+
+大きいexpertと小さいamateurに同じprefixを与え、expertの対数確率からamateurの対数確率を引きます。小モデルが出しがちな汎用的・反復的な続きへ差を付ける狙いですが、expert自身の確率が低すぎる候補まで比で救うのは危険です。
+
+<ContrastCut />
+
+<Matrix corner="候補" columns={["expert","amateur","比","通す？"]} rows={["A","B","C"]} cells={[["0.56","0.70","0.80","通す"],["0.40","0.299","約1.34","通す"],["0.04","0.001","40","除く"]]} emphasis={[[3],[2],[3]]} caption="相対の足切りをα=0.1とした教育例。expert最大0.56の1割＝0.056未満のCは比較対象外。適格なAとBでは差の大きいBが優先される。" />
+
+確率比の対数は引き算になるので、両モデルの正規化済みスコアが比較できます。足切りはamateurの値でなくexpertの妥当性に基づきます。原典はモデルの規模差、amateur温度、文脈の長さなどを検討しています。候補の語彙が揃わない場合は、IDごとの値を直接引けません。
+
+OPTやGPT-2系でWikipedia・ニュース・物語の自由生成を比べ、反復・多様性・人手の品質評価を検証しました。追加学習は不要でも、復号中は二つのモデルの予測が必要です。factualityや数学の正答を照合する検証器ではなく、強弱モデルの違いを利用する選択規則です。

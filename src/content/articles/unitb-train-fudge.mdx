@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-fudge"
+kind: "paper"
+title: "FUDGEで、まだ書いていない続きの属性を次の一語へ反映する"
+description: "候補語を仮置きしたprefixごとに将来の成功確率を推定し、ベースLMの分布を再重み付けする。"
+domains: ["posttraining","systems"]
+aliases: ["fudge","FUDGE: Controlled Text Generation With Future Discriminators"]
+year: 2021
+originalTitle: "FUDGE: Controlled Text Generation With Future Discriminators"
+authors: "Kevin Yang, Dan Klein"
+version: "arXiv v2を参照。NAACL 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2104.05218"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.naacl-main.276/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-dexperts","reason":"二つのLMの比から属性を表現する場合と比べる"}]
+sources: [{"title":"FUDGE: Controlled Text Generation With Future Discriminators","url":"https://arxiv.org/pdf/2104.05218v2","locator":"§2–4、Bayesian decomposition、couplet / topic / formality"},{"title":"NAACL 2021 掲載記録","url":"https://aclanthology.org/2021.naacl-main.276/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 詩の最後に韻を踏むかを、最初の数語でどう使うか？
+
+ベースLMは次語wの確率p(w|prefix)を返せます。FUDGEは各候補を一語だけ仮置きし、そこから完成した文が属性aを満たす可能性を予測する別の分類器を使います。ベイズ則により、この確率とベースの確率の積を候補間で正規化します。
+
+<Matrix corner="教育用の2候補" columns={["元確率","仮置き後の属性確率","積","属性付き抽選"]} rows={["A","B"]} cells={[["0.7","0.2","0.14","0.14/0.38≈0.368"],["0.3","0.8","0.24","0.24/0.38≈0.632"]]} emphasis={[[3],[3]]} caption="元分布ではAが優勢だが、属性aの成功がBの接頭辞でずっと高いため順位が変わる。現在の1語自体に属性ラベルが付いたわけではない。" />
+
+分類器は完成文だけを見て当たるものでは足りず、部分列から将来の属性を予想するよう訓練します。元LM本体を属性ごとに全面fine-tuningする必要はありません。一方、語彙の多数の候補へ判定器を当てる費用があるため、事前の候補絞りは速度と選択可能性の両方に影響します。
+
+原論文は対句の完成、トピック制御、機械翻訳の文体の3課題で比較しました。予測器の高得点を選ぶことと実際に生成した文章が条件を満たすことは異なります。複数属性の確率を掛け合わせるなら、相関した条件を独立として二重に数えていないかも点検します。

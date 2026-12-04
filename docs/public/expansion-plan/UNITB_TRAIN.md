@@ -51,3 +51,9 @@ DecomP、Graph of Thoughts、RAP、LATS、test-time computeの最適配分、Dee
 9論文はAMSGrad、DoG、SAGA、An Empirical Model of Large-Batch Training、On Large-Batch Training、Measuring the Effects of Data Parallelism、Small Batch Size Training for Language Models、The Best Optimizer Depends on Batch Size（2026年初出）、Don’t Decay the Learning Rate。独立レビューでは平滑化したvの最大8、DoGの0.2/3、SAGAの2推定がともに3、バッチ64で分散0.25、純粋な座標上の鋭さとテスト精度の違い、32,000例対57,600例を計算した。Tokenで揃えるβの4乗とBを変えた二方向の違いも確認。
 
 4技術は有限母集団の補正、二つのノルムによるノイズ推定、相関した例の分散、制御変量の最適係数。分散1/2対1/3、ノイズ8/信号5、ρ=.5で分散3、a=1.5で分散1.75を再計算。比較は同じ256例で小バッチ8回更新・1台での累積・同期並列が何を揃えるかを示す。802ページビルド、B累計94教材×4＝376表示条件通過。次は語彙Headを変更せずに用いる復号・回答選択へ進む。
+
+## B07　生成時の選択を変える
+
+MBR、Contrastive Decoding、DExperts、DoLa、Mirostat、FUDGE、適応的推論の7論文と、効用・選択、オッズの積、層間JS、情報量のフィードバックの4技術を追加。横断比較では、同じ候補でも選ぶ時点がTokenと完成文で異なることを示した。原典に含まれる数値と教育用の分布を本文で区別している。
+
+独立レビューで、参照頻度を加味した平均効用 .5/.7、尤度比40でも .04 < .056 で除外される事例、FUDGEの条件付き確率 .24/.38、二つの点分布のJS = ln 2、系列の平均surprise 7/3を再計算した。累計66論文・33技術・7比較を含む検証用サイト816ページをビルド。担当106ページを320/1440pxと明暗2テーマの424通りで確認し、横はみ出し・数式表示の検査を通過した。独立レビューと画面検査は研究結果の再現実験を含まない。
