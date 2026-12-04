@@ -26,6 +26,7 @@ export const domains = {
   external: '外部接続',
   systems: '実行基盤',
   trust: '信頼性',
+  multimodal: 'マルチモーダル',
 } as const;
 export const experimentLabels = {
   'not-run': '再現実験は未実施',

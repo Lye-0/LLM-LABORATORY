@@ -1,0 +1,44 @@
+---
+uid: technology:embedding-weight-sharing
+kind: technology
+title: 入力Embeddingと出力Headで重みを共有すると、どこに勾配が集まるか
+description: 同じ語彙表の行を、入力では取り出し、出力では照合する。一つの行へ届く二つの勾配を追う。
+domains: [representations, optimization]
+aliases: [weight tying, tied embeddings, unembedding]
+status: published
+prerequisites: ['lesson:embedding', 'lesson:logits']
+related: [{id: 'recipe:tied', reason: '実モデルで二つの属性が同じ重みを指すか確認する'}]
+sources:
+  - {title: 'Using the Output Embedding to Improve Language Models', url: 'https://aclanthology.org/E17-2025/', locator: '§3、入力側と出力側の更新則'}
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ語彙表を二度使う
+
+語彙が3語、隠れ状態の幅が2のモデルを考えます。入力側は「このIDから何を読み出すか」を表す表を持ちます。出力側には「この隠れ状態は各語にどの程度合うか」を採点する表があります。重み共有はこの二つの役割に同じパラメータを使います。その間でTransformerが文脈に応じた隠れ状態を作ります。
+
+| 場所 | 入力 | 同じ重み E の読み方 | 出力 |
+|---|---|---|---|
+| Transformerの前 | Token ID 1 | 行1を取り出す | 幅2の入力ベクトル |
+| Transformerの後 | 文脈を計算した隠れ状態 h | すべての行とhの内積を取る | 3語のLogits |
+
+教育用にバイアスを省きます。Eは3×2です。入力から取り出した行は(0,1)。文脈を処理したあとのhを(2,1)と仮定すると、出力の各行は次の順に計算できます。
+
+<Formula tex={String.raw`E=\begin{pmatrix}1&0\\0&1\\1&1\end{pmatrix},\quad h=\binom21,\quad Eh=\begin{pmatrix}1\cdot2+0\cdot1\\0\cdot2+1\cdot1\\1\cdot2+1\cdot1\end{pmatrix}=\begin{pmatrix}2\\1\\3\end{pmatrix}`} />
+
+入力IDは1でしたが、最大Logitは行2にあります。入出力を別々の表にすれば重みは12個、共有すれば6個です。語彙数V・幅dでは節約量はVd個です。他の層の重みはこの計算に含めません。
+
+## 入力に現れなかった語の行も変わる？
+
+正解IDを0とし、1位置のクロスエントロピーを取ります。Softmax確率は行順に約(0.245, 0.090, 0.665)。出力Headから見た重みの各行への勾配は、予測確率から正解の印を引いた値とhの積です。
+
+<Formula tex={String.raw`\left.\nabla_{E_j}L\right|_{\rm output}=(p_j-\mathbf{1}_{j=0})h^\top,\qquad \left.\nabla_{E_2}L\right|_{\rm output}\approx0.665(2,1)=(1.33,0.665)`} />
+
+行2を入力で引かなくても、行2に対して高すぎた予測を下げる信号が届きます。一方、入力で引いた行1には、Transformerを逆向きにたどって入力Embeddingへ戻る勾配も届きます。共有した行1には出力経由と入力経由の勾配が加算され、Optimizerは一つのパラメータを更新します。
+
+## 実モデルで注意する点
+
+たとえば行1の入力側から勾配(−0.5,0.1)が戻ったとします。行1は正解IDではないため、出力側からの勾配は0.090×(2,1)＝(0.180,0.090)。足し合わせると(−0.320,0.190)です。最初の成分では、二つの経路から届いた信号が逆向きに働いています。
+
+別々の行列を同じ初期値で作っただけでは、更新後の値は分かれます。実体が共有されていれば、出力側を直接書き換える操作は次の入力Embeddingにも影響します。語彙の対応と入出力の幅が一致するか、モデルが変換層を挟んでいるかは構成ごとに確認します。関連レシピでは、この説明を手元のモデルの重みで確かめられます。
