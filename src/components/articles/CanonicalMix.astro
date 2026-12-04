@@ -5,6 +5,6 @@ const marks=['①','②','③','④'];
 <figure><div class="panels">{['層Xの座標 (a,b)','層Yの座標 (a+b,a−b)'].map((name,p)=><section><strong>{name}</strong><svg viewBox="0 0 230 173" role="img" aria-label={name+'で同じ4例を表示'}>
   <path d="M12 84H220 M115 8V161" stroke="var(--muted)" fill="none"/>
   {samples.map(([a,b],i)=>{const x=p?a+b:a;const y=p?a-b:b;return <g><circle cx={115+34*x} cy={84-28*y} r="4" fill="var(--accent)"/><text x={122+34*x} y={80-28*y}>{marks[i]}</text></g>})}
-  <text x="215" y="100">{p?'c':'a'}</text><text x="122" y="15">{p?'d':'b'}</text>
+  <text x="215" y="100">{p?'c':'a'}</text><text x="96" y="15">{p?'d':'b'}</text>
 </svg></section>)}</div><figcaption>同じ例の番号を追うと、正方形の4点は軸上の4点に移る。表現Yの対角方向に沿って(c＋d)/2を読むと、Xの横座標aを取り戻せる。</figcaption></figure>
 <style>.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem}.panels section{border:1px solid var(--line);padding:.35rem;text-align:center}svg{display:block;width:100%}text{fill:currentColor;font:12px system-ui}</style>
