@@ -1,10 +1,36 @@
 import { chromium } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 // Run against a local production build. Pass the article paths for one review unit.
-const [base, ...paths] = process.argv.slice(2);
-if (!base || !paths.length)
-  throw Error('Usage: node scripts/check-article-figures.mjs <base-url> <article-path> ...');
+const [base, ...targets] = process.argv.slice(2);
+if (!base || !targets.length)
+  throw Error('Usage: node scripts/check-article-figures.mjs <base-url> <article-path> ... | --distinct-svg');
 const root = base.endsWith('/') ? base : base + '/';
+let paths = targets;
+if (targets.length === 1 && targets[0] === '--distinct-svg') {
+  paths = [];
+  const basePath = new URL(root).pathname;
+  const entries = JSON.parse(await readFile('dist/search-index.json', 'utf8'));
+  const seen = new Set();
+  for (const entry of entries) {
+    if (!['技術事典', '論文', '技術横断比較'].includes(entry.kind)) continue;
+    const pathname = new URL(entry.url, root).pathname;
+    if (!pathname.startsWith(basePath)) throw Error('Build base differs from preview: ' + entry.url);
+    const path = pathname.slice(basePath.length);
+    const html = await readFile(join('dist', path, 'index.html'), 'utf8');
+    let fresh = false;
+    for (const [figure] of html.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)) {
+      if (!/<svg\b/.test(figure)) continue;
+      const key = createHash('sha256').update(figure).digest('hex');
+      if (!seen.has(key)) fresh = true;
+      seen.add(key);
+    }
+    if (fresh) paths.push(path);
+  }
+  if (!paths.length) throw Error('No article SVG figures found in the build.');
+}
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
 const findings = [];
 let inspected = 0;
