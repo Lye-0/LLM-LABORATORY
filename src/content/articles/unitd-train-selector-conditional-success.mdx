@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-selector-conditional-success"
+kind: "technology"
+title: "Best-of-Nで失敗したのは、候補に正答がなかったからか、選択を誤ったからか"
+description: "実際に生成した同じ候補集合を使い、正答が含まれる頻度と含まれた場合に選び切る頻度へ分解する。"
+domains: ["optimization","data"]
+aliases: ["reranking efficiency","oracle coverage","best of N"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-genverif","reason":"候補の判定モデルを訓練する"},{"id":"paper:unitd-train-thinkprm","reason":"候補探索と検証に予算を配る"}]
+sources: [{"title":"Generative Verifiers","url":"https://arxiv.org/pdf/2408.15240","locator":"Best-of-Nの生成器と検証器。条件付き分解は指標を読む教育例。"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 候補を増やすべきか、検証器を改善すべきか
+
+同じ問題に複数回答を生成し、その中から一つだけを提出する場合を考えます。候補以外から書き直さないなら、「提出したものが正解」という事象は「少なくとも一つ正解候補がある」の部分集合です。したがって最終成功率は二段に分けられます。
+
+<Matrix corner="候補集合100件" rows={["正解を含む","正解を含まない","計"]} columns={["提出正解","提出不正解"]} cells={[["48","12"],["0","40"],["48","52"]]} emphasis={[[0],[],[]]} caption="正解を含む率60%、含んだ集合から選べた率48/60=80%、最終正答率0.6×0.8=48%。独立性を仮定していない。" />
+
+選び手だけを完全にした場合の上限は60%です。もしもう一つの生成法で上限80%だが選択後の正答率が同じ48%なら、選択成功率は60%に落ちています。難しく紛らわしい誤答が増えれば、候補生成の成功と選択の成功に相関があって当然です。
+
+数学のように各候補に正誤を付けられる固定テストならこの分解を実測できます。オープンな文章で全候補の妥当性が分からないとき、判定器自身の予測で上限を定めれば、検証したい判定器の誤りを隠す危険があります。

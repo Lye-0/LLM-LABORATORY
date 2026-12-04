@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-earliest-fault-score"
+kind: "technology"
+title: "最初の誤りを指摘する指標が、全ステップの正誤率と一致しない理由"
+description: "同じ二つの解答を使ってステップ単位と解答単位を採点し、正しい解答への誤警告も数える。"
+domains: ["optimization","data"]
+aliases: ["first error localization","process supervision"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-processbench","reason":"正しい解答と誤りを含む解答を分けた評価"}]
+sources: [{"title":"ProcessBench","url":"https://aclanthology.org/2025.acl-long.50/","locator":"§3、first-error accuracyとcorrect-solution accuracy"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 五行中四行を正しく採点しても、直す場所を当てたとは限らない
+
+四つの問題に対し、それぞれ一番初めに根拠が失われた行を正解とし、最後まで正しい場合を「なし」と記録します。問題によって解答長が違っても、一つの解答に一票とします。
+
+<Matrix corner="判定対象" rows={["問題A","問題B","問題C","問題D"]} columns={["正解","検証器","判定"]} cells={[["2行目","3行目","誤りの存在は当てたが位置が違う"],["4行目","4行目","位置も正しい"],["なし","なし","正しい解答を通した"],["なし","1行目","誤警告"]]} emphasis={[[],[2],[2],[]]} caption="誤りあり群の完全一致1/2、全行正しい群の受理1/2。単に「どこかに誤りがあるか」ならAにも点が入る。" />
+
+原論文のように二群の正答率a,bの調和平均2ab/(a+b)を使うと、常に「なし」と答える検証器は一方が0で全体も0です。両方0なら0とする約束が必要です。行ごとに正解を数える別の評価では、20行中1箇所だけの誤りを見逃しても、ほかの19箇所が合うことで高得点になることがあります。後続を一律に誤り扱いするか、それぞれの行を独立評価するかにも別のラベル規則が必要です。

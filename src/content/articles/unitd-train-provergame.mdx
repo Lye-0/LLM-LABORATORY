@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-provergame"
+kind: "paper"
+title: "小さな採点者でも正誤を見分けられる説明を学ばせるには"
+description: "解答の正しさと採点者の受理を二軸に置き、二種類の解答役と更新される検証役が何を競うかを見る。"
+domains: ["reasoning","trust"]
+aliases: ["provergame","Prover-Verifier Games improve legibility of LLM outputs"]
+year: 2024
+originalTitle: "Prover-Verifier Games improve legibility of LLM outputs"
+authors: "Jan Hendrik Kirchner, Yining Chen, Harri Edwards, Jan Leike, Nat McAleese, Yuri Burda"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2407.13692"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2407.13692v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitd-train-processbench","reason":"誤った手順を検出する評価"}]
+sources: [{"title":"Prover-Verifier Games improve legibility of LLM outputs","url":"https://arxiv.org/pdf/2407.13692v2","locator":"§2–5、helpful/sneaky prover、45秒の人間評価。著者の研究報告"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 正しい答えを書けることと、その答えを他人が確認できることは同じか
+
+高度な計算を短く省略すれば正答には届いても、小さな検証器や時間の限られた読者には検証が難しくなることがあります。この研究は数学問題で実際の正誤と小さなVerifierの判断を別々に使い、正しくて受理される解を作る役と、誤っているのに受理される解を見つけようとする役を設けました。後者への耐性を高めるようVerifierも反復更新します。
+
+<Matrix corner="二つの採点軸" rows={["実際に正解","実際に誤答"]} columns={["検証役が受理","検証役が拒否"]} cells={[["helpful側が狙う","正しいが検証役に伝わらない"],["検証役が見逃した例","誤りを検出"]]} emphasis={[[0],[0]]} caption="受理件数だけを増やしても、どちらの行が増えたか分からない。正誤は問題の参照答えと照合して判断する。" />
+
+例えば二つの解答器が100問とも70問正解でも、一方の正解群を小さな検証器が65問受理し、もう一方で40問しか受理しないなら、検証可能性の差を測る余地があります。誤答群の誤受理率も同時に取らなければ、常に受理する採点器が良いと誤判定します。逆に検証器を一つ固定したままだと、その個体の判断の癖だけに最適化する危険があります。
+
+著者は小学校算数の問題で学習した解答を、人間が**一解答45秒**で検査する設定でも評価しました。訓練が進むとhelpful側の説明で人間の正誤判定が改善し、反対側の説明では下がる結果を報告しています。これはこの時間制約での検査のしやすさであり、生成された説明の全ステップがモデル内部の実際の計算と同一であるという測定ではありません。

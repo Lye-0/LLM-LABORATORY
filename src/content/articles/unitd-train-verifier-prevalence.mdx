@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-verifier-prevalence"
+kind: "technology"
+title: "検証器が正解と言った回答は、候補の正答率によってどれだけ信頼できるか"
+description: "同じ感度と偽陽性率の判定器を、弱い生成器と強い生成器の候補に適用する。"
+domains: ["optimization","data"]
+aliases: ["verifier precision","base rate","false acceptance"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-provergame","reason":"誤答を受理する問題と検証のしやすさ"},{"id":"paper:unitd-train-genverif","reason":"採点語からの判定"}]
+sources: [{"title":"Prover-Verifier Games","url":"https://arxiv.org/pdf/2407.13692","locator":"正解/誤答に対する受理と人の検証。以下はベイズ則による教育例。"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 判定器の性能をそのまま新しい生成器に持っていけるか
+
+正答なら90%を受理し、誤答も10%は間違って受理する判定器を考えます。候補に含まれる正答の割合以外は同じと仮定しても、「受理されたものが正解か」は一定ではありません。
+
+<Matrix corner="1,000候補" rows={["正答が10%","正答が50%"]} columns={["正答を受理","誤答を受理","受理群の正答割合"]} cells={[["0.9×100=90","0.1×900=90","90/180=50%"],["0.9×500=450","0.1×500=50","450/500=90%"]]} emphasis={[[2],[2]]} caption="検証器の感度と偽陽性率は両行で同一。弱い生成器が多数の誤答を供給すると、受理群の半分が誤答になり得る。" />
+
+真の正答率をp、感度をt、偽陽性率をfとすると、受理された回答が正解である確率は tp/[tp+f(1−p)] です。単に「正答を90%通す」だけでは実用上の信頼性が決まりません。何件を受理したか、実際に正しかったかを同じ入力分布で調べます。
+
+さらに、生成器を検証器の採点へ最適化すると、誤答群の中身そのものが変わり、仮定したfも不変とは限りません。上の表ではその効果をあえて固定し、候補の正答割合だけで変わる量を取り出しています。
