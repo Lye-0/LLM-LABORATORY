@@ -13,7 +13,7 @@ status: "published"
 
 import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
 
-二つの位置にはAかBを置けるが、異なる文字を続けることだけ許すとします。各位置単体の許可集合はどちらも{A,B}。各位置のマスクだけでは、不適格なAAとBBまで同時に残ります。
+二つの位置にはAかBを置けるが、異なる文字を続けることだけ許すとします。各位置単体の許可集合はどちらも`{A, B}`。各位置のマスクだけでは、不適格なAAとBBまで同時に残ります。
 
 <EvaluationMarks axes={["位置2=A","位置2=B"]} rows={[{"label":"位置1=A","cells":["不可",{"text":"AB（可）","focus":true}]},{"label":"位置1=B","cells":[{"text":"BA（可）","focus":true},"不可"]}]} caption="仮に両位置でAが0.9、Bが0.1なら、有効な質量はABの0.09＋BAの0.09＝0.18だけ。" />
 
