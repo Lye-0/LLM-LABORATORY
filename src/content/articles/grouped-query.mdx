@@ -1,0 +1,53 @@
+---
+uid: paper:ainslie-gqa
+kind: paper
+title: GQA論文を読む — 過去のKとVをどのHeadで共有するか
+description: 8つのQueryを2組に分ける小例から、学習済みMHAをGQAへ変換して追加学習する提案を追う。
+domains: [attention, inference]
+aliases: [GQA, MQA, grouped-query attention, KV Cache]
+year: 2023
+authors: Joshua Ainslieほか
+version: EMNLP 2023 掲載版
+identifiers: ['doi:10.18653/v1/2023.emnlp-main.298', 'arxiv:2305.13245']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention', 'lesson:kv-cache']
+related:
+  - {id: 'lesson:attention-heads', reason: QwenでQ HeadとKV Headの対応を観察する}
+sources:
+  - {title: 'GQA — Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints', url: 'https://aclanthology.org/2023.emnlp-main.298.pdf', locator: '§2、Fig. 2–6。変換法、追加学習、速度と品質の比較'}
+---
+
+## 1 Tokenを生成するとき、何を何度も読む？
+
+次のTokenを1個選ぶとき、新しいQueryは蓄積済みのKとVを参照します。MHAでは各Query Headに専用のKとVがあります。生成が進むほど、それらをメモリから読む量も増えます。MQAで全Queryが1組のKVを共有すれば読み出し量は小さくなりますが、別々の情報を保持できるKV Headの数も減ります。GQAは共有の単位をグループとして選べるようにします。
+
+## Queryを共有するのか、KeyとValueを共有するのか？
+
+説明用にQueryを8 Head、KVを2 Headにします。下の矢印は各Queryが参照するKVの組です。
+
+```text
+Q0  Q1  Q2  Q3              Q4  Q5  Q6  Q7
+ ↘   ↓   ↓   ↙               ↘   ↓   ↓   ↙
+      K0・V0                      K1・V1
+```
+
+Q0とQ1は別々に内積を計算します。同じKでもQが違えばSoftmax後の割合は変わり、同じVから異なるベクトルを集められます。例えば1成分の例で過去のKが [1,−1]、Q0=1、Q1=−1なら、スコアは [1,−1] と [−1,1] です。
+
+## Cacheはどれだけ減る？
+
+1層、Batch 1、過去100位置、Head幅4とします。KとVのshapeはそれぞれ [1, KV Head数, 100, 4]。両方の要素数を足すと次の通りです。
+
+| 方式 | KV Head数 | KとVを保存する要素数 |
+|---|---:|---:|
+| MHA | 8 | 2 × 8 × 100 × 4 = 6,400 |
+| GQA | 2 | 1,600 |
+| MQA | 1 | 800 |
+
+GQAではこの例のCacheはMHAの4分の1です。新しいQのshapeは全方式で [1,8,1,4]、生成時の各Queryと過去位置のスコアは [1,8,1,100]。Cacheの比率をそのまま総演算量や生成速度の比率にすることはできません。
+
+## 既に8組ある学習済みの重みをどう使う？
+
+著者らは、同じ組にまとめるHeadのK投影重みを平均し、V投影重みも別に平均して新しいモデルへ移します。あるK重みの同じ成分が2と4なら新成分は3です。平均する対象はチェックポイントの投影重みです。推論ごとに過去TokenのKを平均して時間軸を縮める操作ではありません。変換で変わった出力へ適応するため、変換後に追加学習します。
+
+著者のT5系の比較では、平均による初期化、先頭Headの選択、ランダム初期化のうち平均が良好でした（Fig. 4）。T5-XXLのGQA-8とMQAでは元の事前学習量の5%相当の追加学習で改善し、10%まで増やした際の改善は小さくなりました（Fig. 5）。これは著者らの設定での結果です。Qwen3の既存GQAを観察する実験や、上表のCache計算とは検証対象が異なります。
