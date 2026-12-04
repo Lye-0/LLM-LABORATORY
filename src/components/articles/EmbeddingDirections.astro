@@ -1,0 +1,14 @@
+---
+const panels=[{name:'片側に集中',vectors:[[1,0],[0.8,0.6],[0.8,-0.6]]},{name:'三方向へ分散',vectors:[[1,0],[-0.5,Math.sqrt(3)/2],[-0.5,-Math.sqrt(3)/2]]}];
+---
+<figure>
+<svg viewBox="0 0 310 155" role="img" aria-label="左は3本の単位ベクトルが右へ集中。右は120度ずつ離れ、平均ベクトルが消える。">
+{panels.map((panel,i)=><g transform={`translate(${76+i*155},72)`}>
+ <circle cx="0" cy="0" r="45"/><path d="M -51 0 H 51 M 0 -51 V 51"/>
+ {panel.vectors.map(([x,y],j)=><g><line x1="0" y1="0" x2={45*x} y2={-45*y}/><circle class="tip" cx={45*x} cy={-45*y} r="3"/><text x={50*x} y={-50*y-2} text-anchor="middle">{j+1}</text></g>)}
+ <text x="0" y="69" text-anchor="middle">{panel.name}</text>
+</g>)}
+</svg>
+<figcaption>2次元の教育例。全ベクトルの長さを1に固定。右の3点は互いに120度をなし、平均は原点です。検索の正解ラベルは与えていません。</figcaption>
+</figure>
+<style>svg{width:100%;max-width:35rem;height:auto}circle,path{fill:none;stroke:var(--line)}line{stroke:var(--accent);stroke-width:2}.tip{fill:var(--accent)}text{fill:var(--text);font-size:11px}</style>

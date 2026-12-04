@@ -1,0 +1,23 @@
+---
+uid: "technology:unitb-train-noise-word-distribution"
+kind: "technology"
+title: "負例の単語頻度を3/4乗すると、何が変わるか"
+description: "二語の頻度比16対1を使い、負例の抽選確率と実際に文脈に現れた割合の違いを追う。"
+domains: ["data","architectures"]
+aliases: ["negative sampling distribution","unigram three quarters","context negative"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-sgns","reason":"生成した負例が掛かる損失を読む"}]
+sources: [{"title":"Distributed Representations of Words and Phrases and their Compositionality","url":"https://arxiv.org/abs/1310.4546","locator":"§2.2、negative samplesの分布"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 頻出語だけを負例として何度も引いてよいか？
+
+ノイズ語をコーパス頻度そのままで引くと、頻出語が大半を占めます。一様に引くと、珍しい語が本文での割合以上に目立ちます。頻度をα乗して正規化すると、二つの間を調整できます。
+
+<Matrix corner="頻度16と1" columns={["重み比","低頻度語の抽選確率"]} rows={["α=1","α=3/4","α=0"]} cells={[["16:1","1/17≈5.9%"],["8:1","1/9≈11.1%"],["1:1","1/2＝50%"]]} emphasis={[[1],[0,1],[1]]} caption="16^(3/4)=8。実際には全語彙の重みを合計して正規化する。語を正例文脈として集める頻度と、負例に抽選するための頻度は別。" />
+
+負例を5個ずつ独立に引くなら、この例の低頻度語が一回以上出る確率は1−(8/9)⁵≈0.445。期待個数5/9とは値が違います。負例は「言語として成立しない語」というラベルではありません。たまたま実際に自然な近傍語を引くこともあります。3/4は著者が検討した設定で、別の語彙や推薦タスクでも普遍的に最適な指数という結果ではありません。

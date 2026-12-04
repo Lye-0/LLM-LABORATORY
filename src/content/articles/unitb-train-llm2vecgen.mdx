@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-llm2vecgen"
+kind: "paper"
+title: "LLM2Vec-Genでは、質問の表現に「返しそうな答え」をどう持たせるか"
+description: "入力末尾の学習可能な圧縮Tokenと、凍結モデルで応答を復元する目的を追う。"
+domains: ["architectures","data"]
+aliases: ["llm2vecgen","LLM2Vec-Gen: Generative Embeddings from Large Language Models"]
+year: 2026
+originalTitle: "LLM2Vec-Gen: Generative Embeddings from Large Language Models"
+authors: "Parishad BehnamGhader, Vaibhav Adlakha, Fabian David Schmidt, Nicolas Chapados, Marius Mosbach, Siva Reddy"
+version: "arXiv v3を参照。COLM 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2603.10913"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.servicenow.com/research/publication/parishad-behnamghader-llm2-colm2026.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-llm2vec"]
+related: [{"id":"paper:unitb-train-sbert","reason":"入力文同士の近さを目的にした学習と比べる"}]
+sources: [{"title":"LLM2Vec-Gen: Generative Embeddings from Large Language Models","url":"https://arxiv.org/pdf/2603.10913v3","locator":"§3–5、Figure 1、response reconstruction / embedding alignment"},{"title":"COLM 2026 掲載記録","url":"https://www.servicenow.com/research/publication/parishad-behnamghader-llm2-colm2026.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 似た語を含む質問と、同じ答え方を必要とする質問
+
+「二駅先への行き方」と「このホテルから美術館までの道順」は語が異なっても、モデルが返す案内は似るかもしれません。LLM2Vec-Genは入力文だけを比べる表現に加え、凍結したLLMが生成する**応答の性質**を圧縮した表現を学ぶ提案です。
+
+<Matrix corner="教師を作る段階" columns={["入力","取り出すもの","どこが学ぶ？"]} rows={["応答の用意","圧縮表現","復元と整列"]} cells={[["ラベルなし質問","同じLLMの応答","本体を固定"],["質問＋圧縮Token","各圧縮位置の隠れ状態","圧縮Token・射影"],["圧縮表現","応答の復元と教師埋め込みへの近さ","同じ追加部品"]]} emphasis={[[],[1],[1]]} caption="訓練時に作る応答と、検索で使う固定長の埋め込みを区別する。新しい問い合わせで応答文を最後まで生成してから検索する設計ではない。" />
+
+二つの目的には別の役割があります。教師埋め込みへの整列だけなら既存の空間を真似しやすく、応答復元だけならモデルが出した特有の言い回しに偏るかもしれません。複数の圧縮Tokenから得た特徴を射影し、下流ベクトルとして使いながら、凍結LLMがその表現から自身の応答を復元できるよう学習します。教師や生成応答に誤りがあれば、その内容の真偽まで監督されたわけではありません。
+
+2026年の原論文はLlama・Qwen系列を含む設定でMTEBや応答に関連する検索を調べ、教師の教師なし埋め込みを最大8.8%上回ったと報告しました。検索に有用な表現か、生成した説明が事実か、異なるLLMが同じ返答をするか、は別々の問いです。

@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-fasttext"
+kind: "paper"
+title: "fastTextで未見の単語にもベクトルができる理由"
+description: "単語を構成する重なった文字n-gramの行を集め、既知語と未知語の表現を作る。"
+domains: ["data","architectures"]
+aliases: ["fasttext","Enriching Word Vectors with Subword Information"]
+year: 2016
+originalTitle: "Enriching Word Vectors with Subword Information"
+authors: "Piotr Bojanowski, Edouard Grave, Armand Joulin, Tomas Mikolov"
+version: "arXiv v2を参照。TACL 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1607.04606"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/Q17-1010/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-sgns"]
+related: [{"id":"paper:unitb-train-charlm","reason":"文字から畳み込みで語を構成する方式と比べる"}]
+sources: [{"title":"Enriching Word Vectors with Subword Information","url":"https://arxiv.org/pdf/1607.04606v2","locator":"§3、文字n-gram・境界、Table 1、未知語条件"},{"title":"TACL 2017 掲載記録","url":"https://aclanthology.org/Q17-1010/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 活用語尾が変わるたびに別の辞書行をゼロから学ぶ？
+
+同じ語幹を持つ単語の値を完全に独立に保存すると、低頻度の語形に情報が届きにくくなります。fastTextの著者はSkip-gramの中心語を、その語に含まれる複数の文字n-gramに割り当てたベクトルの和で表しました。単語を互いに重ならないサブワードへ分割する操作ではありません。
+
+<Matrix corner="境界を付けた教育例" columns={["先頭の窓","内部の窓","末尾の窓"]} rows={["〈cat〉","〈cats〉"]} cells={[["〈ca","cat","at〉"],["〈ca","cat・ats","ts〉"]]} emphasis={[[0,1],[0,1]]} caption="長さ3の窓だけを示す。元論文は複数長と既知語全体の項も扱う。catとcatsが一部のパラメータを共有する。" />
+
+例えば共有する二つの窓の値が(1,0)と(0,2)なら、その二つの寄与は両語で(1,2)。未見の語全体に学習した専用行はなくても、既に学んだ窓の情報を足せます。各語から同じ窓へ勾配が届き、綴りが類似する語に訓練信号が移ります。ハッシュで窓を有限個のバケットへ写す実装では異なる窓が衝突することもあります。
+
+著者は9言語の語類似度・アナロジーなどで比較しました。未見語でも値を作れることと、その意味を正しく当てられることは別です。同じ綴りでも無関係な語、綴り由来で意味を予測しづらい固有名詞、同じ語の多義性には別の証拠が必要です。

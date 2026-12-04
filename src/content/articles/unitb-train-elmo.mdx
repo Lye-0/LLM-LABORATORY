@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-train-elmo"
+kind: "paper"
+title: "ELMoで、固定の言語モデルのどの層をタスクに渡すか"
+description: "同じ単語位置で複数層の双方向表現を集め、タスク別の重み付き和を計算する。"
+domains: ["data","architectures"]
+aliases: ["elmo","Deep contextualized word representations"]
+year: 2018
+originalTitle: "Deep contextualized word representations"
+authors: "Matthew E. Peters, Mark Neumann, Mohit Iyyer, Matt Gardner, Christopher Clark, Kenton Lee, Luke Zettlemoyer"
+version: "arXiv v2を参照。NAACL 2018掲載。初回投稿年で分類"
+identifiers: ["arxiv:1802.05365"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/N18-1202/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-train-cove","reason":"翻訳を学習信号とする表現との違いを見る"}]
+sources: [{"title":"Deep contextualized word representations","url":"https://arxiv.org/pdf/1802.05365v2","locator":"§3–5、biLM・task-specific layer weighting、Tables 1–2"},{"title":"NAACL 2018 掲載記録","url":"https://aclanthology.org/N18-1202/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 下流タスクに、最上層だけを渡せばよいか？
+
+ELMoは文字から作る入力表現と、多層の双方向言語モデルの各層を組み合わせます。順方向のLMと逆方向のLMはそれぞれ合法な過去または未来から次語・前語を予測します。下流ではその方向の表現を同じ語位置で連結し、複数層をタスク別に混ぜることで、入力文脈に合う値を得ます。
+
+<Matrix corner="同じ語位置・一成分の教育例" columns={["入力層","中間層","上層","合成結果"]} rows={["表現値","タスクAの係数","タスクBの係数"]} cells={[["1","2","−1","—"],["0.5","0.4","0.1","0.5+0.8−0.1=1.2"],["0.1","0.2","0.7","0.1+0.4−0.7=−0.2"]]} emphasis={[[1],[3],[3]]} caption="係数は各タスク内のSoftmax後、スケールγ=1。どちらのタスクも同じ言語モデル出力を読むが、取り出す値が変わる。" />
+
+<Formula tex={String.raw`e_k=\gamma\sum_{j=0}^{L}s_jh_{k,j},\quad \sum_j s_j=1`} />
+
+層ごとの係数を学ぶことと、言語モデル全体をそのタスクでfine-tuningすることは異なります。論文はELMoを既存の下流モデルへ加えました。層の係数は下流の正解から学び、同じ語でも別の文ではh自体が変わります。
+
+Table 1のSQuADのtest F1では著者の基準81.1からELMo追加85.8。これは4.7ポイントのF1増で、辞書サイズや予測語数の変化ではありません。分類、系列ラベル付け、共参照では別の指標を使うため、平均する前に何を採点した数かを確認します。

@@ -1,0 +1,23 @@
+---
+uid: "technology:unitb-train-pair-encoder-budget"
+kind: "technology"
+title: "ペアの数が増えたとき、再利用できるEncoder計算を数える"
+description: "独立エンコードと全ペア入力の必要回数を、検索候補追加時の再計算とともに比較する。"
+domains: ["data","architectures"]
+aliases: ["bi-encoder cost","cross-encoder cost","pair comparisons"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-sbert","reason":"実測された全ペア検索での削減を調べる"}]
+sources: [{"title":"Sentence-BERT","url":"https://aclanthology.org/D19-1410/","locator":"§1、10,000文検索の費用"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 4文から一番近いペアを選び、後から5文目を足す
+
+同じ文同士を除き、比較が対称なら4文で6ペア、5文で10ペアです。ペアを一緒にEncoderへ通す場合、事前に計算した6つの旧ペアの得点を保管していれば、新文との4ペアだけ追加できます。共通の文埋め込みを使う場合は新しい一文だけエンコードすれば済み、4回のベクトル比較を足します。
+
+<Matrix corner="新しい5文目" columns={["新規Encoderへの入力","新しい類似度を得る操作","保管する対象"]} rows={["ペア入力","独立入力"]} cells={[["新文と旧文の4組","各ペアの出力","必要ならペア別スコア"],["新文だけ1件","旧4ベクトルとの比較","文ごとのベクトル"]]} emphasis={[[0],[0]]} caption="順序を無視できる教育例。質問→文書など向きのあるタスクで、逆方向のスコアを同一とみなせるとは限らない。" />
+
+N文でN(N−1)/2組となることと、GPU呼び出しがその回数必要なことは区別します。実装ではバッチを組めますが、入力ペアごとの計算や中間メモリは残ります。独立エンコードなら近似近傍索引も選べますが、厳密な上位候補をすべて保持する保証と速度の間に別の交換条件が生じます。細かな照合が必要なら独立検索で候補を絞り、残ったペアにだけ相互Attentionを使えます。

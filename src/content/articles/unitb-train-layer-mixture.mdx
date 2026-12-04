@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-layer-mixture"
+kind: "technology"
+title: "層のSoftmax重みを変えると、どの表現が出力へ届くか"
+description: "同じTokenの複数の層の値を、正規化した係数で混ぜる操作と連結の違いを計算する。"
+domains: ["data","architectures"]
+aliases: ["scalar mix","layer aggregation","task-specific layer weights"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-elmo","reason":"ELMoでのタスク別の係数・スケールを読む"}]
+sources: [{"title":"Deep Contextualized Word Representations","url":"https://aclanthology.org/N18-1202/","locator":"式1、task-specific layer weighting"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 幅が同じ2層の表現を、一つの幅へまとめたい
+
+あるTokenの下層表現h₁=(2,0)、上層h₂=(0,4)とします。層の重要度をそのまま掛ける代わりに、学習するlogitをSoftmaxに通して和1の係数にすると、新しい値がどの二つの間にあるかが手で追えます。
+
+<Matrix corner="層logit" columns={["Softmax後","混合結果","出力幅"]} rows={["(0,0)","(ln3,0)","混ぜずに連結"]} cells={[["(1/2,1/2)","(1,2)","2"],["(3/4,1/4)","(1.5,1)","2"],["係数なし","(2,0,0,4)","4"]]} emphasis={[[1],[1],[2]]} caption="γ=1、同じ座標の値を足す。下層の重みを大きくすると、第1成分が大きくなり、第2成分は小さくなる。" />
+
+正規化された重みだけなら出力は二つのベクトルの間にあります。別に学ぶスケールγを掛けると、方向を選ぶことと大きさを合わせることを分けられます。データ全体で共有する層logitなら、各入力ごとに変わるAttention係数とも違います。
+
+上層への係数が大きいという観察だけで、下層が不要とは結論できません。上層自身が下層からの計算に依存します。重み付けを変える実験と、層そのものを除去する実験は別です。

@@ -1,0 +1,25 @@
+---
+uid: "comparison:unitb-train-word-sentence-representations"
+kind: "comparison"
+title: "静的な単語・文脈中の語・文全体の埋め込みを使い分ける"
+description: "同じbankを含む二文で、何を一つのベクトルとし、どこから違いが生じるかを比較する。"
+domains: ["data","architectures"]
+aliases: ["語埋め込み","文埋め込み","contextual embedding"]
+status: "published"
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-train-sgns","reason":"辞書行に文脈を集約する学習"},{"id":"paper:unitb-train-elmo","reason":"一位置ごとの文脈表現"},{"id":"paper:unitb-train-sbert","reason":"文単位で比較する学習"}]
+sources: [{"title":"Deep Contextualized Word Representations","url":"https://aclanthology.org/N18-1202/","locator":"§3、各位置と各層の表現"},{"title":"Sentence-BERT","url":"https://aclanthology.org/D19-1410/","locator":"§3、文のPooling"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「river bank」と「bank loan」を何のために比べる？
+
+語彙全体の近い綴りを探したいのか、bankがその一例で何を意味したか知りたいのか、二つの文書全体を検索したいのかで、保存すべき単位が変わります。
+
+<Matrix corner="同じ2文" columns={["bankの辞書行","bank位置の表現","一文の検索ベクトル"]} rows={["river bank","bank loan","比較すると"]} cells={[["w","h₁","s₁"],["w","h₂","s₂"],["同じ語なら同じ","文脈で異なり得る","各文に一つ"]]} emphasis={[[0],[1],[2]]} caption="記号は単位を示す。h₁,h₂が自動的に正しい語義クラスタに分かれる保証や、s₁,s₂の大小が特定の語だけで決まる保証はない。" />
+
+例えば両文とも2語、幅d=4なら、静的方式で読み出す配列は文ごとに[2,4]でも、bankの行は共通です。文脈化しても各文で[2,4]ですが、そのbank位置の値は周囲の語の関数です。Poolingして単一文ベクトルにすると[4]となり、どの位置にbankがあったかをその値だけから直接読み出すことはできません。Shapeが同じ二表現でも意味を区別します。
+
+語彙の広い類似検索には一語一行の表が安価です。文中の語義や固有表現の範囲が重要なら各位置を残します。大規模な類似文検索には、文ベクトルを事前計算して再利用できます。検索後に候補文中の根拠位置を出す必要があるなら、文検索と位置別照合を組み合わせます。表現の良し悪しは同じ意味を拾う正例、表層が似た誤候補、必要な計算を揃えて判断します。
