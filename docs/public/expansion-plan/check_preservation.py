@@ -4,10 +4,10 @@ Read-only. Run from any directory after the normal subpath build.
 """
 from pathlib import Path
 from html.parser import HTMLParser
+import argparse
 import hashlib
 import json
 import re
-import sys
 from urllib.parse import unquote, urljoin, urlsplit
 
 HERE = Path(__file__).resolve().parent
@@ -47,7 +47,11 @@ for page in pages:
     assert (ROOT / page["source"]).is_file(), page["source"]
     assert (ROOT / page["template"]).is_file(), page["template"]
 
-phase2 = "--phase2" in sys.argv
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--phase2", action="store_true")
+parser.add_argument("--previous-build", type=Path, help="照合する旧版の静的出力ディレクトリ")
+options = parser.parse_args()
+phase2 = options.phase2
 reviews = read("preservation-reviews.json") if phase2 else {}
 checked = set()
 reviewed = set()
@@ -69,9 +73,13 @@ assert reviewed == set(reviews), "Stale or unknown preservation review"
 
 built = {}
 links = {}
+def page_url(page, directory):
+    rel = page.relative_to(directory).as_posix()
+    return "/" + (rel.removesuffix("index.html") if page.name == "index.html" else rel)
+
+
 for page in (ROOT / "dist").rglob("*.html"):
-    rel = page.relative_to(ROOT / "dist").as_posix()
-    url = "/" + (rel.removesuffix("index.html") if rel.endswith("index.html") else rel)
+    url = page_url(page, ROOT / "dist")
     parsed = Anchors()
     parsed.feed(page.read_text(encoding="utf-8"))
     built[url] = parsed.ids
@@ -82,6 +90,23 @@ if not phase2:
     assert set(built) == original_urls, "Built URL inventory changed"
 for page in pages:
     assert set(page["anchors"]) <= built[page["current_url"]], page["current_url"]
+
+if options.previous_build:
+    previous_pages = sorted(options.previous_build.rglob("*.html"))
+    if not previous_pages:
+        raise SystemExit(f"No HTML pages found in {options.previous_build}")
+    missing = []
+    for page in previous_pages:
+        url = page_url(page, options.previous_build)
+        if url not in built:
+            missing.append(url)
+            continue
+        previous = Anchors()
+        previous.feed(page.read_text(encoding="utf-8"))
+        missing.extend(f"{url}#{anchor}" for anchor in sorted(previous.ids - built[url]))
+    if missing:
+        raise SystemExit("Missing previous URLs or anchors:\n" + "\n".join(missing))
+    print(f"Previous build passed: {len(previous_pages)} pages and their anchors.")
 
 if phase2:
     entries = json.loads((ROOT / "dist/search-index.json").read_text(encoding="utf-8"))
