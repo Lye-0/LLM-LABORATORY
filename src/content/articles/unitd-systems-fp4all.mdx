@@ -24,6 +24,6 @@ import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
 
 4bitの表現では小さな変化が隣の値まで届かず、同じ方向の小さな勾配更新を丸め落としやすくなります。著者らはブロックサイズ、scaleの形式、丸め規則を比較し、Forwardは最近傍、Backwardと更新には確率丸めを使いました。
 
-<EvaluationMarks axes={["目的値0.75の候補例","0.5を返す比率","1を返す比率","平均"]} rows={[{"label":"常に片側へ丸める例","cells":["1","0","0.50"]},{"label":"確率で選ぶ","cells":["1/2","1/2",{"text":"0.75","focus":true}]}]} caption="教育用の同距離の例で、決定的なtie-breakを下側と仮定。1回の計算結果が0.75になるという意味ではない。" />
+<EvaluationMarks rowHeading="目的値0.75の候補例" axes={["0.5を返す比率","1を返す比率","平均"]} rows={[{"label":"常に片側へ丸める例","cells":["1","0","0.50"]},{"label":"確率で選ぶ","cells":["1/2","1/2",{"text":"0.75","focus":true}]}]} caption="教育用の同距離の例で、決定的なtie-breakを下側と仮定。1回の計算結果が0.75になるという意味ではない。" />
 
 論文では16要素のE2M1とE4M3 scaleのNVFP4構成を調べ、7Bモデルや最大200B Tokenのデータで訓練実験を実施。勾配の大きさが量子化雑音と同程度になる条件で収束が難しくなることも分析しました。「ほとんどのTensorが4bit」と、scaleや累積器などあらゆる計算が4bitで動くことを区別します。

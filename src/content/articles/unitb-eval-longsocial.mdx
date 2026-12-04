@@ -27,7 +27,7 @@ import DiscussionBranches from '../../components/articles/DiscussionBranches.ast
 
 教育例では、投稿1「市内の朝の便を増やそう」に、投稿2「夜が先だ」と投稿3「賛成」がどちらも返信し、投稿4「理由は乗換の都合」は投稿2にだけ返信しています。「夜を優先する理由」を探すなら、直前の投稿3ではなく、4の親をたどります。
 
-<EvaluationMarks axes={["投稿","返信先ID","追うべき枝"]} rows={[{"label":"1","cells":["なし","元提案"]},{"label":"2","cells":["1",{"text":"夜の便","focus":true}]},{"label":"3","cells":["1","朝の便"]},{"label":"4","cells":["2",{"text":"夜を優先する理由","focus":true}]}]} caption="表示順は1→2→3→4。発言4から返信を戻ると4→2→1で、3はこの枝に入らない。" />
+<EvaluationMarks rowHeading="投稿" axes={["返信先ID","追うべき枝"]} rows={[{"label":"1","cells":["なし","元提案"]},{"label":"2","cells":["1",{"text":"夜の便","focus":true}]},{"label":"3","cells":["1","朝の便"]},{"label":"4","cells":["2",{"text":"夜を優先する理由","focus":true}]}]} caption="表示順は1→2→3→4。発言4から返信を戻ると4→2→1で、3はこの枝に入らない。" />
 
 モデルに直列テキストだけを渡すと、直前の発言へ理由を帰属しそうです。返信木の親IDを与えても、正しい部分木だけを読む、別枝と比較する、同じ参加者が途中で立場を変えたかを見るなど、演算は問いに応じて変わります。
 

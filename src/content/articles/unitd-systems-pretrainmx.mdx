@@ -24,6 +24,6 @@ import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
 
 Y=XWならForwardとBackwardには三つの異なる積があります。ひとつの訓練損失だけでは、どの入力の量子化が原因かは見えません。著者らは他条件を固定して、FP4の適用範囲を段階的に増やし比較しました。
 
-<EvaluationMarks axes={["行列積","必要な入力","誤差が届く先"]} rows={[{"label":"Fprop","cells":["X と W","次の層の状態"]},{"label":"Dgrad","cells":["dY と Wᵀ","前の層へ渡す勾配"]},{"label":"Wgrad","cells":["Xᵀ と dY",{"text":"この重みの将来の更新","focus":true}]}]} caption="2行のスカラー例 X=(1,2), dY=(0.2,0.1)ならWgradは0.4。小さいdYが偏れば、複数行の誤差が同じ更新で足し合わされる。" />
+<EvaluationMarks rowHeading="行列積" axes={["必要な入力","誤差が届く先"]} rows={[{"label":"Fprop","cells":["X と W","次の層の状態"]},{"label":"Dgrad","cells":["dY と Wᵀ","前の層へ渡す勾配"]},{"label":"Wgrad","cells":["Xᵀ と dY",{"text":"この重みの将来の更新","focus":true}]}]} caption="2行のスカラー例 X=(1,2), dY=(0.2,0.1)ならWgradは0.4。小さいdYが偏れば、複数行の誤差が同じ更新で足し合わされる。" />
 
 AMD MI355X上のLlama 3.1–8B・C4の研究では、FpropとDgradのみの場合と比べ、WgradをFP4化した場合に劣化が強く出ました。調べた設定では確率丸めやランダムHadamard回転だけでは安定せず、決定的Hadamard回転が回復に寄与しました。別形式や異なるoptimizerでの全FP4学習を否定する実験ではなく、比較で固定された数値経路を読む必要があります。

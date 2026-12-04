@@ -24,6 +24,6 @@ import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
 
 独立で平均0・分散1の成分をd個足せば、和の分散はd、標準偏差は√dです。学習中に毎回最大を測ってFP8のscaleを決める代わりに、どの演算が値の尺度を変えるかを事前に考えることができます。
 
-<EvaluationMarks axes={["和の長さ","分散","標準偏差","出力の標準偏差を1にする係数"]} rows={[{"label":"4","cells":["4","2","1/2"]},{"label":"16","cells":["16","4",{"text":"1/4","focus":true}]}]} caption="教育例は入力の独立性を仮定。すべての層へ機械的に1/√dを掛ければ論文の手法になるわけではない。" />
+<EvaluationMarks rowHeading="和の長さ" axes={["分散","標準偏差","出力の標準偏差を1にする係数"]} rows={[{"label":"4","cells":["4","2","1/2"]},{"label":"16","cells":["16","4",{"text":"1/4","focus":true}]}]} caption="教育例は入力の独立性を仮定。すべての層へ機械的に1/√dを掛ければ論文の手法になるわけではない。" />
 
 µnit ScalingではTransformerの各操作についてForward・Backwardの数値と幅の拡張時の更新を設計し、隠れた線形層では毎回の動的scaleなしでFP8を使います。著者は1Bから13Bで高精度基準に並ぶ品質と最大33%の速度改善を報告。全ての値が常に分散1という厳密な主張ではなく、特殊なデータ分布や演算では仮定の検査が必要です。

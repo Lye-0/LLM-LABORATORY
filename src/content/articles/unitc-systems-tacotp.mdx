@@ -24,6 +24,6 @@ import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
 
 Tensor並列では各GPUの積の結果や途中の表現を頻繁に交換します。重みの保存を小さくしても、その境界を越えるTensorが16bitのままなら通信量は減りません。TACOはデータに応じた形の変更とscale・Hadamard変換、二段階の尺度でFP8通信の誤差を制御し、圧縮演算を融合しました。
 
-<EvaluationMarks axes={["2成分の教育例","元のベクトル","正規化Hadamard後"]} rows={[{"label":"一成分に集中","cells":["(4,0)","(2√2,2√2)"]},{"label":"両成分に広がる","cells":["二乗和16",{"text":"8＋8＝16","focus":true}]}]} caption="直交変換自体はノルムを保つ。有限精度への丸めが加わった後まで厳密に同じ値とは限らない。" />
+<EvaluationMarks rowHeading="2成分の教育例" axes={["元のベクトル","正規化Hadamard後"]} rows={[{"label":"一成分に集中","cells":["(4,0)","(2√2,2√2)"]},{"label":"両成分に広がる","cells":["二乗和16",{"text":"8＋8＝16","focus":true}]}]} caption="直交変換自体はノルムを保つ。有限精度への丸めが加わった後まで厳密に同じ値とは限らない。" />
 
 送信時に値を変換・圧縮し、必要な形式へ戻す処理に時間がかかります。論文は通信との重なりやFP8で学習中に蓄積する誤差を扱い、GPT系・Qwenの比較でend-to-end throughput最大1.87倍を報告しました。メッセージの要素を半分のbitで送るだけで訓練時間が半分になるわけではありません。

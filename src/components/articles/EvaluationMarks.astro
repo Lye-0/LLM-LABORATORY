@@ -1,10 +1,13 @@
 ---
 interface Cell { text: string; focus?: boolean }
-interface Props { axes: string[]; rows: { label: string; cells: (string | Cell)[] }[]; caption: string }
-const { axes, rows, caption } = Astro.props;
+interface Props { axes: string[]; rows: { label: string; cells: (string | Cell)[] }[]; caption: string; rowHeading?: string }
+const { axes, rows, caption, rowHeading } = Astro.props;
+if (rows.some(row => row.cells.length !== axes.length)) {
+  throw new Error(`比較表の列数が見出しと一致しません（${caption}）`);
+}
 ---
 <figure><div class="scroller" tabindex="0" role="region" aria-label={caption}>
-  <table><thead><tr><td></td>{axes.map(axis=><th scope="col">{axis}</th>)}</tr></thead>
+  <table><thead><tr>{rowHeading ? <th scope="col">{rowHeading}</th> : <td></td>}{axes.map(axis=><th scope="col">{axis}</th>)}</tr></thead>
   <tbody>{rows.map(({label,cells})=><tr><th scope="row">{label}</th>{cells.map(cell=><td class:list={{active:typeof cell==='object' && cell.focus}}>{typeof cell==='string'?cell:cell.text}</td>)}</tr>)}</tbody></table>
 </div><figcaption>{caption}</figcaption></figure>
 <style>

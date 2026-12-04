@@ -17,7 +17,7 @@ import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
 
 要求を空いたGPUへ送るのに必要なデータは、そちらに何が載っているかで変わります。教育用に、重み20 GB・履歴KV 1 GB・ID列0.02 MB・リンク10 GB/sを仮定します。
 
-<EvaluationMarks axes={["移した先にあるもの","動かす候補","理想のデータ転送時間","その後に残る演算"]} rows={[{"label":"モデルが未起動","cells":["重み20 GB","2秒","入力prefillとdecode"]},{"label":"同じモデルが起動済み","cells":["KV 1 GBと生成状態","0.1秒程度","次のdecode"]},{"label":"同じモデルが起動済み","cells":["Token履歴のみ","約2 μs",{"text":"履歴KVを再計算","focus":true}]},{"label":"共通履歴のKVを保持","cells":["一致しない部分の入力","長さに依存","残りをprefillし応答"]}]} caption="時間は転送量÷帯域の下限。起動、キュー、コピーの固定費、増加中のKVは含まない。" />
+<EvaluationMarks rowHeading="移した先にあるもの" axes={["動かす候補","理想のデータ転送時間","その後に残る演算"]} rows={[{"label":"モデルが未起動","cells":["重み20 GB","2秒","入力prefillとdecode"]},{"label":"同じモデルが起動済み","cells":["KV 1 GBと生成状態","0.1秒程度","次のdecode"]},{"label":"同じモデルが起動済み","cells":["Token履歴のみ","約2 μs",{"text":"履歴KVを再計算","focus":true}]},{"label":"共通履歴のKVを保持","cells":["一致しない部分の入力","長さに依存","残りをprefillし応答"]}]} caption="時間は転送量÷帯域の下限。起動、キュー、コピーの固定費、増加中のKVは含まない。" />
 
 ServerlessLLMでは重みを近くに置き、起動と移動の両方を計画します。Llumnixではすでに動いている要求の再配置が中心です。Splitwiseはprefillとdecodeを別装置にするため、移行が通常の処理経路に入ります。Mooncakeでは保存済みの接頭辞を活用して新規prefillを減らします。どれもネットワークを使いますが、移す対象と移した後に復元すべき仕事が違います。
 
