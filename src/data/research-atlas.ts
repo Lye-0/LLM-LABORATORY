@@ -25,6 +25,10 @@ export const researchMaps: ResearchMap[] = [
     title: '正規化の物差しは、重み・Token・過去のバッチのどこにあるか',
     question: '同じTokenを別の文と一緒に計算すると何が変わるか。学習する倍率と、観測して保存する統計を区別できるか。',
     edges: [
+      { from: 'batch-normalization-population', to: 'groupnorm-without-batch', relation: '代替',
+        explanation: '1台のGPUに載る画像数が減ると、BNで利用する同一チャネルの標本数も減る。GNは同じ画像の複数チャネルと空間位置を一組にして、別の画像を使わずに統計を求める。原論文の表2でGPU当たりの枚数を変えて比較できる。', evidence: 'https://www.ecva.net/papers/eccv_2018/papers_ECCV/papers/Yuxin_Wu_Group_Normalization_ECCV_2018_paper.pdf' },
+      { from: 'batch-normalization-population', to: 'powernorm-running-moments', relation: '改良',
+        explanation: 'PowerNormはバッチをまたぐ統計を、特徴別の過去の二乗平均として使う。バッチ全体で中心化するか、今回の分母をいつ更新するか、逆伝播でどこを近似するかを順に比較できる。', evidence: 'https://proceedings.mlr.press/v119/shen20e/shen20e.pdf' },
       { from: 'layernorm', to: 'powernorm-running-moments', relation: '比較',
         explanation: 'LayerNormは今の例の特徴軸を見て平均と分散を求める。PowerNormは特徴ごとに以前のバッチまでの二乗平均を保存し、今の入力の分母にする。翻訳モデルでの同条件比較を表1で読める。', evidence: 'https://proceedings.mlr.press/v119/shen20e/shen20e.pdf' },
       { from: 'rmsnorm', to: 'scalenorm-radius', relation: '比較',
