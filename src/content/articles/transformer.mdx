@@ -13,17 +13,20 @@ identifiers: ["arxiv:1706.03762"]
 status: "published"
 experiment: "not-run"
 prerequisites: ["lesson:attention","lesson:transformer-block"]
-related: [{"id":"paper:bert","reason":"Encoderを取り出した事前学習へ進む"}]
+related: [{"id":"paper:bert","reason":"Encoderの双方向参照で文脈を事前学習する"},{"id":"paper:train-t5","reason":"Encoder–Decoderの形を保って異なる課題を文章変換にする"},{"id":"paper:mqa","reason":"自己回帰生成で過去のKeyとValueをHead間共有する"},{"id":"paper:flash","reason":"同じAttentionをGPU上でタイルごとに計算する"}]
 sources: [{"title":"Attention Is All You Need","url":"https://arxiv.org/pdf/1706.03762v7","locator":"§3.1–3.5、§4、§6.1・Table 2"}]
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import TranslationAttentionMaps from "../../components/articles/TranslationAttentionMaps.astro";
 
 ## 目的語と動詞が離れていても情報を渡したい
 
 翻訳元の文末にある動詞が、訳文の先頭の語を決めることがあります。RNNでは順に更新した状態を通して情報を運びます。原論文は、各位置が必要な位置を直接参照するAttentionを、EncoderとDecoderの両方の主役にしました。どの順に並んでいたかは入力に位置情報を足して伝えます。
 
 ## 三つのAttentionは何を見ている？
+
+<TranslationAttentionMaps />
 
 | 場所 | Queryを作る入力 | Key・Valueを作る入力 | 見える範囲 |
 |---|---|---|---|
@@ -41,6 +44,14 @@ import Formula from "../../components/articles/Formula.astro";
 ## 正解の訳文を知っている学習では何が変わる？
 
 正解を1位置ずらして入力すれば、全位置のQueryを同時に作れます。未来位置のスコアをSoftmaxの前に隠すので、並列に計算しても未来の正解は参照しません。生成時には次の訳語がまだ決まっていないので、選んだTokenを追加して次の計算へ進みます。この違いはQwenのTeacher Forcing教材にもつながります。
+
+## Headが読んだ原文は、どこで次の単語のスコアになる？
+
+原論文のbase設定では各行の幅は512、Headは8個、1 HeadのKeyとValue幅は64。訳文側の途中状態が2行なら、原文3行を参照した結果は各Headで2×64、連結すると2×512です。出力投影で512へ戻すと、同じ2×512の入力を残差として足せます。原論文の各サブ層では、その加算の**後**にLayerNormをかけます。Attentionが別の位置から情報を運ぶのに対し、FFNは全位置に同じ2層の変換を、各行で独立に適用します。
+
+<Formula tex={String.raw`\mathrm{FFN}(x)=\mathrm{ReLU}(xW_1+b_1)W_2+b_2,\quad[2,512]\to[2,2048]\to[2,512]`} />
+
+baseはEncoderとDecoderをそれぞれ6層重ねます。Decoderの最終状態を語彙幅へ線形投影して初めて各行が訳語候補のlogitsになります。原文の表現をEncoderで一度計算し、その同じ出力を各Decoder層のCross-Attentionが別々の投影で読みます。BERTのようなEncoderだけの構成や、原文と訳文を一つの系列に入れるDecoder-onlyでは、この3種類の参照をそのまま一式で使うわけではありません。
 
 ## どの条件で性能が改善した？
 

@@ -13,11 +13,11 @@ identifiers: ["arxiv:2312.00752"]
 status: "published"
 experiment: "not-run"
 prerequisites: ["lesson:linear","lesson:kv-cache"]
-related: [{"id":"paper:transformer","reason":"全過去を直接照合する計算と比べる"}]
+related: [{"id":"paper:arch-s4","reason":"固定した状態遷移の展開と畳み込みを図で追う"},{"id":"paper:transformer","reason":"全過去を直接照合する計算と比べる"}]
 sources: [{"title":"Mamba: Linear-Time Sequence Modeling with Selective State Spaces","url":"https://arxiv.org/pdf/2312.00752v2","locator":"§2–4、selective copy・scan・言語モデリング比較"}]
 ---
 
-import CalculationPath from '../../components/articles/CalculationPath.astro';
+import StateContributions from '../../components/articles/StateContributions.astro';
 
 import Formula from "../../components/articles/Formula.astro";
 
@@ -41,7 +41,15 @@ Attentionは過去の位置に戻って参照できますが、保持するKVは
 
 固定係数を常に0.5と1にすると、状態は4→11→7.5です。違いは中央のTokenを読んだ時点の書込みにあります。表は選択の効果を見せる極端な係数で、学習済みMambaのΔの実測ではありません。
 
-<CalculationPath steps={[{"label":"時刻1・書込","value":"h＝4"},{"label":"時刻2・保持","value":"入力9の係数0 → h＝4"},{"label":"時刻3・混合","value":"4×0.5＋2＝4"}]} caption="表の3個の新状態を次の時刻へ順送りしたものです。係数は教育用に固定しました。" />
+<StateContributions selective />
+
+固定係数では、中央の9が次の時刻にも4.5残ります。選択する側では、中央で書き込みを0、保持を1にすると、最初の4をそのまま次へ渡せます。同じ位置の入力でも、その前後で選ばれた係数によって最終出力への寄与が変わります。系列全体に共通の固定カーネルを一つ作る方法が使えなくなるのはこのためです。
+
+## この状態はブロックのどこにある？
+
+Mambaブロックは入力を射影して二つの経路に分けます。一方では短い因果畳み込みと活性化で近傍の情報を混ぜ、その特徴から書き込み・読み出し・時間刻みを作って選択的SSMを適用します。他方は活性化したゲートとしてその出力に要素ごとに掛かります。最後に元のモデル幅へ射影して残差経路に足します。表の「中央を飛ばす」はSSM内部で次へ運ぶ記憶への操作です。出力ゲートだけを閉じても、既に状態に書いた値は次の位置に残り得ます。
+
+バッチ数B、内部チャネル数D、チャネルごとの状態数Nなら、次の位置まで持ち越すSSM状態の形は B×D×N です。短い畳み込みにも直近の入力の保存が必要です。どちらの保存量も、それまでに生成した系列長には比例しません。
 
 ## 再帰なら訓練も一時刻ずつ待つ？
 
