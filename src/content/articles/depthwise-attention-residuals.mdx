@@ -1,0 +1,45 @@
+---
+uid: paper:depthwise-attention-residuals
+kind: paper
+title: 残差を全部同じ重みで足す代わりに、以前のどの層を読むか選ぶ
+description: 同じToken位置で深さ方向にAttentionを取り、正規化したKeyと元のValueを区別して計算する。ブロック化で残る情報も比べる。
+domains: [normalization, architectures, attention]
+aliases: [AttnRes, Block AttnRes, Attention Residuals, 深さ方向のAttention]
+year: 2026
+originalTitle: Attention Residuals
+authors: Kimi Team（Guangyu Chenほか。個人著者は原典の書誌に掲載）
+version: arXiv v1、2026年3月16日公開の技術報告
+identifiers: ['arxiv:2603.15031']
+publication: {type: 技術報告, review: 査読状況未確認, evidence: 'https://arxiv.org/abs/2603.15031v1'}
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln', 'paper:rmsnorm']
+related: [{id: 'atlas:residual-branch-control', reason: '残差枝の倍率や正規化位置を変える研究と比較する'}]
+sources: [{title: 'Attention Residuals', url: 'https://arxiv.org/pdf/2603.15031v1', locator: '§3–5、深さ方向のKey/Value、Fig. 2の部分和、Kimi Linearの学習条件'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 参照するのは前のTokenか、前の層か
+
+通常のPreNormブロックで元状態に各枝の出力を足していくと、後の層はそれらを加算した一つの状態を受け取ります。各枝の値自体は学習で変わりますが、最後に足す係数は全て1です。AttnResは各位置で、入力Embeddingと先行する層の出力から、その層への入力を改めて組み立てます。
+
+<EvaluationMarks axes={['Token 0','Token 1','Token 2']} rows={[
+  {label:'入力Embedding',cells:['—',{text:'照合・読出し',focus:true},'—']},
+  {label:'先行枝の出力',cells:['—',{text:'照合・読出し',focus:true},'—']},
+  {label:'次の枝の入力',cells:['—',{text:'同じ列の加重和',focus:true},'—']}
+]} caption="Token 1の深さ方向の読み出し一回を示します。横方向の位置を混ぜるSelf-Attentionは、これとは別にモデルの枝の中で行われます。" />
+
+## Queryが学習パラメータでも、どうして入力ごとに重みが変わる？
+
+ある層の疑似Queryは学習された幅Dのベクトルです。先行する各出力をValueとし、RMSNormを適用したものをKeyとして照合します。過去の値が入力に応じて変わるので、同じ疑似Queryでもスコアは変わります。S個の参照候補があれば、あるTokenでのスコアはS個、最後の加重和はD成分です。
+
+<Formula tex={String.raw`s_i=w^\top\mathrm{RMSNorm}(v_i),\quad h=\sum_i\mathrm{softmax}(s)_i v_i`} />
+
+教育例でValueを (1,0) と (0,2) とします。ゲイン1・ε＝0ならKeyは (√2,0) と (0,√2)。疑似Queryを (ln 3/√2,0) とすればスコアは ln 3 と0、重みは3/4と1/4。**読み出すのは元のValue**なので、結果は (0.75,0.5) です。固定係数の加算なら (1,2) で、単に全体に同じ倍率を掛けてもこの変化は再現できません。
+
+## 過去の全層を残すと、どこが重い？
+
+Full AttnResでは後ろの層ほど参照元が増えます。訓練を複数ステージに分けると、先行する層出力の通信も問題になります。Block AttnResは完了ブロックごとの加算結果を記憶し、現在のブロック内では途中までの部分和を更新します。Embeddingも参照元に残します。ブロック内の二枝出力を足して一つにした後は、後段がその二つに個別の重みを付ける自由は失います。著者は通信のキャッシュと計算を二段に分ける実装も検討しました。
+
+著者は総パラメータ48B、活性化されるパラメータ3BのKimi Linearに組み込み、1.4T Tokenの事前学習を報告しました。層をまたぐ出力の大きさ・勾配の分布と下流評価を調べています。これは同じ学習済みモデルの残差だけを交換した推論実験ではありません。また、深さ方向の保存コストを減らしても、文脈長に対するKV Cacheの削減とは別の問題です。

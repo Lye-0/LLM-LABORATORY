@@ -18,6 +18,7 @@ sources: [{"title":"GLU Variants Improve Transformer","url":"https://arxiv.org/p
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import GatedScalar from '../../components/articles/GatedScalar.astro';
 import Train33Gate from "../../components/articles/Train33Gate.astro";
 
 ## 入力で通過量を変える
@@ -45,6 +46,10 @@ import Train33Gate from "../../components/articles/Train33Gate.astro";
 | uとの積 | 0×3＝0 | 0.731×4＝2.924 |
 
 出力は2成分の和で約2.924です。二つの枝を連結して4成分にする処理はありません。Qwenの自作MLPではgate_projとup_projの出力が同じshapeになること、down_projの入力がこの積であることを確認できます。
+
+<GatedScalar />
+
+入力を−1にすると、2番目のゲートは約−0.269、値の枝は−4なので出力は約＋1.076です。ここで使うSiLUゲートは、常に0〜1の通過率を返す確率ではありません。二つの枝の符号が合わさって、次へ渡す成分の符号と大きさが決まります。
 
 ## 投影を増やしただけで成績が上がった？
 
