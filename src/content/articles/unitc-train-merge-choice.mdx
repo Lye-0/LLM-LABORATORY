@@ -1,0 +1,27 @@
+---
+uid: "comparison:unitc-train-merge-choice"
+kind: "comparison"
+title: "同じ初期重みから作った二つのモデルを、どう混ぜるか"
+description: "共通の2座標を使い、単純平均・差分加算・感度で重み付け・符号で選別した結果を再計算する。"
+domains: ["optimization","architectures"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-soup","reason":"検証データで平均する候補を決める"},{"id":"paper:unitc-train-fishmerge","reason":"感度の対角推定を読む"},{"id":"paper:unitc-train-taskarith","reason":"元モデルを一度だけ残す"},{"id":"paper:unitc-train-tiesmerge","reason":"衝突する方向を選ぶ"},{"id":"paper:unitc-train-rebasin","reason":"座標の対応を先に調べる"}]
+sources: [{"title":"TIES-Merging","url":"https://arxiv.org/pdf/2306.01708","locator":"§4–5、比較手法とAlgorithm 1"},{"title":"Merging Models with Fisher-Weighted Averaging","url":"https://arxiv.org/pdf/2111.09832","locator":"§2、Fisherによる座標別の重み付け"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じファイルを渡して、何を追加で知る必要があるか
+
+初期値を (10,20)、学習結果Aを (14,18)、Bを (8,24) とします。用途は二つのタスクを単一モデルにすること。まず同じ初期モデルから出発し、記録順だけでなく語彙ID・隠れ次元の意味が揃うことを確認します。差分Aは (+4,−2)、Bは (−2,+4) です。
+
+<Matrix corner="操作" rows={["最終重みを等分","差分を1倍ずつ加算","Fisherで重み付け","大きい1座標を残すTIES"]} columns={["第1座標","第2座標","合成結果"]} cells={[["(14+8)/2","(18+24)/2","(11,21)"],["10+4−2","20−2+4","(12,22)"],["(9×14+8)/10","(18+9×24)/10","(13.4,23.4)"],["10+4","20+4","(14,24)"]]} emphasis={[[],[],[2],[2]]} caption="教育用にFisherはAで(9,1)、Bで(1,9)と仮定。TIESは各モデルで絶対値上位1個、加算係数1。どの方法も同じベクトル2組に適用した。" />
+
+## 手持ちの情報と目的から方法を選ぶ
+
+同じタスクのハイパーパラメータ探索なら、検証結果から混ぜる候補を選べます。別タスク向けの差分を増減するなら基点を保存しておきます。各モデルがどの値に敏感か利用したい場合には、Fisherの推定用入力・モデル出力・勾配計算が追加で必要です。何十組もの差分があり、互いに変化を打ち消すことを疑うなら、成分の絶対値と符号に基づく加工を検討できます。
+
+実データで「強い重み」や「大きい差分」が有用な機能を正しく特定するとは限りません。採用条件は対象タスクと保持したい対照タスクの両方で評価します。最後の重みの数値が大きい順に性能が決まるわけでもありません。モデルが独立初期化されている場合には、表の算術を実行する前に、ニューロンの対応や補間経路に損失障壁があるかを別途確かめます。

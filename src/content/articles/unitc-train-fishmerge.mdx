@@ -1,0 +1,43 @@
+---
+uid: "paper:unitc-train-fishmerge"
+kind: "paper"
+title: "Fisher Mergingは、なぜ重みごとに平均の比率を変えるか"
+description: "二つのモデルの局所的な二次損失を足し、似た精度のモデルにも重みごとの得意・不得意があると読む。"
+domains: ["optimization","foundations"]
+aliases: ["fishmerge","Merging Models with Fisher-Weighted Averaging"]
+year: 2021
+originalTitle: "Merging Models with Fisher-Weighted Averaging"
+authors: "Michael Matena, Colin Raffel"
+version: "arXiv v2を参照。NeurIPS 2022掲載。初回投稿年で分類"
+identifiers: ["arxiv:2111.09832"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2022/hash/70c26937fbf3d4600b69a129031b66ec-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-soup","reason":"座標ごとに同じ比率で混ぜる場合と比較"}]
+sources: [{"title":"Merging Models with Fisher-Weighted Averaging","url":"https://arxiv.org/pdf/2111.09832v2","locator":"§2–4、対角Fisherによる合成、Table 1"},{"title":"NeurIPS 2022 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2022/hash/70c26937fbf3d4600b69a129031b66ec-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 二つの解のうち、どちらに近い重みを採るか
+
+同じ事前学習モデルから分かれて学習したAとBを、追加の勾配更新なしに一つにまとめます。Aではある重みをほんの少し変えるだけで予測が崩れ、Bでは同じ重みを動かしても予測がほとんど変わらないとします。中点を選ぶと、Aにとって特に大事な値を崩すかもしれません。各モデルの予測分布が各座標にどれだけ敏感かを測り、その座標に限って敏感な側の意見を強くするのが発想です。
+
+<Matrix corner="重みの座標" rows={["1","2"]} columns={["Aの値／重要度","Bの値／重要度","一様平均","Fisher平均"]} cells={[["0／9","4／1","2","0.4"],["0／1","4／9","2","3.6"]]} emphasis={[[3],[3]]} caption="二つのモデルは各座標で同じ0と4を提案する。失いたくない座標が違うと、合成値のベクトルは(0.4,3.6)になる。重要度は説明用の仮定。" />
+
+## 重要度と合成値は別々に計算する
+
+各モデルの学習済み重みの付近で負の対数事後確率を二次関数で近似します。各モデルを等しく扱い、各座標の交差項を捨てると一つの座標に関する目的は次の形です。
+
+<Formula tex={String.raw`\begin{aligned}J(w)&=\tfrac12 F_A(w-w_A)^2+\tfrac12 F_B(w-w_B)^2\\0&=F_A(w-w_A)+F_B(w-w_B)\\w^*&=(F_Aw_A+F_Bw_B)/(F_A+F_B).\end{aligned}`} />
+
+教育例の第1座標なら 9w+(w−4)=0。9は「予測を9回行う」という指定ではありません。Fisherの対角は、入力とそのモデルの予測分布に従うラベルに対し、各重みでの対数確率の微分を二乗して平均した量です。勾配の正負を相殺させません。両方0の座標ではこの式だけで合成値が決まらず、小さな床などの数値的な取り扱いが要ります。
+
+## 対角近似を使う代価
+
+実際の谷が斜めなら、二つの重みを一緒に変えると予測は保たれても、片方だけでは崩れることがあります。対角だけではこの組を表せません。また二つのモデルで座標の意味が揃うこと、Fisherを見積もる入力が用途に合うことを仮定します。必要な統計の取得は重みファイルの算術だけでは済みません。
+
+原論文Table 1ではRoBERTa-baseでタスク微調整したモデルと領域適応事前学習のモデルを合成し、五試行で評価しました。ACL-ARCは未合成70.5、一様に扱う近似72.5、Fisher 73.2。一方SciERCは一様81.7、Fisher 81.3です。局所的な感度を加えればすべての指標で上回るという成績ではありません。

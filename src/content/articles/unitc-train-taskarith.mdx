@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-taskarith"
+kind: "paper"
+title: "Task Arithmeticは、どの重みを引いてタスクの方向を作るか"
+description: "共通の初期重みと二つの微調整結果を座標上で分け、足し算・引き算と性能の関係を確かめる。"
+domains: ["optimization","representations"]
+aliases: ["taskarith","Editing Models with Task Arithmetic"]
+year: 2022
+originalTitle: "Editing Models with Task Arithmetic"
+authors: "Gabriel Ilharco, Marco Tulio Ribeiro, Mitchell Wortsman, Suchin Gururangan, Ludwig Schmidt, Hannaneh Hajishirzi, Ali Farhadi"
+version: "arXiv v3を参照。ICLR 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2212.04089"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=6t0Kwf8-jrj"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-soup","reason":"最終重みの平均と、差分の加算を比べる"}]
+sources: [{"title":"Editing Models with Task Arithmetic","url":"https://arxiv.org/pdf/2212.04089v3","locator":"§2–4、Tables 1–3、差分加算・否定・類推"},{"title":"ICLR 2023 掲載記録","url":"https://openreview.net/forum?id=6t0Kwf8-jrj","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 学んだ変化だけを取り出せるか
+
+同じ事前学習チェックポイントを別々のタスクで微調整したとします。元の重みがすでに持つ言語や画像の知識を再度加えず、微調整で動いた成分だけを移したい。著者は全パラメータを対応する順に並べ、微調整後の値から元の値を引いた差分全体をタスクベクトルと呼びます。入力文から取り出す隠れ表現とは異なり、ベクトルの長さは編集対象のパラメータ数です。
+
+<Formula tex={String.raw`\tau_A=\theta_A-\theta_0,\qquad \theta_{\rm edit}=\theta_0+\lambda_A\tau_A+\lambda_B\tau_B`} />
+
+<Matrix corner="2座標の例" columns={["第1座標","第2座標"]} rows={["共通の初期重み","Aで学習後","Bで学習後","Aの差分","Bの差分","両方を1倍で足す"]} cells={[["10","20"],["12","19"],["11","23"],["+2","−1"],["+1","+3"],["13","22"]]} emphasis={[[],[],[],[],[],[0,1]]} caption="AとBがともに増やした第1座標は3増える。逆方向に動いた第2座標では−1と+3が相殺し、2増える。" />
+
+最終重みをそのまま足すと (23,42) で初期値を二回数えます。二つの最終重みを半々で平均すると (11.5,21) で、これは各差分を0.5倍してから元に足した場合です。λを両方1にすることは、平均より遠くまで進む選択になります。
+
+## 正方向と逆方向で性能はどうなるか
+
+逆の編集は同じ方向の係数を負にする操作です。教育例のAを1倍逆に進めば (8,21)。これで特定のタスク成績が下がるか、他の機能も下がるかは重みだけからは分かりません。原論文は対象タスクと対照タスクを同時に評価し、複数タスクの加算だけでなく、関連タスク間の差分から別の編集方向を組み立てる類推も検討しました。タスク性能は重みの線形関数ではないので、足した能力まで独立に足せるとは限りません。
+
+Table 1のCLIP ViT-L/14では、各対象分類タスクの差分をそれぞれ否定して8課題を平均すると、事前学習時64.8%だった精度が19.0%になりました。対照のImageNetも75.5%から72.9%に変わっています。この実験が示すのは行動指標の低下です。学習データの情報が消去されたことまで測った実験ではありません。

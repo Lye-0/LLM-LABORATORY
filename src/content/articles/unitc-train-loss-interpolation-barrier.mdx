@@ -1,0 +1,30 @@
+---
+uid: "technology:unitc-train-loss-interpolation-barrier"
+kind: "technology"
+title: "重みを結ぶ線の途中に損失の壁があるかを測る"
+description: "端点の損失が違うとき、補間した重みの損失と二つの損失を補間した基準線を区別する。"
+domains: ["optimization","representations"]
+aliases: ["linear mode connectivity","loss barrier"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-rebasin","reason":"重みを並べ替えた前後の経路を測る"},{"id":"paper:unitc-train-soup","reason":"共通の初期化からの平均との関係"}]
+sources: [{"title":"Git Re-Basin","url":"https://arxiv.org/pdf/2209.04836","locator":"Definition 2.2、実験の補間曲線"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 中点の性能だけを確かめれば十分か
+
+二つの重みA、Bを一組ずつ固定し、間の混合係数を動かして、それぞれの重みで同じ検証例を評価します。ここで動くものは推論に使う重みです。補間値αが0.25ならAを75%、Bを25%含めたモデルを作ります。端点の損失がもとから違うと、中間の損失が片方より高いだけでは、途中に盛り上がりがあるとは言えません。
+
+<Matrix corner="教育例" columns={["A","25%","中点","75%","B"]} rows={["実際に測る損失","端点を結ぶ直線","直線からの差"]} cells={[["0.2","0.6","0.35","0.38","0.4"],["0.2","0.25","0.3","0.35","0.4"],["0","+0.35","+0.05","+0.03","0"]]} emphasis={[[],[],[1]]} caption="同じデータで仮の損失を得た例。中点との差は0.05だが、この標本点の中で最大の差は0.35。" />
+
+<Formula tex={String.raw`\begin{aligned}\theta_\alpha&=(1-\alpha)\theta_A+\alpha\theta_B\\d(\alpha)&=L(\theta_\alpha)-[(1-\alpha)L(\theta_A)+\alpha L(\theta_B)]\end{aligned}`} />
+
+## どこまで結論を出せるか
+
+上の例では標本点の最大値0.35が経路全体での最大値の下限になります。細かく測れば標本の間にもっと高い山があるかもしれません。検証には各重みで同じデータ・同じ損失・同じ評価モードを使います。BatchNormの統計を持つモデルなら、その取り扱いによっても曲線が変わります。
+
+ある2点を結ぶ直線上で損失が低いことは、すべての経路や別のタスクでも低いことを意味しません。逆に直線上の山が高くても、曲がった経路や、機能を保つ並べ替え後の別の直線が低損失という可能性は残ります。

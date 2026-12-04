@@ -1,0 +1,14 @@
+---
+const cases=[
+  {label:'モデルA',hidden:['ReLU(x)','ReLU(−x)'],gate:['+1','−1'],value:'2'},
+  {label:'同じ関数のモデルB',hidden:['ReLU(−x)','ReLU(x)'],gate:['−1','+1'],value:'2'},
+  {label:'揃える前の平均',hidden:['ReLU(0x)','ReLU(0x)'],gate:['0','0'],value:'0'},
+];
+---
+<figure class="swap"><figcaption>入力 x＝2 を二つの経路に流す</figcaption>
+{cases.map(c=><section><strong>{c.label}</strong><div class="lane">{c.hidden.map((h,i)=><div><span>{h}</span> → × {c.gate[i]}</div>)}</div><b>合計 {c.value}</b></section>)}
+<p>Bの二つの経路を丸ごと交換するとAと一致し、平均後の出力も2になります。</p>
+</figure>
+<style>
+.swap{margin:1rem 0;padding:1rem;border:1px solid var(--line)}figcaption{font-weight:700}section{display:grid;grid-template-columns:minmax(5rem,1fr) minmax(8rem,1.2fr) minmax(3rem,.5fr);align-items:center;gap:.4rem;padding:.6rem 0;border-bottom:1px solid var(--line)}.lane div{padding:.2rem;border-left:3px solid var(--accent);margin:.2rem 0}.lane span{display:inline-block;min-width:4.3rem}p{margin:.6rem 0}@media(max-width:35rem){section{grid-template-columns:1fr auto}strong{grid-column:1/-1}}
+</style>

@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-functionaltsv"
+kind: "paper"
+title: "F-TSVは、重みでは直交する二つの方向をなぜ入力上で測り直すか"
+description: "同じ二つの方向への応答を入力ごとに取り出し、データで決まる計量を使う低ランク合成を追う。"
+domains: ["optimization","representations"]
+aliases: ["functionaltsv","Task Singular Vectors go Functional: Model Merging in the Data Metric"]
+year: 2026
+originalTitle: "Task Singular Vectors go Functional: Model Merging in the Data Metric"
+authors: "Antonio Andrea Gargiulo, Alessandro Zirilli, Daniele Solombrino, Emanuele Rodolà"
+version: "arXiv v1を参照。原稿の表紙にはICLR 2027で査読中と記載。初回投稿年で分類"
+identifiers: ["arxiv:2611.35082"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2611.35082v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-fishmerge","reason":"パラメータ感度で合成する例との比較"},{"id":"paper:unitc-train-llmmergestudy","reason":"合成実験の基準モデルを確かめる"}]
+sources: [{"title":"Task Singular Vectors go Functional: Model Merging in the Data Metric","url":"https://arxiv.org/pdf/2611.35082v1","locator":"§3–5、式7–8、Tables 1–3。2026年11月投稿版、冒頭にICLR 2027査読中と記載"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 数式上違う方向が、同じ入力に反応するとき
+
+あるLinear層の微調整前後の差分を低ランクにすると「入力のこの向きに、出力をこの向きへ変える」という少数の組に分解できます。複数タスクの入力方向どうしが重なると、合成後は一つの例で両方が作動します。従来のTask Singular Vectorsでは重み行列の座標で向きを比べます。F-TSVは、その層が実際に受け取る活性化の分布を合成前に観測します。
+
+<Matrix corner="入力サンプル" columns={["xの2成分","方向(1,0)の応答","方向(0,1)の応答","応答の積"]} rows={["例A","例B"]} cells={[["(2,2)","2","2","4"],["(−2,−2)","−2","−2","4"]]} emphasis={[[3],[3]]} caption="二方向の通常の内積は0。教育用入力では応答の積は平均4で、常に同じ符号・大きさで応答する。" />
+
+<Formula tex={String.raw`C=\mathbb E[xx^\top],\qquad \mathbb E[(u^\top x)(v^\top x)]=u^\top C v`} />
+
+この例のCは4要素すべてが4の2×2行列です。左上と右下に各方向の応答の二乗、右上と左下に二方向が同時に応答する大きさが現れます。平均を事前に引いた共分散を必須とする式ではありません。
+
+## この計量を合成のどこに使うか
+
+一段目では各タスクで観測した入力の計量を使い、重み差分を同じランクまで縮めるとき、実入力で出力を変えやすい部分空間を選びます。二段目ではタスク間でスケールを調整して統合した入力計量を使い、保存した複数の方向が互いの入力に一緒に反応しすぎないよう直交化します。選択済みの方向を無関係なランダムな向きに入れ替える操作ではありません。著者は最小二乗の観点から計量の平方根を使う重み付けを導きます。図のCは特異ですが、実手法で逆のべきが必要な箇所では計量を条件付けします。
+
+原稿Table 1のViT-B/32・8タスクの平均絶対精度は、TSV-Mが83.4、F-TSVが86.8でした。正規化した精度は表の括弧内の別指標です。画像での分解実験では向きを**タスク間で整える段階**の寄与が大きく、部分空間選択の改善が各分野で同じだけ効いたわけではありません。合成後は単一の重みで推論できますが、ラベルを使わない入力例と活性化収集の費用は必要です。2026年11月の著者原稿に基づく結果です。
