@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-answer-referent-swap"
+kind: "technology"
+title: "照応を使った読解か、近くの名前を選んだだけかを調べる"
+description: "人物の役割を交換して質問と選択対象を固定し、モデルが指示対象の変化についてくるか観察する。"
+domains: ["evaluation"]
+aliases: ["referent swap","照応の対照テスト"]
+prerequisites: []
+related: [{id: 'atlas:challenging-negatives', reason: '難しい負例に対する参照先の判別をたどる'},{"id":"paper:unita-eval-quoref","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Quoref: A Reading Comprehension Dataset with Questions Requiring Coreferential Reasoning","url":"https://aclanthology.org/D19-1606.pdf","locator":"§2–4、照応と短絡手掛かり。本文の人物入替は独自の診断例"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 最後に出た名前が正解という近道を壊す
+
+二人を紹介し、後で役職で呼ぶ記事を用意します。「館長は表彰された。表彰されたのは誰？」という末尾は同じにして、人名と役職の対応だけを交換します。
+
+<EvaluationMarks axes={["最初の人物","次の人物","末尾の語","正しい名前"]} rows={[{"label":"本文A","cells":["ナオ＝館長","リオ＝助手","館長",{"text":"ナオ","focus":true}]},{"label":"本文B","cells":["ナオ＝助手","リオ＝館長","館長",{"text":"リオ","focus":true}]}]} caption="人名が出る順序をそろえた。人物の直近性と指示語を追う能力を分ける。" />
+
+常に二人目を選ぶとBだけで当たり、正答率は1/2です。両方を正しく答えて初めて、この組について名前の位置だけを固定で選ぶ規則では説明できなくなります。それでも「館長のすぐ左の名前」を探しただけかもしれません。別名、複数文をまたぐ指示、役職を表す言い換えを加え、どの手掛かりまで使えたかを段階的に検査します。
+
+実際の文章を改変する際は全ての関連する箇所で一貫して役割を入れ替えます。入れ替え後に二人とも館長となったり、第三の人物を指す表現が残れば、唯一の正解が保てません。原文と変更文を人が読み直す工程が必要です。

@@ -18,6 +18,11 @@ export const evaluationAtlas: ResearchMap[] = [
         evidence: 'https://arxiv.org/html/2504.02768v1',
       },
       {
+        from: 'unita-eval-checklist', to: 'fig33-contrast-sets', relation: '比較',
+        explanation: '語句を置き換えて期待する出力の関係を決める。CheckListでは期待を不変・方向・個別正解に分ける。Contrast Setsは原問を含む組全体の正解をまとめて採点するため、個々の変形でモデルが失敗した割合とは分母が異なる。',
+        evidence: 'https://aclanthology.org/2020.acl-main.442.pdf',
+      },
+      {
         from: 'fig33-multiblimp', to: 'fig33-blimppi', relation: '比較',
         explanation: '前者は主語と動詞の形態的一致などを調べ、後者は極性表現が許される環境を変更する。否定を一語消すと文の長さも変わるため、BLiMPPIでは置換と削除の両方を作れた言語で成績を比較した。二文の違いから何を原因と推定できるかが変わる。',
         evidence: 'https://arxiv.org/html/2610.13607v1',
@@ -41,6 +46,11 @@ export const evaluationAtlas: ResearchMap[] = [
         evidence: 'https://aclanthology.org/2020.acl-main.441.pdf',
       },
       {
+        from: 'fig33-anli', to: 'unita-eval-quoref', relation: '比較',
+        explanation: '現在のモデルに正解されにくい例を人が作る過程を比べる。ANLIは文間関係を分類する仮説を集め、Quorefは段落内の別名や指示対象を追う答え区間を集める。読解器を誤らせた例でも、別のモデルが同じ手掛かりを使うかは個別に確かめる。',
+        evidence: 'https://aclanthology.org/D19-1606.pdf',
+      },
+      {
         from: 'fig33-paws', to: 'fig33-anli', relation: '比較',
         explanation: 'PAWSは同じ単語が多い言い換え・非言い換えを揃え、語彙の重なりだけを使う近道を検査する。ANLIでは仮説だけを読む分類器も比較し、前提を隠しても当てられるラベルの偏りを調べる。PAWSで操作するのは語順や文の関係で、ANLIのこの診断で隠すのは前提。教師ラベルの意味も異なる。',
         evidence: 'https://aclanthology.org/2020.acl-main.441.pdf',
@@ -62,6 +72,11 @@ export const evaluationAtlas: ResearchMap[] = [
         from: 'fig33-abstentionbench', to: 'fig33-mm-aqa', relation: '引用',
         explanation: 'MM-AQAはテキストだけの保留評価を関連研究として参照し、画像への依存度と証拠の十分性を別々に操作する。凡例を消しても棒の高さは読める。どの質問に保留すべきかは、壊した画像領域と質問の組で決まる。',
         evidence: 'https://arxiv.org/html/2604.14799v1',
+      },
+      {
+        from: 'eval-squad2', to: 'unita-eval-naturalquestions', relation: '比較',
+        explanation: 'SQuAD 2.0では与えられた段落に答えがない問いを意図的に作る。Natural Questionsは検索で実際に生じた問いにWikipedia記事を割り当てるので、答えが見つからない場合が自然に生まれる。後者は長い回答と短い回答の注釈を分ける。',
+        evidence: 'https://aclanthology.org/Q19-1026.pdf',
       },
       {
         from: 'fig33-abstentionbench', to: 'fig33-simpleqa-verified', relation: '比較',

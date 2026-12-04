@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-ropes"
+kind: "paper"
+title: "ROPESで一般法則を新しい状況に当てはめる"
+description: "背景の関係、二者の違い、問われる量の向きを照合し、背景なしで解けた場合と区別する。"
+domains: ["evaluation","data"]
+aliases: ["ropes","Reasoning Over Paragraph Effects in Situations"]
+year: 2019
+originalTitle: "Reasoning Over Paragraph Effects in Situations"
+authors: "Kevin Lin, Oyvind Tafjord, Peter Clark, Matt Gardner"
+version: "Proceedings of the 2nd Workshop on Machine Reading for Question Answering 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D19-5808/"}
+identifiers: ["doi:10.18653/v1/D19-5808","acl:D19-5808"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Reasoning Over Paragraph Effects in Situations","url":"https://aclanthology.org/D19-5808.pdf","locator":"§2–4、Table 1–3、背景・状況・質問と読解モデル評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-strategyqa","reason":"必要な中間事実の分解と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 答えの名前は状況、答えを決める規則は背景にある
+
+教育例の背景を「他の条件が同じなら、遮光が強いほど通る光は少ない」とし、状況を「A室は厚い遮光幕、B室は薄い幕」とします。「どちらにより多く光が入る？」に答えるには、背景から関係の向きを読み、状況の二つの部屋をその両端へ割り当てます。答え「B室」は背景に一度も出てきません。
+
+<EvaluationMarks axes={["A室","B室","比較の向き"]} rows={[{"label":"状況から得る遮光","cells":["強い","弱い","A > B"]},{"label":"背景を適用した透過光","cells":["少ない",{"text":"多い","focus":true},"A < B"]},{"label":"幕を入れ替えた場合","cells":[{"text":"多い","focus":true},"少ない","A > B"]}]} caption="背景で変数の関係を取り、状況で具体物と対応させる。独自例の比較は他の条件を固定する。" />
+
+モデルにA室とB室の語だけを与えても、語の意味から正解は決まりません。一方、状況の文体と答えの位置に偏りがあれば、背景を使わずに当てられる可能性はあります。幕を入れ替える比較は、背景を本当に組み合わせたかを点検する方法です。
+
+## どこまで人に近づいたのか
+
+著者は教科書やWikipediaから関係を含む背景を採り、人に新しい状況・質問・回答を作ってもらい、14,322問を集めました。報告時の最良モデルはF1 61.6%、人の評価は抽出した部分集合で89.0%でした。F1は回答文字列に対する得点で、規則を正しい式へ翻訳した割合ではありません。多様な言い回しや少数の例外条件を扱えるかは、具体的な誤りを追って判断します。

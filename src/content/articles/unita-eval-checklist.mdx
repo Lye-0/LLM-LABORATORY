@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-checklist"
+kind: "paper"
+title: "CheckListでモデルに期待する振る舞いをテストにする"
+description: "語句の置換や否定で、正解そのもの・予測の不変性・得点の変化方向を切り分ける。"
+domains: ["evaluation","data"]
+aliases: ["checklist","Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"]
+year: 2020
+originalTitle: "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"
+authors: "Marco Tulio Ribeiro, Tongshuang Wu, Carlos Guestrin, Sameer Singh"
+version: "Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.442/"}
+identifiers: ["doi:10.18653/v1/2020.acl-main.442","acl:2020.acl-main.442"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Beyond Accuracy: Behavioral Testing of NLP Models with CheckList","url":"https://aclanthology.org/2020.acl-main.442.pdf","locator":"§2–4、Tables 1–4、MFT・INV・DIRと人を対象にした比較"}]
+prerequisites: []
+related: [{"id": "paper:fig33-contrast-sets", "reason": "境界を変えた例と集計方法を読み比べる"}, {"id": "technology:unita-eval-directional-behavior-test", "reason": "肯定スコアを使い、対ごとの方向の違反を数える"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ベンチマークの平均が高くても否定を読めるとは限らない
+
+映画評を読むモデルが「退屈でなかった」を低く採点したとします。新しい映画名への対応、否定の理解、語の強さのどれを直すべきでしょうか。CheckListは、必要な能力を行、期待する振る舞いを列に置き、独立した小テストを設計します。モデルを再訓練せずに入出力から調べられます。
+
+<EvaluationMarks axes={["与える入力・変更","合否を決める規則"]} rows={[{"label":"MFT 最小の機能","cells":["「私はこの映画が好き」",{"text":"肯定ラベル","focus":true}]},{"label":"INV 不変性","cells":["「映画Aが好き」→「映画Bが好き」",{"text":"映画名を変えてもラベル維持","focus":true}]},{"label":"DIR 方向性","cells":["「楽しい」→「とても楽しい」",{"text":"肯定スコアが許容幅を超えて下がらない","focus":true}]}]} caption="独自の日本語例。ラベルを一つ用意するテストと二つの予測の関係を問うテストがある。" />
+
+例のDIRで肯定の確率が0.80から0.40へ落ちれば、元文は肯定と判断できても強調の扱いに問題があります。どこまでの変化を許すかはテストで指定します。INVで固有名を変えた際に実際の意味まで変わる例を作れば、モデルの失敗とテストの失敗を混同します。まず少数の例を人が読んで変換の前提を確かめます。
+
+## どんな証拠を得たのか
+
+著者は感情分析、重複質問検出、読解の既存システムに適用し、高い総合成績でも挙動の穴を見つけました。ユーザー研究ではCheckListを用いた側が対照の約3倍の不具合を発見しました。これはその実験条件で**発見できた種類や件数**の話で、実運用で入力全体の何%が失敗するかを推定した数値ではありません。

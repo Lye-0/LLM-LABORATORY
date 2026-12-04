@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-swespecqa"
+kind: "paper"
+title: "SweSpecQAでPDFを読む負荷を同じ問題のテキスト版と比べる"
+description: "資料の図を見る必要がある問いと、文字だけでも解ける問いを分け、入力形式の差を測る。"
+domains: ["evaluation","data"]
+aliases: ["swespecqa","SweSpecQA: A Swedish Benchmark for Specialized Document-Native Question Answering"]
+year: 2026
+originalTitle: "SweSpecQA: A Swedish Benchmark for Specialized Document-Native Question Answering"
+authors: "Murathan Kurfali"
+version: "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.aacl-long.92/"}
+identifiers: ["doi:10.18653/2026.aacl-long.92","acl:2026.aacl-long.92"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SweSpecQA: A Swedish Benchmark for Specialized Document-Native Question Answering","url":"https://aclanthology.org/2026.aacl-long.92.pdf","locator":"§3–5、text-eligible設問の対応するPDF・text比較、direct/CoT prompting"}]
+prerequisites: []
+related: [{"id":"paper:fig33-mm-aqa","reason":"視覚証拠が失われたときに回答できるかを読む"}]
+---
+
+import EvaluationRange from '../../components/articles/EvaluationRange.astro';
+
+## 内容を知っていても、紙面を読めなければ解けない
+
+専門試験の同じ設問について、抽出されたテキストだけを読む入力と、見出し・余白・ページ構成を含む元のページを読む入力を用意します。元資料に図が必要な問いでは文字列だけを渡すと情報自体を壊します。SweSpecQAはスウェーデン語の実在の試験資料から出発し、どちらの比較に使える問いかを区別しました。
+
+<EvaluationRange rows={[{"label":"文字だけで解答可能","value":1266,"note":"同一設問のテキスト・ページ比較が可能"},{"label":"視覚・配置に依存","value":234,"note":"テキスト化で必要な証拠が欠け得る"}]} max={1500} unit="問" caption="著者の1,500問の内訳。1,266問と234問では問われる能力の構成が異なる。" />
+
+例えば同じ100問中、テキストで70問、PDFで60問正解なら差は−10ポイントです。ただし点差だけでは10問が一方向に失敗へ転じたか、20問を落として別の10問が改善したかを識別できません。問題IDをそろえて両方正解・一方のみ正解・両方誤答まで調べると、転記・読み順・出力形式・元知識のどれを検査すべきか判断しやすくなります。
+
+## 比較はどの入力・モデルに限られるか
+
+原典は17モデルを外部資料検索をしない条件で評価しました。テキストで解答可能な部分集合では、評価した全マルチモーダルモデルで直接回答時のPDF入力の成績が下がり、差は4.0〜38.2ポイントでした。推論を促した条件では1.7〜36.4ポイントです。モデルごとに差が異なり、視覚証拠が必須の234問にこの損失幅を適用することはできません。

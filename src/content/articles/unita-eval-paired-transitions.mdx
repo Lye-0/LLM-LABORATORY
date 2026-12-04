@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-paired-transitions"
+kind: "technology"
+title: "同じ問題で何件改善し、何件悪化したかを数える"
+description: "テキスト版とPDF版のような対応する評価で、正答率の差に隠れる二方向の変化を切り分ける。"
+domains: ["evaluation"]
+aliases: ["paired accuracy transitions","対応する正誤の遷移表"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-swespecqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"SweSpecQA: A Swedish Benchmark for Specialized Document-Native Question Answering","url":"https://aclanthology.org/2026.aacl-long.92.pdf","locator":"§4–5、同じtext-eligible問題の入力形式比較。本文の遷移表は教育用"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ10ポイント減でも、読み直すべき問題は違う
+
+100問を同じモデルへ二種類の入力形式で与え、文字入力では70問正解、ページ入力では60問正解だったとします。後の形式で新たに難しくなったのが10問とは限りません。問題IDで結び直すと、両方正解、片方だけ正解、両方誤りの四つに分けられます。
+
+<EvaluationMarks axes={["両方正解","文字のみ正解","ページのみ正解","両方誤り"]} rows={[{"label":"評価例A","cells":["60",{"text":"10","focus":true},{"text":"0","focus":true},"30"]},{"label":"評価例B","cells":["50",{"text":"20","focus":true},{"text":"10","focus":true},"20"]}]} caption="どちらも文字70%、ページ60%。Aは10件、Bは30件の挙動が変わる。" />
+
+形式変更後の正解数の増減は「ページのみ正解」から「文字のみ正解」を引いた値です。改善と悪化を足すと、少なくともどちらかで失敗の様子が変わった問題の数になります。Bの10件の改善を調べれば、元ページの表や位置が文字列より役立った可能性も検討できます。
+
+同じ問題について答えに必要な情報が両入力に保たれたかを先に確認します。図が必要な問いから図を消した記録を混ぜると、入力形式と証拠の欠落を区別できません。表の差は原因を特定するものではないので、四つの群から代表例を読み返します。

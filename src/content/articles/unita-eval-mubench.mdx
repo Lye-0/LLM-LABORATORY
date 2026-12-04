@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-mubench"
+kind: "paper"
+title: "MuBenchで「同じ答え」と「正しい答え」を別々に数える"
+description: "61言語へ整列した問いを使い、一致率だけでは見えない共通の誤答を確かめる。"
+domains: ["evaluation","data"]
+aliases: ["mubench","MuBench: Assessment of Multilingual Capabilities of Large Language Models Across 61 Languages"]
+year: 2025
+originalTitle: "MuBench: Assessment of Multilingual Capabilities of Large Language Models Across 61 Languages"
+authors: "Wenhan Han, Yifan Zhang, Zhixun Chen, Binbinliu, Mykola Pechenizkiy, Meng Fang, Yin Zheng"
+version: "Findings of the Association for Computational Linguistics: ACL 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-acl.794/"}
+identifiers: ["doi:10.18653/v1/2026.findings-acl.794","acl:2026.findings-acl.794","arxiv:2506.19468"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MuBench: Assessment of Multilingual Capabilities of Large Language Models Across 61 Languages","url":"https://aclanthology.org/2026.findings-acl.794.pdf","locator":"§3–5、Multilingual Consistencyの定義、言語対別の正規化"}]
+prerequisites: []
+related: [{"id": "technology:unita-eval-parallel-eval-intersection", "reason": "言語の共通IDをそろえる"}, {"id": "technology:unita-eval-cross-language-correctness", "reason": "共通の正答と共通の誤答を別々に数える"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 英語でも別の言語でも同じ選択肢を返せば成功？
+
+同じ問いを複数言語で表せれば、一つの言語だけの正解率に加えて、翻訳すると予測が変わるかを調べられます。MuBenchは複数の既存タスクを61言語に対応させ、約390万サンプルを収録しました。ここで「一致」は二つの言語のモデル出力同士の比較です。
+
+<EvaluationMarks axes={["問題1","問題2","問題3","問題4"]} rows={[{"label":"正解","cells":["A","A","B","B"]},{"label":"言語Xの予測","cells":["A","B","B","A"]},{"label":"言語Yの予測","cells":[{"text":"A","focus":true},{"text":"B","focus":true},"A",{"text":"A","focus":true}]}]} caption="枠は同じ選択肢を返した問い。問題2と4は二言語で同じ間違いをした。" />
+
+Xは2/4、Yは1/4の正解です。最上位の選択肢IDが共通する割合MLCは3/4＝75%。高い一致が正解の共有を表すのか、共通する思い込みを表すのかは、正解との比較が必要です。翻訳で選択肢の表示順が変わった場合には文字A/Bを比較する前に意味上対応するIDへ戻します。
+
+## 原典の61言語をどう読み比べる？
+
+著者は意味の対応と訳文の質を点検し、17言語の約34,000サンプルで専門家による確認も行いました。全390万件を人が二重採点したという意味ではありません。言語対の一致度は正解率と関連するため原典はその影響を正規化した解析も示します。モデルが対応をうたう言語数と、各タスクで正しく安定して使える言語数は同じではありません。翻訳で作った項目は、各地域で自然に生じる知識問題とは別の観点です。

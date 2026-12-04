@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-macaron"
+kind: "paper"
+title: "Macaronで言語・文化・推論手順を別々に変える"
+description: "同じ型から地域に即した問いを作り、同じ文化を現地語と英語で問う比較を読む。"
+domains: ["evaluation","data"]
+aliases: ["macaron","Macaron: Controlled, Human-Written Benchmark for Multilingual and Multicultural Reasoning via Template-Filling"]
+year: 2026
+originalTitle: "Macaron: Controlled, Human-Written Benchmark for Multilingual and Multicultural Reasoning via Template-Filling"
+authors: "Alaa Elsetohy, Sama Hadhoud, Haryo Akbarianto Wibowo, Chenxi Whitehouse, Genta Indra Winata, Fajri Koto, Alham Fikri Aji"
+version: "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.acl-long.2211/"}
+identifiers: ["doi:10.18653/v1/2026.acl-long.2211","acl:2026.acl-long.2211","arxiv:2602.10732"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Macaron: Controlled, Human-Written Benchmark for Multilingual and Multicultural Reasoning via Template-Filling","url":"https://aclanthology.org/2026.acl-long.2211.pdf","locator":"§3–5、template-first design、language gapとMC/T-F評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xcopa","reason":"文化的な前提と言語転移を照らし合わせる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「その文化を知らない」のか「その言語で読み取れない」のか
+
+地域ごとに別々の題材と別々の質問形式で評価すると、得点差が言語、文化的な知識、推論の難しさのどれによるか分かりません。Macaronは人が共通の型に地域の事柄を入れ、英語と地域言語で対応づけて質問を用意します。
+
+<EvaluationMarks axes={["地域Aの題材","地域Bの題材"]} rows={[{"label":"英語で問う","cells":["Aの行事の順序","Bの行事の順序"]},{"label":"地域の言語で問う","cells":[{"text":"同じAの順序をAの言語で","focus":true},{"text":"同じBの順序をBの言語で","focus":true}]}]} caption="教育例の型は「二つの行事のどちらが先か」。縦は同じ事実の提示言語比較、横は題材自体が異なる。" />
+
+例えば同じ地域の同じ選択問題で英語18/20・地域語16/20なら、差は−10ポイントです。同じ型でも固有の行事の知識は変わるので、横方向の差には知識・題材の難しさも残ります。選択肢全体から一つ選ぶ形式を各選択肢の真偽判定に展開すると、消去法で当てた場合と個々の記述を判断できた場合をさらに分けられます。
+
+## 何を統制し、何が残ったか
+
+原典は100のテンプレートで、20の国・文化的文脈、20言語、10文字体系にまたがる11,862項目を作り、21モデルをzero-shotで評価しました。著者の推論モードのグループは全体80.8%、多肢選択で現地語と英語の差は−1.3ポイントでした。これは特定グループ・形式の集計で、全文化や各言語で同等という証拠ではありません。テンプレートは比較をしやすくする一方、地域社会に自然に生まれる質問すべてを網羅しません。

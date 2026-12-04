@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-directional-behavior-test"
+kind: "technology"
+title: "ラベルを保ったまま、スコアが期待方向へ動くかを調べる"
+description: "予測ラベルの正誤だけでは見つからない誤りを、対になる入力の確率差で診断する。"
+domains: ["evaluation"]
+aliases: ["directional expectation test","方向性テスト","DIR"]
+prerequisites: []
+related: [{id: 'atlas:contrast-construction', reason: '摂動を加えた設問で調べる振る舞いを比べる'},{"id":"paper:unita-eval-checklist","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Beyond Accuracy: Behavioral Testing of NLP Models with CheckList","url":"https://aclanthology.org/2020.acl-main.442.pdf","locator":"§2–3、Directional Expectation Tests"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「楽しい」も「とても楽しい」も肯定だと、全部正しい？
+
+肯定・否定分類で、内容を保ったまま「とても」を加える対照を作ります。どちらも肯定と分類することに加え、「肯定への確信が大きく落ちない」という期待を置けます。閾値と許容差はテストを作るときに明示します。
+
+<EvaluationMarks axes={["元の肯定確率","変更後","差","許容差0.05で"]} rows={[{"label":"例1","cells":["0.65","0.80","+0.15",{"text":"合格","focus":true}]},{"label":"例2","cells":["0.80","0.61","−0.19",{"text":"失敗","focus":true}]},{"label":"例3","cells":["0.62","0.60","−0.02","合格"]}]} caption="ラベル閾値0.5なら全6文が肯定。スコアの方向については3対のうち1対が失敗する。" />
+
+許容差0.05では「変更後−元」が−0.05以上の対を合格とします。これは入力間に求める関係であり、0.65と0.80の差が実生活の好意15%分に対応するという解釈ではありません。余裕のない例や皮肉では強調が肯定の強さを保存しない場合もあるので、適用可能な条件を確かめます。
+
+失敗率1/3は用意した3対についての数です。同じ雛形で名前だけを千回変えても多様な現象千種を検証したことにはなりません。どの言語機能・文型・期待の組を意図しているのかと一緒に記録します。

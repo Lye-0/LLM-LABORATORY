@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-addsent"
+kind: "paper"
+title: "答えを変えない一文を足すと読解モデルはどう振る舞うか"
+description: "本文にもっともらしい別の出来事を加え、質問と似た単語だけで答えを選ぶ弱点を測る。"
+domains: ["evaluation","data"]
+aliases: ["addsent","Adversarial Examples for Evaluating Reading Comprehension Systems"]
+year: 2017
+originalTitle: "Adversarial Examples for Evaluating Reading Comprehension Systems"
+authors: "Robin Jia, Percy Liang"
+version: "Proceedings of the 2017 Conference on Empirical Methods in Natural Language Processing 2017 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D17-1215/"}
+identifiers: ["doi:10.18653/v1/D17-1215","acl:D17-1215"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Adversarial Examples for Evaluating Reading Comprehension Systems","url":"https://aclanthology.org/D17-1215.pdf","locator":"§2–4、AddSentとAddOneSent、SQuADの16モデルによる評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-checklist","reason":"答えを保存する入力変換のテストと比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 質問中の単語が多い段落に正解があるとは限らない
+
+教育例の本文を「1993年、青橋が完成した」とし、質問を「青橋はいつ完成した？」とします。そこへ「赤橋は2001年に完成した」という事実を追加しても、元の問いの答えは1993年です。モデルが新しい後半の年へ移れば、橋の同一性を見落とした可能性があります。試験の目的は通常の読解精度が何に支えられているかを調べることです。
+
+<EvaluationMarks axes={["元の文","付け足す文","正解区間"]} rows={[{"label":"変更前","cells":["青橋、1993年","—",{"text":"1993年","focus":true}]},{"label":"変更後","cells":["青橋、1993年","赤橋、2001年",{"text":"1993年","focus":true}]},{"label":"誤った読み方","cells":["「橋」と「完成」に反応","新しい年を選ぶ","2001年"]}]} caption="追加する文が同じ青橋の完成年を否定したら、そもそも正解保存という試験条件が壊れる。" />
+
+著者は質問の語句や固有表現・数を変換し、同じ型の別の回答を入れた平叙文を作り、人手で自然さも修正しました。複数の候補から対象読解モデルに難しいものを選ぶ条件と、事前に一つを選ぶ条件を比較しています。新しい語が一つ増えたこと自体に加え、質問との表面的な重なりや回答型が選択に効くかを調べられます。
+
+## 数字をどう解釈するか
+
+SQuADの16システムで通常入力の平均F1約75%が、AddSentで約36%に低下しました。単語列だけのより強い別条件の7%は4モデルを対象にした結果で、同じ16モデル・同じ文生成手順による値ではありません。テストを意図的に難しくした条件の落差は有力な診断ですが、自然な記事の36%しか読めないことを意味しません。
