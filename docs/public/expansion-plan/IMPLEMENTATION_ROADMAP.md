@@ -1,6 +1,6 @@
 # Phase 2〜4の実装順
 
-Phase 1で作成した計画です。Phase 2と3.0の実装記録は[Phase 2の結果](PHASE2_RESULTS.md)を参照してください。3.1は[パイロットの結果](PHASE3_1_RESULTS.md)に記録しました。2.7の統合・公開と3.2以降は別途承認待ちです。
+Phase 1で作成した計画です。実装の経過は[Phase 2の結果](PHASE2_RESULTS.md)、[3.1のパイロット](PHASE3_1_RESULTS.md)、[3.2の制作・検証記録](PHASE3_2.md)に記録しています。main統合・公開は別途承認を待ちます。
 
 ## Phase 2：整理と共通基盤
 
