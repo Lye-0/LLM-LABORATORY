@@ -1,0 +1,34 @@
+---
+uid: comparison:training-memory-choices
+kind: comparison
+title: LoRA・LOMO・MeZOは、学習のどの保存領域を減らすか
+description: 4×4の重み3枚を持つ同じネットワークで、更新対象、同時に残す勾配、順伝播を繰り返す費用を比べる。
+domains: [optimization, systems]
+aliases: [省メモリ学習, LoRA, LOMO, MeZO, 勾配の保存]
+prerequisites: ['paper:hu-lora']
+related: [{id: 'paper:unita-train-lomo', reason: '層単位で勾配を解放できる時点を確認する'}, {id: 'paper:unita-train-mezo', reason: '方向微分の推定と乱数の再現を読む'}]
+status: published
+sources: [{title: 'LoRA', url: 'https://arxiv.org/abs/2106.09685', locator: '§4.1、低ランク分解'}, {title: 'LOMO', url: 'https://aclanthology.org/2024.acl-long.445/', locator: 'Fused Gradient Computation and Parameter Update'}, {title: 'MeZO', url: 'https://arxiv.org/abs/2305.17333', locator: 'Algorithm 1、同じseedによる摂動と更新'}]
+---
+import GradientResidencyTape from '../../components/articles/GradientResidencyTape.astro';
+
+## 「学習できる重みの数」と「同時にメモリを使う量」はどう違う？
+
+同じ幅4のLinear層を3枚重ね、各重みを4×4とします。バイアスを省くと、モデルには48個の数値があります。推論はできるのに学習が収まらないとき、モデルの重みに加えて、勾配・Optimizerの履歴・逆伝播用の中間値のどれが大きいかで、効く工夫が変わります。
+
+<GradientResidencyTape />
+
+図では逆伝播が出力側から入力側へ進みます。一番上の層の勾配ができてから一番下の層の勾配ができるまで、最初の勾配をどこに置くかに注目してください。
+
+| 方法 | 何を更新するか | この例の勾配の扱い |
+|---|---|---|
+| 通常の全重み学習 | 元の48個 | 全層の勾配をまとめて更新する場合、直前には48成分を保持 |
+| LoRA（全3層・rank 1） | 各層の4×1と1×4の追加行列、計24個 | 通常の逆伝播で24成分の勾配を求める。固定した元の48個は順伝播に使う |
+| LOMO | 元の48個 | この単純な直列モデルでは層ごとに16成分の勾配を消費して解放できる |
+| MeZO（全重みを対象） | 元の48個 | 同じ乱数方向の正負で損失を測定。乱数を再現して更新し、逆伝播の48成分の勾配を保持する必要がない |
+
+## 代わりに何を引き受ける？
+
+LoRAの1層で表せる変化は、この例ならrank 1以下です。LOMOは元の重みをすべて更新できますが、全層の勾配ノルムでクリップする場合、最初の層を更新する前に全体のノルムが要ります。原論文ではノルム計算と更新を分けます。MeZOは損失を測る順伝播が少なくとも2回必要です。一つの方向への傾きしか測っていないため、個々の重みに逆伝播と同じ更新が入るとは限りません。
+
+更新対象を減らす工夫と、傾きの求め方は組み合わせられます。例えばMeZOの摂動をLoRAの24成分だけに適用すれば、元の48個は固定したままです。比較表は同じ例で数えた勾配成分を示します。Activationの大きさはバッチと系列長にも依存し、実際の最大GPU使用量を知るには、同一モデル・データ型・系列長で学習ステップ全体を測る必要があります。
