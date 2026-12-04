@@ -58,7 +58,7 @@ test('同じ上部セクションでは一覧と詳細の左ナビが変わら�
       await page.goto(`${base}${route}`);
       await expect(page.locator('.top-nav a[aria-current="page"]')).toHaveAttribute(
         'href',
-        `${base}${section.root}`,
+        `${base}${section.root==='/maps/'?'/learn/':['/labs/','/projects/'].includes(section.root)?'/practice/':section.root}`,
       );
       expect(
         await page
@@ -92,11 +92,11 @@ test('地図と教材の所属が明確で、モバイルでも地図の一覧�
   await expect(page.locator('.top-nav a[aria-current]')).toHaveAttribute('href', base + '/learn/');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'ナビゲーションを開く' }).click();
-  await page.locator('.sidebar-sections a[href$="/maps/"]').click();
+  await page.locator('#sidebar a[href$="/maps/"]').click();
   await page.getByRole('button', { name: 'ナビゲーションを開く' }).click();
   await expect(page.locator('.sidebar-sections a[aria-current]')).toHaveAttribute(
     'href',
-    base + '/maps/',
+    base + '/learn/',
   );
   for (const slug of ['methods', 'training', 'training-scale', 'modification', 'modification-compression']) {
     await expect(page.locator(`#sidebar a[href="${base}/maps/${slug}/"]`)).toBeVisible();

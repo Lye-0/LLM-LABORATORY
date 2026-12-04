@@ -47,7 +47,10 @@ for (const filename of html) {
   if (!body.includes('lang="ja"')) errors.push(`${filename}: lang missing`);
 }
 const lessons = await readdir('src/content/lessons');
-if (lessons.length !== 36) errors.push(`Expected 36 lessons, got ${lessons.length}`);
+for (const lesson of lessons.filter((name) => name.endsWith('.mdx'))) {
+  const route = path.join('dist', 'learn', lesson.slice(0, -4), 'index.html');
+  if (!html.includes(route)) errors.push('Missing lesson page: ' + route);
+}
 if (files.some((f) => f.replaceAll('\\', '/').startsWith('dist/docs/')))
   errors.push('docs must not be published');
 const js = files.filter((f) => f.endsWith('.js') && f.includes('_astro'));

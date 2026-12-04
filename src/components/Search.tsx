@@ -1,5 +1,6 @@
 import { withBase } from '../lib/paths';
 import { useEffect, useMemo, useState } from 'react';
+import { domains } from '../data/article-types';
 import Select from './ui/Select';
 interface Entry {
   title: string;
@@ -7,6 +8,8 @@ interface Entry {
   url: string;
   kind: string;
   keywords: string;
+  domains?: string[];
+  year?: number;
 }
 interface PagefindData {
   url: string;
@@ -14,7 +17,10 @@ interface PagefindData {
   excerpt?: string;
 }
 interface Pagefind {
-  search: (q: string) => Promise<{ results: { data: () => Promise<PagefindData> }[] }>;
+  search: (
+    q: string,
+    options: { filters: Record<string, string> },
+  ) => Promise<{ results: { data: () => Promise<PagefindData> }[] }>;
 }
 const normalize = (value: string) => value.toLocaleLowerCase().normalize('NFKC');
 const aliases: Record<string, string> = {
@@ -30,11 +36,24 @@ export default function Search() {
     [kind, setKind] = useState('すべて'),
     [index, setIndex] = useState<Entry[]>([]),
     [fulltext, setFulltext] = useState<Entry[]>([]),
+    [domain, setDomain] = useState(''),
+    [year, setYear] = useState(''),
+    [limit, setLimit] = useState(30),
+    [moreText, setMoreText] = useState(false),
     [error, setError] = useState(''),
     [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    setQuery(new URLSearchParams(location.search).get('q') ?? '');
+    const restore = () => {
+      const params = new URLSearchParams(location.search);
+      setQuery(params.get('q') ?? '');
+      setKind(params.get('kind') ?? 'すべて');
+      setDomain(params.get('domain') ?? '');
+      setYear(params.get('year') ?? '');
+      setLimit(30);
+    };
+    restore();
+    window.addEventListener('popstate', restore);
     fetch(withBase('/search-index.json'), { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw new Error();
@@ -48,18 +67,27 @@ export default function Search() {
         if (e.name !== 'AbortError')
           setError('索引を取得できませんでした。ページを再読み込みしてください。');
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.removeEventListener('popstate', restore);
+    };
   }, []);
   useEffect(() => {
     let active = true;
     setFulltext([]);
+    setMoreText(false);
     if (!query.trim() || !import.meta.env.PROD) return;
     const timeout = setTimeout(async () => {
       try {
         const url = withBase('/pagefind/pagefind.js');
         const pf = (await import(/* @vite-ignore */ url)) as Pagefind;
-        const result = await pf.search(query);
-        const data = await Promise.all(result.results.slice(0, 15).map((r) => r.data()));
+        const filters: Record<string, string> = {};
+        if (!['すべて', '本文'].includes(kind)) filters.kind = kind;
+        if (domain) filters.domain = domain;
+        if (year) filters.year = year;
+        const result = await pf.search(query, { filters });
+        if (active) setMoreText(result.results.length > limit);
+        const data = await Promise.all(result.results.slice(0, limit).map((r) => r.data()));
         if (active)
           setFulltext(
             data.map((d) => ({
@@ -78,14 +106,27 @@ export default function Search() {
       active = false;
       clearTimeout(timeout);
     };
-  }, [query]);
+  }, [query, kind, domain, year, limit]);
+  const searchable = useMemo(
+    () =>
+      index.map((entry) => ({
+        entry,
+        title: normalize(entry.title),
+        all: normalize(entry.title + ' ' + entry.description + ' ' + entry.keywords),
+      })),
+    [index],
+  );
   const matches = useMemo(() => {
     const q = normalize(query.trim()),
       alias = aliases[query.trim()];
-    const scored = index
-      .map((e) => {
-        const title = normalize(e.title),
-          all = normalize(`${e.title} ${e.description} ${e.keywords}`);
+    const scored = searchable
+      .filter(
+        ({ entry: e }) =>
+          (!domain || e.domains?.includes(domain)) &&
+          (!year || String(e.year) === year) &&
+          (kind === 'すべて' || e.kind === kind),
+      )
+      .map(({ entry: e, title, all }) => {
         const score = !q
           ? 1
           : title === q
@@ -105,13 +146,29 @@ export default function Search() {
     const known = new Set(scored.map((e) => e.url));
     const candidates =
       kind === '本文' ? fulltext : [...scored, ...fulltext.filter((e) => !known.has(e.url))];
-    return candidates.filter((e) => kind === 'すべて' || e.kind === kind).slice(0, 80);
-  }, [index, query, kind, fulltext]);
-  function change(value: string) {
-    setQuery(value);
-    const params = new URLSearchParams();
-    if (value) params.set('q', value);
-    history.replaceState(null, '', `${location.pathname}${params.size ? '?' + params : ''}`);
+    return candidates;
+  }, [searchable, query, kind, domain, year, fulltext]);
+  function update(q = query, k = kind, d = domain, y = year) {
+    setQuery(q);
+    setKind(k);
+    setDomain(d);
+    setYear(y);
+    setLimit(30);
+    const params = new URLSearchParams(location.search);
+    for (const [key, value] of Object.entries({
+      q,
+      kind: k === 'すべて' ? '' : k,
+      domain: d,
+      year: y,
+    })) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    history.replaceState(
+      null,
+      '',
+      location.pathname + (params.size ? '?' + params : '') + location.hash,
+    );
   }
   return (
     <div>
@@ -123,7 +180,7 @@ export default function Search() {
         className="search-box"
         type="search"
         value={query}
-        onChange={(e) => change(e.target.value)}
+        onChange={(e) => update(e.target.value)}
         placeholder="埋め込み、unsqueeze、151667…"
         autoComplete="off"
       />
@@ -131,25 +188,39 @@ export default function Search() {
         <Select
           label="検索結果の種類"
           value={kind}
-          onValueChange={setKind}
+          onValueChange={(v) => update(query, v)}
+          options={['すべて', ...new Set(index.map((e) => e.kind)), '本文'].map((value) => ({
+            value,
+            label: value,
+          }))}
+        />
+        <Select
+          label="専門分野"
+          value={domain || 'all'}
+          onValueChange={(v) => update(query, kind, v === 'all' ? '' : v)}
           options={[
-            'すべて',
-            '教材',
-            'API',
-            '実験',
-            '用語',
-            'トークン',
-            '比較',
-            '課題',
-            '周辺技術',
-            '本文',
-          ].map((value) => ({ value, label: value }))}
+            { value: 'all', label: 'すべて' },
+            ...Object.entries(domains)
+              .filter(([id]) => index.some((e) => e.domains?.includes(id)))
+              .map(([value, label]) => ({ value, label })),
+          ]}
+        />
+        <Select
+          label="年"
+          value={year || 'all'}
+          onValueChange={(v) => update(query, kind, domain, v === 'all' ? '' : v)}
+          options={[
+            { value: 'all', label: 'すべて' },
+            ...Array.from(new Set(index.flatMap((e) => (e.year ? [String(e.year)] : []))))
+              .sort()
+              .reverse()
+              .map((value) => ({ value, label: value })),
+          ]}
         />
         <button
           className="button ghost"
           onClick={() => {
-            change('');
-            setKind('すべて');
+            update('', 'すべて', '', '');
           }}
         >
           条件を解除
@@ -158,7 +229,7 @@ export default function Search() {
       {!query && (
         <div className="segmented" style={{ marginBottom: 25 }}>
           {['Embedding', 'unsqueeze', 'vocab_size', '<think>', '量子化'].map((q) => (
-            <button key={q} onClick={() => change(q)}>
+            <button key={q} onClick={() => update(q)}>
               {q}
             </button>
           ))}
@@ -173,7 +244,8 @@ export default function Search() {
       {loaded && (
         <>
           <p className="count" role="status">
-            {matches.length} 件{matches.length === 80 ? '（最大80件）' : ''}
+            {Math.min(limit, matches.length)} 件を表示
+            {moreText ? '（続きあり）' : ' / ' + matches.length + ' 件'}
           </p>
           {matches.length === 0 ? (
             <div className="empty-state">
@@ -182,7 +254,7 @@ export default function Search() {
             </div>
           ) : (
             <div className="results">
-              {matches.map((e, i) => (
+              {matches.slice(0, limit).map((e, i) => (
                 <a key={e.url + i} href={withBase(e.url)} className="search-result">
                   <div className="result-meta">
                     <span className="pill">{e.kind}</span>
@@ -192,6 +264,11 @@ export default function Search() {
                 </a>
               ))}
             </div>
+          )}
+          {(moreText || matches.length > limit) && (
+            <button className="button" onClick={() => setLimit(limit + 30)}>
+              続きを表示
+            </button>
           )}
         </>
       )}

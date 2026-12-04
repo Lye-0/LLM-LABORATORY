@@ -68,6 +68,13 @@ if not phase2:
 for page in pages:
     assert set(page["anchors"]) <= built[page["current_url"]], page["current_url"]
 
+if phase2:
+    entries = json.loads((ROOT / "dist/search-index.json").read_text(encoding="utf-8"))
+    urls = {e["url"].removeprefix("/LLM-LABORATORY") for e in entries}
+    assert len(entries) == len({e["id"] for e in entries})
+    for item in data:
+        assert item["current_url"] in urls, item["current_url"]
+
 for file in HERE.glob("*.md"):
     for target in re.findall(r"\]\(([^)]+)\)", file.read_text(encoding="utf-8")):
         if target.startswith(("https:", "http:", "/", "#")):

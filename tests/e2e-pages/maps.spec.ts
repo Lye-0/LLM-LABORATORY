@@ -89,7 +89,7 @@ test('地図と比較一覧は狭幅・明暗でも情報が欠けず、アク�
         `${slug} ${width}`,
       ).toBeTruthy();
     }
-    await expect(page.locator('.top-nav a[aria-current]')).toHaveAttribute('href', `${base}/maps/`);
+    await expect(page.locator('.top-nav a[aria-current]')).toHaveAttribute('href', `${base}/learn/`);
     expect((await new AxeBuilder({ page }).analyze()).violations, slug).toEqual([]);
   }
   await page.goto(`${base}/maps/inference/`);

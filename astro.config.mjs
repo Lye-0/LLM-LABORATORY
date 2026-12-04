@@ -8,6 +8,20 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   integrations: [react(), mdx()],
-  markdown: { shikiConfig: { theme: 'github-dark' } },
+  markdown: {
+    shikiConfig: {
+      theme: 'github-dark',
+      transformers: [
+        {
+          name: 'readable-code-comments',
+          tokens(lines) {
+            for (const line of lines)
+              for (const token of line)
+                if (token.color?.toLowerCase() === '#6a737d') token.color = '#a5b0bb';
+          },
+        },
+      ],
+    },
+  },
   vite: { build: { chunkSizeWarningLimit: 600 } },
 });

@@ -1,0 +1,52 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { render, type CollectionEntry } from 'astro:content';
+import { articleKinds, domains, experimentLabels } from '../data/article-types';
+import { withBase } from '../lib/paths';
+interface Props {
+  article: CollectionEntry<'articles'>;
+}
+const { article } = Astro.props;
+const { Content } = await render(article);
+const a = article.data,
+  category = articleKinds[a.kind];
+---
+
+<SiteLayout title={a.title} description={a.description}>
+  <nav class="breadcrumb" aria-label="パンくず">
+    <a href={withBase(category.path)}>{category.label}</a> / {a.title}
+  </nav>
+  <header class="page-header">
+    <h1>{a.title}</h1>
+    <p>{a.description}</p>
+    <small>
+      {a.domains.map((d) => domains[d]).join(' / ')} · {a.year}
+    </small>
+    {a.kind === 'paper' && (
+      <p>
+        {a.authors} · {a.version} · {experimentLabels[a.experiment]}
+      </p>
+    )}
+  </header>
+  <span hidden data-pagefind-filter={'year:' + a.year}></span>
+  <article class="prose">
+    <Content />
+    {a.kind === 'research' && (
+      <section>
+        <h2>研究条件と限界</h2>
+        <p>
+          {a.method}。{a.conditions}
+        </p>
+        <p>{a.limitations}</p>
+      </section>
+    )}
+    <h2>原典と参照箇所</h2>
+    <ul>
+      {a.sources.map((s) => (
+        <li>
+          <a href={s.url}>{s.title}</a> — {s.locator}
+        </li>
+      ))}
+    </ul>
+  </article>
+</SiteLayout>
