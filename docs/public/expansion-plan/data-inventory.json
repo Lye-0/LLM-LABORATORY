@@ -1,0 +1,4592 @@
+[
+  {
+    "title": "学習済みの重みを使って自作MLPへ置き換える",
+    "kind": "コード",
+    "current_url": "/recipes/custom-mlp/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3-0.6BのLayer 27で元の計算を再現します。子Moduleと重みは元のMLPと共有します。末尾logitsの一致を確認し、実験後に元のMLPへ戻します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:0"
+  },
+  {
+    "title": "Qwen3とTokenizerを読み込む",
+    "kind": "コード",
+    "current_url": "/recipes/load/",
+    "source": "src/data/recipes.json",
+    "purpose": "以降の例は単一デバイスで使います。Attentionの割合も取得できるようeagerを指定します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:1"
+  },
+  {
+    "title": "文章をモデルに渡せるTensorにする",
+    "kind": "コード",
+    "current_url": "/recipes/input/",
+    "source": "src/data/recipes.json",
+    "purpose": "ID列とattention_maskを同じデバイスに配置します。shapeはどちらも [バッチ, Token位置] です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:2"
+  },
+  {
+    "title": "会話をChat Templateで整形する",
+    "kind": "コード",
+    "current_url": "/recipes/chat/",
+    "source": "src/data/recipes.json",
+    "purpose": "アシスタントが返答を始める位置まで整形します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:3"
+  },
+  {
+    "title": "長さの違う文章をまとめて生成用の入力にする",
+    "kind": "コード",
+    "current_url": "/recipes/batch/",
+    "source": "src/data/recipes.json",
+    "purpose": "左側を埋め、各行の最終位置に実際のTokenが来るようにします。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:4"
+  },
+  {
+    "title": "文章をTokenとIDに分解する",
+    "kind": "コード",
+    "current_url": "/recipes/encode/",
+    "source": "src/data/recipes.json",
+    "purpose": "同じ位置のIDと内部Token表記を並べます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:5"
+  },
+  {
+    "title": "ID列を文字列に戻す",
+    "kind": "コード",
+    "current_url": "/recipes/decode/",
+    "source": "src/data/recipes.json",
+    "purpose": "特殊Tokenを除いて1文を復元します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:6"
+  },
+  {
+    "title": "基本語彙と追加TokenのIDを調べる",
+    "kind": "コード",
+    "current_url": "/recipes/vocab/",
+    "source": "src/data/recipes.json",
+    "purpose": "追加分はToken文字列をキー、IDを値に持つ辞書です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:7"
+  },
+  {
+    "title": "Tensorにバッチ軸を追加し軸を入れ替える",
+    "kind": "コード",
+    "current_url": "/recipes/axes/",
+    "source": "src/data/recipes.json",
+    "purpose": "[T] → [1,T] → [T,1] の順です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:8"
+  },
+  {
+    "title": "各TokenのEmbeddingベクトルを取得する",
+    "kind": "コード",
+    "current_url": "/recipes/embedding/",
+    "source": "src/data/recipes.json",
+    "purpose": "語彙表から各IDの行を取り出した [バッチ, Token位置, 表現成分] です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:9"
+  },
+  {
+    "title": "全層のHidden Stateを取得する",
+    "kind": "コード",
+    "current_url": "/recipes/hidden/",
+    "source": "src/data/recipes.json",
+    "purpose": "位置0がEmbedding直後です。Qwen3の末尾要素には最終RMSNormが適用されています。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:10"
+  },
+  {
+    "title": "Layer 0を通った最後のトークンのベクトルを取り出す",
+    "kind": "コード",
+    "current_url": "/recipes/last-vector/",
+    "source": "src/data/recipes.json",
+    "purpose": "1文・パディングなしの例です。最初の層の出力からバッチ0、末尾位置の全成分を選びます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:11"
+  },
+  {
+    "title": "最初の層の前後で表現の変化を測る",
+    "kind": "コード",
+    "current_url": "/recipes/layer-diff/",
+    "source": "src/data/recipes.json",
+    "purpose": "位置ごとに全成分の絶対差を平均します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:12"
+  },
+  {
+    "title": "最終RMSNorm直前の値をHookで保存する",
+    "kind": "コード",
+    "current_url": "/recipes/hook/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3の最終Normへの入力をコピーし、観察後にHookを解除します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:13"
+  },
+  {
+    "title": "指定したHeadで最後のトークンの参照割合を見る",
+    "kind": "コード",
+    "current_url": "/recipes/weights/",
+    "source": "src/data/recipes.json",
+    "purpose": "Layer 0・Q Head 0・最後のQueryから、各Key位置への割合を取り出します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:14"
+  },
+  {
+    "title": "Q Headに対応する共有KV Headを求める",
+    "kind": "コード",
+    "current_url": "/recipes/kv-head/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3のGQAでは連続するQ Headが一つのKV Headを共有します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:15"
+  },
+  {
+    "title": "参照割合とVからHeadの出力を求める",
+    "kind": "コード",
+    "current_url": "/recipes/value/",
+    "source": "src/data/recipes.json",
+    "purpose": "1層目・Q Head 0が使うKV Head 0について、末尾Queryの加重和を再構成します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:16"
+  },
+  {
+    "title": "Head 0だけのo_projへの寄与を取り出す",
+    "kind": "コード",
+    "current_url": "/recipes/project-head/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3の出力射影のうちHead 0に対応する入力列を使います。結果はhidden幅のベクトルです。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:17"
+  },
+  {
+    "title": "最後のトークンから次Tokenのスコアを取得する",
+    "kind": "コード",
+    "current_url": "/recipes/logits/",
+    "source": "src/data/recipes.json",
+    "purpose": "バッチごとに末尾位置の全候補スコアを残します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:18"
+  },
+  {
+    "title": "次Tokenの上位候補を確率と文字列で見る",
+    "kind": "コード",
+    "current_url": "/recipes/top/",
+    "source": "src/data/recipes.json",
+    "purpose": "語彙方向で正規化してから、バッチ0の上位5件を表示します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:19"
+  },
+  {
+    "title": "温度を指定して次Tokenを抽選する",
+    "kind": "コード",
+    "current_url": "/recipes/sample/",
+    "source": "src/data/recipes.json",
+    "purpose": "正の温度で分布を調整してバッチごとに1候補を選びます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:20"
+  },
+  {
+    "title": "生成した回答部分だけ取り出す",
+    "kind": "コード",
+    "current_url": "/recipes/generate/",
+    "source": "src/data/recipes.json",
+    "purpose": "入力の幅で切り分けます。左paddingのバッチ入力にも使えます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:21"
+  },
+  {
+    "title": "指定文字列で生成を終了する",
+    "kind": "コード",
+    "current_url": "/recipes/stop/",
+    "source": "src/data/recipes.json",
+    "purpose": "停止文字列が生成された時点で止めます。返り値には停止文字列も含まれます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:22"
+  },
+  {
+    "title": "KV Cacheを引き継いで1 Token進める",
+    "kind": "コード",
+    "current_url": "/recipes/cache/",
+    "source": "src/data/recipes.json",
+    "purpose": "パディングのない1文用。過去のK/Vと選んだ1 Tokenを渡し、その次の候補を得ます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:23"
+  },
+  {
+    "title": "設定から小さな言語モデルを初期化する",
+    "kind": "コード",
+    "current_url": "/recipes/tiny/",
+    "source": "src/data/recipes.json",
+    "purpose": "ランダムな重みで初期化します。この例の入力ID範囲は0〜255です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:24"
+  },
+  {
+    "title": "名前から特定層の重みとshapeを探す",
+    "kind": "コード",
+    "current_url": "/recipes/names/",
+    "source": "src/data/recipes.json",
+    "purpose": "Layer 0に属するパラメーターだけ列挙します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:25"
+  },
+  {
+    "title": "Embeddingの1行を変更して元に戻す",
+    "kind": "コード",
+    "current_url": "/recipes/edit-row/",
+    "source": "src/data/recipes.json",
+    "purpose": "対象行のコピーを保持し、変更前後の差を確認して復元します。共有重みなら出力層にも影響します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:26"
+  },
+  {
+    "title": "MLPの活性化関数を差し替える",
+    "kind": "コード",
+    "current_url": "/recipes/swap/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3のLayer 0だけSiLUからReLUへ変更し、試行後に元のモジュールへ戻します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:27"
+  },
+  {
+    "title": "語彙にTokenを追加してモデルに入力する",
+    "kind": "コード",
+    "current_url": "/recipes/extend/",
+    "source": "src/data/recipes.json",
+    "purpose": "新しいIDに対応する行を確保します。もとの重み表に余裕があれば、既存の行数を保ちます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:28"
+  },
+  {
+    "title": "学習用バッチを作りpaddingをlossから除く",
+    "kind": "コード",
+    "current_url": "/recipes/labels/",
+    "source": "src/data/recipes.json",
+    "purpose": "有効な位置には入力ID、padding位置には無視値 -100 を置きます。因果LMは内部で予測と正解を1位置ずらします。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:29"
+  },
+  {
+    "title": "会話の回答部分だけを学習対象にする",
+    "kind": "コード",
+    "current_url": "/recipes/answer-labels/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3の1往復用。生成開始位置までを -100 で除外し、回答とその終了Tokenを正解にします。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:30"
+  },
+  {
+    "title": "Embeddingだけを更新対象にする",
+    "kind": "コード",
+    "current_url": "/recipes/freeze/",
+    "source": "src/data/recipes.json",
+    "purpose": "共有された出力重みも同じパラメーターです。optimizerは対象を決めた後で作ります。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:31"
+  },
+  {
+    "title": "lossから勾配を計算して1ステップ更新する",
+    "kind": "コード",
+    "current_url": "/recipes/step/",
+    "source": "src/data/recipes.json",
+    "purpose": "勾配を初期化し、逆伝播で求めた勾配を使ってAdamWが重みを更新します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:32"
+  },
+  {
+    "title": "複数回の逆伝播で勾配を蓄積する",
+    "kind": "コード",
+    "current_url": "/recipes/accumulate/",
+    "source": "src/data/recipes.json",
+    "purpose": "各行を別のマイクロバッチとし、各マイクロバッチの平均lossを等しく重み付けします。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:33"
+  },
+  {
+    "title": "AttentionにLoRAを取り付ける",
+    "kind": "コード",
+    "current_url": "/recipes/lora/",
+    "source": "src/data/recipes.json",
+    "purpose": "peftが必要です。QとVの射影を対象にし、学習するパラメーター数を確認します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:34"
+  },
+  {
+    "title": "4bit量子化でモデルを読み込む",
+    "kind": "コード",
+    "current_url": "/recipes/quantize/",
+    "source": "src/data/recipes.json",
+    "purpose": "対応GPUとbitsandbytes・accelerateが必要です。NF4で読み込んだ重みの使用量をバイト単位で表示します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:35"
+  },
+  {
+    "title": "推論時のGPUメモリのピークを測る",
+    "kind": "コード",
+    "current_url": "/recipes/memory/",
+    "source": "src/data/recipes.json",
+    "purpose": "単一CUDA GPU用。モデル常駐分を含むPyTorch割当量の最大値をMiBで表示します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:36"
+  },
+  {
+    "title": "Cacheの有無で生成時間を比較する",
+    "kind": "コード",
+    "current_url": "/recipes/benchmark/",
+    "source": "src/data/recipes.json",
+    "purpose": "同じ入力・生成長で各設定をウォームアップします。同期して実測した3回の中央値は秒単位です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:37"
+  },
+  {
+    "title": "活性化関数の変更前後でlogitsを比較する",
+    "kind": "コード",
+    "current_url": "/recipes/compare/",
+    "source": "src/data/recipes.json",
+    "purpose": "同じモデル・入力の末尾位置で候補スコアの最大差を求めます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:38"
+  },
+  {
+    "title": "評価文のlossとperplexityを求める",
+    "kind": "コード",
+    "current_url": "/recipes/perplexity/",
+    "source": "src/data/recipes.json",
+    "purpose": "2 Token以上のパディングなし1文用。評価時の平均次Token損失を指数に戻します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:39"
+  },
+  {
+    "title": "モデルとTokenizerを保存して再読込する",
+    "kind": "コード",
+    "current_url": "/recipes/save/",
+    "source": "src/data/recipes.json",
+    "purpose": "設定・重み・語彙を同じフォルダに保存します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:40"
+  },
+  {
+    "title": "LoRAの変更分だけ保存して読み戻す",
+    "kind": "コード",
+    "current_url": "/recipes/adapter/",
+    "source": "src/data/recipes.json",
+    "purpose": "同じベースモデルを新たに読み込み、学習済みアダプターを取り付けます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:41"
+  },
+  {
+    "title": "学習の更新位置とoptimizerを復元する",
+    "kind": "コード",
+    "current_url": "/recipes/resume/",
+    "source": "src/data/recipes.json",
+    "purpose": "同じモデル構成・更新対象・optimizerを準備して復元します。再開位置は次の更新番号です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:42"
+  },
+  {
+    "title": "変更した層の重みだけを保存して戻す",
+    "kind": "コード",
+    "current_url": "/recipes/save-layer/",
+    "source": "src/data/recipes.json",
+    "purpose": "同じ構成のLayer 0に読み戻します。ほかの層の重みは保存対象に含まれません。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:43"
+  },
+  {
+    "title": "勾配が届いた重みを確認する",
+    "kind": "コード",
+    "current_url": "/recipes/grad/",
+    "source": "src/data/recipes.json",
+    "purpose": "直近のbackwardで残った勾配を確認します。次のzero_gradより前に実行してください。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:44"
+  },
+  {
+    "title": "Tensorの型・デバイス・メモリ量を調べる",
+    "kind": "コード",
+    "current_url": "/recipes/tensor-info/",
+    "source": "src/data/recipes.json",
+    "purpose": "ID列の全要素が占める論理サイズを求めます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:45"
+  },
+  {
+    "title": "内部Tokenから語彙表のIDを引く",
+    "kind": "コード",
+    "current_url": "/recipes/lookup/",
+    "source": "src/data/recipes.json",
+    "purpose": "分割後の内部表記を語彙表のキーにします。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:46"
+  },
+  {
+    "title": "Q・K・Vを射影してHeadに分割する",
+    "kind": "コード",
+    "current_url": "/recipes/qkv/",
+    "source": "src/data/recipes.json",
+    "purpose": "Layer 0のQ・K・Vを [バッチ, Head, Token位置, Head内成分] の形で取得します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:47"
+  },
+  {
+    "title": "RoPEと因果マスクから参照割合を再現する",
+    "kind": "コード",
+    "current_url": "/recipes/rope-mask/",
+    "source": "src/data/recipes.json",
+    "purpose": "パディングなしの1文用。行がQuery位置、列がKey位置の表を作ります。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:48"
+  },
+  {
+    "title": "全Headの参照先をヒートマップで比較する",
+    "kind": "コード",
+    "current_url": "/recipes/heatmap/",
+    "source": "src/data/recipes.json",
+    "purpose": "Matplotlibを使用します。各行はLayer 0の各Head、各列は末尾Queryから見た参照先です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:49"
+  },
+  {
+    "title": "MLPのgate・up・SiLU・downを手計算で照合する",
+    "kind": "コード",
+    "current_url": "/recipes/mlp/",
+    "source": "src/data/recipes.json",
+    "purpose": "Layer 0のMLP単体へ同じ試験入力を渡して照合します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:50"
+  },
+  {
+    "title": "KV Cacheの各層のK・Vと保存位置数を調べる",
+    "kind": "コード",
+    "current_url": "/recipes/cache-shape/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3のDynamicCacheを観察します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:51"
+  },
+  {
+    "title": "Top-kとTop-pで生成候補を絞る",
+    "kind": "コード",
+    "current_url": "/recipes/top-p/",
+    "source": "src/data/recipes.json",
+    "purpose": "上位k件に絞り、その中の累積確率がpに達するまでの候補から抽選します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:52"
+  },
+  {
+    "title": "入力Embeddingと出力層の重み共有を確認する",
+    "kind": "コード",
+    "current_url": "/recipes/tied/",
+    "source": "src/data/recipes.json",
+    "purpose": "改造の前に、モデルが同じParameterを使っているか調べます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:53"
+  },
+  {
+    "title": "量子化前後の候補スコアを比較する",
+    "kind": "コード",
+    "current_url": "/recipes/quant-error/",
+    "source": "src/data/recipes.json",
+    "purpose": "同じ入力の末尾位置で平均絶対差と最有力Tokenの一致を測ります。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:54"
+  },
+  {
+    "title": "データを学習用と評価用に分割する",
+    "kind": "コード",
+    "current_url": "/recipes/split/",
+    "source": "src/data/recipes.json",
+    "purpose": "独立した4文の例です。同じ原文から作った断片がある場合は原文単位で分けます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:55"
+  },
+  {
+    "title": "評価文全体でperplexityを測る",
+    "kind": "コード",
+    "current_url": "/recipes/heldout/",
+    "source": "src/data/recipes.json",
+    "purpose": "各文の長さを考慮し、予測対象Tokenあたりの平均損失を求めます。各文は文脈長以内で、集合に予測対象が1個以上必要です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:56"
+  },
+  {
+    "title": "LoRAの重みを1ステップ学習する",
+    "kind": "コード",
+    "current_url": "/recipes/train-adapter/",
+    "source": "src/data/recipes.json",
+    "purpose": "アダプターを取り付けたモデルに学習バッチを渡し、更新対象の重みだけを変更します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:57"
+  },
+  {
+    "title": "末尾TokenのAttention Headを一つだけ無効化する",
+    "kind": "コード",
+    "current_url": "/recipes/ablate-head/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3-0.6B・パディングなしの1文用。Layer 27の連結済みHead出力をo_proj直前で変更します。通常の末尾logitsと比較するときは同じモデルと入力を使います。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:58"
+  },
+  {
+    "title": "特定層のMLP出力をゼロにして影響を測る",
+    "kind": "コード",
+    "current_url": "/recipes/ablate-mlp/",
+    "source": "src/data/recipes.json",
+    "purpose": "評価モードで同じ入力を使い、Layer 0のMLP分岐だけを一時的に無効化します。残差経路は通ります。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:59"
+  },
+  {
+    "title": "最終層と最終RMSNormの変化を分けて測る",
+    "kind": "コード",
+    "current_url": "/recipes/final-norm/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3で、最終Decoder Layerの入力・出力・最終正規化後の3地点を比較します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:60"
+  },
+  {
+    "title": "固定値・学習可能なscaleを持つMLPを定義する",
+    "kind": "コード",
+    "current_url": "/recipes/scale-mlp/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3のgate・up・down・活性化を共有し、MLP分岐の全Token・全成分を同じ倍率で変えます。learnable=Trueなら0次元のfloat32 Parameterとして登録します。この定義だけではモデルは変更されません。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:61"
+  },
+  {
+    "title": "MLP出力の倍率を変えてlogitsを比較する",
+    "kind": "コード",
+    "current_url": "/recipes/compare-scale/",
+    "source": "src/data/recipes.json",
+    "purpose": "評価モードのQwen3-0.6Bとパディングなし1文を使います。Layer 27のMLP出力だけを0.5倍し、同じ入力の末尾logitsを比較してから復元します。次Tokenが同じでもスコアは変わり得ます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:62"
+  },
+  {
+    "title": "元の重みを固定してMLPのscaleだけを学習する",
+    "kind": "コード",
+    "current_url": "/recipes/train-scale/",
+    "source": "src/data/recipes.json",
+    "purpose": "評価モードのQwen3-0.6Bとパディングなし1文用。Teacherのscale=0.5による末尾logitsへ近づけます。StudentのForwardは勾配を記録し、30回更新後にMLPと元の勾配設定を復元します。Loss・gradは更新前、afterは更新後の値です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:63"
+  },
+  {
+    "title": "SGD・Adamと学習率を同じ初期値で比較する",
+    "kind": "コード",
+    "current_url": "/recipes/compare-optimizers/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3-0.6B・評価モード・パディングなし1文用。元の重みを凍結し、各条件でscale=1.0と新しいOptimizerから60回学習します。最終Lossは更新後に再計算し、最後にMLPと勾配設定を復元します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:64"
+  },
+  {
+    "title": "Adamの内部状態と更新量を確認する",
+    "kind": "コード",
+    "current_url": "/recipes/adam-state/",
+    "source": "src/data/recipes.json",
+    "purpose": "train-scaleの実行後に使います。モデルのMLPが復元済みでも、StudentとOptimizerは残っています。最後の更新のm・vから更新量を求め、zero_gradが履歴を消さないことを確認します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:65"
+  },
+  {
+    "title": "複数Layerのscaleを一つのLossで同時に学習する",
+    "kind": "コード",
+    "current_url": "/recipes/train-multiple-scales/",
+    "source": "src/data/recipes.json",
+    "purpose": "Qwen3-0.6B・評価モード・パディングなし1文用。Layer 20と27のscaleを同じOptimizerで80回更新します。目標はTeacherの末尾logitsであり、scale値そのものの誤差ではありません。最後に両MLPと元の勾配設定を復元します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:66"
+  },
+  {
+    "title": "全体地図",
+    "kind": "地図",
+    "current_url": "/maps/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "材料から内部計算、生成・学習・改造、外部との接続まで。細部も開いたまま、縦にたどる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:67"
+  },
+  {
+    "title": "文章を通す",
+    "kind": "地図",
+    "current_url": "/maps/inference/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "文章がIDになり、各層で変化して、次のトークンと回答になるまで。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:68"
+  },
+  {
+    "title": "重みを育てる",
+    "kind": "地図",
+    "current_url": "/maps/training/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "正解ID・TeacherのLogitsや表現・好み・報酬。それぞれの目標を用意し、選んだParameterを学習する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:69"
+  },
+  {
+    "title": "モデルを改造する",
+    "kind": "地図",
+    "current_url": "/maps/modification/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "観察と介入、計算式や構造の置換、追加Parameter、軽量化。変更と学習のつながりを追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:70"
+  },
+  {
+    "title": "学習・改造の方法を選ぶ",
+    "kind": "地図",
+    "current_url": "/maps/methods/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "目的から方法を探し、出発点・学習目標・更新対象の違いと組合せを見渡す。各ルートの手順へつながる地図。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:71"
+  },
+  {
+    "title": "モデルの中身",
+    "kind": "地図",
+    "current_url": "/maps/structure/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "部品の所属と、そこを通るデータの流れを結びつける。Qwen3の1層を内部まで展開。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:72"
+  },
+  {
+    "title": "データの姿を追う",
+    "kind": "地図",
+    "current_url": "/maps/data/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "文字列・整数ID・Tensor・内部表現・スコア・勾配。容器と値の変化を追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:73"
+  },
+  {
+    "title": "コード・ファイル・実行環境",
+    "kind": "地図",
+    "current_url": "/maps/runtime/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "実装コード、構成、保存された数値が、どのようにPythonとCPU/GPUで動くか。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:74"
+  },
+  {
+    "title": "検索・ツールとつなぐ",
+    "kind": "地図",
+    "current_url": "/maps/ecosystem/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "検索した資料、外部ツール、画像や音声は、モデルのどこにつながるか。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:75"
+  },
+  {
+    "title": "正解Token IDで学ぶ",
+    "kind": "地図",
+    "current_url": "/maps/training-token/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "文章の継続学習・回答を学ぶSFTの経路。入力batchと正解IDを用意し、共通Forwardへ接続する。TeacherのLogitsを目標にする別ルートは下の専用章へ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:76"
+  },
+  {
+    "title": "人工TeacherのLogitsでscaleを学ぶ",
+    "kind": "地図",
+    "current_url": "/maps/training-scale/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "同じ入力に対するTeacherの末尾Logitsを目標に、Studentの追加scaleを学習します。実モデルで検証した実験022では、Layer 20・27のscaleをAdam（学習率0.01）で80回更新しました。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:77"
+  },
+  {
+    "title": "Teacherから蒸留する",
+    "kind": "地図",
+    "current_url": "/maps/training-distillation/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "今回の生LogitsのMSE以外の代表的なルート。選んだ目標に応じて処理を分け、必要なLossだけ組み合わせます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:78"
+  },
+  {
+    "title": "回答の優劣から学ぶ（DPO）",
+    "kind": "地図",
+    "current_url": "/maps/training-dpo/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "同じ質問への回答ペアを用意し、好ましい回答を相対的に出しやすくします。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:79"
+  },
+  {
+    "title": "生成と報酬から学ぶ",
+    "kind": "地図",
+    "current_url": "/maps/training-reward/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "回答の生成、採点、方策の更新を繰り返します。PPOやGRPOは更新の計算が異なります。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:80"
+  },
+  {
+    "title": "改造前の基準と変更方法を確認する",
+    "kind": "地図",
+    "current_url": "/maps/modification-overview/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "基準を残して変更箇所を選ぶ。6つの枝は選択肢であり、順番にすべて行う工程ではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:81"
+  },
+  {
+    "title": "Headや内部状態へ介入する",
+    "kind": "地図",
+    "current_url": "/maps/modification-interventions/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "観察→選んだ介入→比較と解除。Headの一時的な無効化と恒久的な削除を区別します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:82"
+  },
+  {
+    "title": "部品や値を差し替える",
+    "kind": "地図",
+    "current_url": "/maps/modification-structure/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "対象を確認→変更方法を選ぶ→評価。追加scaleの固定倍率から学習への道筋はTeacherの専用ルートで追えます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:83"
+  },
+  {
+    "title": "モデルを軽量化する",
+    "kind": "地図",
+    "current_url": "/maps/modification-compression/",
+    "source": "src/data/atlas/index.ts",
+    "purpose": "基準→方式の選択→必要な学習→同条件の評価と保存。各方式は組合せ可能ですが、実行条件の整合を確認します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:84"
+  },
+  {
+    "title": "地図：Model implementation：計算の設計図",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-source-code",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "実装コードが、どの部品をどの順で呼ぶかを決める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:85"
+  },
+  {
+    "title": "地図：Config：モデルの寸法",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-config",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Q=16 heads、K/V=8 heads、head_dim=128、MLP幅3072。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:86"
+  },
+  {
+    "title": "地図：Model weights：学習済みの数値",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-weights",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "文章そのものではなく、学習で調整された数値を保存している。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:87"
+  },
+  {
+    "title": "地図：Initialization：新しく初期化",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-initialize",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "構造を作り、学習前の重みから始める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:88"
+  },
+  {
+    "title": "地図：from_pretrained：配布モデルを読み込む",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-load",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "同じ構造へ保存済みの数値を読み込む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:89"
+  },
+  {
+    "title": "地図：Tokenizer assets：語彙と分割規則",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-tokenizer-assets",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "モデルの重みとは別の資産。対応する組を使う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:90"
+  },
+  {
+    "title": "地図：Prompt / Messages：文章・会話",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-text",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "固定例は「こんにちは、今日はいい天気ですね」。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:91"
+  },
+  {
+    "title": "地図：Chat template：会話を直列化",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-template",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "会話時のみ。生文はこの処理を通さずTokenizerへ渡す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:92"
+  },
+  {
+    "title": "地図：Tokenizer：文字列をトークンへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-tokenize",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "単語・文字と1対1とは限らない。分割規則と語彙でIDが決まる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:93"
+  },
+  {
+    "title": "地図：input_ids：IDを並べたTensor",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-input-ids",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "IDは語彙の行番号。ベクトルの値ではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:94"
+  },
+  {
+    "title": "地図：Attention mask：有効な入力位置",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-input-mask",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "paddingを参照対象から外す情報。因果maskとは役割が違う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:95"
+  },
+  {
+    "title": "地図：Device transfer：計算する場所へ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-device",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "TensorをCPU/GPUへ移す。IDを浮動小数点へ変える操作ではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:96"
+  },
+  {
+    "title": "地図：Embedding：語彙表の行を引く",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-embedding",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "各IDの学習済みベクトルを取り出す。hidden_states[0]の観察地点。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:97"
+  },
+  {
+    "title": "地図：Hidden state：層に入る内部表現",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-layer-input",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "この値をResidual用にも保持する。初回はTq=T。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:98"
+  },
+  {
+    "title": "地図：RMSNorm：Attention前の正規化",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-input-norm",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "各位置の特徴の大きさを整える。shapeは変えない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:99"
+  },
+  {
+    "title": "地図：Query projection（Q）：問い合せを作る",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-q-proj",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "入力をQ用の重みで線形変換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:100"
+  },
+  {
+    "title": "地図：Head split（Q）：Qを16 headsへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-q-heads",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "2048の特徴を16組に分ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:101"
+  },
+  {
+    "title": "地図：Q-Norm / RMSNorm：Qの正規化",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-q-norm",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "各headの128次元に適用する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:102"
+  },
+  {
+    "title": "地図：Transpose（Q）：Qの軸を並べ替え",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-q-transpose",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "headごとに位置同士を計算できる並びへ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:103"
+  },
+  {
+    "title": "地図：RoPE（Q）：Qへ位置を反映",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-q-rope",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "位置に応じて特徴の組を回転する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:104"
+  },
+  {
+    "title": "地図：Key projection（K）：参照される鍵を作る",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-k-proj",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "入力をK用の重みで線形変換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:105"
+  },
+  {
+    "title": "地図：Head split（K）：Kを8 headsへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-k-heads",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Qとはhead数が異なる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:106"
+  },
+  {
+    "title": "地図：K-Norm / RMSNorm：Kの正規化",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-k-norm",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Qと同様に、各headの128次元へ適用。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:107"
+  },
+  {
+    "title": "地図：Transpose（K）：Kの軸を並べ替え",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-k-transpose",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "head軸を位置軸の前へ移す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:108"
+  },
+  {
+    "title": "地図：RoPE（K）：Kへ位置を反映",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-k-rope",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "QとKの位置関係が比較に反映される。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:109"
+  },
+  {
+    "title": "地図：KV cache（K）：過去のKとつなぐ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-k-cache",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "cache使用時のみ蓄積。なしならTkv=Tq。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:110"
+  },
+  {
+    "title": "地図：GQA（K）：KをQ headsへ対応",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-k-gqa",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "1つのKV headを2つのQ headsが共有する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:111"
+  },
+  {
+    "title": "地図：Value projection（V）：渡す情報を作る",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-v-proj",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "入力をV用の重みで線形変換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:112"
+  },
+  {
+    "title": "地図：Head split（V）：Vを8 headsへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-v-heads",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Vにはq_norm/k_normを適用しない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:113"
+  },
+  {
+    "title": "地図：Transpose（V）：Vの軸を並べ替え",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-v-transpose",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "VにはRoPEを適用しない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:114"
+  },
+  {
+    "title": "地図：KV cache（V）：過去のVとつなぐ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-v-cache",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Kと同じ位置範囲の値を保持する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:115"
+  },
+  {
+    "title": "地図：GQA（V）：VをQ headsへ対応",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-v-gqa",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Kと同じhead対応で、加重和へ渡す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:116"
+  },
+  {
+    "title": "地図：Attention scores：QとKを比較",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-scores",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "内積で関連の強さを求め、スケールを整える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:117"
+  },
+  {
+    "title": "地図：Causal / Padding mask：参照できる位置を決める",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-causal-mask",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "未来の位置やpaddingの参照を防ぐ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:118"
+  },
+  {
+    "title": "地図：Attention masking：参照禁止を反映",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-masked-scores",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "参照できない候補をsoftmaxで選ばれない値にする。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:119"
+  },
+  {
+    "title": "地図：Softmax：参照する割合へ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-softmax",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "各問い合せ位置について、参照先の割合へ変換。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:120"
+  },
+  {
+    "title": "地図：Weighted sum：割合に従ってVを混ぜる",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-weighted-sum",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "同じ位置の値だけでなく、参照可能な位置の情報を集める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:121"
+  },
+  {
+    "title": "地図：Transpose：位置を前へ戻す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-attention-transpose",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "headを結合できる軸順にする。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:122"
+  },
+  {
+    "title": "地図：Head merge：headsを結合",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-head-merge",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "16個のheadの結果を1本の特徴軸へ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:123"
+  },
+  {
+    "title": "地図：Output projection：モデルの幅へ戻す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-o-proj",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "集めた特徴を次の処理へ渡す幅に射影する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:124"
+  },
+  {
+    "title": "地図：Residual connection ①：＋ 元の入力を足す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-residual-attn",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "この層に入ったhidden stateに、Attentionの出力を要素ごとに足す。行列積ではなく加算。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:125"
+  },
+  {
+    "title": "地図：RMSNorm：MLP前の正規化",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-post-norm",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "この正規化前の値も、次のResidual用に保持。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:126"
+  },
+  {
+    "title": "地図：Gate projection：通す量の枝",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-gate-proj",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "gate用の重みで幅を広げる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:127"
+  },
+  {
+    "title": "地図：SiLU：gateの非線形変換",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-silu",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "値に応じて通し方を変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:128"
+  },
+  {
+    "title": "地図：Up projection：特徴を広げる枝",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-up-proj",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "gateと同じ入力から、別の重みで特徴を作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:129"
+  },
+  {
+    "title": "地図：SwiGLUの要素積：× 要素ごとに掛ける",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-multiply",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "行列積ではなく、同じ場所の要素同士を掛ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:130"
+  },
+  {
+    "title": "地図：Down projection：幅を戻す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-down-proj",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "MLPで作った特徴をモデル幅へ戻す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:131"
+  },
+  {
+    "title": "地図：Residual connection ②：＋ MLP前の値を足す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-residual-mlp",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "元の経路を残しながら、MLPの変化を加える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:132"
+  },
+  {
+    "title": "地図：Decoder Layer stack：次のDecoder Layerへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-next-layer",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "28層で繰り返す。[1]〜[27]はLayer 0〜26後のhidden_states。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:133"
+  },
+  {
+    "title": "地図：Final RMSNorm：最後の正規化",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-final-norm",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "hidden_states[28]はここで観察する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:134"
+  },
+  {
+    "title": "地図：LM head：語彙の候補へ射影",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-lm-head",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "各位置から、次のトークン候補のスコアを作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:135"
+  },
+  {
+    "title": "地図：Last-token logits：最後の位置を選ぶ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-last-logits",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "末尾位置の全候補スコアを取り出す。IDの選択はこの後。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:136"
+  },
+  {
+    "title": "地図：Logits processing：候補の選び方を調整",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-processors",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "sampling設定に応じて候補や分布を変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:137"
+  },
+  {
+    "title": "地図：Greedy decoding：最も高い候補",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-greedy",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "num_beams=1・do_sample=False。最大スコアのIDを選ぶ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:138"
+  },
+  {
+    "title": "地図：Sampling：確率に従って選ぶ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-sampling",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "do_sample=True。seedや設定で結果が変わる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:139"
+  },
+  {
+    "title": "地図：Token concatenation：生成列へ追加",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-append",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "停止条件を調べ、続けるなら再びモデルを計算。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:140"
+  },
+  {
+    "title": "地図：Prefill：初回：入力全体の計算を開始",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-prefill",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "生成の初回（prefill）は、この先のEmbedding〜LM headで全位置を計算する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:141"
+  },
+  {
+    "title": "地図：Decoding with KV cache：続行：新しいIDだけ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-cached-decode",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "各層で過去のK/Vを再利用。位置情報とmaskも更新。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:142"
+  },
+  {
+    "title": "地図：Decoding without cache：続行：列全体を再計算",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-no-cache",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "過去の位置も含めEmbeddingから計算し直す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:143"
+  },
+  {
+    "title": "地図：Stopping criteria：生成の終了判定",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-stop",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "続行ならcache設定に合う再計算へ。完了なら文字列へ戻す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:144"
+  },
+  {
+    "title": "地図：Tokenizer decode：完了：文字列へ戻す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-decode",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "特殊トークンを除くかなどは表示設定で決める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:145"
+  },
+  {
+    "title": "地図：Dataset preparation：学習材料を整える",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-dataset",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "重複や不要データを確認し、利用目的に合う材料へ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:146"
+  },
+  {
+    "title": "地図：Train / Validation split：学習・検証を分ける",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-split",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "検証用の答えを学習へ混ぜない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:147"
+  },
+  {
+    "title": "地図：Tokenization：学習データをIDへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-train-tokenize",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "会話ならテンプレートも含めて、推論時と整合させる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:148"
+  },
+  {
+    "title": "地図：Data collator：長さを整えbatchへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-batch",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "まとめて計算できる形にする。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:149"
+  },
+  {
+    "title": "地図：Labels：正解と除外位置",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-labels",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Causal LMでは次のIDが正解。padding等はloss対象から外す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:150"
+  },
+  {
+    "title": "地図：Model initialization：重みの出発点",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-train-start",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "出発点を選び、requires_gradとOptimizerの更新対象を設定する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:151"
+  },
+  {
+    "title": "地図：Training mode：学習モードにする",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-train-mode",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "勾配の有効化やoptimizer更新とは別の設定。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:152"
+  },
+  {
+    "title": "地図：Zero gradients：前の勾配を消す",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-zero-grad",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "この図は蓄積なし：各forwardの前に実行する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:153"
+  },
+  {
+    "title": "地図：Causal LM shift：予測と次の正解を対応",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-shift",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "概念上の対応。通常のモデルAPIでは内部で処理する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:154"
+  },
+  {
+    "title": "地図：Cross-entropy loss：予測のずれを数値に",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-loss",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "正解候補へ十分な確率を与えたかを測る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:155"
+  },
+  {
+    "title": "地図：Backpropagation：勾配を計算",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-backward",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "損失を減らす方向を逆向きにたどる。まだ重みは更新しない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:156"
+  },
+  {
+    "title": "地図：Gradient：重みごとの損失の変化率",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-grad",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "計算途中のhidden stateと、重みのgradは別のもの。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:157"
+  },
+  {
+    "title": "地図：Optimizer step：重みを更新",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-optimizer",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "次のforwardは、この新しい数値を使う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:158"
+  },
+  {
+    "title": "地図：Evaluation：同じ条件で評価",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-evaluate",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "eval()だけでは勾配記録を止めない。比較条件も固定する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:159"
+  },
+  {
+    "title": "地図：Checkpoint：途中状態を保存",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-checkpoint",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "推論用の重み保存だけでは、同じ学習状態へ戻れない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:160"
+  },
+  {
+    "title": "地図：Resume training：学習を再開",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-token/#n-resume",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "必要な状態を戻し、次のbatchのzero_gradへ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:161"
+  },
+  {
+    "title": "地図：Baseline：変更前を記録",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-baseline",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "変更後と同じ条件で比較できる基準を残す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:162"
+  },
+  {
+    "title": "地図：Generation config：生成設定を変える",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-generation-edit",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "通常、重み自体は更新しない。processorsへ作用。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:163"
+  },
+  {
+    "title": "地図：Embedding weights：Embeddingを編集",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-embedding-edit",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "特定のIDのlookup結果へ作用。共有時はLM headにも影響。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:164"
+  },
+  {
+    "title": "地図：Vocabulary expansion：語彙を追加",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-vocab-edit",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "追加行は、そのままで意味が身につくわけではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:165"
+  },
+  {
+    "title": "地図：LoRA：小さな更新経路を足す",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-lora",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "指定したLinear等へ接続。出力を通じて他の処理へ影響。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:166"
+  },
+  {
+    "title": "地図：Quantization：数値表現を軽くする",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-quantize",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "メモリや速度・品質を実測する。単純なdtype変更とは限らない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:167"
+  },
+  {
+    "title": "地図：Module replacement：部品を置き換える",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-replace-layer",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "shape、dtype、device、cache、保存形式の整合も確認。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:168"
+  },
+  {
+    "title": "地図：Evaluation comparison：変更前後を比べる",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-compare",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "1文の出力だけで判断せず、目的に沿う複数条件で確認。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:169"
+  },
+  {
+    "title": "地図：Model / Adapter save：採用して保存",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-save-change",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "基底モデルのrevisionや変更点も一緒に記録する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:170"
+  },
+  {
+    "title": "地図：Baseline restore：基準へ戻す",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-overview/#n-restore",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "破壊的編集を続けず、比較対象を再読込する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:171"
+  },
+  {
+    "title": "地図：Qwen3ForCausalLM：モデル全体",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-owner",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "包含の図。以下の部品が必ずこの順に直列実行される意味ではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:172"
+  },
+  {
+    "title": "地図：Qwen3Model：モデル本体",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-body",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "embed_tokens、layers、norm、rotary_embを持つ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:173"
+  },
+  {
+    "title": "地図：RoPE cos / sin：位置の回転係数",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-position",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "各層のQ・Kへ渡す。Embeddingへ単純加算する方式とは異なる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:174"
+  },
+  {
+    "title": "地図：Hidden states tuple：途中状態をまとめる",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-hidden-tuple",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "[0]はEmbedding、[1]はLayer 0後、[28]は最終Norm後。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:175"
+  },
+  {
+    "title": "地図：Tensor slicing：同じ位置の一部を見る",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-slice",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "iは層番号そのものではない。層を通ると文脈を持つ内部表現。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:176"
+  },
+  {
+    "title": "地図：BatchEncoding：名前付きの容器",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-batch-encoding",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "容器はTensorではない。キーごとの中身がTensor。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:177"
+  },
+  {
+    "title": "地図：Keyword argument unpacking：各Tensorを取り出す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-dict",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "**inputsは辞書のキーを引数名として展開する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:178"
+  },
+  {
+    "title": "地図：dtype：値の表現を区別",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-dtype",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "IDは整数、重みとhiddenは浮動小数点。shapeとdtypeは独立。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:179"
+  },
+  {
+    "title": "地図：Token probabilities：候補の確率",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-probabilities",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "logits自体は確率ではない。生成で選ぶ前に必要に応じ変換。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:180"
+  },
+  {
+    "title": "地図：PyTorch：Tensor演算を実行",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-torch",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Transformersの部品がPyTorchの演算を呼び出す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:181"
+  },
+  {
+    "title": "地図：Device / Kernels：CPU / GPU上で計算",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-hardware",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "入力と演算に必要な重みを適切な場所へ配置する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:182"
+  },
+  {
+    "title": "地図：Memory usage：メモリを使うもの",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-memory",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "学習ではgradやoptimizer状態、生成ではKV cacheも増える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:183"
+  },
+  {
+    "title": "地図：save_pretrained：推論用に保存",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-export",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "コード実装、ライブラリ版、revisionも再現に必要。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:184"
+  },
+  {
+    "title": "地図：from_pretrained：ファイルから再読込",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-reload",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "同じ入力でshapeと結果が再現するか確認する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:185"
+  },
+  {
+    "title": "地図：Model conversion：別の実行方式へ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-engine",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "変換可能な演算・精度・Tokenizer・cache方式を確認する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:186"
+  },
+  {
+    "title": "地図：RAG documents：検索する資料",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-documents",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "モデルの重みとは別に保持する資料。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:187"
+  },
+  {
+    "title": "地図：Chunking：文書を小さく分ける",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-chunks",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "検索しやすい単位を作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:188"
+  },
+  {
+    "title": "地図：Text embedding：検索用ベクトルへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-retrieval-embedding",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "生成モデル内部のtoken Embeddingとは別の役割。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:189"
+  },
+  {
+    "title": "地図：Vector index：検索できる形で保存",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-index",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "類似度検索で本文を取り出せるようにする。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:190"
+  },
+  {
+    "title": "地図：Retrieval：質問を検索へ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-query",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "必要ならキーワード検索やrerankも併用する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:191"
+  },
+  {
+    "title": "地図：RAG context：資料を入力へ加える",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-context",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "RAGの主な接続点は入力。検索自体で重みは更新しない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:192"
+  },
+  {
+    "title": "地図：Tool calling：モデルが呼出しを指定",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-tool-request",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "対応するモデル・テンプレート・呼出し形式が必要。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:193"
+  },
+  {
+    "title": "地図：Tool execution：アプリが実行する",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-tool-run",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "モデルの文字出力だけで外部処理が実行されるわけではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:194"
+  },
+  {
+    "title": "地図：Tool result：結果を会話へ戻す",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-tool-result",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "この入力をもう一度モデルへ渡して回答を生成する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:195"
+  },
+  {
+    "title": "地図：Multimodal input：画像・音声など",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-media",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "ここからは対応モデル一般の概念図。Qwen3-0.6Bの部品ではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:196"
+  },
+  {
+    "title": "地図：Vision / Audio encoder：専用の特徴抽出",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-encoder",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "入力方式ごとのencoderで特徴を作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:197"
+  },
+  {
+    "title": "地図：Projector / Connector：言語側へつなぐ",
+    "kind": "地図の地点",
+    "current_url": "/maps/#n-connector",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "接続方法・shapeはモデル固有。テキスト用図と混同しない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:198"
+  },
+  {
+    "title": "地図：内部の働きを調べる：観察・介入実験",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-goal-observe",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Hookで観察し、Headの無効化や内部状態の差し替えで影響を比較する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:199"
+  },
+  {
+    "title": "地図：学習せず出力を変える：設定・固定値の変更",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-goal-control",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Prompt・生成設定・固定scale・Weight編集を目的に合わせて選ぶ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:200"
+  },
+  {
+    "title": "地図：文章から学ぶ：事前学習・継続学習・SFT",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-goal-text",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "新規モデルの事前学習、既存モデルの継続学習、回答を学ぶSFTを区別する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:201"
+  },
+  {
+    "title": "地図：Teacherへ近づける：出力・表現の一致",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-goal-teacher",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "今回の人工Teacher＋scale学習と、分布・内部表現を合わせる蒸留をたどる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:202"
+  },
+  {
+    "title": "地図：望む回答へ寄せる：好み・報酬による学習",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-goal-preference",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "比較データを使うDPOと、回答を生成・採点する強化学習を分ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:203"
+  },
+  {
+    "title": "地図：計算を変える：部品・構造の改造",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-goal-structure",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "活性化・MLP・Norm・Attention・Layer・語彙を変更し、同じ入力で確かめる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:204"
+  },
+  {
+    "title": "地図：軽くする：量子化・枝刈り・蒸留",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-goal-efficient",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "数値表現を減らす、計算を削る、小さいStudentへ移す方法を比較する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:205"
+  },
+  {
+    "title": "地図：新規初期化：構造から作る",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-start-scratch",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "構造と語彙を対応させ、初期重みから文章で学習する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:206"
+  },
+  {
+    "title": "地図：学習済みモデル：既存の能力を出発点に",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-start-pretrained",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "継続学習・SFT・Teacher実験などへ進む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:207"
+  },
+  {
+    "title": "地図：改造済みモデル：変更した構成から",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-start-modified",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "自作MLPや追加scaleを組み込んでから、学習対象を決める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:208"
+  },
+  {
+    "title": "地図：Full fine-tuning：既存Weightを広く更新",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-update-full",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "モデルの既存Weightを学習対象にする。学習目標とは別の選択。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:209"
+  },
+  {
+    "title": "地図：Partial fine-tuning：既存Weightの一部を更新",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-update-partial",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Layer・Linear・Norm・追加語彙の行など、更新する範囲を絞る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:210"
+  },
+  {
+    "title": "地図：追加scale：新しく加えた倍率を学習",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-update-scale",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "1個または複数のParameterを追加し、その実体をOptimizerへ渡す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:211"
+  },
+  {
+    "title": "地図：LoRA・Adapter：追加する経路を学習",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-update-adapter",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "LoRAの低ランク経路、Adapterの小さなModuleなどを学習する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:212"
+  },
+  {
+    "title": "地図：Soft Prompt・Prefix：入力側の追加表現を学習",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-update-prompt",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "通常の文章Promptの編集と、連続値Parameterの学習を区別する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:213"
+  },
+  {
+    "title": "地図：今回：LogitsのMSE × 追加scale",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-combo-scale",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "学習目標はLogits、更新対象は追加scale。二つは別の観点。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:214"
+  },
+  {
+    "title": "地図：SFT × 一部Weight／LoRA",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-combo-sft",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "同じ正解Token IDのLossでも、更新対象は別々に選べる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:215"
+  },
+  {
+    "title": "地図：QLoRA：量子化した基底 × LoRA",
+    "kind": "地図の地点",
+    "current_url": "/maps/methods/#n-combo-qlora",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "基底を量子化して保持し、追加した低ランクParameterを学習する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:216"
+  },
+  {
+    "title": "地図：比較の準備：元の状態を保持",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-scale-baseline",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Layer 20・27を選び、元のWeightを固定する前の設定を保存。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:217"
+  },
+  {
+    "title": "地図：人工Teacher：固定scaleを取り付ける",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-scale-teacher",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "両方の固定scaleを取り付けてから、目標の計算へ進む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:218"
+  },
+  {
+    "title": "地図：目標Logits：勾配なしで取得し保持",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-teacher-logits",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "目標はToken IDではなく、末尾位置の全語彙スコア。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:219"
+  },
+  {
+    "title": "地図：Student：独立した学習可能scaleを追加",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-scale-student",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "固定Teacherを外し、Studentのscaleをモデルへ取り付ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:220"
+  },
+  {
+    "title": "地図：Optimizerに学習対象のscaleを渡す",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-scale-optimizer",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "SGDやAdamから更新則を選び、Studentに取り付けたscaleの実体を渡す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:221"
+  },
+  {
+    "title": "地図：Student Forward：現在のscaleで計算",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-scale-forward",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "zero_grad後、no_gradの外で末尾Logitsを計算する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:222"
+  },
+  {
+    "title": "地図：MSE：二つのLogitsの数値を比較",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-logit-mse",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "同じ語彙・位置のスコア間の平均二乗誤差を取る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:223"
+  },
+  {
+    "title": "地図：Backwardと更新：各scaleへ別々の勾配",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-scale-update",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "backwardで各scaleの勾配を計算し、選んだOptimizerで更新する。次はzero_gradへ戻る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:224"
+  },
+  {
+    "title": "地図：再評価・復元：学習後の出力を確かめる",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-scale/#n-scale-evaluate",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "更新後にLossを計算し直す。両MLPと元の勾配設定をfinallyで復元。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:225"
+  },
+  {
+    "title": "地図：Teacherの準備：出力の何を渡すか選ぶ",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-source",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "同じ入力・語彙・位置や表現の対応を確認する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:226"
+  },
+  {
+    "title": "地図：分布の蒸留：温度付き確率へ変換",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-distribution",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "softmax(z_teacher/τ)、log_softmax(z_student/τ)で分布を作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:227"
+  },
+  {
+    "title": "地図：KL Loss：Teacher分布へ近づける",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-kl",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "KL(p_teacher || p_student)を、選んだ位置・語彙で集計する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:228"
+  },
+  {
+    "title": "地図：表現の蒸留：内部の値を対応付ける",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-features",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "対応Layerや射影を決め、比較可能な成分をそろえる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:229"
+  },
+  {
+    "title": "地図：表現Loss：MSEや方向の一致を測る",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-feature-loss",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "どの成分・位置・層をどの尺度で近づけるかを決める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:230"
+  },
+  {
+    "title": "地図：生成文の蒸留：Teacherの文章をデータへ",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-text",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Teacherの生Logitsを直接比較せず、生成文を正解IDとして学ぶ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:231"
+  },
+  {
+    "title": "地図：Lossを組み合わせる：重みと範囲を決める",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-combine",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "目的に合うLossを選ぶ。すべてを使う必要はない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:232"
+  },
+  {
+    "title": "地図：Studentを更新・評価する",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-distillation/#n-kd-update",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "勾配をリセットし、Forward・Loss・Backward・stepを繰り返す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:233"
+  },
+  {
+    "title": "地図：DPOの材料：同じ質問への優劣ペア",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-dpo/#n-dpo-data",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "どちらの回答を好むかという比較データを用意する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:234"
+  },
+  {
+    "title": "地図：DPOの計算：回答列の確率を求める",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-dpo/#n-dpo-forward",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "標準DPOでは選好モデルと参照モデルの回答確率を比較する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:235"
+  },
+  {
+    "title": "地図：DPO Loss：好ましい回答を相対的に優先",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-dpo/#n-dpo-loss",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "優劣の差を使って学習モデルを更新する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:236"
+  },
+  {
+    "title": "地図：DPOの更新と評価",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-dpo/#n-dpo-update",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Backward・更新を繰り返し、別の質問で品質と副作用を評価する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:237"
+  },
+  {
+    "title": "地図：報酬学習：回答を生成する",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-reward/#n-rl-rollout",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "複数の回答などを生成し、更新に使うサンプルを集める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:238"
+  },
+  {
+    "title": "地図：採点：報酬と相対的な良さを求める",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-reward/#n-rl-reward",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "正しさの判定や報酬モデルで採点し、方式に応じて比較・正規化する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:239"
+  },
+  {
+    "title": "地図：方策Loss：確率と報酬から更新目標へ",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-reward/#n-rl-loss",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "確率比・クリップ・必要ならKL制約などを計算する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:240"
+  },
+  {
+    "title": "地図：方策を更新し、次の生成へ",
+    "kind": "地図の地点",
+    "current_url": "/maps/training-reward/#n-rl-update",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Backward・step後、必要な更新回数を終えて回答の採取へ戻る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:241"
+  },
+  {
+    "title": "地図：Hook観察：変更前の位置とshapeを確認",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-interventions/#n-observe-hooks",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "モデル内のどこへ介入するかを決め、基準出力を保存する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:242"
+  },
+  {
+    "title": "地図：Head Ablation：特定Headの寄与を除く",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-interventions/#n-head-ablation",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Headの出力をo_projの前などでゼロにし、変更前と比較する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:243"
+  },
+  {
+    "title": "地図：Activation Patching：内部状態を差し替える",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-interventions/#n-activation-patch",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "対応する位置・成分を差し替え、出力への影響を調べる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:244"
+  },
+  {
+    "title": "地図：比較して解除：介入の効果を調べる",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-interventions/#n-intervention-compare",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "同じ条件で比較し、Hookや一時変更を解除する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:245"
+  },
+  {
+    "title": "地図：変更対象と契約：どこを差し替えるか",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-structure/#n-edit-contract",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "計算位置を確認し、元の部品と数値を保持する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:246"
+  },
+  {
+    "title": "地図：活性化・Normの交換",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-structure/#n-edit-activation",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "SiLU→ReLUなど、式のどこが変わるかを確認して交換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:247"
+  },
+  {
+    "title": "地図：自作MLP・Attention・Layerへ置換",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-structure/#n-edit-mlp",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "元の式を再現して照合し、その後に式や構造を変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:248"
+  },
+  {
+    "title": "地図：語彙・Embeddingの変更",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-structure/#n-edit-vocab",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "語彙追加ではTokenizerとモデルの行数を対応させる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:249"
+  },
+  {
+    "title": "地図：Weight編集・モデルの統合",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-structure/#n-edit-direct",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "直接変更や特定知識の編集、互換モデルの重み統合を区別する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:250"
+  },
+  {
+    "title": "地図：動作確認：再学習するかを判断",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-structure/#n-edit-check",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "式の一致、Logits、生成、品質、速度、メモリを目的に合わせて確認。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:251"
+  },
+  {
+    "title": "地図：軽量化の基準：品質と対象機器を決める",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-compression/#n-compress-baseline",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "どの負担を減らすのかを決めて方式を選ぶ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:252"
+  },
+  {
+    "title": "地図：PTQ：学習後のモデルを量子化",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-compression/#n-compress-ptq",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "校正・変換を行い、対応する実行環境で測る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:253"
+  },
+  {
+    "title": "地図：QAT：量子化誤差を考慮して学習",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-compression/#n-compress-qat",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "量子化の影響を学習時の計算へ組み込み、学習後に変換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:254"
+  },
+  {
+    "title": "地図：枝刈り：重み・Head・Layerを減らす",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-compression/#n-compress-prune",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "重要度評価→削減→必要なら回復学習、と進む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:255"
+  },
+  {
+    "title": "地図：蒸留：小さいStudentへ学習させる",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-compression/#n-compress-distill",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "Studentの構造を選び、Teacherの分布や表現を目標に学習する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:256"
+  },
+  {
+    "title": "地図：測って採用：再読込まで確認",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-compression/#n-compress-evaluate",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "比較して採用し、必要な構成とWeightを保存して再読込する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:257"
+  },
+  {
+    "title": "地図：低ランク近似：行列を小さな積に置き換える",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-compression/#n-compress-low-rank",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "特異値分解などで近似し、置換後に品質と速度を測る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:258"
+  },
+  {
+    "title": "地図：固定scale：MLP分岐の寄与を調整",
+    "kind": "地図の地点",
+    "current_url": "/maps/modification-structure/#n-fixed-scale",
+    "source": "src/data/atlas/index.ts + methods.ts",
+    "purpose": "scale=0・0.5・1などを比較。Optimizerで学ぶ場合は追加scaleのルートへ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:259"
+  },
+  {
+    "title": "小さな言語モデルを作る",
+    "kind": "教材",
+    "current_url": "/learn/maps/training/small-model/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "CPUで初期化・学習・生成・保存・再読込を追う",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:260"
+  },
+  {
+    "title": "PyTorch",
+    "kind": "API",
+    "current_url": "/reference/libraries/pytorch/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Tensor・行列演算・ニューラルネットワーク・自動微分を扱う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:261"
+  },
+  {
+    "title": "Transformers",
+    "kind": "API",
+    "current_url": "/reference/libraries/transformers/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Tokenizer・事前学習済みモデル・テキスト生成を扱う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:262"
+  },
+  {
+    "title": "torch",
+    "kind": "API",
+    "current_url": "/reference/classes/torch/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Tensorの作成、演算、勾配記録の制御。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:263"
+  },
+  {
+    "title": "torch.Tensor",
+    "kind": "API",
+    "current_url": "/reference/classes/tensor/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "値・shape・dtype・deviceと、形状変換。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:264"
+  },
+  {
+    "title": "torch.nn.Module",
+    "kind": "API",
+    "current_url": "/reference/classes/module/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "重みの管理、学習・推論の切替、保存と観察。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:265"
+  },
+  {
+    "title": "torch.nn.Embedding",
+    "kind": "API",
+    "current_url": "/reference/classes/embedding/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "IDに対応するベクトルを取り出す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:266"
+  },
+  {
+    "title": "torch.nn.Linear",
+    "kind": "API",
+    "current_url": "/reference/classes/linear/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "入力の末尾の特徴軸を線形変換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:267"
+  },
+  {
+    "title": "torch.optim.Optimizer",
+    "kind": "API",
+    "current_url": "/reference/classes/optimizer/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "勾配の初期化とパラメータの更新。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:268"
+  },
+  {
+    "title": "AutoTokenizer",
+    "kind": "API",
+    "current_url": "/reference/classes/auto-tokenizer/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "設定から適切なTokenizerを選んで読み込む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:269"
+  },
+  {
+    "title": "Tokenizer",
+    "kind": "API",
+    "current_url": "/reference/classes/tokenizer/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "文字列・ID・会話形式の変換と語彙の管理。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:270"
+  },
+  {
+    "title": "PreTrainedModel",
+    "kind": "API",
+    "current_url": "/reference/classes/pretrained-model/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "モデルのEmbeddingと語彙サイズの管理。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:271"
+  },
+  {
+    "title": "GenerationMixin",
+    "kind": "API",
+    "current_url": "/reference/classes/generation/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "生成条件に従って、次のトークンを選び続ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:272"
+  },
+  {
+    "title": "Self-Attention",
+    "kind": "教材",
+    "current_url": "/learn/attention/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "位置同士のスコアから、集める情報の重みを決める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:273"
+  },
+  {
+    "title": "Attention Headを観察する",
+    "kind": "教材",
+    "current_url": "/learn/attention-heads/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "参照割合の軸を読み、HeadとLayerを比べて、観察から言えることを整理する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:274"
+  },
+  {
+    "title": "Attention SinkとValueの寄与",
+    "kind": "教材",
+    "current_url": "/learn/attention-sink/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "誰が誰を参照するかを固定し、参照割合からValue・ベクトルの合計・o_projの寄与まで追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:275"
+  },
+  {
+    "title": "Autograd・Parameter・勾配",
+    "kind": "教材",
+    "current_url": "/learn/autograd/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "計算を記録して、損失から重みへの変化率を求める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:276"
+  },
+  {
+    "title": "バッチと入力の整形",
+    "kind": "教材",
+    "current_url": "/learn/batch/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "複数の入力をそろえ、形・型・配置先を整える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:277"
+  },
+  {
+    "title": "Byte-level BPE",
+    "kind": "教材",
+    "current_url": "/learn/bpe/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "文字・バイト・トークンを分けて、内部表記を読み解く。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:278"
+  },
+  {
+    "title": "会話形式と特殊トークン",
+    "kind": "教材",
+    "current_url": "/learn/chat-template/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "roleと境界を並べて、モデルが読む一つの列を作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:279"
+  },
+  {
+    "title": "学習データと評価の分離",
+    "kind": "教材",
+    "current_url": "/learn/data-evaluation/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "覚えたデータと、まだ見ていないデータを分けて確かめる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:280"
+  },
+  {
+    "title": "28層の連続処理と最終RMSNorm",
+    "kind": "教材",
+    "current_url": "/learn/decoder-stack/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "層ごとの重み・Hidden State・最終Normを分けて観察し、モデルと計算結果を結び付ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:281"
+  },
+  {
+    "title": "Embedding",
+    "kind": "教材",
+    "current_url": "/learn/embedding/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "IDを行番号にして、学習可能な表からベクトルを取り出す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:282"
+  },
+  {
+    "title": "学習環境を用意する",
+    "kind": "教材",
+    "current_url": "/learn/environment/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "ブラウザー、CPU、GPU。目的に合わせて実行環境を選ぶ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:283"
+  },
+  {
+    "title": "改造前後を評価する",
+    "kind": "教材",
+    "current_url": "/learn/evaluation/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "同じ条件で比べ、変化と限界を説明できる実験にする。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:284"
+  },
+  {
+    "title": "正解文章で既存WeightをFine-tuningする",
+    "kind": "教材",
+    "current_url": "/learn/fine-tuning/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "Teacher Forcing、回答Logitsの位置合わせ、CrossEntropyLoss、自己回帰生成を実験023でつなぐ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:285"
+  },
+  {
+    "title": "小さなモデルをロードして生成する",
+    "kind": "教材",
+    "current_url": "/learn/first-generation/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "Tokenizerとモデルを準備し、入力と出力の境界を確認する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:286"
+  },
+  {
+    "title": "推論時のメモリと速度",
+    "kind": "教材",
+    "current_url": "/learn/inference-memory/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "重み・活性値・キャッシュを分けて、必要な資源を考える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:287"
+  },
+  {
+    "title": "自己回帰生成とKV Cache",
+    "kind": "教材",
+    "current_url": "/learn/kv-cache/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "続きを一つずつ作る計算で、何を保存して再利用するのか。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:288"
+  },
+  {
+    "title": "ベクトル・行列・Linear",
+    "kind": "教材",
+    "current_url": "/learn/linear/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "入力と重みを掛けると、どの軸が変わるのか。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:289"
+  },
+  {
+    "title": "Logitsと確率",
+    "kind": "教材",
+    "current_url": "/learn/logits/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "モデルの生のスコアを、比較できる確率へ変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:290"
+  },
+  {
+    "title": "Fine-tuning・LoRA・QLoRA",
+    "kind": "教材",
+    "current_url": "/learn/lora/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "何を更新するかを選び、モデルを目的へ適応させる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:291"
+  },
+  {
+    "title": "損失と重みの更新",
+    "kind": "教材",
+    "current_url": "/learn/loss/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "予測と正解のずれを測り、optimizerで重みを動かす。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:292"
+  },
+  {
+    "title": "モデル構造を調べて変更する",
+    "kind": "教材",
+    "current_url": "/learn/model-editing/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "観察する場所と、置き換える境界を特定する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:293"
+  },
+  {
+    "title": "複数Parameterを一つのLossで学習する",
+    "kind": "教材",
+    "current_url": "/learn/multiple-parameters/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "Layer 20・27のscaleを同時に更新し、別々の勾配とAdamの内部状態を確認する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:294"
+  },
+  {
+    "title": "LLMの全体像",
+    "kind": "教材",
+    "current_url": "/learn/overview/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "文章が数値になり、次のトークンが選ばれるまで。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:295"
+  },
+  {
+    "title": "位置情報とRoPE",
+    "kind": "教材",
+    "current_url": "/learn/position/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "並びのどこにあるかを、Attentionの計算へ反映する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:296"
+  },
+  {
+    "title": "Pythonでオブジェクトを読む",
+    "kind": "教材",
+    "current_url": "/learn/python-objects/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "変数・クラス・属性・呼び出しを分けて、ライブラリのコードへつなぐ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:297"
+  },
+  {
+    "title": "数値精度と量子化",
+    "kind": "教材",
+    "current_url": "/learn/quantization/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "数値の表現を小さくして、メモリと誤差の関係を見る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:298"
+  },
+  {
+    "title": "実際のQwenを観察する",
+    "kind": "教材",
+    "current_url": "/learn/qwen/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "学習済みEmbeddingからHidden Stateへ、同じトークン位置の値とshapeを追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:299"
+  },
+  {
+    "title": "Samplingと生成設定",
+    "kind": "教材",
+    "current_url": "/learn/sampling/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "同じlogitsでも、候補の絞り方と選び方で結果が変わる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:300"
+  },
+  {
+    "title": "改造したモデルを保存する",
+    "kind": "教材",
+    "current_url": "/learn/save-model/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "重み・構造・Tokenizer・条件をそろえて、再び読み込む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:301"
+  },
+  {
+    "title": "MLP出力のscaleを変えて学習する",
+    "kind": "教材",
+    "current_url": "/learn/scale-training/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "固定倍率の改造から、Loss・勾配・Adamで1個のParameterを更新するまで。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:302"
+  },
+  {
+    "title": "複数の質問を1件ずつ順番に学習する",
+    "kind": "教材",
+    "current_url": "/learn/sequential-fine-tuning/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "実験024の4問×50 Epochを、辞書の準備、1 Stepの処理、オブジェクトの保存場所、生成結果まで追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:303"
+  },
+  {
+    "title": "Tensor",
+    "kind": "教材",
+    "current_url": "/learn/tensor/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "値・形状・数値型・デバイスを、一つの対象として読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:304"
+  },
+  {
+    "title": "Tokenizer",
+    "kind": "教材",
+    "current_url": "/learn/tokenizer/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "人間が読む文字列を、モデルが扱うトークンIDへ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:305"
+  },
+  {
+    "title": "Transformerブロック",
+    "kind": "教材",
+    "current_url": "/learn/transformer-block/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "Attention・MLP・Residual・Normを、一つの計算としてつなぐ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:306"
+  },
+  {
+    "title": "TokenizerとEmbeddingを拡張する",
+    "kind": "教材",
+    "current_url": "/learn/vocab-extension/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "語彙を追加したあとに必要な、モデル側の整合と学習。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:307"
+  },
+  {
+    "title": "Vocabulary",
+    "kind": "教材",
+    "current_url": "/learn/vocabulary/",
+    "source": "src/content/lessons/ + small-model.astro",
+    "purpose": "トークンの内部表記とIDを対応づける語彙表。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "学ぶ",
+    "inventory_id": "current-search:308"
+  },
+  {
+    "title": "tokenizer.tokenize",
+    "kind": "API",
+    "current_url": "/reference/api/tokenize/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 文字列を内部トークンのlistへ分ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:309"
+  },
+  {
+    "title": "tokenizer.encode",
+    "kind": "API",
+    "current_url": "/reference/api/encode/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 文字列をトークンIDの列へ変換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:310"
+  },
+  {
+    "title": "tokenizer.decode",
+    "kind": "API",
+    "current_url": "/reference/api/decode/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · ID列を人間が読む文字列へ戻す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:311"
+  },
+  {
+    "title": "tokenizer.batch_decode",
+    "kind": "API",
+    "current_url": "/reference/api/batch-decode/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 複数のID列をそれぞれ文字列へ戻す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:312"
+  },
+  {
+    "title": "tokenizer(...)",
+    "kind": "API",
+    "current_url": "/reference/api/tokenizer-call/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · IDとmaskを含むモデル入力をまとめて作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:313"
+  },
+  {
+    "title": "tokenizer.convert_tokens_to_ids",
+    "kind": "API",
+    "current_url": "/reference/api/tokens-to-ids/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 内部トークン表記からIDを引く。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:314"
+  },
+  {
+    "title": "tokenizer.convert_ids_to_tokens",
+    "kind": "API",
+    "current_url": "/reference/api/ids-to-tokens/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · IDから語彙の内部表記を取り出す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:315"
+  },
+  {
+    "title": "tokenizer.get_vocab",
+    "kind": "API",
+    "current_url": "/reference/api/get-vocab/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 追加分を含むトークンからIDへの辞書を得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:316"
+  },
+  {
+    "title": "tokenizer.get_added_vocab",
+    "kind": "API",
+    "current_url": "/reference/api/get-added-vocab/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 追加トークンの表記とIDを得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:317"
+  },
+  {
+    "title": "tokenizer.vocab_size",
+    "kind": "API",
+    "current_url": "/reference/api/vocab-size/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 基本語彙の大きさを読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:318"
+  },
+  {
+    "title": "tokenizer.add_tokens",
+    "kind": "API",
+    "current_url": "/reference/api/add-tokens/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 新しい表記を追加登録する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:319"
+  },
+  {
+    "title": "tokenizer.add_special_tokens",
+    "kind": "API",
+    "current_url": "/reference/api/add-special-tokens/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · EOSやPAD等の役割と追加トークンを登録する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:320"
+  },
+  {
+    "title": "tokenizer.apply_chat_template",
+    "kind": "API",
+    "current_url": "/reference/api/chat-template/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · role付き会話をモデル固有の形式へ整える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:321"
+  },
+  {
+    "title": "tokenizer.save_pretrained",
+    "kind": "API",
+    "current_url": "/reference/api/save-tokenizer/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 語彙と設定を、再読込できる形式で保存する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:322"
+  },
+  {
+    "title": "AutoTokenizer.from_pretrained",
+    "kind": "API",
+    "current_url": "/reference/api/auto-tokenizer/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / AutoTokenizer · モデルIDや保存先から適切なTokenizerを選ぶ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:323"
+  },
+  {
+    "title": "tokenizer.pad",
+    "kind": "API",
+    "current_url": "/reference/api/pad/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · ID化済みの入力を指定の幅へそろえる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:324"
+  },
+  {
+    "title": "tokenizer.get_special_tokens_mask",
+    "kind": "API",
+    "current_url": "/reference/api/special-mask/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / Tokenizer · 既存列の特殊トークン位置を調べる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:325"
+  },
+  {
+    "title": "torch.tensor",
+    "kind": "API",
+    "current_url": "/reference/api/tensor-create/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / torch · 入力データをコピーしてTensorを作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:326"
+  },
+  {
+    "title": "Tensor.shape",
+    "kind": "API",
+    "current_url": "/reference/api/shape/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 各軸の長さを読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:327"
+  },
+  {
+    "title": "Tensor.ndim",
+    "kind": "API",
+    "current_url": "/reference/api/ndim/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 軸の本数を読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:328"
+  },
+  {
+    "title": "Tensor.dtype",
+    "kind": "API",
+    "current_url": "/reference/api/dtype/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 要素の数値表現形式を読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:329"
+  },
+  {
+    "title": "Tensor.device",
+    "kind": "API",
+    "current_url": "/reference/api/device/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 数値データの配置先を読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:330"
+  },
+  {
+    "title": "Tensor.numel",
+    "kind": "API",
+    "current_url": "/reference/api/numel/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 全要素数を得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:331"
+  },
+  {
+    "title": "Tensor.element_size",
+    "kind": "API",
+    "current_url": "/reference/api/element-size/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 一つの要素のバイト数を得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:332"
+  },
+  {
+    "title": "Tensor.item",
+    "kind": "API",
+    "current_url": "/reference/api/item/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 1要素のTensorからPython数値を取り出す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:333"
+  },
+  {
+    "title": "Tensor.tolist",
+    "kind": "API",
+    "current_url": "/reference/api/tolist/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · Tensorの値をPythonのlistへ変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:334"
+  },
+  {
+    "title": "Tensor.unsqueeze",
+    "kind": "API",
+    "current_url": "/reference/api/unsqueeze/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 指定位置に長さ1の軸を挿入する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:335"
+  },
+  {
+    "title": "Tensor.squeeze",
+    "kind": "API",
+    "current_url": "/reference/api/squeeze/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 長さ1の軸を取り除く。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:336"
+  },
+  {
+    "title": "Tensor.reshape",
+    "kind": "API",
+    "current_url": "/reference/api/reshape/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 要素数を保って形を変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:337"
+  },
+  {
+    "title": "Tensor.view",
+    "kind": "API",
+    "current_url": "/reference/api/view/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · データを共有したまま、互換性のある形で見る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:338"
+  },
+  {
+    "title": "Tensor.transpose",
+    "kind": "API",
+    "current_url": "/reference/api/transpose/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 二つの軸を交換する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:339"
+  },
+  {
+    "title": "Tensor.permute",
+    "kind": "API",
+    "current_url": "/reference/api/permute/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 指定順へ軸を並べ替える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:340"
+  },
+  {
+    "title": "Tensor.to",
+    "kind": "API",
+    "current_url": "/reference/api/tensor-to/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · dtypeやdeviceを指定したTensorを得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:341"
+  },
+  {
+    "title": "Tensor.clone",
+    "kind": "API",
+    "current_url": "/reference/api/clone/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 数値データをコピーしたTensorを作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:342"
+  },
+  {
+    "title": "Tensor.detach",
+    "kind": "API",
+    "current_url": "/reference/api/detach/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 計算グラフから切り離したTensorを得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:343"
+  },
+  {
+    "title": "Tensor.backward",
+    "kind": "API",
+    "current_url": "/reference/api/backward/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Tensor · 勾配を逆伝播し、leafのgradへ蓄積する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:344"
+  },
+  {
+    "title": "torch.matmul",
+    "kind": "API",
+    "current_url": "/reference/api/matmul/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / torch · ベクトル・行列・バッチの積を計算する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:345"
+  },
+  {
+    "title": "torch.softmax",
+    "kind": "API",
+    "current_url": "/reference/api/softmax/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / torch · 指定軸で指数を正規化する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:346"
+  },
+  {
+    "title": "torch.argmax",
+    "kind": "API",
+    "current_url": "/reference/api/argmax/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / torch · 最大値の位置を返す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:347"
+  },
+  {
+    "title": "nn.Embedding",
+    "kind": "API",
+    "current_url": "/reference/api/embedding/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Embedding · IDからベクトルを取り出す学習可能な表を作る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:348"
+  },
+  {
+    "title": "Embedding.weight",
+    "kind": "API",
+    "current_url": "/reference/api/embedding-weight/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Embedding · 学習可能なEmbedding表を参照する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:349"
+  },
+  {
+    "title": "nn.Linear",
+    "kind": "API",
+    "current_url": "/reference/api/linear/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Linear · 末尾の特徴軸に線形変換を適用する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:350"
+  },
+  {
+    "title": "Module.parameters",
+    "kind": "API",
+    "current_url": "/reference/api/parameters/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · パラメータを順に取り出す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:351"
+  },
+  {
+    "title": "Module.named_parameters",
+    "kind": "API",
+    "current_url": "/reference/api/named-parameters/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · 名前とパラメータの組を列挙する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:352"
+  },
+  {
+    "title": "Module.named_modules",
+    "kind": "API",
+    "current_url": "/reference/api/named-modules/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · 名前と子moduleの組を列挙する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:353"
+  },
+  {
+    "title": "Module.state_dict",
+    "kind": "API",
+    "current_url": "/reference/api/state-dict/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · パラメータと永続bufferの対応表を得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:354"
+  },
+  {
+    "title": "Module.load_state_dict",
+    "kind": "API",
+    "current_url": "/reference/api/load-state-dict/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · 名前に対応する重みとbufferを読み込む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:355"
+  },
+  {
+    "title": "Module.eval",
+    "kind": "API",
+    "current_url": "/reference/api/eval/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · 推論時の振る舞いへ切り替える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:356"
+  },
+  {
+    "title": "Module.train",
+    "kind": "API",
+    "current_url": "/reference/api/train/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · 学習・推論時の振る舞いを切り替える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:357"
+  },
+  {
+    "title": "Module.to",
+    "kind": "API",
+    "current_url": "/reference/api/module-to/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · moduleのパラメータとbufferの配置やdtypeを変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:358"
+  },
+  {
+    "title": "Module.register_forward_hook",
+    "kind": "API",
+    "current_url": "/reference/api/forward-hook/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / nn.Module · forward後に呼ばれる観察処理を登録する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:359"
+  },
+  {
+    "title": "model.get_input_embeddings",
+    "kind": "API",
+    "current_url": "/reference/api/get-input-embeddings/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / PreTrainedModel · モデルの入力Embeddingを取得する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:360"
+  },
+  {
+    "title": "model.resize_token_embeddings",
+    "kind": "API",
+    "current_url": "/reference/api/resize-embeddings/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / PreTrainedModel · モデルの語彙方向のサイズを調整する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:361"
+  },
+  {
+    "title": "model.generate",
+    "kind": "API",
+    "current_url": "/reference/api/generate/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "Transformers / GenerationMixin · 自己回帰生成を実行する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:362"
+  },
+  {
+    "title": "torch.no_grad",
+    "kind": "API",
+    "current_url": "/reference/api/no-grad/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / torch · この範囲の演算の勾配記録を抑える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:363"
+  },
+  {
+    "title": "torch.inference_mode",
+    "kind": "API",
+    "current_url": "/reference/api/inference-mode/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / torch · 推論用に勾配記録などの追加オーバーヘッドを抑える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:364"
+  },
+  {
+    "title": "optimizer.zero_grad",
+    "kind": "API",
+    "current_url": "/reference/api/zero-grad/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Optimizer · 蓄積した勾配を初期化する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:365"
+  },
+  {
+    "title": "optimizer.step",
+    "kind": "API",
+    "current_url": "/reference/api/optimizer-step/",
+    "source": "src/data/api.ts + api-groups.ts",
+    "purpose": "PyTorch / Optimizer · 勾配を使ってパラメータを更新する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:366"
+  },
+  {
+    "title": "Token / トークン",
+    "kind": "用語",
+    "current_url": "/reference/glossary/token/",
+    "source": "src/data/glossary.ts",
+    "purpose": "Tokenizerが扱う文字列の部品。単語、文字の一部、記号、byteの断片などになり得る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:367"
+  },
+  {
+    "title": "Token ID",
+    "kind": "用語",
+    "current_url": "/reference/glossary/token-id/",
+    "source": "src/data/glossary.ts",
+    "purpose": "Vocabularyでトークンを識別する整数。数値の近さは意味の距離ではない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:368"
+  },
+  {
+    "title": "Vocabulary / 語彙",
+    "kind": "用語",
+    "current_url": "/reference/glossary/vocabulary/",
+    "source": "src/data/glossary.ts",
+    "purpose": "内部トークン表記とIDの対応表。単語の意味の辞書とは別。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:369"
+  },
+  {
+    "title": "Byte / バイト",
+    "kind": "用語",
+    "current_url": "/reference/glossary/byte/",
+    "source": "src/data/glossary.ts",
+    "purpose": "8bitの情報単位。文字・tokenの単位とは異なる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:370"
+  },
+  {
+    "title": "BPE",
+    "kind": "用語",
+    "current_url": "/reference/glossary/bpe/",
+    "source": "src/data/glossary.ts",
+    "purpose": "頻出する隣接部品を結合する規則を学習し、それを分割へ適用する方式。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:371"
+  },
+  {
+    "title": "Tensor / テンソル",
+    "kind": "用語",
+    "current_url": "/reference/glossary/tensor/",
+    "source": "src/data/glossary.ts",
+    "purpose": "数値をshape・dtype・deviceなどの情報とともに扱うデータ構造。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:372"
+  },
+  {
+    "title": "Shape / 形状",
+    "kind": "用語",
+    "current_url": "/reference/glossary/shape/",
+    "source": "src/data/glossary.ts",
+    "purpose": "各軸の長さを順に表す。軸の意味は利用側が定める。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:373"
+  },
+  {
+    "title": "Axis / 軸",
+    "kind": "用語",
+    "current_url": "/reference/glossary/axis/",
+    "source": "src/data/glossary.ts",
+    "purpose": "Tensorをどの方向へ数えるかを表す次元。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:374"
+  },
+  {
+    "title": "Dtype / 数値型",
+    "kind": "用語",
+    "current_url": "/reference/glossary/dtype/",
+    "source": "src/data/glossary.ts",
+    "purpose": "要素をどの数値表現で保存・計算するか。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:375"
+  },
+  {
+    "title": "Batch / バッチ",
+    "kind": "用語",
+    "current_url": "/reference/glossary/batch/",
+    "source": "src/data/glossary.ts",
+    "purpose": "複数の入力をまとめて処理する単位。1件でもbatchとして扱える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:376"
+  },
+  {
+    "title": "Sequence length",
+    "kind": "用語",
+    "current_url": "/reference/glossary/sequence/",
+    "source": "src/data/glossary.ts",
+    "purpose": "モデル入力の系列方向の長さ。padding後の幅を含む場合がある。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:377"
+  },
+  {
+    "title": "Embedding / 埋め込み",
+    "kind": "用語",
+    "current_url": "/reference/glossary/embedding/",
+    "source": "src/data/glossary.ts",
+    "purpose": "IDから対応するベクトルを取り出す学習可能な表や、その変換。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:378"
+  },
+  {
+    "title": "Parameter / パラメータ",
+    "kind": "用語",
+    "current_url": "/reference/glossary/parameter/",
+    "source": "src/data/glossary.ts",
+    "purpose": "学習で調整する重み。PyTorchではModuleへ登録するParameter型がある。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:379"
+  },
+  {
+    "title": "Activation / 活性値",
+    "kind": "用語",
+    "current_url": "/reference/glossary/activation/",
+    "source": "src/data/glossary.ts",
+    "purpose": "入力を処理して得る中間的な数値表現。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:380"
+  },
+  {
+    "title": "Hidden state",
+    "kind": "用語",
+    "current_url": "/reference/glossary/hidden-state/",
+    "source": "src/data/glossary.ts",
+    "purpose": "モデル内部の各位置の表現。層を通ることで文脈を反映する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:381"
+  },
+  {
+    "title": "Attention",
+    "kind": "用語",
+    "current_url": "/reference/glossary/attention/",
+    "source": "src/data/glossary.ts",
+    "purpose": "位置同士のスコアから重みを作り、情報を集める計算。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:382"
+  },
+  {
+    "title": "Causal mask",
+    "kind": "用語",
+    "current_url": "/reference/glossary/causal-mask/",
+    "source": "src/data/glossary.ts",
+    "purpose": "未来の位置を参照しないための制約。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:383"
+  },
+  {
+    "title": "RoPE",
+    "kind": "用語",
+    "current_url": "/reference/glossary/rope/",
+    "source": "src/data/glossary.ts",
+    "purpose": "位置に応じた回転をQ/Kへ適用し、位置情報をAttentionへ反映する方式。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:384"
+  },
+  {
+    "title": "Residual / 残差接続",
+    "kind": "用語",
+    "current_url": "/reference/glossary/residual/",
+    "source": "src/data/glossary.ts",
+    "purpose": "変換の出力へ元の入力を足す経路。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:385"
+  },
+  {
+    "title": "Logits",
+    "kind": "用語",
+    "current_url": "/reference/glossary/logits/",
+    "source": "src/data/glossary.ts",
+    "purpose": "候補ごとの、正規化されていないスコア。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:386"
+  },
+  {
+    "title": "Softmax",
+    "kind": "用語",
+    "current_url": "/reference/glossary/softmax/",
+    "source": "src/data/glossary.ts",
+    "purpose": "指数を使い、指定軸で合計1の分布へ正規化する操作。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:387"
+  },
+  {
+    "title": "Temperature",
+    "kind": "用語",
+    "current_url": "/reference/glossary/temperature/",
+    "source": "src/data/glossary.ts",
+    "purpose": "softmax前のlogitsを割る正の値。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:388"
+  },
+  {
+    "title": "KV Cache",
+    "kind": "用語",
+    "current_url": "/reference/glossary/kv-cache/",
+    "source": "src/data/glossary.ts",
+    "purpose": "過去の位置のKey/Valueを保持し、生成で再利用する仕組み。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:389"
+  },
+  {
+    "title": "Gradient / 勾配",
+    "kind": "用語",
+    "current_url": "/reference/glossary/gradient/",
+    "source": "src/data/glossary.ts",
+    "purpose": "値を変えたときの損失の変化率。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:390"
+  },
+  {
+    "title": "Loss / 損失",
+    "kind": "用語",
+    "current_url": "/reference/glossary/loss/",
+    "source": "src/data/glossary.ts",
+    "purpose": "予測と正解のずれを最適化可能な数値で表す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:391"
+  },
+  {
+    "title": "LoRA",
+    "kind": "用語",
+    "current_url": "/reference/glossary/lora/",
+    "source": "src/data/glossary.ts",
+    "purpose": "元の重みを固定し、低rankの行列で差分を学習する手法。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:392"
+  },
+  {
+    "title": "Quantization / 量子化",
+    "kind": "用語",
+    "current_url": "/reference/glossary/quantization/",
+    "source": "src/data/glossary.ts",
+    "purpose": "数値をより少ない段階で表し、容量・計算を調整する方法。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:393"
+  },
+  {
+    "title": "Baseline / 基準",
+    "kind": "用語",
+    "current_url": "/reference/glossary/baseline/",
+    "source": "src/data/glossary.ts",
+    "purpose": "変更後を比較するために残す、変更前の条件と結果。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:394"
+  },
+  {
+    "title": "Revision",
+    "kind": "用語",
+    "current_url": "/reference/glossary/revision/",
+    "source": "src/data/glossary.ts",
+    "purpose": "モデルやコードの特定の版を示す識別子。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:395"
+  },
+  {
+    "title": "Adapter",
+    "kind": "用語",
+    "current_url": "/reference/glossary/adapter/",
+    "source": "src/data/glossary.ts",
+    "purpose": "基盤モデルへ追加して使う小さな学習済み差分・部品。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:396"
+  },
+  {
+    "title": "encode と tokenizer(...)",
+    "kind": "比較",
+    "current_url": "/reference/compare/encode-call/",
+    "source": "src/data/glossary.ts",
+    "purpose": "IDだけを見るならencode。モデル入力一式やバッチ整形にはtokenizer(...)。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:397"
+  },
+  {
+    "title": "decode と convert_ids_to_tokens",
+    "kind": "比較",
+    "current_url": "/reference/compare/decode-tokens/",
+    "source": "src/data/glossary.ts",
+    "purpose": "文章を読むならdecode。語彙のキーや分割を観察するなら内部表記。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:398"
+  },
+  {
+    "title": "shape・ndim・numel",
+    "kind": "比較",
+    "current_url": "/reference/compare/shape-numel/",
+    "source": "src/data/glossary.ts",
+    "purpose": "スカラーはshape=[]、ndim=0でもnumel()=1。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:399"
+  },
+  {
+    "title": "index・slice・item",
+    "kind": "比較",
+    "current_url": "/reference/compare/index-slice/",
+    "source": "src/data/glossary.ts",
+    "purpose": "shapeを保つ必要があるか、Python値にしたいかで選ぶ。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:400"
+  },
+  {
+    "title": "view と reshape",
+    "kind": "比較",
+    "current_url": "/reference/compare/view-reshape/",
+    "source": "src/data/glossary.ts",
+    "purpose": "どちらも要素数を保つ。コピーの有無を前提にするなら明示的に確認する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:401"
+  },
+  {
+    "title": "clone と detach",
+    "kind": "比較",
+    "current_url": "/reference/compare/clone-detach/",
+    "source": "src/data/glossary.ts",
+    "purpose": "独立した記録用Tensorならdetach().clone()など、両方の目的を分ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:402"
+  },
+  {
+    "title": "Tensor.to と Module.to",
+    "kind": "比較",
+    "current_url": "/reference/compare/tensor-module-to/",
+    "source": "src/data/glossary.ts",
+    "purpose": "Tensorは返り値を受け取る。Moduleの変更は元のmoduleへ作用する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:403"
+  },
+  {
+    "title": "eval・no_grad・inference_mode",
+    "kind": "比較",
+    "current_url": "/reference/compare/eval-no-grad/",
+    "source": "src/data/glossary.ts",
+    "purpose": "推論では目的に応じて組み合わせる。evalだけで勾配は止まらない。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:404"
+  },
+  {
+    "title": "Tokenizer Inspector",
+    "kind": "実験",
+    "current_url": "/labs/tokenizer/",
+    "source": "src/data/catalog.ts",
+    "purpose": "文字列・内部表記・IDを、実際のTokenizerで見比べる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:405"
+  },
+  {
+    "title": "Vocabulary Explorer",
+    "kind": "実験",
+    "current_url": "/labs/vocabulary/",
+    "source": "src/data/catalog.ts",
+    "purpose": "15万件の語彙から、IDや内部表記で対応を探す。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:406"
+  },
+  {
+    "title": "Chat Template Builder",
+    "kind": "実験",
+    "current_url": "/labs/chat-template/",
+    "source": "src/data/catalog.ts",
+    "purpose": "役割と生成開始を変えて、モデルへ渡す文字列を確認する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:407"
+  },
+  {
+    "title": "Tensor Shape Lab",
+    "kind": "実験",
+    "current_url": "/labs/tensor/",
+    "source": "src/data/catalog.ts",
+    "purpose": "軸を足す、行を取る、スカラーへ戻す。その違いを観察する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:408"
+  },
+  {
+    "title": "Embedding Lookup",
+    "kind": "実験",
+    "current_url": "/labs/embedding/",
+    "source": "src/data/catalog.ts",
+    "purpose": "同じIDがどの行を選び、どんなshapeになるのかを確かめる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:409"
+  },
+  {
+    "title": "Matrix & Linear Lab",
+    "kind": "実験",
+    "current_url": "/labs/linear/",
+    "source": "src/data/catalog.ts",
+    "purpose": "入力と重みの各要素を変え、出力がどう変わるかを見る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:410"
+  },
+  {
+    "title": "Attention Lab",
+    "kind": "実験",
+    "current_url": "/labs/attention/",
+    "source": "src/data/catalog.ts",
+    "purpose": "Q・K・V、mask、softmax、加重和を順に追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:411"
+  },
+  {
+    "title": "Sampling Lab",
+    "kind": "実験",
+    "current_url": "/labs/sampling/",
+    "source": "src/data/catalog.ts",
+    "purpose": "temperatureとtop-k / top-pで、候補の分布を変える。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:412"
+  },
+  {
+    "title": "Generation & Cache",
+    "kind": "実験",
+    "current_url": "/labs/generation/",
+    "source": "src/data/catalog.ts",
+    "purpose": "prefillとdecodeの違い、保存するK・Vの範囲を追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:413"
+  },
+  {
+    "title": "Gradient Lab",
+    "kind": "実験",
+    "current_url": "/labs/gradient/",
+    "source": "src/data/catalog.ts",
+    "purpose": "小さな式でforward・勾配・更新を一段ずつ確かめる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:414"
+  },
+  {
+    "title": "Quantization Lab",
+    "kind": "実験",
+    "current_url": "/labs/quantization/",
+    "source": "src/data/catalog.ts",
+    "purpose": "丸め・復元・誤差・外れ値を、同じ数列で比較する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:415"
+  },
+  {
+    "title": "Model Inspector",
+    "kind": "実験",
+    "current_url": "/labs/model/",
+    "source": "src/data/catalog.ts",
+    "purpose": "Qwen3-0.6Bの構造と、主要なパラメータのshapeを調べる。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:416"
+  },
+  {
+    "title": "RoPE & Relative Position",
+    "kind": "実験",
+    "current_url": "/labs/rope/",
+    "source": "src/data/catalog.ts",
+    "purpose": "7×7表でQとKを選び、回転・相対位置・Attentionスコアのつながりを追う。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:417"
+  },
+  {
+    "title": "モデルの内部を観察する",
+    "kind": "課題",
+    "current_url": "/projects/observe/",
+    "source": "src/data/projects.ts",
+    "purpose": "変えずに見ることから始める。moduleの構造と、入力が通るshapeを記録します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:418"
+  },
+  {
+    "title": "Embeddingの一部を変更する",
+    "kind": "課題",
+    "current_url": "/projects/edit-embedding/",
+    "source": "src/data/projects.ts",
+    "purpose": "一つの行を変え、出力への影響を比較する。保存して戻せる小さな改造です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:419"
+  },
+  {
+    "title": "LoRAで小さく適応させる",
+    "kind": "課題",
+    "current_url": "/projects/adapt-lora/",
+    "source": "src/data/projects.ts",
+    "purpose": "学習対象の層とrankを決め、更新するパラメータと評価の変化を観察します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:420"
+  },
+  {
+    "title": "量子化の得失を測る",
+    "kind": "課題",
+    "current_url": "/projects/compare-quantization/",
+    "source": "src/data/projects.ts",
+    "purpose": "小さいこと、速いこと、品質を保つこと。三つを別々に測定します。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:421"
+  },
+  {
+    "title": "層を置換し、役割を調べる",
+    "kind": "課題",
+    "current_url": "/projects/ablate-layer/",
+    "source": "src/data/projects.ts",
+    "purpose": "同じshapeの境界で一部を無効化し、モデル全体への影響を調べます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:422"
+  },
+  {
+    "title": "自分の改造実験を設計する",
+    "kind": "課題",
+    "current_url": "/projects/independent-study/",
+    "source": "src/data/projects.ts",
+    "purpose": "仮説から評価・保存・再現まで、一つの研究としてまとめます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "実践する",
+    "inventory_id": "current-search:423"
+  },
+  {
+    "title": "実行基盤の役割",
+    "kind": "周辺技術",
+    "current_url": "/topics/runtime/",
+    "source": "src/data/topics.ts",
+    "purpose": "Transformers・PyTorch・Accelerate・CUDAを重ねて読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:424"
+  },
+  {
+    "title": "再現性とGit",
+    "kind": "周辺技術",
+    "current_url": "/topics/reproducibility/",
+    "source": "src/data/topics.ts",
+    "purpose": "コードだけでなく、依存・データ・モデルの版を記録する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:425"
+  },
+  {
+    "title": "モデルの保存形式",
+    "kind": "周辺技術",
+    "current_url": "/topics/formats/",
+    "source": "src/data/topics.ts",
+    "purpose": "safetensors、GGUF、adapter、configを区別する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:426"
+  },
+  {
+    "title": "推論エンジンとツール",
+    "kind": "周辺技術",
+    "current_url": "/topics/engines/",
+    "source": "src/data/topics.ts",
+    "purpose": "Ollama、llama.cpp、vLLMが担当する範囲を見る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:427"
+  },
+  {
+    "title": "RAGと検索用Embedding",
+    "kind": "周辺技術",
+    "current_url": "/topics/rag/",
+    "source": "src/data/topics.ts",
+    "purpose": "検索することと、モデルの重みを更新することを分ける。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:428"
+  },
+  {
+    "title": "Tool Useとマルチモーダル",
+    "kind": "周辺技術",
+    "current_url": "/topics/tools-multimodal/",
+    "source": "src/data/topics.ts",
+    "purpose": "境界トークンの存在と、モデルや外側の処理を区別する。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:429"
+  },
+  {
+    "title": "データとモデルの利用条件",
+    "kind": "周辺技術",
+    "current_url": "/topics/licenses/",
+    "source": "src/data/topics.ts",
+    "purpose": "モデルカード、ライセンス、データの由来を一緒に読む。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:430"
+  },
+  {
+    "title": "性能測定とProfiler",
+    "kind": "周辺技術",
+    "current_url": "/topics/profiling/",
+    "source": "src/data/topics.ts",
+    "purpose": "時間だけでなく、どの計算が資源を使うかを見る。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:431"
+  },
+  {
+    "title": "この先の研究テーマ",
+    "kind": "周辺技術",
+    "current_url": "/topics/research/",
+    "source": "src/data/topics.ts",
+    "purpose": "蒸留・Pruning・MoE・分散・高速化へ進むための入口。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:432"
+  },
+  {
+    "title": "<|endoftext|> · 151643",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151643",
+    "source": "src/data/tokens.json",
+    "purpose": "このTokenizerではPADとして登録。モデルconfigのBOS設定とは所有者が異なります。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:433"
+  },
+  {
+    "title": "<|im_start|> · 151644",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151644",
+    "source": "src/data/tokens.json",
+    "purpose": "メッセージの開始。続けてroleなどが置かれます。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:434"
+  },
+  {
+    "title": "<|im_end|> · 151645",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151645",
+    "source": "src/data/tokens.json",
+    "purpose": "メッセージの終了。TokenizerのEOSとしても登録されています。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:435"
+  },
+  {
+    "title": "<|object_ref_start|> · 151646",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151646",
+    "source": "src/data/tokens.json",
+    "purpose": "物体参照の開始境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:436"
+  },
+  {
+    "title": "<|object_ref_end|> · 151647",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151647",
+    "source": "src/data/tokens.json",
+    "purpose": "物体参照の終了境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:437"
+  },
+  {
+    "title": "<|box_start|> · 151648",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151648",
+    "source": "src/data/tokens.json",
+    "purpose": "矩形領域の開始境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:438"
+  },
+  {
+    "title": "<|box_end|> · 151649",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151649",
+    "source": "src/data/tokens.json",
+    "purpose": "矩形領域の終了境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:439"
+  },
+  {
+    "title": "<|quad_start|> · 151650",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151650",
+    "source": "src/data/tokens.json",
+    "purpose": "四辺形領域の開始境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:440"
+  },
+  {
+    "title": "<|quad_end|> · 151651",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151651",
+    "source": "src/data/tokens.json",
+    "purpose": "四辺形領域の終了境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:441"
+  },
+  {
+    "title": "<|vision_start|> · 151652",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151652",
+    "source": "src/data/tokens.json",
+    "purpose": "視覚情報の開始境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:442"
+  },
+  {
+    "title": "<|vision_end|> · 151653",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151653",
+    "source": "src/data/tokens.json",
+    "purpose": "視覚情報の終了境界。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:443"
+  },
+  {
+    "title": "<|vision_pad|> · 151654",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151654",
+    "source": "src/data/tokens.json",
+    "purpose": "視覚情報のプレースホルダー用表記。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:444"
+  },
+  {
+    "title": "<|image_pad|> · 151655",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151655",
+    "source": "src/data/tokens.json",
+    "purpose": "画像情報のプレースホルダー用表記。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:445"
+  },
+  {
+    "title": "<|video_pad|> · 151656",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151656",
+    "source": "src/data/tokens.json",
+    "purpose": "動画情報のプレースホルダー用表記。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:446"
+  },
+  {
+    "title": "<tool_call> · 151657",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151657",
+    "source": "src/data/tokens.json",
+    "purpose": "ツール呼び出し内容の開始。実行自体は外側のプログラムが行います。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:447"
+  },
+  {
+    "title": "</tool_call> · 151658",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151658",
+    "source": "src/data/tokens.json",
+    "purpose": "ツール呼び出し内容の終了。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:448"
+  },
+  {
+    "title": "<|fim_prefix|> · 151659",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151659",
+    "source": "src/data/tokens.json",
+    "purpose": "途中補完形式で既知の前半を表す目印。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:449"
+  },
+  {
+    "title": "<|fim_middle|> · 151660",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151660",
+    "source": "src/data/tokens.json",
+    "purpose": "途中補完する中央部分の目印。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:450"
+  },
+  {
+    "title": "<|fim_suffix|> · 151661",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151661",
+    "source": "src/data/tokens.json",
+    "purpose": "既知の後半を表す目印。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:451"
+  },
+  {
+    "title": "<|fim_pad|> · 151662",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151662",
+    "source": "src/data/tokens.json",
+    "purpose": "FIM形式の埋め草用表記。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:452"
+  },
+  {
+    "title": "<|repo_name|> · 151663",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151663",
+    "source": "src/data/tokens.json",
+    "purpose": "リポジトリ名を表す目印。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:453"
+  },
+  {
+    "title": "<|file_sep|> · 151664",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151664",
+    "source": "src/data/tokens.json",
+    "purpose": "ファイル間の区切り。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:454"
+  },
+  {
+    "title": "<tool_response> · 151665",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151665",
+    "source": "src/data/tokens.json",
+    "purpose": "ツール応答の開始。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:455"
+  },
+  {
+    "title": "</tool_response> · 151666",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151666",
+    "source": "src/data/tokens.json",
+    "purpose": "ツール応答の終了。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:456"
+  },
+  {
+    "title": "<think> · 151667",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151667",
+    "source": "src/data/tokens.json",
+    "purpose": "思考用テキストの開始境界。special=Falseです。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:457"
+  },
+  {
+    "title": "</think> · 151668",
+    "kind": "トークン",
+    "current_url": "/reference/tokens/?q=151668",
+    "source": "src/data/tokens.json",
+    "purpose": "思考用テキストの終了境界。本文は通常の語彙からなる列です。",
+    "proposed_action": "原IDとURLを保持し、kind付きIDレジストリへ対応",
+    "target": "調べる",
+    "inventory_id": "current-search:458"
+  }
+]

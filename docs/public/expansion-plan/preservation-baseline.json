@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "baseline_commit": "055a678675d6e8502d50f51ae7e4d66fa84edf54",
+  "animation_files": [
+    {
+      "path": "src/components/labs/JourneyCanvas.tsx",
+      "sha256": "17757046bfcaccc01c5dd8d5dad134160b22f4abcd3218978d1e6984def56a62"
+    },
+    {
+      "path": "src/components/labs/JourneyHeadDimensions.tsx",
+      "sha256": "8cbad58b576c4cc6656690497906b6c52a8bd5c359f8bbd69378a04ceb77607c"
+    },
+    {
+      "path": "src/components/labs/JourneyShapeCanvas.tsx",
+      "sha256": "2e0d2d3e2f5d6977b23dfb4388fe555d2f88b4a06883d914db7bb13bfafac8b4"
+    },
+    {
+      "path": "src/components/labs/JourneyShapeHeads.tsx",
+      "sha256": "3bef8616da22c4f4b471a95924d047d027ce2f6bb5085ec87ce91004d724062b"
+    },
+    {
+      "path": "src/components/labs/JourneySliceContext.tsx",
+      "sha256": "49e71b632137bcdcb424fb642c9899481932485a375a5d8ed1240986b7ad247e"
+    },
+    {
+      "path": "src/components/labs/JourneyTensorShapes.tsx",
+      "sha256": "4508bd413466191eb522ab96e5905c2be7c289d51a296b56f332c28606be8443"
+    },
+    {
+      "path": "src/components/labs/MotionLab.tsx",
+      "sha256": "324cf73bd0750e8f1f542d933b92352aa5445128cc536c03863f5ed81a96be07"
+    },
+    {
+      "path": "src/data/atlas/calculation-math.ts",
+      "sha256": "68d9d4b78a9602c5d56e5a695ad317ee188a278a587289addcee41cf9c61ef09"
+    },
+    {
+      "path": "src/data/journey.ts",
+      "sha256": "ff6678c55bfffb18e6d1f89ae81c2a9c61be48109f5b2f8233f6ae873914337b"
+    },
+    {
+      "path": "src/data/motion-reference.json",
+      "sha256": "d88dea67e6847d6c9a2413b2277effd89d536203350b0ebab95eb798cc96478d"
+    },
+    {
+      "path": "src/data/motion.ts",
+      "sha256": "d9b2f6c6032d4130cc3bc389bd88bcdb2ec6836d5da53b0e5435ed1cc45cbdae"
+    },
+    {
+      "path": "src/lib/journey-actors.ts",
+      "sha256": "f012a0f74ea6c376bf45c4f82f2cef7165d97f8af0bc3a2608d27f738ae82bba"
+    },
+    {
+      "path": "src/lib/journey-formulas.ts",
+      "sha256": "706d43e24da9af8d0bc104adb026fe5f2023c0eed8814026840c0db0b5da7bd6"
+    },
+    {
+      "path": "src/lib/journey-head-layout.ts",
+      "sha256": "5cd6da7094d53710bb3b6b9171a0eb3db1822a5826c8ed21c51598eec007cb9e"
+    },
+    {
+      "path": "src/lib/journey-model.ts",
+      "sha256": "282947894d0d8e85b8e70dbedbad11ba6ad7e73485caa9f9f52aaa7bff49db62"
+    },
+    {
+      "path": "src/lib/journey-note-layout.ts",
+      "sha256": "46e252dbb232dc7fdfa1b97c3809e0c27b5506bca4250282a568253c77ef466e"
+    },
+    {
+      "path": "src/lib/journey-operations.ts",
+      "sha256": "75985fd71e87541b1c23a5e0dcc9ebaeb0364d8321a526a8b911cf7e5d506272"
+    },
+    {
+      "path": "src/lib/journey-scene.ts",
+      "sha256": "d2ef745414e9980d8e609a2c5f9c7fe12bd939c00decc424affe2ed67710cc46"
+    },
+    {
+      "path": "src/lib/journey-shape-process.ts",
+      "sha256": "dd4a2856dde09e9e683e958da9b14dca319385e15f12baa81cae4f582c355630"
+    },
+    {
+      "path": "src/lib/journey-shapes.ts",
+      "sha256": "3deceed96515e83f87199c002eb210f18654163069113d935d387bc185b429fd"
+    },
+    {
+      "path": "src/lib/journey-slices.ts",
+      "sha256": "086df1f4c99736e0b1612eed028aee96b5ec8bc1da3b3c3a8a8201fa1b0d5f13"
+    },
+    {
+      "path": "src/lib/journey-tensor-shapes.ts",
+      "sha256": "8e38eba66e4a66085dba19f6eb9f3f1f42e0398ecd2a0db7b689e174a5fad09f"
+    },
+    {
+      "path": "src/lib/journey-timing.ts",
+      "sha256": "1014e5df69dd0f9bb24b57e52d00b67ddaecf7e9e7aff9392ee72b67da38ee21"
+    },
+    {
+      "path": "src/lib/journey-trace.ts",
+      "sha256": "f0bd64b2a7d115f20f4419aa2ba9d4032c4a8a7b5e1d67c71546a6885146825f"
+    },
+    {
+      "path": "src/lib/paths.ts",
+      "sha256": "f472ee22abb6c55c5209a47aec51fbecc54de1a03baad7f56fa7a5a40918e30e"
+    },
+    {
+      "path": "src/styles/motion.css",
+      "sha256": "6987201fced9cf45d137c543f890a18156ef5b5b2a8ae8d7f08b4ea5f40c3656"
+    }
+  ],
+  "shell_files": [
+    {
+      "path": "src/pages/motion/index.astro",
+      "sha256": "0c2bcbd7ec586f014b054df705dfa82389051d41250824a43a3d727f92203aba"
+    },
+    {
+      "path": "src/layouts/SiteLayout.astro",
+      "sha256": "87944aaf2bf9d49c2c229ef8276fc39db78f6b6442036726f62a6c5db5a4a366"
+    },
+    {
+      "path": "src/styles/global.css",
+      "sha256": "3de2a5873f70dda1d15901478935806ec7c2d2641f016e3e88c244584bd62fc5"
+    },
+    {
+      "path": "src/styles/scrollbars.css",
+      "sha256": "09ba502a0a1deae9ed9a7f4f5b10a36cfb4d537a2b8461497f4df33e83911736"
+    },
+    {
+      "path": "src/components/ui/Select.tsx",
+      "sha256": "7f651c8ba40d10132915bce4b5515aa134c16ccb6a0cf0c306341a4dcbb09b08"
+    },
+    {
+      "path": "src/lib/paths.ts",
+      "sha256": "f472ee22abb6c55c5209a47aec51fbecc54de1a03baad7f56fa7a5a40918e30e"
+    }
+  ],
+  "lessons": [
+    {
+      "path": "src/content/lessons/attention-heads.mdx",
+      "sha256": "83ddf3f09cd020fa06c074e8fb8b53b22715ec5777e2f9c23bea575d6c84585a"
+    },
+    {
+      "path": "src/content/lessons/attention-sink.mdx",
+      "sha256": "9f923fec6cd6ec3c530e7a1b5bb81842271917b884c048e1a1600388290d8847"
+    },
+    {
+      "path": "src/content/lessons/attention.mdx",
+      "sha256": "bdba7bd87b2bf8c3df0022bd73d270ae32f39210004d835af769812fb7c31b3c"
+    },
+    {
+      "path": "src/content/lessons/autograd.mdx",
+      "sha256": "befa67f46ab6e617e34d2f802112b2b95434041b9bc3029bd159730c0a32e25b"
+    },
+    {
+      "path": "src/content/lessons/batch.mdx",
+      "sha256": "af582feb7a0d6ab52aec169d9435e95594017190ce34cd231773cf8882a24f06"
+    },
+    {
+      "path": "src/content/lessons/bpe.mdx",
+      "sha256": "9f89372f507fd0bcaa98da6a485c9c9bf3868272d897e82704be034f1853fb94"
+    },
+    {
+      "path": "src/content/lessons/chat-template.mdx",
+      "sha256": "69e77c1f5a510dab0c0a7e5a49055f991fc493d0283499fecd863d6d187ad407"
+    },
+    {
+      "path": "src/content/lessons/data-evaluation.mdx",
+      "sha256": "83d41317f0b4f96d82a5713ea434e429b2ee06abbffa4d3c88bb841ab897fe9a"
+    },
+    {
+      "path": "src/content/lessons/decoder-stack.mdx",
+      "sha256": "c420eaf7a3c83452ae26da13e083abdf60ccb81753908f3a697f24705205a669"
+    },
+    {
+      "path": "src/content/lessons/embedding.mdx",
+      "sha256": "da56fc6edf0188a9e68a40257d468ca4988fbd4ac22e24915c63da0f4e3597a9"
+    },
+    {
+      "path": "src/content/lessons/environment.mdx",
+      "sha256": "2e1f88b742d7b2638f6d67bc69157239571b288fd3915c6580b42d23a6d132aa"
+    },
+    {
+      "path": "src/content/lessons/evaluation.mdx",
+      "sha256": "884a8f790bacff129f0ff088e31d5b1f373865692582675b32ab698a12758f0f"
+    },
+    {
+      "path": "src/content/lessons/fine-tuning.mdx",
+      "sha256": "22dd5840958bc38b26f31fc92e9e39341c4cf0c493c05329ddb5ab172f4301f6"
+    },
+    {
+      "path": "src/content/lessons/first-generation.mdx",
+      "sha256": "f94da2fcb8e5c7882fc9f002ac3610bb093bad62d73e290440549c20860c9b49"
+    },
+    {
+      "path": "src/content/lessons/inference-memory.mdx",
+      "sha256": "449ba596580db1723a02fa20e88adc38ea3c9452816396140ff539f75e6e964f"
+    },
+    {
+      "path": "src/content/lessons/kv-cache.mdx",
+      "sha256": "ae7612b967ef74169888179bdfdc28052cf0accd0fd80a73ab72636eba306d09"
+    },
+    {
+      "path": "src/content/lessons/linear.mdx",
+      "sha256": "9fa4fd2a975f9dd3443901196fb3e2ef19192ea74850bcd1270c3320367580da"
+    },
+    {
+      "path": "src/content/lessons/logits.mdx",
+      "sha256": "8fdc03b7fc8ee8f5957596775b419be1615c02795b668ec738a98bfac517fa41"
+    },
+    {
+      "path": "src/content/lessons/lora.mdx",
+      "sha256": "566dce4ce9b39274183eb779089cef1a627ad2ebcdc687e85d9800e737663d67"
+    },
+    {
+      "path": "src/content/lessons/loss.mdx",
+      "sha256": "01754d484457dd2ed53eef25971906d168877c62c53047deece95444f994814a"
+    },
+    {
+      "path": "src/content/lessons/model-editing.mdx",
+      "sha256": "2a4b73d70f98eadfc226f9b56aa7e47355f8177bb210765c5072676d57e92938"
+    },
+    {
+      "path": "src/content/lessons/multiple-parameters.mdx",
+      "sha256": "73d5a0eaeacca528a74121bd76ee050a3de3bd4a21f02ad8b16a5a3c620e3268"
+    },
+    {
+      "path": "src/content/lessons/overview.mdx",
+      "sha256": "46f3e84062e6dedbd2866d37bc05a3eb8a1fe428a2eb24bbcbbe2a5b044c5190"
+    },
+    {
+      "path": "src/content/lessons/position.mdx",
+      "sha256": "97d8b7b54da27c214c64411fb3d268963d2d79e4d80da31ba677e461e972c7fb"
+    },
+    {
+      "path": "src/content/lessons/python-objects.mdx",
+      "sha256": "4db5514abed0ae925526f1808c250f313bfe74eebfa47492ea374ce9d59461f2"
+    },
+    {
+      "path": "src/content/lessons/quantization.mdx",
+      "sha256": "f5a34bd2d7c4f3adec2156ae852581d9fb50ca938d83ea8d75876f0c30db1a4b"
+    },
+    {
+      "path": "src/content/lessons/qwen.mdx",
+      "sha256": "136d823f87ee0d1af13703b5a4657dee89bc361894b4682fc1e8e07030fdc79b"
+    },
+    {
+      "path": "src/content/lessons/sampling.mdx",
+      "sha256": "828e30790f309765f54e680ea37046961313a6e31c880b48165f0c6476871697"
+    },
+    {
+      "path": "src/content/lessons/save-model.mdx",
+      "sha256": "61c06a69ee1c4d8d0f44ebee574e69824a0324bc56e943135b6f4ea4793667af"
+    },
+    {
+      "path": "src/content/lessons/scale-training.mdx",
+      "sha256": "5f96d3b315b81dbe8f5b2ebfc8d87863f91afb5141c35f2bc89b5db3cd71029d"
+    },
+    {
+      "path": "src/content/lessons/sequential-fine-tuning.mdx",
+      "sha256": "600ae0a6e41be9ba07bae352dfe2f2f91e404de3e3c1dd98bd94f3db8f12acd5"
+    },
+    {
+      "path": "src/content/lessons/tensor.mdx",
+      "sha256": "742896be1325af5f3077dccb987aadc776d2b6d2aa1ac81b793f5b1e8a1a3d00"
+    },
+    {
+      "path": "src/content/lessons/tokenizer.mdx",
+      "sha256": "ccb50b230519888d513ebe98d19af197b58da69efd3e1fb64c2430e02b580ec8"
+    },
+    {
+      "path": "src/content/lessons/transformer-block.mdx",
+      "sha256": "5f67ef921a6bcba40a31ac0267a12d3b81f59cf48f852663262aa611a8e827e2"
+    },
+    {
+      "path": "src/content/lessons/vocab-extension.mdx",
+      "sha256": "3d21600f3564bc699c13a777827c963b198a9670960638cc6beebeb829f6874d"
+    },
+    {
+      "path": "src/content/lessons/vocabulary.mdx",
+      "sha256": "bfcc6301e699819873d51ba0b93cd97875d019499c699444061e82ee970b4c81"
+    }
+  ],
+  "public_examples": [
+    {
+      "path": "public/examples/fine-tuning-sequential.py",
+      "sha256": "2559926390818bfe6908a11cc19a0c3a01f9735445f5b0dda10872676e86b04d"
+    },
+    {
+      "path": "public/examples/fine-tuning-single-answer.py",
+      "sha256": "9c30a0202731f7d8780d38ed6d74c9ee423c20cc0d98bf4ec6a38ad657ad4198"
+    },
+    {
+      "path": "public/examples/tiny-language-model.py",
+      "sha256": "ed8cefa94babc572f408cb11f6db2ec674a295620c781ce227c78a20416582dc"
+    }
+  ]
+}
