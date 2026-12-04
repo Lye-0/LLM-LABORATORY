@@ -1,0 +1,45 @@
+---
+const languages = [
+  { name: 'A', scores: [.84,.91,.95,.98,.98,.99,.99,1,1] },
+  { name: 'B', scores: [.48,.63,.70,.75,.78,.80,.86,.90,.96] },
+  { name: 'C', scores: [.12,.20,.27,.40,.52,.61,.73,.79,.86] },
+].map(({name,scores}) => {
+  const median = scores[4];
+  const mean = scores.reduce((sum,x)=>sum+x,0)/scores.length;
+  const deviation = Math.sqrt(scores.reduce((sum,x)=>sum+(x-mean)**2,0)/scores.length);
+  const limit = Math.max(.3,Math.min(.9,median-deviation));
+  const ends: number[] = [];
+  const dots = scores.map(score => {
+    let lane = ends.findIndex(last=>score-last>=.041);
+    if(lane===-1) lane=ends.length;
+    ends[lane]=score;
+    return {score,lane};
+  });
+  return {name,limit,dots,kept:scores.filter(x=>x>=limit).length};
+});
+const position=(value:number)=>18+263*value;
+---
+<figure>
+  <div class="plots">{languages.map(lang=><section>
+    <p><strong>架空言語 {lang.name}</strong> <span>採用 {lang.kept} / 9件</span></p>
+    <svg viewBox="0 0 305 112" role="img" aria-label={`言語${lang.name}、9文書の得点 ${lang.dots.map(d=>d.score).join('、')}。閾値${lang.limit.toFixed(2)}、採用${lang.kept}件。`}>
+      <rect class="keep" x={position(lang.limit)} y="19" width={position(1)-position(lang.limit)} height="67"/>
+      <line class="axis" x1="18" x2="281" y1="87" y2="87"/>
+      {[0,.5,1].map(t=><g><line class="axis" x1={position(t)} x2={position(t)} y1="87" y2="91"/><text x={position(t)} y="106">{t.toFixed(1)}</text></g>)}
+      <line class="cut" x1={position(lang.limit)} x2={position(lang.limit)} y1="18" y2="87"/>
+      <text class="threshold" x={position(lang.limit)} y="13">閾値 {lang.limit.toFixed(2)}</text>
+      {lang.dots.map(({score,lane})=><circle cx={position(score)} cy={78-lane*10} r="4.3" class:list={{accepted:score>=lang.limit}}/>)}
+    </svg>
+  </section>)}</div>
+  <figcaption>横軸はGlotLIDが予測言語に与えた確信度。点一つが架空の1文書で、近い得点の点は縦にずらしています。破線より右側の塗りつぶした点が採用分です。閾値は母標準偏差で計算し、表示だけを小数第2位に丸めています。</figcaption>
+</figure>
+<style>
+  .plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem}
+  section{min-width:0;border-bottom:1px solid var(--line)}
+  p{display:flex;justify-content:space-between;gap:.4rem;margin:0 0 .6rem;font-size:.9rem}
+  span{color:var(--muted)}svg{display:block;width:100%;max-width:30rem;margin:auto}
+  text{text-anchor:middle;fill:var(--muted);font:12px system-ui,sans-serif}
+  .threshold{fill:var(--text);font-weight:600}.keep{fill:var(--accent);opacity:.1}
+  .cut{stroke:var(--text);stroke-width:1.6;stroke-dasharray:4 3}.axis{stroke:var(--muted)}
+  circle{stroke:var(--muted);fill:var(--bg);stroke-width:1.3}.accepted{fill:var(--accent);stroke:var(--accent)}
+</style>

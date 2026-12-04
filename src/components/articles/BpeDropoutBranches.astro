@@ -1,0 +1,31 @@
+---
+const endings = [
+  { x: 58, probability: '0.80', draws: ['ab 残る', 'bc どちらでも'], tokens: ['ab', 'c'] },
+  { x: 176, probability: '0.16', draws: ['ab 見送る', 'bc 残る'], tokens: ['a', 'bc'] },
+  { x: 294, probability: '0.04', draws: ['ab 見送る', 'bc 見送る'], tokens: ['a', 'b', 'c'] },
+];
+---
+<figure>
+  <svg viewBox="0 0 352 226" role="img" aria-label="abcの結合木。abを残せばabとc、abを見送りbcを残せばaとbc、両方を見送ればa、b、cに分かれる。">
+    <g class="root">{['a','b','c'].map((s,i)=><g transform={`translate(${112+i*43},6)`}><rect width="40" height="28" rx="4"/><text x="20" y="19">{s}</text></g>)}</g>
+    <path class="edge" d="M176 35 V50 M58 74 V50 H294 V74 M176 50 V74" />
+    {endings.map(e => <g transform={`translate(${e.x},0)`}>
+      <text class="chance" y="93">{e.probability}</text>
+      {e.draws.map((label,i)=><text class="draw" y={115+i*17}>{label}</text>)}
+      <path class="edge" d="M0 140 V159 m-4 -5 4 5 4 -5"/>
+      {e.tokens.map((s,i)=><g class:list={['leaf',{merged:s.length===2}]} transform={`translate(${(i-e.tokens.length/2)*34+2},170)`}>
+        <rect width="30" height="28" rx="4"/><text x="15" y="19">{s}</text>
+      </g>)}
+      <text class="length" y="216">{e.tokens.length} Token</text>
+    </g>)}
+  </svg>
+  <figcaption>教育例。上から枝を一つたどると1回の分割結果が得られます。各枠が1 Token。規則は ab、bc の2本だけで、結合後の部品をさらに結ぶ規則はありません。</figcaption>
+</figure>
+<style>
+  svg{display:block;width:100%;max-width:36rem;margin:auto}
+  text{fill:var(--text);text-anchor:middle;font:600 15px system-ui,sans-serif}
+  rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+  .edge{fill:none;stroke:var(--muted);stroke-width:1.6}
+  .chance,.merged text{fill:var(--accent)}.merged rect{stroke:var(--accent);stroke-width:2.2}
+  .draw,.length{font-size:12px}.length{fill:var(--muted)}
+</style>

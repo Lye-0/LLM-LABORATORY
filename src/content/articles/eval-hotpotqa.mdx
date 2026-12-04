@@ -17,13 +17,15 @@ related: [{"id": "paper:rag", "reason": "検索結果を使う生成と根拠の
 sources: [{"title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering", "url": "https://arxiv.org/pdf/1809.09600v1", "locator": "データ収集、distractor/fullwiki、answer・supporting facts評価"}]
 ---
 
-import CalculationPath from "../../components/articles/CalculationPath.astro";
+import HotpotEvidence from "../../components/articles/HotpotEvidence.astro";
 
 ## 一つの段落に正解がそろわない質問
 
 「作品を描いた人の出生地」を知るには、作品から作者を特定し、その人物について別の段落を読む場合があります。HotpotQAはWikipediaを基に、文書間の橋渡しや二つの事物の比較を必要とする質問を作り、最終回答とそれを支える文の位置を付けました。検索器・読解器・根拠選択を別の段階として検査できます。
 
-<CalculationPath steps={[{"label": "段落A", "value": "作品Xの作者はY"}, {"label": "段落B", "value": "Yの出生地はZ"}, {"label": "質問への出力", "value": "答えZと、A・Bの根拠文"}]} caption="矢印はモデル内部の思考記録ではなく、答えを裏付ける文間の接続です。" />
+<HotpotEvidence />
+
+原論文の根拠ラベルは段落名と文番号を組にします。図でつないだ線は出典をまたぐ証拠の関係です。モデル内部でまったく同じ順序で考えたかどうかを調べるには別の検証が必要です。
 
 ## 正解したのに根拠が不足する例
 

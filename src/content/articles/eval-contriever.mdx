@@ -18,6 +18,7 @@ sources: [{"title": "Unsupervised Dense Information Retrieval with Contrastive L
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import ContrieverQueue from '../../components/articles/ContrieverQueue.astro';
 
 ## 問いと答えのペアを用意できないとき
 
@@ -30,6 +31,8 @@ import Formula from "../../components/articles/Formula.astro";
 温度で割った正例スコアが2、負例二つが1と0なら、正例確率は約0.665、損失は約0.408です。全スコアに同じ定数を足しても変わりません。著者はクロップなどで学習対を作り、多数の比較先を得るためモメンタムEncoderとキューを使う方式を検討しました。二つの範囲が実際には別話題、あるいは負例が同じ話題なら疑似ラベルに誤差があります。
 
 ## 過去バッチの文書をなぜ使える？
+
+<ContrieverQueue />
 
 一つの質問だけに多数の負例を入れて毎回Encoderを動かすと費用が膨らみます。モメンタム方式では、質問側を通常の勾配で更新し、キーを作る側は質問側の重みの移動平均でゆっくり更新します。以前のバッチで計算したキーは待ち行列に蓄え、新しい質問の比較先として再利用します。
 

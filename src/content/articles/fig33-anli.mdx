@@ -1,0 +1,43 @@
+---
+uid: "paper:fig33-anli"
+kind: "paper"
+title: "ANLIはモデルの間違いから、次の含意判定の試験をどう作るか"
+description: "書き手とモデルの応答を往復させ、訓練に戻す例と、同じ書き手への適応を検査する条件を分ける。"
+domains: ["evaluation","data"]
+year: 2019
+originalTitle: "Adversarial NLI: A New Benchmark for Natural Language Understanding"
+authors: "Yixin Nie, Adina Williams, Emily Dinan, Mohit Bansal, Jason Weston, Douwe Kiela"
+version: "ACL 2020掲載版（2019年にarXiv初投稿）"
+identifiers: ["arxiv:1910.14599"]
+status: "published"
+experiment: "not-run"
+aliases: ["Adversarial NLI: A New Benchmark for Natural Language Understanding"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.441/"}
+sources: [{"title":"Adversarial NLI: A New Benchmark for Natural Language Understanding","url":"https://aclanthology.org/2020.acl-main.441.pdf","locator":"§2–4、Tables 2・4–6、round A1–A3"}]
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"paper:eval-hellaswag","reason":"機械生成の候補を絞る手法と比べる"},{"id":"paper:fig33-paws","reason":"語が似ていて意味が異なるペアの作り方を読む"}]
+---
+
+import AnliWorlds from '../../components/articles/AnliWorlds.astro';
+
+## モデルが解けなかった例を、人はどう発見する？
+
+自然言語推論（NLI）は前提と仮説を読み、前提から仮説が必ず言える「含意」、両立しない「矛盾」、どちらとも決まらない「中立」を選ぶ課題です。既存ベンチマークで高い精度を得ても、モデルが得意な出題パターンが多かっただけかもしれません。ANLIは人が例を書き、その時点のモデルがどう誤るかというフィードバックを、次の出題に使いました。
+
+## 同じ前提で、どの一語がラベルを変える？
+
+教育用の前提は「3人のうち、少なくとも1人が帽子をかぶった」です。
+
+<AnliWorlds />
+
+モデルが語彙の一致に頼って「全員」を含意と答えたとします。書き手は意図したラベルと予測が食い違う例を得ました。ただし、書き手自身が中立と矛盾を混同した可能性もあります。誤分類されたという事実と、人間が同じ正解ラベルに合意できることは別々に確認します。
+
+## 現在の弱点が次のモデルの教師になる
+
+著者は人に前提を示して仮説を書いてもらい、モデルの予測を返す過程で難しい例を収集しました。ラウンドを重ねると、以前集めた訓練例で強いモデルを学習し、次のラウンドの相手にできます。過去ラウンドのテスト例で勾配を更新してしまうと評価が混ざるので、訓練・開発・テストの区別を維持します。手掛かりが仮説だけに残ったかを調べるには、前提を隠したモデルも比較します。
+
+## 難しいラウンドは、自然に書かれる文章の頻度を表す？
+
+原論文は3ラウンドを合わせて訓練162,865件、開発3,200件、テスト3,200件を収録しました。A2・A3ではA1より強い相手を使い、Table 6では訓練データの組み合わせを替え、仮説だけを入力する場合とも比較します。どのモデルに向けて作られた例かと、そのモデルがどのラウンドを訓練済みかが、難しさの解釈に効きます。
+
+これは日常の文から等確率に抽出した標本ではありません。弱点を探す目的に適した分布です。ラウンド間の正答率の差から、自然文での失敗頻度やすべての推論能力を一つの数値で推定することはできません。

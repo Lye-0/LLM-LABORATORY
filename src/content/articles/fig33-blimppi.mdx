@@ -1,0 +1,47 @@
+---
+uid: "paper:fig33-blimppi"
+kind: "paper"
+title: "BLiMPPIは「否定語が近くにある」以上の何を測れるか"
+description: "極性表現が許される環境を取り除く・置き換える対照をつくり、語の距離と局所的な共起を分けて読む。"
+domains: ["evaluation","representations"]
+year: 2026
+originalTitle: "BLiMPPI: Benchmark of Linguistic Minimal Pairs for Polarity Items"
+authors: "Arzu Burcu Güven, Anna Rogers, Leonie Weissweiler, Joakim Nivre, Rob van der Goot"
+version: "arXiv v1（2026年10月9日初投稿）"
+identifiers: ["arxiv:2610.13607"]
+status: "published"
+experiment: "not-run"
+aliases: ["BLiMPPI: Benchmark of Linguistic Minimal Pairs for Polarity Items"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2610.13607v1"}
+sources: [{"title":"BLiMPPI: Benchmark of Linguistic Minimal Pairs for Polarity Items","url":"https://arxiv.org/html/2610.13607v1","locator":"§2–5、Fig. 2、Table 7、Appendix G、否定極性項目・言語別検証"}]
+prerequisites: ["paper:fig33-multiblimp"]
+related: [{"id":"lesson:evaluation","reason":"部分集団を分けて性能を読む"}]
+---
+
+import LicenseEdits from '../../components/articles/LicenseEdits.astro';
+
+## 語は正しくても、置ける場所がある
+
+英語の ever は「〜したことがあるか」という疑問や否定では自然に現れる一方、単純な肯定文で同じ意味に使うと不自然になる場合があります。こうした表現を否定極性項目（NPI）、それを許す環境をライセンス環境と呼びます。BLiMPPIは、一つの単語を知っているかを越えて、その語と周囲の構造の組み合わせを言語モデルがどう評価するかを調べます。言語によっては否定一致項目（NCI）も扱います。
+
+## どの変更で、どの説明を試せる？
+
+<LicenseEdits />
+
+| 英語の教育例 | 否定の手掛かり | 読む対象 |
+|---|---|---|
+| Mira has **not** ever skated here. | not が残る | 否定の範囲で ever を使える |
+| Mira has ever skated here. | not を削除 | 同じ単純な平叙文で「かつて」の読みを保てるか |
+| Mira has **also** ever skated here. | not を別の副詞へ交換 | 単に一語短くなった効果を分ける |
+
+これは文脈を単純な平叙文に固定した教材例です。everのあらゆる用法について語だけで一律に非文と判定するものではありません。たとえば疑問文を作れば、否定語がなくても自然になります。また英語の単語数が同じでも、Tokenizerが切る個数が同じとは限りません。
+
+モデルの許容文スコアを−4.1、非許容文を−5.0と仮定すると、このペアのマージンは−4.1−(−5.0)＝＋0.9です。同じ正解でも＋0.01のときと区別して見られます。削除した文では長さも変わるため、原論文の付録Table 7は、削除によるペアと置換によるペアを両方作れた7言語で比較しました。
+
+## なぜ単なる二文のリスト以上の作業が要る？
+
+原論文はUDの木構造付き文から対象表現を探し、ライセンス環境を特定してから対照文を作ります。英語の否定を機械的に訳すだけでは、他言語の二重否定や否定一致、許される語順を取り逃がします。人の検査でも、摂動後に別の意味で自然に読める例が残りました。原論文では428種類のペアを対象に集めた638判定のうち61判定（約9.6%）で意図した対比への異議がありました。61を全ベンチマークにおける誤りの個数に読み替えることはできません。
+
+## 短い語の並びだけで解けたかを分ける
+
+原論文は33言語の12,000組超を作成し、多言語12・単言語2モデルとn-gramのベースライン等を評価しました。近くの数語の統計で正しい方を選べるペアと、それでは逆を選ぶなどのペアを分けます。著者の比較では、多言語モデルの集計正解率は前者94.5%、後者87.7%でした。この差は局所的な共起の手掛かりを調べる結果であり、後者に正解したモデルが特定の内部回路を使ったことまでは示しません。語と手掛かりの距離、言語別の例数、語義の多様さも合わせて確認します。

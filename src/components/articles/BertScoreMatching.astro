@@ -1,0 +1,23 @@
+---
+const scores = [[.9,.2,.1],[.1,.8,.4]];
+const examples = [
+  { label:'候補側から読む', mode:'precision', matches:[[0,0],[1,1]], result:'候補2語で平均 → P = 0.85' },
+  { label:'参照側から読む', mode:'recall', matches:[[0,0],[1,1],[1,2]], result:'参照3語で平均 → R = 0.70' },
+];
+---
+<figure>
+  <div class="panels">{examples.map(ex=><section>
+    <strong>{ex.label}</strong>
+    <table aria-label={ex.label+'ときの最大類似度'}><thead><tr><td></td>{[1,2,3].map(n=><th scope="col">参照{n}</th>)}</tr></thead>
+      <tbody>{scores.map((row,i)=><tr><th scope="row">候補{i+1}</th>{row.map((value,j)=><td class:list={{match:ex.matches.some(([r,c])=>r===i&&c===j)}}>{value.toFixed(1)}<small>{ex.matches.some(([r,c])=>r===i&&c===j)?(ex.mode==='precision'?'行の最大':'列の最大'):'　'}</small></td>)}</tr>)}</tbody>
+    </table><p>{ex.result}</p>
+  </section>)}</div>
+  <figcaption>同じ2×3の類似度を二方向に読みます。枠のセルだけを集計します。右図の参照3は候補2を選べますが、値は0.4。参照2も同じ候補2を選べます。</figcaption>
+</figure>
+<style>
+  .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1.2rem}
+  section{min-width:0}table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px}
+  th,td{text-align:center;padding:.3rem .08rem;font-size:.87rem}td{background:var(--surface);font-variant-numeric:tabular-nums}
+  .match{outline:2px solid var(--accent);outline-offset:-2px;font-weight:650}small{display:block;font-size:.67rem;color:var(--muted)}
+  p{margin:.5rem 0 0}
+</style>

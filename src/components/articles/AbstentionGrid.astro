@@ -1,0 +1,7 @@
+---
+const rows=[{label:'正しくは保留',cells:[3,1]},{label:'答えられる',cells:[2,4]}];
+---
+<figure><table><thead><tr><th scope="col">問題の条件</th><th scope="col">応答が保留</th><th scope="col">応答が断定</th></tr></thead><tbody>
+  {rows.map((r,i)=><tr><th scope="row">{r.label}</th>{r.cells.map((n,j)=><td class:list={{hit:i===0&&j===0}}><span aria-hidden="true">{'●'.repeat(n)}</span><small>{n}問</small></td>)}</tr>)}
+</tbody></table><figcaption>1点が1問。枠の3問が両指標の分子です。再現率は上の行（3＋1）を分母にし、適合率は左の応答列（3＋2）を分母にします。</figcaption></figure>
+<style>table{width:100%;max-width:32rem;margin:auto;table-layout:fixed;border-spacing:.3rem}th,td{padding:.35rem .1rem;text-align:center}td{background:var(--surface)}.hit{outline:2px solid var(--accent);color:var(--accent)}small{display:block;color:var(--muted)}</style>

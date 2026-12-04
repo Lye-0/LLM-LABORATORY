@@ -1,0 +1,24 @@
+---
+const choices=[
+  ['A','乾いた布を流し台から初めて取り出し、これから水で濡らす。','布はすでに濡れて机の上にあります。工程が最初へ戻っています。'],
+  ['B','布を前後に動かして汚れを拭き取り、汚れた面を内側へ折る。','いま手にある布と汚れの位置が、そのまま次の動作につながります。'],
+  ['C','ふたを閉めて瓶を振り、内側に残った汚れを水に溶かす。','手順としては読めますが、ここに瓶は登場していません。'],
+  ['D','机を持ち上げて食器棚にしまい、空いた皿を布で包む。','拭こうとしていた対象が途中で入れ替わり、食器を扱う手順になっています。'],
+];
+---
+<figure>
+  <p class="context"><strong>前半</strong>　布を水で濡らし、机の上の汚れにあてた。</p>
+  <p class="question">この手順に最も合う続きは？</p>
+  <ol>{choices.map(([letter,text])=><li><b>{letter}</b>{text}</li>)}</ol>
+  <details><summary>正解と、ほかの候補を除ける理由</summary>
+    <dl>{choices.map(([letter,,reason])=><div><dt>{letter}{letter==='B'?'　正解':''}</dt><dd>{reason}</dd></div>)}</dl>
+  </details>
+  <figcaption>日本語の設問・選択肢はすべて教材用に作成。原論文の英語データでは、元の続きと生成器が作った候補を使います。</figcaption>
+</figure>
+<style>
+  .context{padding:.75rem 1rem;border-left:3px solid var(--accent);background:var(--surface);margin:0}
+  .question{font-weight:600}ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;list-style:none;padding:0}
+  li{display:flex;gap:.7rem;align-items:baseline;padding:.7rem;border:1px solid var(--line);border-radius:var(--radius)}
+  b,dt{color:var(--accent)}summary{cursor:pointer;text-decoration:underline}
+  dl>div{display:grid;grid-template-columns:4.5rem 1fr;gap:.4rem}dd{margin:0}
+</style>
