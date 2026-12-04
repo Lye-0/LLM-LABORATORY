@@ -1,0 +1,38 @@
+---
+uid: "paper:unitd-train-c51"
+kind: "paper"
+title: "C51は将来報酬の平均一つでなく、何に確率を割り当てるか"
+description: "状態・行動ごとの総報酬分布を固定支持点で表し、ベルマン更新で動いた質量を隣接点へ配分する。"
+domains: ["optimization","foundations"]
+aliases: ["c51","A Distributional Perspective on Reinforcement Learning"]
+year: 2017
+originalTitle: "A Distributional Perspective on Reinforcement Learning"
+authors: "Marc G. Bellemare, Will Dabney, Rémi Munos"
+version: "arXiv v1を参照。ICML 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1707.06887"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v70/bellemare17a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-train-doubleq","reason":"平均のQ値を直接予測する手法との違い"}]
+sources: [{"title":"A Distributional Perspective on Reinforcement Learning","url":"https://arxiv.org/pdf/1707.06887v1","locator":"§2–5、Algorithm 1、categorical projection、Atari評価"},{"title":"ICML 2017 掲載記録","url":"https://proceedings.mlr.press/v70/bellemare17a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Atoms from '../../components/articles/ReturnAtoms.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## いつも報酬1と、半分で0・半分で2は同じ価値か
+
+期待値だけを使うQ関数では両者とも1になります。C51は各行動について将来の割引総報酬がどの値に落ちるかという**分布**を学びます。元の設定は決めた範囲を51個の支持点に区切り、行動ごとにその51点へ確率を割り当てます。これは「どの行動をするか」の確率分布とは別です。
+
+<Atoms />
+
+次の状態・行動の総報酬の支持点zへ、実際に得た即時報酬rと割引γを使うと、現在の目標の位置はr+γzになります。しかしこの値が用意した格子上に乗る保証はありません。例えばr=.25、γ=.5、z=2なら1.25。図のように隣の1と2へそれぞれ0.75、0.25を配り、他の元の支持点から来た質量も加えます。範囲外を端へクリップすると平均まで保存できない場合があります。
+
+<Formula tex={String.raw`Q(s,a)=\sum_i z_i\,p_i(s,a)`} />
+
+行動を選ぶときにはこの平均Qで最大の行動を決められる一方、訓練では格子上の目標分布と予測分布を交差エントロピーで比較します。高い報酬のまれな出来事と、いつも一定の報酬を区別して内部モデルへ知らせられます。
+
+原論文はAtariで支持点の個数を変えた比較を行い、分布を学習する場合に性能改善を観測しました。また固定方策の分布ベルマン作用素についての理論結果と、最適な行動まで切り替える制御の場合を区別しています。一本のネットが報酬分布を出すことだけで、未知の環境についてのモデル自身の不確かさが正しく校正されるわけではありません。

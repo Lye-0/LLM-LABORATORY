@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-per"
+kind: "paper"
+title: "Prioritized Replayは、古い経験を何回引くかと一回の重みをどう分けるか"
+description: "TD誤差をサンプリング確率に変え、頻繁に引く例の勾配を重要度比で補正する。"
+domains: ["optimization","reasoning"]
+aliases: ["per","Prioritized Experience Replay"]
+year: 2015
+originalTitle: "Prioritized Experience Replay"
+authors: "Tom Schaul, John Quan, Ioannis Antonoglou, David Silver"
+version: "arXiv v4を参照。ICLR 2016掲載。初回投稿年で分類"
+identifiers: ["arxiv:1511.05952"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/pdf/1511.05952"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"technology:unitc-train-episodic-reservoir","reason":"どの例を記憶に残すかとの違い"},{"id":"paper:unitd-train-doubleq","reason":"予測と更新目標から作るTD誤差"}]
+sources: [{"title":"Prioritized Experience Replay","url":"https://arxiv.org/pdf/1511.05952v4","locator":"§3、Algorithm 1、Table 1、rank-based/proportional replay"},{"title":"ICLR 2016 掲載記録","url":"https://arxiv.org/pdf/1511.05952","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じ保存庫から取るとして、どの遷移を再学習するか
+
+一度得た (状態、行動、報酬、次状態) をバッファに保存して何度も学びます。TD誤差が大きい遷移は現在のQ値と教師のずれが大きく、再学習が役立つかもしれません。一様に取る代わりに、この誤差の絶対値に小さい正数を足した優先度から抽選します。常に最大の一件だけを取ると、ほかの例の優先度は更新すらできません。
+
+<Matrix corner="2遷移の教育例" rows={["A","B"]} columns={["正の優先度","α=1の抽選率","一様平均へ戻す係数"]} cells={[["3","3/4","(1/2)/(3/4)=2/3"],["1","1/4","(1/2)/(1/4)=2"]]} emphasis={[[1],[2]]} caption="補正前の期待勾配は0.75g_A+0.25g_B。表の係数を掛けると、期待は0.5g_A+0.5g_Bへ戻る。" />
+
+<Formula tex={String.raw`P(i)=\frac{p_i^\alpha}{\sum_kp_k^\alpha},\qquad w_i\propto(NP(i))^{-\beta}`} />
+
+αは取る確率の偏り、βは補正の強さです。表はβ=1・重みを共通倍率で正規化する前。実装では最大重みで割って更新を安定させる場合があり、そのとき期待勾配は一様平均に比例します。著者は絶対TD誤差そのものに基づく方式に加え、順位に基づく方式も比較しました。
+
+Table 1でDQNの49 Atariゲームの正規化スコア中央値は基準48%、順位に基づく再生106%。同じ表のDouble DQNは57ゲームの別条件です。大きな誤差が予測不能な報酬ノイズから来ていれば再生の優先度は学習価値を過大評価できます。新しい経験を**保存する**規則と、保存済み経験を**再生する**抽選は別の選択です。

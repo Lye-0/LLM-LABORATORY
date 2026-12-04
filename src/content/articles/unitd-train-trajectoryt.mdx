@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-trajectoryt"
+kind: "paper"
+title: "Trajectory Transformerでは、出力した仮の状態を何に使うか"
+description: "状態・行動・報酬を予測する軌道モデルを学習し、beam内の未来を得点化して最初の一手を取る。"
+domains: ["reasoning","architectures"]
+aliases: ["trajectoryt","Offline Reinforcement Learning as One Big Sequence Modeling Problem"]
+year: 2021
+originalTitle: "Offline Reinforcement Learning as One Big Sequence Modeling Problem"
+authors: "Michael Janner, Qiyang Li, Sergey Levine"
+version: "arXiv v4を参照。NeurIPS 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2106.02039"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://papers.neurips.cc/paper/2021/file/099fe6b0b444c23836c4a5d07346082b-Paper.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention"]
+related: [{"id":"paper:unitd-train-decisiont","reason":"目標リターンを条件に行動を予測する方法と比較"}]
+sources: [{"title":"Offline Reinforcement Learning as One Big Sequence Modeling Problem","url":"https://arxiv.org/pdf/2106.02039v4","locator":"§2–4、quantization、beam search、Table 1"},{"title":"NeurIPS 2021 掲載記録","url":"https://papers.neurips.cc/paper/2021/file/099fe6b0b444c23836c4a5d07346082b-Paper.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 行動だけでなく、この先の状態と報酬も予測するなら何ができるか
+
+記録軌道の状態・行動・報酬を系列として学ぶ点は言語モデルに似ています。Trajectory Transformerは連続値の各成分を離散化して次の成分を予測し、推論時には一つではなく複数の候補未来を展開して行動を計画します。固定幅の等間隔の区切りと、データ中の各区間に同程度の数が入る分位点の区切りを比較します。
+
+<Matrix corner="教育例での探索" rows={["候補A","候補B","実行"]} columns={["最初に取る行動","モデルが予測した後の報酬","先2歩の合計"]} cells={[["左","0, 4","4"],["右","2, 0","2"],["最大の候補の初手だけ取る","実環境で次状態を観測","再度計画"]]} emphasis={[[2],[],[0]]} caption="候補の生成確率・終了価値は同じと仮定。未来の状態を出力しただけで実際の環境状態を変更したわけではない。" />
+
+単に尤度だけで一番ありふれた軌道を選ぶと、記録の中でよく出た行動を真似るだけかもしれません。著者はモデルの予測する将来報酬や、設定によっては価値の推定も含めて候補を選びます。次の状態を実際に観測したら計画を更新できる一方、長く先を読めばモデルの小さな誤差も累積します。
+
+原論文Table 1のD4RL locomotion-v2 9条件平均は、均一ビンのTTが72.6、分位点ビンでは78.9。5つの独立学習モデルについて各3軌道を測った平均です。medium Hopperでは67.4と61.1で、集約で良かった分割が全データ条件で良いわけではありません。探索時のbeam幅や生成する次元数も、一手を直接返す方策とは異なる計算費になります。

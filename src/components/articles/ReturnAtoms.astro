@@ -1,0 +1,9 @@
+---
+const xs=[55,165,275];const labels=['0','1','2'];
+---
+<figure><svg viewBox="0 0 330 168" role="img" aria-label="本来の報酬位置1.25から、固定支持点1へ0.75、支持点2へ0.25の質量を配る。">
+<path d="M35 125H305" stroke="var(--muted)"/><path d="M192.5 55L165 109 M192.5 55L275 109" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+{xs.map((x,i)=><g><circle cx={x} cy="125" r="4" fill="var(--text)"/><text x={x} y="148" text-anchor="middle">{labels[i]}</text></g>)}
+<circle cx="192.5" cy="52" r="5" fill="var(--accent)"/><text x="132" y="37">移動先 1.25</text><text x="117" y="89">75%</text><text x="255" y="89">25%</text></svg>
+<figcaption>固定した支持点は0、1、2。1.25の質量を両隣へ線形配分すると平均は1×0.75+2×0.25=1.25。分布自体は二つの点へ広がる。</figcaption></figure>
+<style>figure{padding:1rem;border:1px solid var(--line);margin:1rem 0}svg{width:min(100%,30rem);display:block}text{font:14px system-ui;fill:var(--text)}figcaption{color:var(--muted)}</style>
