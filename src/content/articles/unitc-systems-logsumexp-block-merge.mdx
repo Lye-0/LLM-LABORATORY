@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-logsumexp-block-merge"
+kind: "technology"
+title: "語彙を分けても、全語のlog-sum-expを安定して求める"
+description: "異なるブロックの局所最大に合わせて蓄えた指数和を、同じ基準へ直して合成する。"
+domains: ["systems","optimization"]
+aliases: ["online logsumexp","cross entropy tiles"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-cutloss","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Cut Your Losses in Large-Vocabulary Language Models","url":"https://arxiv.org/pdf/2411.09009","locator":"CCE forwardと安定なreduction"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+二つの語彙ブロックでlogitを (1000,1000)、(1001) とします。直接exp(1001)を作ると表現範囲を超えます。各ブロックでは最大mを引き、s＝Σexp(z−m)だけを蓄えます。
+
+<EvaluationMarks axes={["保存する最大m","その基準での和s","全体最大1001へ移した和"]} rows={[{"label":"ブロックA","cells":["1000","2",{"text":"2/e ≈ 0.736","focus":true}]},{"label":"ブロックB","cells":["1001","1","1"]},{"label":"全体","cells":["1001","—",{"text":"1＋2/e ≈ 1.736","focus":true}]}]} caption="全体LSE＝1001＋log(1＋2/e)。正解語が1001の行なら損失はlog(1＋2/e)≈0.551。" />
+
+sをそのまま足して3にしてはいけません。局所最大の差を補正しないと、1000の語を1001の語と同じ質量として数えてしまいます。必要な情報はブロックごとの最大とスカラー和なので、全語のスコアを保存せずに計算できます。後で勾配が必要なときは、正規化情報と必要な語のスコアをどう再取得するかを別に設計します。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-tiercheck"
+kind: "paper"
+title: "TierCheckで、GPU一台の障害とクラスタ全体の障害に備え分ける"
+description: "近いメモリに差分、遠隔の永続ストレージに基準状態を保存し、復元できる世代を確認する。"
+domains: ["systems","optimization"]
+aliases: ["tiercheck","TierCheck: Tiered Checkpointing for Fault Tolerance in Large Language Model Training"]
+year: 2026
+originalTitle: "TierCheck: Tiered Checkpointing for Fault Tolerance in Large Language Model Training"
+authors: "Shujie Han, Feng Jiang, Patrick P. C. Lee, Xiao Zhang, Zhijie Huang, Nannan Zhao, Xiaonan Zhao, Lichen Pan"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.17821"}
+identifiers: ["arxiv:2605.17821"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TierCheck: Tiered Checkpointing for Fault Tolerance in Large Language Model Training","url":"https://arxiv.org/pdf/2605.17821","locator":"3-tier checkpoints・global consistency・最大40B評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-oobleck","reason":"生存したレプリカで再構成する別の設計を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 速い保存先は、壊れたときも残っているか
+
+ローカルメモリは高速でもノード全体の故障で失われます。遠隔に毎回完全な状態を書けば耐久性は高くなりますが転送が重くなります。TierCheckは軽量な差分をローカルおよびpeerメモリに、重い基準チェックポイントを非同期で遠隔に置きます。
+
+<EvaluationMarks axes={["保存した世代","局所故障","クラスタ全停止"]} rows={[{"label":"遠隔base","cells":["100","利用可能","利用可能"]},{"label":"peerが生存","cells":["差分101・102",{"text":"100から102へ復元可能","focus":true},"揮発した差分は使えない"]},{"label":"101が欠けた場合","cells":["差分102のみ","鎖を確認","世代102とは宣言できない"]}]} caption="教育例。正しく再開するには全ランクの重みとoptimizer等が同一世代を指す必要がある。" />
+
+著者は最大40Bモデルでcheckpointの費用と復元を評価し、訓練を止めずに階層間で整合した状態を維持する方法を示しました。一部のGPUから新しい重みが読めるだけでは、同じ訓練ステップの再開が可能とは限りません。どの故障まで許容し、失った計算をどこからやり直すかが設計条件です。

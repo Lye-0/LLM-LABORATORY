@@ -31,3 +31,11 @@ Fast WordPiece、有限状態変換、BPEの組合せ最適化・増分BPE、BPE
 Mooncake、Llumnix、Splitwise、SGLang、S-LoRA、Punica、ServerlessLLM、vAttention、CacheBlendと2026年arXiv初出のFlatCake・phase-decoupled power control・PEEKの12論文。6専用技術・1横断比較。クラスタの受付、モデル配置、学習済みの行を共同で利用する段階と生成単体の時間を区別した。仮想ページV0/V1が物理P7/P2に写る専用図を作った。
 
 独立担当が16GPU等の訓練の前単位とは異なり、prefill/decodeの2台/3台、移動中の差分、同じ末尾7で履歴が異なる場合、rank2のアダプタ28個、電力制御時1.1875 Token/Jを確かめた。読者の指摘により、CacheBlendはB単独における過去がB内だけであること、文脈の違う同一TokenのKeyの差は過去を混合した深い層の例であることを図に明記。技術では物理枠20、仮想予約36、同じ要求順に戻した出力3/2/9、1台の移動先には何が既に載っているかを確認した。算術例と著者の実機報告を分離し、MDXと数式を検証した。ベンチマークの現地再実行はしていない。
+
+## 6　通信・復旧・逆伝播の実行計画
+
+Ulysses、ZeRO++、Zero Bubble、AlpaServe、Oobleck、TierCheck、Liger-Kernel、Cut Cross-Entropy、Pollux、Bamboo、TACO、Generalized Tensor Parallelism、Arctic Long Sequence Trainingの13論文・6専用技術・1比較。2026年の初稿と会議版を分け、Zero Bubbleは原稿の初回投稿履歴で2023年、掲載は2024年とした。既刊のSequence Parallelismは重複制作せず、Ulyssesの位置・Headの交換との違いにつないだ。
+
+独立担当が、所有権の図でGPUごとに4×4から8×2の同じ16セル、早く前段へ返す入力勾配1と締切の異なる重み勾配1.5、全語彙の損失0.916、3台と4台テンプレートの配置と世代101を欠く際の復元限界、圧縮後も必要なノルムと通信を検算した。技術では安定なlog-sum-exp合成から0.551、訓練goodputの下限0.64、共通復旧世代20、圧縮損益分岐2 msを確認。比較で部分出力を足す場合と、訓練例別の行を並べる場合を分けた。実機性能値は著者の条件によるもので、教材での再測定はしていない。
+
+Cの当担当合計は66論文、33専用技術、6横断比較。Dでは既存Mixed Precision Trainingや通信関連の原典識別子を照合し、低精度の数値表現、GPU内での累積精度、分散通信の誤差と実装を優先する。

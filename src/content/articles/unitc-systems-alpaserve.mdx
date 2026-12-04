@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-alpaserve"
+kind: "paper"
+title: "各モデルが1台に載るのに、AlpaServeが層を分けるのはなぜ？"
+description: "複数モデルの需要の波を一組の装置で受け、余る時間と並列化の通信費を比較する。"
+domains: ["systems","optimization"]
+aliases: ["alpaserve","AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving"]
+year: 2023
+originalTitle: "AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving"
+authors: "Zhuohan Li, Lianmin Zheng, Yinmin Zhong, Vincent Liu, Ying Sheng, Xin Jin, Yanping Huang, Zhifeng Chen, Hao Zhang, Joseph E. Gonzalez, Ion Stoica"
+version: "OSDI 2023掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi23/presentation/li-zhouhan"}
+identifiers: ["arxiv:2302.11665"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving","url":"https://arxiv.org/pdf/2302.11665","locator":"§2–6、statistical multiplexingと配置探索"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-alpa","reason":"訓練計画とサービングの違いへ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二つのモデルの混雑する時間がずれるとき
+
+AをGPU0、BをGPU1へ固定すれば、Bが空いてもAの要求を処理できません。複数モデルの層を同じ装置群に分散し、空いている計算枠を互いに利用できれば、片方だけに需要が集中した際の待ちを減らせます。1件の処理は複数GPUを通るため通信費も増えます。
+
+<EvaluationMarks axes={["需要","専用配置の困り事","共有に期待する効果"]} rows={[{"label":"時間帯1","cells":["A 8件、B 0件","BのGPUが空く","Aの仕事を流す"]},{"label":"時間帯2","cells":["A 0件、B 8件","AのGPUが空く",{"text":"Bの仕事を流す","focus":true}]},{"label":"同時バースト","cells":["A/Bとも8件","ともに混雑","総需要は消えない"]}]} caption="単体の速度だけでは、多数要求の到着の相関を取り込めない。" />
+
+著者は並列化の費用と多重化の機会を踏まえて配置を探索しました。比較条件では99%超の要求が遅延制約を満たすもとで、最大10倍の到着率または6倍のburstinessを許容しました。これらは一要求のForwardが10倍速くなった指標ではありません。

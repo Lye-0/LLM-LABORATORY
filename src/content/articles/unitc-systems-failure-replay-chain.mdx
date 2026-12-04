@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-failure-replay-chain"
+kind: "technology"
+title: "差分チェックポイントが残っていても、どの訓練ステップへ戻れるか"
+description: "複数ランクの保存世代と差分の依存を並べ、復元可能な最も新しい一貫した地点を特定する。"
+domains: ["systems","optimization"]
+aliases: ["consistent recovery","checkpoint generation"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-tiercheck","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TierCheck: Tiered Checkpointing for Fault Tolerance in Large Language Model Training","url":"https://arxiv.org/pdf/2605.17821","locator":"global consistencyと差分復元"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+二台のランクでステップ20の完全なbaseが保存されたとします。以後の各差分は直前の世代にだけ適用可能とします。rank 1に22の差分があっても、それだけで22を復元することはできません。
+
+<EvaluationMarks axes={["base20","差分21","差分22","到達できる最終"]} rows={[{"label":"rank 0","cells":["有","有","有","22"]},{"label":"rank 1","cells":["有","欠損","有",{"text":"20","focus":true}]},{"label":"全体の共通地点","cells":["有","不完全","不完全",{"text":"20","focus":true}]}]} caption="保存時刻が最新のファイルを選ぶだけでは、同じステップの訓練状態が揃わない。" />
+
+peerに21が残っていれば、転送後にrank 1も22へ進める可能性があります。モデル重みのほかoptimizer、gradient accumulationの途中の状態、データの読み位置や乱数をどこまで保存する必要があるかは再開の境界に依存します。完全なstepで保存する設計と、途中から厳密に同じ更新を復元する設計を混同しないようにします。

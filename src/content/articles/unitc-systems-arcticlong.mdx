@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-arcticlong"
+kind: "paper"
+title: "Arctic Long Sequence Trainingで、Attention以外に残る長系列のメモリを減らす"
+description: "系列方向のタイル化と多GPUへの分割を組み合わせ、系列を延ばしたときに再び支配的になる中間値を追う。"
+domains: ["systems","optimization"]
+aliases: ["arcticlong","Arctic Long Sequence Training: Scalable And Efficient Training For Multi-Million Token Sequences"]
+year: 2025
+originalTitle: "Arctic Long Sequence Training: Scalable And Efficient Training For Multi-Million Token Sequences"
+authors: "Stas Bekman, Samyam Rajbhandari, Michael Wyatt, Jeff Rasley, Tunji Ruwase, Zhewei Yao, Aurick Qiao, Yuxiong He"
+version: "arXiv 2025年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2506.13996"}
+identifiers: ["arxiv:2506.13996"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Arctic Long Sequence Training: Scalable And Efficient Training For Multi-Million Token Sequences","url":"https://arxiv.org/pdf/2506.13996","locator":"Sequence Tiling・ZeRO/Ulysses・Llama 8Bの最大系列長"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-ulysses","reason":"Q/K/Vの系列・Head配置の交換を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## Attentionの二次行列を避けても、なぜメモリが足りない？
+
+長い系列では、各位置に独立なMLPや出力ヘッドでも位置数に比例した巨大な中間Tensorが生まれます。ALSTは一つの装置のメモリの使い方と、複数装置への系列分割を合わせ、既存のHugging Faceモデルへ長系列学習を適用しました。
+
+<EvaluationMarks axes={["位置数","中間の特徴幅","一度に作る要素数"]} rows={[{"label":"一括処理","cells":["8192","4096","33,554,432"]},{"label":"8タイルの一つ","cells":["1024","4096",{"text":"4,194,304","focus":true}]}]} caption="教育例。行同士が独立な区間の出力を順に処理する。8回のタイルの総演算量まで8分の1にはならない。" />
+
+Attentionで過去全体を参照する依存には別途対応が要ります。著者はLlama 8Bの訓練で1台のH100に500K、8×H100ノードで3.7M、4ノードで15M超の系列長を報告。これは訓練計算がメモリに入り実行できた長さで、学習結果が全長にわたり正しい検索・推論を行えると確認した指標ではありません。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-ulysses"
+kind: "paper"
+title: "Ulyssesで、Tokenを分けたGPUからHeadを分けたGPUへ並べ替える"
+description: "系列並列で分散したQ/K/Vをall-to-allで交換し、各Headが完全な系列を読める配置にする。"
+domains: ["systems","optimization"]
+aliases: ["ulysses","DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models"]
+year: 2023
+originalTitle: "DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models"
+authors: "Sam Ade Jacobs, Masahiro Tanaka, Chengming Zhang, Minjia Zhang, Shuaiwen Leon Song, Samyam Rajbhandari, Yuxiong He"
+version: "arXiv 2023年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2309.14509"}
+identifiers: ["arxiv:2309.14509"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models","url":"https://arxiv.org/pdf/2309.14509","locator":"手法と長系列の通信実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-sequence-parallel","reason":"系列方向の保存という言葉が指す段階を照合する"}]
+---
+
+import SequenceHeadTranspose from '../../components/articles/SequenceHeadTranspose.astro';
+
+## 半分の文章しか持たないGPUで、前半のKeyをどう読む？
+
+8位置・4頭を2台に分けます。最初は各GPUが4位置ぶんの全Headを持ちます。そこでAttentionを独立に計算すれば後半は前半を見られません。Ulyssesは位置とHeadのどちらを分担するかをAttentionの前後で入れ替えます。
+
+<SequenceHeadTranspose />
+
+通信はQ/K/Vを各Headの担当へ運び、Attention後に担当位置へ戻します。基本形では分割の大きさに頭数と割り切れ方が関わります。著者は比較した設定で4倍長い系列と2.5倍の訓練速度を報告しました。この実行可能な最大長と、学習済みのモデルが長い文脈を意味の上で正しく使えるかは別に検査します。
