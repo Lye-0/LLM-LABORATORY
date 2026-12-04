@@ -50,7 +50,9 @@ const maps = a.kind === 'paper' ? researchMaps.filter(m=>m.edges.some(e=>e.from=
           <small>
             {a.year} · {a.version} · {experimentLabels[a.experiment]}
           </small>
-          {a.publication && <p>{a.publication.type} · {a.publication.review}　<a class="original" href={a.publication.evidence}>書誌情報</a></p>}
+          {a.publication
+            ? <p>{a.publication.type} · {a.publication.review}　<a class="original" href={a.publication.evidence}>書誌情報</a></p>
+            : <p>査読状況の個別確認は未記録です。</p>}
         </div>
       )}
     </header>
