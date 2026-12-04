@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-based"
+kind: "paper"
+title: "Based――直近の照合と長く残す要約を使い分ける"
+description: "局所Attentionと二次の特徴写像を組み合わせ、記憶容量と生成速度を比較する。"
+domains: ["attention","inference"]
+aliases: ["based"]
+year: 2024
+originalTitle: "Simple linear attention language models balance the recall-throughput tradeoff"
+authors: "Simran Arora, Sabri Eyuboglu, Michael Zhang, Aman Timalsina, Silas Alberti, Dylan Zinsley, James Zou, Atri Rudra, Christopher Ré"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2402.18668"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:kv-cache"]
+related: [{"id":"paper:arch-linear-transformer","reason":"長期状態を作る特徴写像の原理を確認する"}]
+sources: [{"title":"Simple linear attention language models balance the recall-throughput tradeoff","url":"https://arxiv.org/pdf/2402.18668v2","locator":"§3–5、Taylor feature map、recallとthroughput"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 一字一句を見たい範囲と、安く記憶したい範囲
+Basedは狭い窓のSoftmax Attentionと、広い履歴を固定サイズの状態に集約する線形Attentionをモデル内で組み合わせる。前者は最近のToken間の細かな照合、後者は遠い手掛かりの読み出しに使う。どちらにどれだけ記憶を割くかが速度と想起能力を左右する。
+
+## 指数関数の代わりに何を蓄えるか
+1次元の例で指数関数を二次のTaylor式で近似する。Queryを1、二つのKeyを0と1、対応するValueを2と4とする。
+<Formula tex={String.raw`f(s)=1+s+s^2/2,\qquad y=\frac{f(0)\,2+f(1)\,4}{f(0)+f(1)}=\frac{12}{3.5}\approx3.43`} />
+この分子を定数項、Keyの一次、二次の項ごとに蓄えると、将来Queryが変わっても各Tokenを読み直さずに済む。多次元では二次項に成分同士の積が現れ、特徴次元を大きく取るほど状態も膨らむ。
+
+## 評価データが変わると比較も変わる
+原論文Table 1の50B Token・約1.3Bパラメータの条件で、同じ事前学習データを使ったモデルを比べる。情報抽出（SWDE）の正答率はBased 64.45、Mamba 52.75。質問応答（SQuAD）のF1は41.62と35.92だった。一方、Pile全体のPerplexityは6.30と6.28で近い。次Token予測全体の成績から、特定の根拠を取り出す力を直接読み取れないことが分かる。教材例の二次式はすべての内積で指数関数と一致するものではなく、長距離の正確な照合には記憶容量の制約が残る。

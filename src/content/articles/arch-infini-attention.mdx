@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-infini-attention"
+kind: "paper"
+title: "Infini-attention――前の区間を圧縮し、今の区間を詳しく読む"
+description: "局所Attentionと圧縮記憶を混ぜる順序を、小さな分子・分母の例で追う。"
+domains: ["attention","inference"]
+aliases: ["infini attention"]
+year: 2024
+originalTitle: "Leave No Context Behind: Efficient Infinite Context Transformers with Infini-attention"
+authors: "Tsendsuren Munkhdalai, Manaal Faruqui, Siddharth Gopal"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2404.07143"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:kv-cache"]
+related: [{"id":"paper:arch-compressive-transformer","reason":"区間を越えた記憶の圧縮方法を比べる"}]
+sources: [{"title":"Leave No Context Behind: Efficient Infinite Context Transformers with Infini-attention","url":"https://arxiv.org/pdf/2404.07143v2","locator":"§2–4、compressive memoryとpasskey retrieval"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 長文を区間に分けても、前の話を思い出したい
+各Attention層は、現在の区間を因果マスク付きのAttentionで読み、以前の区間を固定形状の圧縮メモリから読む。Headごとの学習可能なゲートで二つの出力を混ぜる。区間を読み終えたところでその区間のKey・Valueを記憶に反映する。
+
+## 過去の情報はどう平均されるか
+特徴写像を通した過去の二つのKeyを1、2、値を2、5とする1次元の加算型の教材例。状態の分子は12、分母は3になる。正のQuery特徴を3とすれば読み出しは次式になる。
+<Formula tex={String.raw`y_{\mathrm{mem}}=\frac{3(1\cdot2+2\cdot5)}{3(1+2)}=4`} />
+現在区間の出力が8、過去を読むゲートが0.25なら最終値は0.25×4＋0.75×8＝7。論文では、新しいKeyが取り出す既存の予測とValueの差分を書き込む更新も検討する。分母の正規化用状態も次の区間へ渡す。
+
+## 百万Tokenの試験でわかったこと
+著者は1Bモデルの合成passkey検索で、最大約5K Tokenでの調整後に、1M Tokenの文脈中に埋めたキーを取り出した。別に長い書籍の要約を検証している。合成課題の成功は、圧縮した全履歴から任意の文を逐語的に復元できるという保証にはならない。

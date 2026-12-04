@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-h3"
+kind: "paper"
+title: "H3は過去の記号を覚える処理と照合する処理をどう組み合わせるか"
+description: "一つ前のKeyと今のValueを対応付け、後からQueryで読み出す小例を使う。"
+domains: ["architectures","inference"]
+aliases: ["h3"]
+year: 2022
+originalTitle: "Hungry Hungry Hippos: Towards Language Modeling with State Space Models"
+authors: "Daniel Y. Fu, Tri Dao, Khaled K. Saab, Armin W. Thomas, Atri Rudra, Christopher Ré"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2212.14052"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:linear"]
+related: [{"id":"paper:arch-s4","reason":"線形な状態空間フィルタの仕組みを確認する"}]
+sources: [{"title":"Hungry Hungry Hippos: Towards Language Modeling with State Space Models","url":"https://arxiv.org/pdf/2212.14052v3","locator":"§3–5、shift SSMとdiagonal SSM、Appendix F.4・Table 12"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 線形フィルタだけでは、対になった値を選びにくい
+H3はSSM型モデルが苦手な「過去の記号を思い出す」「複数位置の情報を比較する」操作を合成課題で切り分けました。入力からQ,K,Vの枝を作り、KをずらすSSM、Vとの乗算、履歴を混ぜるSSM、最後のQによるゲートを組み合わせます。乗算が、内容で情報を選ぶ場所になります。
+
+## 鍵Aに値7を結び付ける
+概念例で系列を「A,7,B,3,A」とします。隣り合うAと7の情報を同じ時刻で掛けるには、K側でAを1時刻遅らせます。AとBが別々の成分なら、Aの成分に7、Bの成分に3を書き込み、最後のAから対応する成分を読めます。この図は学習済み層の数値の再現ではなく、論文が必要とした三つの役割です。
+
+<CalculationPath steps={[{"label":"時刻を合わせる","value":"前位置Aと現在値7"},{"label":"関連を作る","value":"ずらしたKeyとValueを乗算"},{"label":"履歴から選ぶ","value":"状態を混ぜ、現在のQueryでゲート"}]} caption="足し算だけでなく入力依存の乗算が、どの鍵とどの値の組かを区別します。" />
+
+## 計算と能力はどう検証された？
+著者はSSMの畳み込みを高速化するFlashConvと、チャンクをまたぐstate passingも開発しました。Table 12の人工的な連想再生では長さ20で学習した2層H3が、長さ20で99.8%、40で98.4%の最終Token精度を報告。さらに一部にAttentionを残したハイブリッド言語モデルを評価しています。人工課題の外挿成功は、任意の長さの実文章を完全に想起する証明ではありません。

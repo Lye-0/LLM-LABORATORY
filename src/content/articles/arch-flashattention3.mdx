@@ -1,0 +1,40 @@
+---
+uid: "paper:arch-flashattention3"
+kind: "paper"
+title: "FlashAttention-3――転送・行列積・Softmaxを重ねる"
+description: "Hopperの非同期命令と低精度演算から、同じ待ち時間に進められる仕事を読む。"
+domains: ["attention","systems"]
+aliases: ["flashattention3"]
+year: 2024
+originalTitle: "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision"
+authors: "Jay Shah, Ganesh Bikshandi, Ying Zhang, Vijay Thakkar, Pradeep Ramani, Tri Dao"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2407.08608"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:quantization"]
+related: [{"id":"paper:arch-flashattention2","reason":"WarpへのQuery割当との違いを読む"}]
+sources: [{"title":"FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision","url":"https://arxiv.org/pdf/2407.08608v2","locator":"§3–5、非同期WGMMA・FP8・H100結果"}]
+---
+
+
+
+## 行列積を高速化しても残る待ち時間
+Hopper GPUの行列演算器とデータ転送機構は非同期に動かせる。著者はデータを取り込むWarp群と演算を進めるWarp群を分け、あるタイルでSoftmaxを求める時間に別のタイルの行列演算を重ねた。
+
+## 三つの工程を同時に進められるか
+説明用に転送2、行列積4、正規化2時間単位とする。完全に直列なら各タイル8。独立部分を重ねられれば、十分多数のタイルを処理する理想状態の律速は最長工程の4になる。この計算は上限を理解する模型で、行列積結果から正規化する同じタイル内の依存は消えない。
+
+|役割|次の仕事の例|
+|---|---|
+|Producer|次のK/Vタイルを共有メモリに運ぶ|
+|Consumer|準備済みのQとKを行列積に渡す|
+|Softmax|累積最大値と分母を更新する|
+
+著者はさらにFP8用のブロック単位スケールと、外れ値の影響を散らす変換を調べた。低精度化では計算誤差も評価対象になる。
+
+## FP8の刻みを、大きな成分だけで決めない
+一つの行列に共通の倍率を付けると、値が極端に大きい領域に合わせて小さい値が丸められる。小さなブロックごとの倍率を使い、さらにQとKに対応した直交変換を施すと、厳密演算では内積を保ちつつ特定の成分に集中した値を分散できる。著者はFP8での数値誤差も従来のFP8 Attentionと比較し、速度の測定と分けて評価した。
+
+## 報告された機器と精度
+H100でFP16は最大約740 TFLOP/s、FP8は約1.2 PFLOP/sに達したと報告された。単位と数値形式が違うため、比較するときは精度もそろえる。Hopper固有の実行機構を別世代GPUで同じように使えるとは限らない。

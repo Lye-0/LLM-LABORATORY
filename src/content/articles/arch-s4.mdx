@@ -1,0 +1,37 @@
+---
+uid: "paper:arch-s4"
+kind: "paper"
+title: "S4は長い履歴を状態と畳み込みの二つの形で計算する"
+description: "状態遷移を展開してフィルタを作り、構造化行列が必要になる理由を追う。"
+domains: ["architectures","foundations"]
+aliases: ["s4"]
+year: 2021
+originalTitle: "Efficiently Modeling Long Sequences with Structured State Spaces"
+authors: "Albert Gu, Karan Goel, Christopher Ré"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2111.00396"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:decoder-stack"]
+related: [{"id":"paper:mamba","reason":"入力に応じて状態更新を変える後続研究へ進む"}]
+sources: [{"title":"Efficiently Modeling Long Sequences with Structured State Spaces","url":"https://arxiv.org/pdf/2111.00396v3","locator":"§2–4、HiPPO・DPLR表現、Long Range Arenaとsequential CIFAR-10"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 長い過去を全位置の表として残さずに読む
+S4は、連続時間の状態空間モデルを離散化し、入力列を少数の状態に順に取り込む層です。学習済みの遷移が入力によらず同じなら、逐次更新を長い畳み込みとしても計算できます。訓練時の全系列計算と、生成時の1ステップ更新を使い分けられます。
+
+<Formula tex={String.raw`h_t=\bar A h_{t-1}+\bar B x_t,\quad y_t=Ch_t,\qquad K_j=C\bar A^j\bar B`} />
+
+## 展開すると過去に掛ける係数が見える
+教育用に1成分、Ā=0.5、B̄=C=1、初期状態0。入力(4,2,0)なら状態は4→4→2です。最後の出力をフィルタで書けば、現在から順に係数1、0.5、0.25を使い、0＋0.5×2＋0.25×4＝2。結果が一致するのは、同じ遷移を繰り返したためです。
+
+多数の状態を持つ場合、長さTぶんの行列べき乗を素朴に作るのは高価です。論文は長い履歴を表現するHiPPO由来の初期化と、対角＋低ランク構造へ変換できる行列の性質を用います。生成関数を介したカーネルの効率的な計算へ結びつけ、安定な記憶と高速な学習の両方を狙います。
+
+<CalculationPath steps={[{"label":"過去","value":"前の状態を遷移させる"},{"label":"現在","value":"入力の書込みを足す"},{"label":"読出し","value":"状態を出力へ射影する"}]} caption="同じ係数を時間方向に展開すると畳み込みのカーネルになる。" />
+
+## 長さに強いとは何を示したか
+著者は画素を1個ずつ読むsequential CIFAR-10で、データ拡張や補助損失なしに約91%の精度を報告しました。Long Range Arenaの長さ16KのPath-Xも解ける条件を示しています。固定フィルタは全時刻で同じ規則を使います。特定の語だけを内容に応じて選び直すことは、この線形層単独ではできません。

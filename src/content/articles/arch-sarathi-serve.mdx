@@ -1,0 +1,39 @@
+---
+uid: "paper:arch-sarathi-serve"
+kind: "paper"
+title: "Sarathi-Serve――長い入力を小分けにして生成の割込み待ちを減らす"
+description: "チャンクの予算から、進行中のDecodeと新しいPrefillを同居させる条件を読む。"
+domains: ["inference","systems"]
+aliases: ["sarathi serve"]
+year: 2024
+originalTitle: "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve"
+authors: "Amey Agrawal, Nitin Kedia, Ashish Panwar, Jayashree Mohan, Nipun Kwatra, Bhargav S. Gulavani, Alexey Tumanov, Ramachandran Ramjee"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2403.02310"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:batch"]
+related: [{"id":"paper:arch-distserve","reason":"PrefillとDecodeを別のGPU群に分ける方式を比較する"}]
+sources: [{"title":"Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve","url":"https://arxiv.org/pdf/2403.02310v3","locator":"§3–6、chunked prefill、stall-free schedulingとserving容量"}]
+---
+
+
+
+## 別の人が長い質問を送ると、生成中の人が待たされる
+Prefillは長い入力を一度に読み、Decodeは進行中の各要求を1 Token進める。Sarathi-Serveは入力をチャンクに切り、進行中のDecodeを優先してバッチに入れ、残りの予算をPrefillで満たす。処理負荷の近いバッチを連続して作ることで、パイプラインの待ち時間も抑える。
+
+## 8 Token予算の場合
+生成中の3要求が1 Tokenずつ進むと、残りの予算は5。新しい質問の未処理部分が12 Tokenあれば、まず5だけを入れ、残り7を次回以降に送る。
+
+|ステップの作業|Token数|完了後の状態|
+|---|---:|---|
+|Decode 3要求|3|各要求が1位置進む|
+|新しい質問の一部|5|5位置分のKVを保持|
+
+後半チャンクでも先行チャンクのKVを参照するので、質問が分断されるわけではない。小さく切るほど応答の間隔を守りやすいが、Prefill全体の完了までの時間との両立が必要になる。
+
+## マイクロバッチを流すときにも効く理由
+複数GPUで層を分担すると、巨大なPrefillバッチの後に小さなDecodeバッチが続く場合、遅い段を後の段が待つ。各バッチのToken予算を近づけるとこの偏りも小さくできる。ただし、同じ8 Tokenでも参照する過去の長さやKVの配置により処理時間は異なる。予算は実行時間を制御する近似として使う。
+
+## 比較した負荷と機器
+著者は応答間隔の条件付きでvLLM等と比較し、Mistral-7B・A100一台では最大2.6倍、Yi-34B・A100二台では最大3.7倍のサービス容量を報告した。最大バッチ、質問長の分布、応答時間の制約を外した素のToken/sとは別の尺度である。

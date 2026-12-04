@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-flashattention2"
+kind: "paper"
+title: "FlashAttention-2――同じAttentionをより多くのGPU演算器で処理する"
+description: "Query行ごとの独立性を利用し、Warp間で部分和を交換する回数を減らす。"
+domains: ["attention","systems"]
+aliases: ["flashattention2"]
+year: 2023
+originalTitle: "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning"
+authors: "Tri Dao"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2307.08691"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:tensor"]
+related: [{"id":"paper:flash","reason":"オンラインSoftmaxとタイル計算の出発点を読む"}]
+sources: [{"title":"FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning","url":"https://arxiv.org/pdf/2307.08691v1","locator":"§3–4、work partitioning、A100・training measurements"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## Attentionを近似せず、実行の割当を変える
+FlashAttentionのタイル計算は、スコア全体をGPUの主メモリに書く必要を減らした。第2版ではさらに、行列積以外に使う計算を減らし、長い系列を複数のThread Blockで並列処理し、各Block内のWarpの作業を分け直した。
+
+## 同じK/Vを読み、別々のQuery行を終わらせる
+Queryが4行、KeyとValueが4位置あるとする。Keyの前後で二つのWarpに分けると、同じQueryの出力を二つのWarpが部分的に計算し、正規化に必要な量と合わせて合成する必要がある。
+<CalculationPath steps={[{"label":"Warp A","value":"Query 0・1 と全K/V"},{"label":"Warp B","value":"Query 2・3 と全K/V"},{"label":"書き出し","value":"全4行を担当Warpがそれぞれ完結"}]} caption="二つのWarpは並行して別の出力行を作る。" />
+Queryを分ければ、別Warpとの部分和の受け渡しを減らせる。Keyタイル間では引き続き行ごとの最大値・分母・出力の蓄積が要る。これはSoftmaxの計算順の工夫であり、許されるAttention先を削る変更ではない。
+
+## カーネル性能とモデル全体の性能
+著者はA100上のAttention計算で理論最大の約50〜73%に達し、GPT系の学習全体でもA100一台当たり最大225 TFLOP/sを報告した。カーネル内と学習全体では対象範囲が違い、Head次元・系列長・マスクも速度に影響する。

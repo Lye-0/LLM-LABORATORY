@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-flexgen"
+kind: "paper"
+title: "FlexGen――一台のGPUで重みの転送を多数の要求で分け合う"
+description: "GPU・CPU・ディスクの配置計画とバッチを層単位で処理する効果を計算する。"
+domains: ["inference","systems"]
+aliases: ["flexgen"]
+year: 2023
+originalTitle: "FlexGen: High-Throughput Generative Inference of Large Language Models with a Single GPU"
+authors: "Ying Sheng, Lianmin Zheng, Binhang Yuan, Zhuohan Li, Max Ryabinin, Daniel Y. Fu, Zhiqiang Xie, Beidi Chen, Clark Barrett, Joseph E. Gonzalez, Percy Liang, Christopher Ré, Ion Stoica, Ce Zhang"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2303.06865"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:inference-memory","lesson:kv-cache"]
+related: [{"id":"paper:arch-zero-offload","reason":"学習時のオフロードと推論時の違いを読む"}]
+sources: [{"title":"FlexGen: High-Throughput Generative Inference of Large Language Models with a Single GPU","url":"https://arxiv.org/pdf/2303.06865v2","locator":"§3–5、block schedule、配置最適化とOPT-175B実験"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## GPUに載らない重みを、要求ごとに往復させたくない
+FlexGenは多数の出力をまとめて生成するオフライン推論に焦点を合わせる。重み、活性値、KV CacheをGPU・CPUメモリ・ディスクのどこに置くかと、転送をいつ計算に重ねるかを計画する。利用可能な容量と帯域の制約から線形計画で配置を選ぶ。
+
+## ある層の重みを持ってきたら何回使えるか
+説明用にある層の重みが8 MBで、4マイクロバッチを処理するとする。各マイクロバッチごとに重みを出し入れするなら読み出しは4×8＝32 MB。重みを載せたまま同じ層を4回処理できれば8 MBで済む。代わりに、各要求の途中状態を置く領域を用意しなければならない。
+<CalculationPath steps={[{"label":"転送","value":"層1の重みをGPUに読む"},{"label":"再利用","value":"複数バッチが層1を順番に通る"},{"label":"次の層","value":"途中状態を保持し、層2へ進む"}]} caption="最初の一要求を最短で終える順序と、重みを再利用する順序は異なる。" />
+論文は重み・KVを小さなビット幅で表現する圧縮も組み合わせる。
+
+## 1 Token/sとは誰の速度か
+著者は16 GBのGPU一台でOPT-175Bを動かし、実効バッチ144で約1 Token/sの生成スループットを報告した。これは処理全体の率で、各利用者が毎秒1 Token受け取る対話サービスの速度とは異なる。CPUやディスクの容量・帯域も動作条件に含まれる。

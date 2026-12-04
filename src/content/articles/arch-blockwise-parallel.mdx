@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-blockwise-parallel"
+kind: "paper"
+title: "Blockwise Parallel Transformer――FFNの大きな中間値を区間ごとに使い切る"
+description: "AttentionのQueryブロックを次のFFNへ先に渡し、同時に生きる中間値を減らす。"
+domains: ["systems","architectures"]
+aliases: ["blockwise parallel"]
+year: 2023
+originalTitle: "Blockwise Parallel Transformer for Large Context Models"
+authors: "Hao Liu, Pieter Abbeel"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2305.19370"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:transformer-block","lesson:autograd"]
+related: [{"id":"paper:flash","reason":"Attention内部のブロック処理と比べる"}]
+sources: [{"title":"Blockwise Parallel Transformer for Large Context Models","url":"https://arxiv.org/pdf/2305.19370v3","locator":"§2–5、BPT schedule、再計算と最大系列長"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## Attentionの外にも長さに比例する活性値がある
+TransformerではAttentionの全出力を作ってから、全位置をまとめてFFNへ渡すことが多い。長い入力では幅の広いFFNの中間値も大きくなる。本論文は、QueryブロックのAttentionが完了したら、そのブロックだけ次のFFNまで進めるスケジュールを提案する。
+
+## 幅4倍の中間値をいつ持つか
+系列8、隠れ幅2、FFN中間幅8とする。全位置を一度に実体化すると8×8＝64要素。位置を2個ずつ処理するなら、一ブロックで使うFFN中間値は2×8＝16要素になる。
+<CalculationPath steps={[{"label":"Queryの2位置","value":"必要なKeyブロックを最後まで走査"},{"label":"Attention完了","value":"この2位置の正規化済み出力を得る"},{"label":"FFN","value":"2位置を広げ、縮めて次へ移る"}]} caption="Keyへの参照範囲と、FFNに同時に入る位置数は別である。" />
+逆伝播には再計算も組み合わせる。残差や層間の必要値まで4分の1になるという式ではない。
+
+## 増やせたのは何の長さか
+著者は同じメモリ予算下で、通常のTransformerに対し最大32倍、他の省メモリ実装に対し最大4倍の系列長を学習可能と報告した。これは時間計算量の倍率ではなく、装置に載せられた系列長の比較である。

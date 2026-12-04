@@ -1,0 +1,34 @@
+---
+uid: "paper:arch-s5"
+kind: "paper"
+title: "S5は複数の入力を一つの状態空間へどうまとめるのか"
+description: "多入力多出力状態と結合的なscanを、二つの時刻の合成で理解する。"
+domains: ["architectures","systems"]
+aliases: ["s5"]
+year: 2022
+originalTitle: "Simplified State Space Layers for Sequence Modeling"
+authors: "Jimmy T. H. Smith, Andrew Warrington, Scott W. Linderman"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2208.04933"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:tensor"]
+related: [{"id":"paper:arch-s4","reason":"SISO層を並べるS4と比べる"}]
+sources: [{"title":"Simplified State Space Layers for Sequence Modeling","url":"https://arxiv.org/pdf/2208.04933v3","locator":"§3–4、S4との対応・並列scan、Table 7"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## チャネルごとに状態を持つか、一つの状態に書くか
+S4の構成は複数の一入力一出力SSMを並べて特徴を混ぜます。S5は多入力多出力の一つのSSMを中心に置きます。入力幅H、状態幅PならBはP×H、CはH×Pで、複数成分の入力が同じ状態へ書き込み、そこから複数成分を読みます。
+
+<Formula tex={String.raw`h_t=\bar A h_{t-1}+\bar B u_t,\qquad y_t=Ch_t+Du_t`} />
+
+## 前半と後半を先に別々に計算できる？
+1成分の説明例で時刻1の更新を h↦0.5h＋2、時刻2を h↦0.5h＋3とします。二つを順に通すと h↦0.25h＋4。初期0なら出力状態4です。更新を「倍率・加算値」の組で表すと、区間の合成ができます。
+
+<Formula tex={String.raw`(a_2,b_2)\circ(a_1,b_1)=(a_2a_1,\ a_2b_1+b_2)`} />
+
+結合の括弧を変えても合成結果は同じなので、各接頭区間の結果をparallel scanで計算できます。実モデルは状態遷移を対角化した表現で効率化し、S4との関係から初期化と尺度を設計します。単に状態数を削るだけの方法ではありません。
+
+著者のLong Range ArenaではTable 7の平均87.46、長いPath-Xの精度98.58%を報告しました。これは特定の初期化・非線形ブロックを含むモデル全体の値です。線形状態の合成可能性は、任意の非線形RNNの更新も同じ形でscanできるという意味ではありません。

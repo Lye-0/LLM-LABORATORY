@@ -1,0 +1,36 @@
+---
+uid: "paper:arch-retentive-network"
+kind: "paper"
+title: "RetNet――同じ履歴を行列・逐次・チャンクで読む"
+description: "過去の情報がどれだけ残るかを数値で追い、学習と生成の計算を結ぶ。"
+domains: ["architectures","inference"]
+aliases: ["retentive network"]
+year: 2023
+originalTitle: "Retentive Network: A Successor to Transformer for Large Language Models"
+authors: "Yutao Sun, Li Dong, Shaohan Huang, Shuming Ma, Yuqing Xia, Jilong Xue, Jianyong Wang, Furu Wei"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2307.08621"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:kv-cache"]
+related: [{"id":"paper:arch-linear-transformer","reason":"線形Attentionの累積状態と比較する"}]
+sources: [{"title":"Retentive Network: A Successor to Transformer for Large Language Models","url":"https://arxiv.org/pdf/2307.08621v4","locator":"§2–4、Multi-Scale Retentionと性能評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 学習と生成で、履歴の読み方を変える
+RetNetは、Decoderの各層で過去のKeyとValueの積を状態に足し、現在のQueryで読み出す。古い情報には距離に応じた減衰を掛ける。Headごとに減衰率を変えると、直前に敏感なHeadと、長く情報を保持するHeadを同じ層に置ける。位置に応じた位相、Headの正規化、ゲート付きの出力を組み合わせる。
+
+## 生成中に一つ前のTokenを忘れる量
+位置の回転を省き、Key・Valueの次元をそれぞれ1、減衰率を0.5とする。実際の状態はKey次元×Value次元の行列である。
+<Formula tex={String.raw`S_t=\gamma S_{t-1}+k_t^\top v_t,\qquad y_t=q_tS_t`} />
+<CalculationPath steps={[{"label":"前の状態","value":"4 × 0.5 = 2"},{"label":"現在を加える","value":"2 + 1 × 3 = 5"},{"label":"Queryで読む","value":"2 × 5 = 10"}]} caption="教育用の1 Head。5は次の位置へ渡し、10は今の位置の出力になる。" />
+学習時は各位置対の積に距離依存の減衰を掛けた下三角行列で全位置を並列計算できる。長い学習列ならチャンク内を並列に、チャンク間を状態でつなぐ。ここで変わるのは同じ和をまとめる順序である。
+
+## 並列に読んでも古い情報は同じ比率で残るか
+減衰0.5、過去から順に書込みが2、4、6なら、逐次更新は2→5→8.5。最後の位置からまとめて読むと0.5²×2＋0.5×4＋6＝8.5になる。この距離による係数を行列の各位置に置いたものが並列形で、未来側の係数はゼロになる。
+
+## 長い入力では何が効くか
+著者は1.3B、2.7B、6.7B規模を比較し、生成時には履歴長に対して一定サイズの状態を利用した。長い系列ではKV Cacheを伸ばす方式よりメモリ面で有利になる。一方、固定次元の状態には複数の記憶が重なり、過去のすべてのTokenを個別に取り出せる保証はない。

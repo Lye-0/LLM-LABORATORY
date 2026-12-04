@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-pipedream"
+kind: "paper"
+title: "PipeDream――順伝播時の重みを残しつつ逆伝播を重ねる"
+description: "複数バッチが流れているとき、どの版の重みで勾配を計算するかをたどる。"
+domains: ["systems","optimization"]
+aliases: ["pipedream"]
+year: 2018
+originalTitle: "PipeDream: Fast and Efficient Pipeline Parallel DNN Training"
+authors: "Aaron Harlap, Deepak Narayanan, Amar Phanishayee, Vivek Seshadri, Nikhil Devanur, Greg Ganger, Phil Gibbons"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1806.03377"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:batch","lesson:autograd"]
+related: [{"id":"paper:arch-gpipe","reason":"勾配をまとめて同期更新する方式と比べる"}]
+sources: [{"title":"PipeDream: Fast and Efficient Pipeline Parallel DNN Training","url":"https://arxiv.org/pdf/1806.03377v1","locator":"§2–5、1F1B、weight stashing、分割探索"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## GPUの空き時間を減らすと、重みの版がずれる
+連続する層を各装置に配置し、異なるバッチの順伝播と逆伝播を重ねる。PipeDreamは初期の充填後、順伝播一つと逆伝播一つを交互に流す。プロファイルから層の分割点や重い段の複製も選ぶ。
+
+## 過去のForwardに戻るには何を保存するか
+一つの段を教育用に y＝wx とし、上流から来る勾配を1とする。バッチAが通ったときの重みが2で、戻ってくるまでにBの更新で3になったとする。
+<Formula tex={String.raw`\left.\frac{\partial L}{\partial x}\right|_{\mathrm A}=1\cdot w_{\mathrm A}=2`} />
+現在の3で逆伝播すると、Aの計算時の局所勾配と違う。各段で順伝播時の重みの版を控えるweight stashingにより、そのバッチの逆伝播で同じ版を読める。非同期に蓄積した勾配を適用するので、すべてのバッチを同一の最新版で評価する同期SGDとは更新の列が異なる。
+
+## スループットだけで判断できるか
+著者は5種類のDNNと2種類のGPUクラスタで、比較構成によって目標精度までの時間が最大約5倍短くなると報告した。重みの旧版や活性値を置く余地、段の負荷差、勾配の古さが大きい場合の収束まで確認する必要がある。

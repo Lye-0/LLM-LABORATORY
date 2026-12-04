@@ -1,0 +1,34 @@
+---
+uid: "paper:arch-flashdecodingpp"
+kind: "paper"
+title: "FlashDecoding++――1 Token生成の小さい行列積を速くする"
+description: "分割Attentionの正規化と、小バッチ向けの重み読み込みを一緒に最適化する。"
+domains: ["inference","systems"]
+aliases: ["flashdecodingpp"]
+year: 2023
+originalTitle: "FlashDecoding++: Faster Large Language Model Inference on GPUs"
+authors: "Ke Hong, Guohao Dai, Jiaming Xu, Qiuli Mao, Xiuhong Li, Jun Liu, Kangdi Chen, Yuhan Dong, Yu Wang"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2311.01282"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:linear"]
+related: [{"id":"paper:arch-flashattention2","reason":"多数のQueryがある学習時との違いを見る"}]
+sources: [{"title":"FlashDecoding++: Faster Large Language Model Inference on GPUs","url":"https://arxiv.org/pdf/2311.01282v4","locator":"§3–5、unified max、flat GEMMとエンジン比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## プロンプト処理と1 Token生成では行列の形が違う
+Decodeの各ステップでは、一つの要求につき新しいQueryがほぼ1行しかない。過去のKVを複数区間に割ると並列度は増えるが、区間どうしのSoftmaxの正規化や、小さなバッチでの重みの読み出しが負担になる。著者はAttentionだけでなくLinearの計算も対象にした。
+
+## 同じ基準で指数を計算すると、何を足せるか
+スコア0と1、Valueが2と4の二つの区間を考える。両方に共通のシフト1を引くと、区間から返す分子と分母をそのまま足せる。
+<Formula tex={String.raw`y=\frac{2e^{-1}+4e^0}{e^{-1}+e^0}\approx3.46`} />
+安定性のため通常は入力ごとの最大値に合わせて指数を計算する。本論文は事前に観察した分布から共通の値を使う実行を設計し、同期と再スケールを減らす。極端な値への数値安全性は正確さと併せて見る必要がある。LinearではGPU上のメモリ階層へ効率よく重みを運び、入力形状に応じて実装を選ぶ。
+
+## どのモデルに同じ基準値を使えるか
+著者はLlama 2 7BでSoftmax入力の99.99%超が−16.8から6.5に収まるという観測を利用した。一方、より広い分布だったOPT-6.7Bではこの最適化を適用しなかった。共通シフトを引く恒等式は常に成り立つが、浮動小数点で指数が表現できる範囲はモデルによって異なるからである。
+
+## どこを測った高速化か
+著者はNVIDIAとAMDのGPUで評価した。§6.2のDecode比較ではFlashDecodingに対して平均1.21倍、そのうちTesla A100で平均1.37倍を報告した。単独カーネルの最大倍率とは区別したい。Decodeのバッチサイズ、入力長、機器が変われば律速箇所も変わる。

@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-sequence-parallel"
+kind: "paper"
+title: "Sequence Parallelism――層の境目で活性値を系列方向に分ける"
+description: "Tensor並列で複製される活性値と、保存せずに再計算する中間値を見分ける。"
+domains: ["systems","optimization"]
+aliases: ["sequence parallel"]
+year: 2022
+originalTitle: "Reducing Activation Recomputation in Large Transformer Models"
+authors: "Vijay Korthikanti, Jared Casper, Sangkug Lym, Lawrence McAfee, Michael Andersch, Mohammad Shoeybi, Bryan Catanzaro"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2205.05198"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:tensor"]
+related: [{"id":"paper:arch-megatron-lm","reason":"Linearを分割したときに残る複製を確認する"}]
+sources: [{"title":"Reducing Activation Recomputation in Large Transformer Models","url":"https://arxiv.org/pdf/2205.05198v1","locator":"§3–5、sequence parallelism・selective recomputation・530B測定"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 重みを分けても、逆伝播用の活性値が残る
+Megatron型のTensor並列では、AttentionやMLPの行列積を分割していても、LayerNormやDropoutの入力が各GPUに複製される。これらは一つのTokenの隠れ次元を持てば計算できる。著者はその区間だけ系列方向に分け、別の工夫としてAttention内部の保存コストが高い中間値を選んで再計算した。
+
+## 系列8、隠れ幅4を2台に置く
+説明用にバッチは1とする。複製すれば各GPUが8×4＝32要素を持つ。前半と後半に分けると局所的な演算は各4×4＝16要素でよい。
+<CalculationPath steps={[{"label":"系列で分割","value":"GPU0は位置0〜3、GPU1は4〜7"},{"label":"必要時に集約","value":"層内の列並列Linearに渡す"},{"label":"再び分割","value":"部分出力を加算し、系列の担当位置を保持"}]} caption="All-GatherとReduce-Scatterを境界に置く。" />
+これはあらゆるAttentionが半分の系列しか見ないという意味ではない。どの演算がTokenごとに独立かを見分けて分割する。
+
+## どの条件で差が出たか
+530B規模・2240基のA100で、著者はモデルのFLOPs利用率が42.1%から54.2%になったと報告した。差は12.1ポイント、相対では約29%。再計算削減と並列配置を合わせた結果であり、GPU台数やモデル幅を変えると通信の比重も変わる。

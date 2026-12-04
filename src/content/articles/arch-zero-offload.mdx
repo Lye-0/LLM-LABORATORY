@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-zero-offload"
+kind: "paper"
+title: "ZeRO-Offload――逆伝播とAdam更新をGPUとCPUで分担する"
+description: "学習状態のうち、どの値を移せばGPUメモリを空けながら更新できるかを読む。"
+domains: ["systems","optimization"]
+aliases: ["zero offload"]
+year: 2021
+originalTitle: "ZeRO-Offload: Democratizing Billion-Scale Model Training"
+authors: "Jie Ren, Samyam Rajbhandari, Reza Yazdani Aminabadi, Olatunji Ruwase, Shuangyan Yang, Minjia Zhang, Dong Li, Yuxiong He"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2101.06840"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:inference-memory"]
+related: [{"id":"paper:arch-zero","reason":"同一装置群での状態分割から読む"}]
+sources: [{"title":"ZeRO-Offload: Democratizing Billion-Scale Model Training","url":"https://arxiv.org/pdf/2101.06840v1","locator":"§3–6、データフロー分割、CPU Adam、13B実験"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 容量の大きいCPUメモリをどこに使うか
+行列積の多いForward・BackwardをGPUに残し、Adamの更新とFP32の状態をCPUへ置く。ZeRO-Offloadは単に重みを順に退避するのでなく、計算グラフのどこを装置境界にすると転送量とCPU計算量を抑えられるかを選んだ。
+
+## 重み一要素の往復
+GPU側にFP16重みがあり、逆伝播でその勾配を得たとする。CPUは勾配を受け取り、保存していたFP32のマスター重みと二つのモーメントを更新する。
+<CalculationPath steps={[{"label":"GPU","value":"Forward・Backwardで勾配を得る"},{"label":"CPU","value":"勾配からモーメントとマスター重みを更新"},{"label":"GPU","value":"更新後の低精度重みで次のForward"}]} caption="Adamのモーメント自体は各ステップで往復させずCPU側に保つ。" />
+たとえば10億要素なら、FP32の三配列だけで約12 GB。これをCPUに保持する効果は大きいが、毎ステップの勾配と新しい重みには転送時間がかかる。
+
+## 一台でどのサイズを扱えたか
+著者は32 GBのV100を1台使い、最大13B規模を学習した。CPU Adamを最適化し、更新や通信を他の処理と重ねることも検討している。この数字にはホスト側のメモリと演算能力が必要で、GPU内にモデルのすべての学習状態が収まったことを意味しない。

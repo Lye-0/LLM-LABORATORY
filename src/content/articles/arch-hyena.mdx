@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-hyena"
+kind: "paper"
+title: "Hyenaが長い畳み込みと入力依存ゲートを交互に置く理由"
+description: "距離別のフィルタと内容で変わる倍率を分け、静的な畳み込みより表現が増える仕組みを見る。"
+domains: ["architectures","systems"]
+aliases: ["hyena"]
+year: 2023
+originalTitle: "Hyena Hierarchy: Towards Larger Convolutional Language Models"
+authors: "Michael Poli, Stefano Massaroli, Eric Nguyen, Daniel Y. Fu, Tri Dao, Stephen Baccus, Yoshua Bengio, Stefano Ermon, Christopher Ré"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2302.10866"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:transformer-block"]
+related: [{"id":"paper:arch-h3","reason":"乗算と長いフィルタの別の組み合わせを比べる"}]
+sources: [{"title":"Hyena Hierarchy: Towards Larger Convolutional Language Models","url":"https://arxiv.org/pdf/2302.10866v3","locator":"§3–5、implicit long convolution・data control、The Pile計算量比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 長い窓で全てを混ぜるだけでは足りない
+普通の畳み込みは同じ距離なら常に同じ係数を用います。Hyenaは距離を入力とする小さなネットワークで長いフィルタを生成し、FFTによる畳み込みと入力から作るゲートの要素積を階層的に交互適用します。T×TのQuery–Key表を明示せず、どこを強めるかを入力で変えられます。
+
+## ある位置の寄与を追う
+教育例で過去1位置の係数を0.5、現在を1とし、値(4,2)を混ぜると現在の混合結果は4です。過去側の入力ゲートを0.25にしてから混ぜれば 0.5×(0.25×4)＋2＝2.5。これに現在位置のゲート2を掛けると5です。入力ゲートを変える操作と、混合後の出力全体を2倍する操作は入れ替えられません。
+
+<Formula tex={String.raw`y=D_{\rm out}\,H\,D_{\rm in}\,v`} />
+
+Dは各位置の内容で変わる対角行列、Hは位置差に対応する畳み込み行列です。この式は一段の説明で、論文の高次演算はこの組合せを重ねます。フィルタを暗黙に生成することで長さごとに独立した全係数を持つ必要はありません。
+
+## 演算だけの速度と訓練品質を分ける
+著者は長さ8Kや64Kでの演算ベンチマークと、言語モデル全体の学習を別々に報告しました。The Pileの335M規模では、系列長2KでTransformerと同程度のPerplexityに必要な総FLOPsを約20%削減したとしています。長さ64Kでの演算速度比をそのままエンドツーエンドの生成速度にはできません。FFTの実装やバッチ、推論時の履歴管理が変わるためです。

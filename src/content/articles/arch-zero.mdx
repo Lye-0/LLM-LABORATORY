@@ -1,0 +1,41 @@
+---
+uid: "paper:arch-zero"
+kind: "paper"
+title: "ZeRO――データ並列で重複する学習状態を分けて持つ"
+description: "FP16の重み、勾配、Adam状態を順に分割したときの一台当たりの容量を数える。"
+domains: ["systems","optimization"]
+aliases: ["zero"]
+year: 2019
+originalTitle: "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"
+authors: "Samyam Rajbhandari, Jeff Rasley, Olatunji Ruwase, Yuxiong He"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:1910.02054"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:tensor"]
+related: [{"id":"paper:arch-zero-offload","reason":"分割の後にCPUの記憶域も使う構成へ進む"}]
+sources: [{"title":"ZeRO: Memory Optimizations Toward Training Trillion Parameter Models","url":"https://arxiv.org/pdf/1910.02054v3","locator":"§3–8、optimizer state・gradient・parameter partitioningと性能"}]
+---
+
+
+
+## 同じモデルを載せたGPUに、なぜ同じAdam状態が要るのか
+データ並列では各GPUが違うミニバッチで勾配を出す。更新を計算する責任を重みの区画ごとに割り当てれば、全GPUが全パラメータのAdam状態を持つ必要はない。ZeROはその発想を勾配と重みにも順に適用する。
+
+## 8台で何バイトになるか
+FP16重み2バイト、FP16勾配2、FP32のマスター重みと二つのモーメント計12を仮定する。下は元の全要素数で割った一台当たりの永続状態である。
+
+|分割対象|計算|バイト/要素|
+|---|---|---:|
+|通常の複製|2＋2＋12|16|
+|更新状態|2＋2＋12/8|5.5|
+|さらに勾配|2＋14/8|3.75|
+|さらに重み|16/8|2|
+
+最後の方式では、その層を使うときに重みの必要部分を集める。勾配を担当装置に集約し、担当範囲を更新する。活性値、通信バッファ、一時的に集めた重みは表に含まれない。
+
+## 担当が1台なら、ほかのGPUはどう計算するか
+装置AとBが半分ずつ重みを所有する例では、必要な層を両者が一時的に集め、それぞれ別の入力でForwardを行う。Backwardで出た勾配は同じ要素について装置間で足し、所有者の側に集約する。次の更新もその所有者が行う。したがって「分割して保存する」ことと「各GPUのモデルが入力の一部分しか計算できない」ことは別である。
+
+## 記憶節約と通信の交換条件
+著者は400 GPUで100B規模までの学習と15 PFLOP/s超の処理を報告した。分割段階が上がるとメモリ面で有利だが、通信のタイミングやバケットの大きさによって計算を待たせる可能性もある。

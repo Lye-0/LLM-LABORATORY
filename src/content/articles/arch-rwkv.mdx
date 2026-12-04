@@ -1,0 +1,37 @@
+---
+uid: "paper:arch-rwkv"
+kind: "paper"
+title: "RWKVは時間で減衰する重み付き平均をどう持ち越すのか"
+description: "時間混合とチャネル混合を分け、分子と分母だけで次位置を処理する。"
+domains: ["architectures","inference"]
+aliases: ["rwkv"]
+year: 2023
+originalTitle: "RWKV: Reinventing RNNs for the Transformer Era"
+authors: "Bo Peng, Eric Alcaide, Quentin Anthony, Alon Albalak, Samuel Arcadinho, Stella Biderman, Huanqi Cao, Xin Cheng, Michael Chung, Matteo Grella, Kranthi Kiran GV, Xuzheng He, Haowen Hou, Jiaju Lin, Przemyslaw Kazienko, Jan Kocon, Jiaming Kong, Bartlomiej Koptyra, Hayden Lau, Krishna Sri Ipsit Mantri, Ferdinand Mom, Atsushi Saito, Guangyu Song, Xiangru Tang, Bolun Wang, Johan S. Wind, Stanislaw Wozniak, Ruichong Zhang, Zhenyuan Zhang, Qihang Zhao, Peng Zhou, Qinghua Zhou, Jian Zhu, Rui-Jie Zhu"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2305.13048"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:transformer-block"]
+related: [{"id":"paper:arch-retentive-network","reason":"減衰する行列状態を用いる別の設計と比べる"}]
+sources: [{"title":"RWKV: Reinventing RNNs for the Transformer Era","url":"https://arxiv.org/pdf/2305.13048v2","locator":"§3、RWKV-4のtime mixing・channel mixing、モデル規模別言語評価"}]
+---
+
+
+
+## 各位置のKVを毎回並べずに生成したい
+この論文のRWKVは再帰的に処理できる時間混合と、位置内の特徴を変換するチャネル混合を積みます。前の位置の入力と今の入力を成分別に混ぜてKey、Value、Receptanceなどを作り、過去のValueを時間減衰とKeyの大きさで平均します。現在位置には独立のボーナスもあります。
+
+時間方向の混合で作った特徴はチャネル方向にも変換されます。この二つは、どの過去を使うかと、同じ位置の複数特徴をどう組み合わせるかという別の役割です。計算状態を一定量にできる理由を考えるときは、前者が過去を集約する箇所を追います。
+
+## 1成分の履歴が更新される順番
+現在ボーナスと最終ゲートを省き、Keyの指数を1、1時刻ごとの過去の倍率を1/2とする教育例です。値2を読んだ時点では分子2、分母1。次に値8を入れると分子は2/2＋8＝9、分母は1/2＋1＝1.5、出力は6です。履歴の2件を保存していなくても同じ加重平均が出ます。
+
+| 段階 | 旧履歴の影響 | 現在の影響 |
+|---|---:|---:|
+| 値への重み | 0.5 | 1 |
+| 正規化後 | 1/3 | 2/3 |
+
+実装では指数計算の安定化のため尺度も保持します。各Queryが全ての過去Keyとの新しい内積を取る通常のAttentionと異なり、固定サイズ状態に残った情報から出力を作るため、履歴を復元できるとは限りません。
+
+著者はモデルを最大14Bまで拡張し、同規模Transformerに近い言語タスク性能を報告しました。訓練では系列をまとめて計算でき、生成1ステップの状態量は処理済み長さに依存しません。ただし重み本体はモデル規模に応じて増えます。後続RWKVの版で更新則は変わるため、ここで扱う論文の計算をそのまま全版に当てはめないようにします。

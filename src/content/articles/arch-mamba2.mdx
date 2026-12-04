@@ -1,0 +1,31 @@
+---
+uid: "paper:arch-mamba2"
+kind: "paper"
+title: "Mamba-2――状態の更新をブロック行列でまとめる"
+description: "再帰を行列の積に書き直し、GPUで同時に処理できる範囲を確かめる。"
+domains: ["architectures","systems"]
+aliases: ["mamba2"]
+year: 2024
+originalTitle: "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality"
+authors: "Tri Dao, Albert Gu"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2405.21060"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:decoder-stack"]
+related: [{"id":"paper:mamba","reason":"選択的SSMの入力依存性を復習する"}]
+sources: [{"title":"Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality","url":"https://arxiv.org/pdf/2405.21060v1","locator":"§3–8、SSDの分解と速度比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 過去を一つずつ追わずに同じ出力を求めたい
+Mamba-2は、入力に応じて状態を更新するSSMを、一部の重みを共有する構造化行列として扱う。Head内の遷移をスカラー倍に限定すると、過去の入力が出力へ残る係数を簡単に書ける。著者はこの対応をState Space Dualityと呼ぶ。
+
+## どの部分を行列積にできるか
+教育用に状態と入力・出力を各1次元、初期状態を0とする。入力を書き込む係数と状態を読む係数を1、遷移を0.5に固定する。
+<Formula tex={String.raw`h_t=0.5h_{t-1}+x_t,\qquad \begin{pmatrix}y_1\\y_2\\y_3\end{pmatrix}=\begin{pmatrix}1&0&0\\0.5&1&0\\0.25&0.5&1\end{pmatrix}\begin{pmatrix}2\\4\\1\end{pmatrix}=\begin{pmatrix}2\\5\\3.5\end{pmatrix}`} />
+先頭2位置を一つのチャンクにすると、3番目は境界状態5を受け取って0.5倍し、自分の入力1を足せばよい。実物では入力依存の書込・読出ベクトルと区間中の遷移の積が各係数を決める。チャンク内の寄与を密な行列積にし、境界の小さな状態だけをチャンク間で渡す。
+
+## 論文の速度はどの部分の値か
+著者は選択的SSMの計算部で従来のMambaの走査に対して約2〜8倍の高速化を報告した。GPUの行列積を使える利点は、状態次元やチャンク長で変わる。モデル全体には入出力射影やゲートも含まれるので、この倍率を1回答の生成時間にそのまま掛けることはできない。
