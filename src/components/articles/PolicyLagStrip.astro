@@ -1,0 +1,9 @@
+---
+const rows=[
+ {name:'生成GPU A',jobs:['旧版で短文','完了','新版で次の文','生成中']},
+ {name:'生成GPU B',jobs:['旧版で長文','生成中','生成中','旧版が完了']},
+ {name:'学習GPU',jobs:['別のデータ','短文などで更新','重み更新済み','長文を受け取る']},
+];
+---
+<figure><figcaption>同じ時刻に始めても、長い応答の到着時には重みが変わる</figcaption><div class="table"><table><thead><tr><th>担当</th>{[1,2,3,4].map(t=><th>時点{t}</th>)}</tr></thead><tbody>{rows.map(r=><tr><th>{r.name}</th>{r.jobs.map((v,i)=><td class:list={[i===3&&'last']}>{v}</td>)}</tr>)}</tbody></table></div><p>各枠の長さ・GPU数は模式例。古さは壁時計だけでなく、どの版の確率で応答を選んだかで記録できる。</p></figure>
+<style>figure{border:1px solid var(--line);padding:.8rem;margin:1rem 0}figcaption{font-weight:700}.table{max-width:100%;overflow-x:auto}table{min-width:26rem;width:100%;border-collapse:collapse}td,th{border:1px solid var(--line);padding:.45rem;text-align:left}.last{background:var(--surface);color:var(--accent)}p{color:var(--muted);margin-bottom:0}</style>

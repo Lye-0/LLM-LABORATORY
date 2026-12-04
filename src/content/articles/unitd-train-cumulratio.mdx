@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-cumulratio"
+kind: "paper"
+title: "CTPOは、あるTokenを学ぶ時点までの確率比だけをなぜ掛けるか"
+description: "一語の比、接頭辞までの積、完結文全体の積を並べ、履歴分布のずれと将来のばらつきを区別する。"
+domains: ["optimization","reasoning"]
+aliases: ["cumulratio","Rethinking Importance Sampling in LLM Policy Optimization: A Cumulative Token Perspective"]
+year: 2026
+originalTitle: "Rethinking Importance Sampling in LLM Policy Optimization: A Cumulative Token Perspective"
+authors: "Yuheng Zhang, Chenlu Ye, Shuowei Jin, Changlong Yu, Wei Xiong, Saurabh Sahu, Nan Jiang"
+version: "arXiv v1を参照。初回投稿年で分類"
+identifiers: ["arxiv:2605.07331"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.07331v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:a33train-gspo","reason":"長さ正規化した系列単位の比と比較"},{"id":"paper:unitd-train-impala","reason":"異なる行動方策からの軌道を補う目的"}]
+sources: [{"title":"Rethinking Importance Sampling in LLM Policy Optimization: A Cumulative Token Perspective","url":"https://arxiv.org/pdf/2605.07331v1","locator":"§3–5、cumulative token IS、位置依存のlog clip、tool-integrated reasoning"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 今学ぶ2語目が同じでも、そこへたどり着く頻度が違う
+
+古い方策で集めた文の2語目を使うとき、現在の方策と古い方策でその語の条件付き確率が等しくても、1語目の確率が違えば、同じ履歴が現れる頻度は変わります。逆に3語目以降の確率変動まで掛けると、2語目までの観測に不要なばらつきを持ち込む場合があります。著者は時刻tまでの接頭辞に対する累積比を解析しました。
+
+<Matrix corner="3語の授業例" rows={["1語目","2語目","3語目"]} columns={["その語だけの π/μ","そこまでの積","完結文の積"]} cells={[["2","2","1"],["1","2","1"],["0.5","1","1"]]} emphasis={[[],[1],[]]} caption="第2時点の接頭辞には現在の方策で2倍の質量がある。その場の比1にも、将来で相殺された全体比1にもこの違いが出ない。" />
+
+<Formula tex={String.raw`w_{1:t}=\prod_{j=1}^t\frac{\pi(y_j\mid y_{<j},x)}{\mu(y_j\mid y_{<j},x)}`} />
+
+この式は所定の接頭辞の確率比として厳密です。論文のToken単位の勾配の導出では、到達済みの履歴に関する補正を行いつつ、全系列比を使う場合の後続の変動を減らします。未知の将来の報酬を含む任意の量に、接頭辞の比だけを掛ければ期待が必ず一致するという定理ではありません。実用版CTPOは累積log比の幅が位置とともに変わることを踏まえ、√tに応じた範囲を使ってクリップするので、その時点からバイアスと分散の選択も加わります。
+
+著者はツールを使う数理推論で二つのモデル規模と複数の数学ベンチマークを比較し、調べた条件の平均でGRPO・GSPO等を上回ったと報告しました。2026年5月初出の参照原稿による結果で、累積比がどの生成長や報酬評価でも最善だと確定したわけではありません。

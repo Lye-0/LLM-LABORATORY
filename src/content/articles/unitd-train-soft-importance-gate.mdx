@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-soft-importance-gate"
+kind: "technology"
+title: "確率比の微分とlog確率の微分は、同じグラフでも違う"
+description: "滑らかな比のゲートを微分する変数を切り分け、正のadvantageを持つTokenの更新量を二段で計算する。"
+domains: ["optimization","data"]
+aliases: ["policy gradient gate","ratio derivative"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-sapo","reason":"温度つきシグモイドの導入"},{"id":"paper:unitb-train-ppo","reason":"ハードクリップで更新が止まる条件"}]
+sources: [{"title":"Soft Adaptive Policy Optimization","url":"https://arxiv.org/pdf/2511.20347","locator":"§3、Eq. 5–7、log-policy gradientへの変換"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 「勾配が0.42倍」と言うとき、何を動かした微分か
+
+生成時のlog確率をℓ₀、更新中をℓとすれば比 r=exp(ℓ−ℓ₀)。比の関数fにadvantage Aを掛けた目標があるとき、rが一単位動く感度とℓが一単位動く感度は異なります。比の傾きが小さくても最後にrが掛かるためです。
+
+<Formula tex={String.raw`\frac{\partial[A f(r)]}{\partial\ell}=A\,f'(r)\frac{\partial r}{\partial\ell}=A\, f'(r)\,r`} />
+
+<Matrix corner="A=1、温度2" rows={["生成時と同じ","確率比2","確率比3"]} columns={["f′(r)","ℓへの勾配係数"]} cells={[["1","1"],["約0.420","約0.840"],["約0.071","約0.212"]]} emphasis={[[],[1],[1]]} caption="正のadvantageを固定。これがニューラル重みへの完全な勾配ではなく、さらにlog確率の重み微分が掛かる。" />
+
+fをPPO型のクリップに変えれば、目標のどの分岐が採用されたかとadvantageの符号で更新が変わります。one-hotの正答ラベルを学ぶ通常のCross Entropyと、報酬から作った符号付き微分を大きさだけで比較しないようにします。

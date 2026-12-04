@@ -13,3 +13,7 @@
 ## D03　価値推定と記録に基づく行動
 
 Double DQN、Prioritized Replay、Dueling、C51、CQL、IQL、Decision Transformer、Trajectory Transformerの8研究を収録。最大の選択バイアス、expectileとquantile、次の目標リターン、格子射影とモーメント、記録外行動の識別不能性の5技術。ReturnAtomsの図で1.25から二つの支持点へ分かれる確率質量を示した。独立レビューで抽選補正、Duelingの基準値、CQLとIQLの異なる学習信号、平均を保っても分散0.1875が生じること、3→6のexpectileの変化、DTとTTの行動決定を確認。原論文のHopper-mediumの値58.0を照合。915ページ隔離ビルド。3つの式をモバイル向けに分け、D担当38教材×4条件（152表示）通過。
+
+## D04　生成方策と学習方策のずれ
+
+IMPALA、Retrace、逐次二重頑健オフ方策評価、AReaL、CTPO、CIS、SAPO、2026年12月1日初出のGRACE論文。5技術では上限の不足質量・接頭辞での条件付き期待・重み版とエンジン別の測定・残差補正の分散・log確率への微分を別々に検算できる。PolicyLagStripは短い回答と長い回答が異なる重み版のLearnerへ届く時系列を示す。独立読者と原典を確認し、重み再配布時の測定文を修正。V-trace 2.35、Retrace 1.4608、DRの期待2.6、累積比(2,2,1)、確信度で変わる上限、SAPOのrに関する微分とlog確率に関する微分の違いを検査。928ページ隔離ビルド。2式の改行を修正し51教材×4条件（204表示）通過。

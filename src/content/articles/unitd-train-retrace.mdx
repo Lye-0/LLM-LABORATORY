@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-retrace"
+kind: "paper"
+title: "Retraceは、異なる方策の軌道の先をどこまで信用するか"
+description: "各一歩の比を切り詰めた係数を掛け、適合しにくい行動の後からの誤差がどう減衰するかを計算する。"
+domains: ["optimization","foundations"]
+aliases: ["retrace","Safe and Efficient Off-Policy Reinforcement Learning"]
+year: 2016
+originalTitle: "Safe and Efficient Off-Policy Reinforcement Learning"
+authors: "Rémi Munos, Tom Stepleton, Anna Harutyunyan, Marc G. Bellemare"
+version: "arXiv v2を参照。NeurIPS 2016掲載。初回投稿年で分類"
+identifiers: ["arxiv:1606.02647"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2016/hash/c3992e9a68c5ae12bd18488bc579b30d-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-impala","reason":"状態価値のV-traceと役割を比較"}]
+sources: [{"title":"Safe and Efficient Off-Policy Reinforcement Learning","url":"https://arxiv.org/pdf/1606.02647v2","locator":"§2–4、Retrace(λ)の係数と収束解析、Atari"},{"title":"NeurIPS 2016 掲載記録","url":"https://proceedings.neurips.cc/paper/2016/hash/c3992e9a68c5ae12bd18488bc579b30d-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 手元の軌道が途中で今の方策と違う行動を取ったら
+
+状態と行動の価値Qを学ぶとき、一歩の報酬だけでなく、その後に見た複数のTD差を手前へ戻せます。すべての軌道を一律に信用すれば、記録方策がたまたま選んだ、今の方策ではめったに選ばない行動の結果も大きく影響します。Retraceは各行動の選択確率比から trace 係数を作り、後続の修正を選択的に減らします。
+
+<Formula tex={String.raw`c_t=\lambda\min\{1,\pi(a_t\mid s_t)/\mu(a_t\mid s_t)\}`} />
+
+<Matrix corner="初期Q(s₀,a₀)へ戻す" rows={["最初のTD差","次のTD差","もう一つ先"]} columns={["掛ける係数（γ=.9）","仮のTD差","補正"]} cells={[["1","1","1"],[".9×.4","2",".72"],[".9²×.4×.8","−1","−.2592"]]} emphasis={[[],[],[2]]} caption="λ=.8、後続行動のπ/μを0.5と2とするとc₁=.4、c₂=.8。補正の和は1.4608。" />
+
+ここでのTD差には、次状態で**評価したい方策πの行動平均**から作る教師値が含まれます。λ=0なら先まで伝える項が消え、一歩分の修正だけになります。比が1を超える方向を切るので、積の爆発を抑えつつ、πが選びやすい軌道では学習の信号を何歩も戻せます。
+
+著者は一般のreturn-based演算子の枠内で、条件のもとで方策評価の縮小性と制御の収束を解析し、Atariでも方法を比較しました。ここでの理論保証は表形式や探索条件を含み、そのまま任意のLLMと非線形の近似器での単調改善を与えるわけではありません。

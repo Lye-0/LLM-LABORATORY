@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-sapo"
+kind: "paper"
+title: "SAPOは、方策が大きく変わったTokenだけをどう滑らかに弱めるか"
+description: "重要度比に対するシグモイドの微分を比べ、PPO型のハードな打ち切りと学習信号を区別する。"
+domains: ["optimization","reasoning"]
+aliases: ["sapo","Soft Adaptive Policy Optimization"]
+year: 2025
+originalTitle: "Soft Adaptive Policy Optimization"
+authors: "Chang Gao, Chujie Zheng, Xiong-Hui Chen, Kai Dang, Shixuan Liu, Bowen Yu, An Yang, Shuai Bai, Jingren Zhou, Junyang Lin"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2511.20347"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2511.20347v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-ppo","reason":"クリップが働く条件"},{"id":"paper:a33train-gspo","reason":"応答単位の比と比較"}]
+sources: [{"title":"Soft Adaptive Policy Optimization","url":"https://arxiv.org/pdf/2511.20347v2","locator":"§2–4、式5–6、温度別のsoft gate、数学とQwen3-VL"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 一つの応答の中で、出現確率が変わったのはほんの数語かもしれない
+
+古い方策が選んだTokenの確率が現在の方策で大きく違えば、そのサンプルに大きな更新を任せるのは危険です。ただし一語だけの違いで応答全体の勾配を止めれば、残りの妥当な語の信号も消えます。SAPOは各Tokenの比rを滑らかな関数に通してからadvantageに掛けます。
+
+<Formula tex={String.raw`\begin{aligned}h&=\sigma(\tau(r-1))\\f(r)&=4h/\tau\\f'(r)&=4h(1-h)\end{aligned}`} />
+
+<Matrix corner="τ=2の例" rows={["r=1","r=2","r=3"]} columns={["シグモイドの入力","比rに対する局所微分"]} cells={[["0","1"],["2","約0.420"],["4","約0.071"]]} emphasis={[[1],[],[1]]} caption="表はfを比で微分した値。log確率に対する勾配には、比r自体の鎖微分とadvantageも掛かる。" />
+
+r=1付近では感度1を残し、離れるに従い連続的に応答を弱めます。原論文では正と負のadvantageで温度を分け、上振れ・下振れに同じ感度を強制しません。rを固定範囲へ切った場合のようなしきい値での急な勾配ゼロはありませんが、非常に外れた比では実質的に小さい更新になります。温度は生成時のsoftmax温度とは別の、更新目的の形を決めるパラメータです。
+
+著者は数学Reasoningの報酬付き訓練で同程度の予算のGRPO・GSPOと比較し、学習安定性とPass@1を報告しました。Qwen3-VL系列でも複数規模・課題への適用を示しています。ループの途中で見た比の値だけで正解を識別するものではなく、どの方向に強化するかは依然として報酬から作ったadvantageに依存します。

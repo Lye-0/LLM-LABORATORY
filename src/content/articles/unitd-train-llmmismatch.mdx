@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-llmmismatch"
+kind: "paper"
+title: "CISは、生成系と学習系の確率のずれをなぜ対数オッズで調整するか"
+description: "同じlog-oddsの変化を低確率Tokenと高確率Tokenに加え、確率比の上限が異なることを計算する。"
+domains: ["optimization","inference"]
+aliases: ["llmmismatch","Rethinking Training-Inference Mismatch in LLM Reinforcement Learning: Where It Arises and How to Correct It"]
+year: 2026
+originalTitle: "Rethinking Training-Inference Mismatch in LLM Reinforcement Learning: Where It Arises and How to Correct It"
+authors: "Tianrun Yu, Kaixiang Zhao, Shangzhe Li, Yuxiao Yang, Porter Jenkins, Weitong Zhang, Taylor W. Killian"
+version: "arXiv v1を参照。初回投稿年で分類"
+identifiers: ["arxiv:2609.32444"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2609.32444v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-train-areal","reason":"古い方策での生成と処理系そのものの違い"},{"id":"paper:unitd-train-twomismatch","reason":"新しい重みの再配布で消える成分を比較"}]
+sources: [{"title":"Rethinking Training-Inference Mismatch in LLM Reinforcement Learning: Where It Arises and How to Correct It","url":"https://arxiv.org/pdf/2609.32444v1","locator":"§3–5、log-odds displacement、confidence-aware truncation、数学ベンチマーク"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 保存した重みが同じなのに、同じTokenの確率が違う
+
+LLMの生成用エンジンと学習用エンジンは、カーネルや精度が異なる場合があります。生成系の確率をp、学習系をqとし、一つの候補とそれ以外の二択にまとめます。著者はlog-odds(q)−log-odds(p)というずれを測り、これを用いて確信度に応じた重要度比の打ち切りを設計しました。
+
+<Formula tex={String.raw`q=\frac{e^\delta p}{1-p+e^\delta p},\qquad \frac qp=\frac{e^\delta}{1-p+e^\delta p}`} />
+
+<Matrix corner="同じδ=ln 2" rows={["もとのp=.1","もとのp=.8"]} columns={["更新後q","比q/p"]} cells={[[".2/1.1≈.182","約1.818"],["1.6/1.8≈.889","約1.111"]]} emphasis={[[1],[1]]} caption="どちらもオッズは2倍。高確率側は1に近い上限があるので、確率比で見た伸びが小さい。" />
+
+このため正のlog-odds変位に一定の上限をつけると、重要度比の上限は低確率Tokenに緩く、高確率Tokenに厳しくなります。著者は観察したずれの分布が信頼度に対して概ね安定していることを動機に、このCISを提案しました。上限を置けば比の二乗のばらつきは制限されますが、切り捨てた部分がある限り一般に完全補正ではありません。
+
+2026年9月の原稿は三つのMoEモデル・五つの数学ベンチマークで比較し、各モデルでCISが対象ベンチマーク平均の最良値を得たと報告しました。下側にも一律に床を入れることは同じ操作ではなく、著者の比較ではその変更で保持データのaccuracyが落ちる場合を観測しています。仮のオッズ2倍は論文がすべての実装に推奨する上限ではありません。

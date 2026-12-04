@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-importance-cap-mass"
+kind: "technology"
+title: "重要度比の上限で、目標分布の何割を取り落とすか"
+description: "二択のサンプリング確率を固定して比を切り、残る質量・再正規化による別の偏りを計算する。"
+domains: ["optimization","data"]
+aliases: ["importance truncation","clipping bias"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-twomismatch","reason":"重み上限で残る偏りを監視する"},{"id":"paper:unitd-train-llmmismatch","reason":"確率ごとの上限を変える"}]
+sources: [{"title":"Refresh or Reweight?","url":"https://arxiv.org/pdf/2612.02058","locator":"bias floor、capped importance weights"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 上限を付けてもサンプル数を増やせば、元の確率へ戻るか
+
+行動ログの分布μ(A,B)=(.9,.1)、評価したいπ=(.6,.4)を考えます。Aの比は2/3、Bは4。比を2で切った後、ログ側の出現確率を掛けた量が、各候補から平均に寄与する質量です。
+
+<Matrix corner="行動" rows={["A","B","全体"]} columns={["元の目標質量","比の上限2で残る質量","不足"]} cells={[[".6",".9×(2/3)=.6","0"],[".4",".1×2=.2",".2"],["1",".8",".2"]]} emphasis={[[],[2],[2]]} caption="Bだけ報酬1、Aは0なら、真の期待報酬.4に対し、上限後の未正規化期待報酬は.2。" />
+
+重みをバッチ内で再正規化しても、無限にサンプルがある極限のB比率は.2/.8=.25。全質量を1へ戻すことと、Bが失った.2をBへ返すことは違います。等しい報酬しかないなら再正規化で答えは合いますが、一般の報酬では不足の分布が重要です。
+
+比の二乗が大きいままだと有限サンプルで推定が大きく振れます。上限を低くすればこの揺らぎを抑えられる一方、欠けた質量が偏りを生みます。この教育例は所与の二分布での計算で、実モデルの不完全な上位Kログから全語彙の不足質量を正確に観測できるという意味ではありません。
