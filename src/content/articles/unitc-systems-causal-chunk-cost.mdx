@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-causal-chunk-cost"
+kind: "technology"
+title: "同じ長さの二つのToken区間でも、後ろのほうが重い理由"
+description: "因果Attentionで各Queryが読めるKey数を足し、長い訓練列のパイプラインをどう切るか調べる。"
+domains: ["systems","optimization"]
+aliases: ["triangular attention work","token chunk partition"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-terapipe","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TeraPipe: Token-Level Pipeline Parallelism for Training Large-Scale Language Models","url":"https://arxiv.org/pdf/2102.07988","locator":"token-level pipeline、区間の計算費用"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+6位置の訓練列で、位置1は自身だけ、位置6は過去5位置と自身を参照します。区間ごとの参照可能なQuery–Key対の数を計算します。
+
+<EvaluationMarks axes={["前区間の対","後区間の対","遅い側の対数"]} rows={[{"label":"3＋3位置","cells":["1＋2＋3＝6","4＋5＋6＝15","15"]},{"label":"4＋2位置","cells":["1＋2＋3＋4＝10","5＋6＝11",{"text":"11","focus":true}]}]} caption="両者とも全体は21対。六つの位置を同じ3個ずつに切ることと、参照計算を均等に割ることは異なる。" />
+
+この21は理論上の参照可能な対です。実際のAttentionカーネルはブロック単位で計算し、パディングやFlashAttentionのタイル、MLPの1位置当たりの費用、通信起動時間もかかります。実際の分割を選ぶには、図のカウントを候補生成に使い、対象機材で測った時間で確認します。

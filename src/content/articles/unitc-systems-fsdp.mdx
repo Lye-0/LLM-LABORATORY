@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-fsdp"
+kind: "paper"
+title: "FSDPで、分けていた重みがForward直前だけ増える理由"
+description: "共有勾配の同期を、層の直前の重み収集・計算後の解放・勾配の分割集約に分解する。"
+domains: ["systems","optimization"]
+aliases: ["fsdp","PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel"]
+year: 2023
+originalTitle: "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel"
+authors: "Yanli Zhao, Andrew Gu, Rohan Varma, Liang Luo, Chien-Chin Huang, Min Xu, Less Wright, Hamid Shojanazeri, Myle Ott, Sam Shleifer, Alban Desmaison, Can Balioglu, Pritam Damania, Bernard Nguyen, Geeta Chauhan, Yuchen Hao, Ajit Mathews, Shen Li"
+version: "PVLDB 2023掲載研究の著者本文"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://www.vldb.org/pvldb/vol16/p3848-huang.pdf"}
+identifiers: ["arxiv:2304.11277"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel","url":"https://arxiv.org/pdf/2304.11277","locator":"§3–5、flat parameter、prefetchとメモリ管理"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-zero","reason":"パラメータ・勾配・optimizer状態を分割する原理を読む"}]
+---
+
+import ShardTimeline from '../../components/articles/ShardTimeline.astro';
+
+## GPUごとに4分の1だけ保存して、どうやって全部の重みを使う？
+
+データ並列で同じ層を別々の入力へ適用するには、その瞬間は層の完全な重みが必要です。FSDPの完全分割では各GPUが通常は重みの一部分を持ち、ラップしたモジュールを実行する直前にall-gatherで集めます。Forward後に再分割する構成なら、Backward直前にも再び集めます。
+
+<ShardTimeline />
+
+多くの小さなパラメータをまとめて平たく扱えば、通信ごとの起動費や断片の扱いを抑えられます。一方、大きすぎるモジュールを一単位にすると一度に揃える重みが増えます。先のモジュールを早くall-gatherすれば待ちを減らせますが、前後二層の完全な重みが同時に載る時間も生じます。どこでラップするかは速度とピークメモリの両方に効きます。
+
+著者が比較した小さなモデルでは通常のDistributedDataParallelに近い速度、大きなモデルでは分割による収容能力と実行の拡張性を確認しました。公称GPU数で単純に全GPUメモリを割り算しても、層を集める時点のピークは分かりません。

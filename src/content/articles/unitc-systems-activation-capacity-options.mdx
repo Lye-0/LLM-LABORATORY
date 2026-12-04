@@ -1,0 +1,26 @@
+---
+uid: "comparison:unitc-systems-activation-capacity-options"
+kind: "comparison"
+title: "活性がGPUに載らないとき、残す・やり直す・少ないbitで残すを比べる"
+description: "同じ活性を再利用するBackwardを出発点に、再計算、転送、確率量子化の誤差と時間を比較する。"
+domains: ["systems","optimization"]
+aliases: ["activation checkpointing vs compression","activation placement"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-sublinearmem","reason":"区間を保存してForwardをやり直す"},{"id":"paper:unitc-systems-checkmate","reason":"グラフの依存を含む再計算計画"},{"id":"paper:unitc-systems-actnn","reason":"保存活性を確率的に圧縮する"},{"id":"paper:unitc-systems-zeroinfinity","reason":"異種メモリ間の転送と重なり"}]
+sources: [{"title":"Training Deep Nets with Sublinear Memory Cost","url":"https://arxiv.org/pdf/1604.06174","locator":"区間を保存してForwardをやり直す"},{"title":"Checkmate: Breaking the Memory Wall with Optimal Tensor Rematerialization","url":"https://arxiv.org/pdf/1910.02653","locator":"グラフの依存を含む再計算計画"},{"title":"ActNN: Reducing Training Memory Footprint via 2-Bit Activation Compressed Training","url":"https://arxiv.org/pdf/2104.14129","locator":"保存活性を確率的に圧縮する"},{"title":"ZeRO-Infinity: Breaking the GPU Memory Wall for Extreme Scale Deep Learning","url":"https://arxiv.org/pdf/2104.07857","locator":"異種メモリ間の転送と重なり"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 64 MBの活性を、しばらく後のBackwardで使いたい
+
+同じ層、同じ重み、同じ入力でどれを変えるか比較します。教育例では元の保存精度は16 bit、再計算に3 ms、片道の実効帯域16 GB/s、追加メタデータと転送起動費は省略します。
+
+<EvaluationMarks axes={["GPUで長く保持","復元費用の例","勾配への影響"]} rows={[{"label":"そのまま保持","cells":["64 MB","追加なし","元のForwardに対応"]},{"label":"再計算","cells":["チェックポイントなど","3 ms","同じ状態・乱数なら対応"]},{"label":"CPUへ退避","cells":["転送用の一時バッファなど","4 ms×往復＝8 ms","可逆な転送なら対応"]},{"label":"保存だけ2 bit","cells":["約8 MB＋scale等","量子化・復元の演算",{"text":"元の値との誤差を評価","focus":true}]}]} caption="64 MBは10進表記。8 msは転送に要する時間で、計算と重ねられればGPUの待ち時間はそれより短くなる。" />
+
+どのTensorがいつ必要かで選択は変わります。高価な演算の結果は同じサイズの安価な演算より残す理由が強く、先に転送が終わるものは退避もしやすくなります。上流勾配が大きい場所に少ないbitを当てれば誤差が拡大し得ます。全層に一律の一方式を選ぶ必要はなく、モデルのグラフと機材に合わせて組み合わせます。
+
+## どのログが判断に必要か
+
+重み・勾配・optimizer状態による常駐量を別に数え、活性への対策が必要な部分を特定します。候補ごとにピーク時の生存バイト、再計算時間、実際の転送待ち、勾配または下流成績の変化を揃えて測ります。原論文の5.1倍の入力サイズと12倍の活性圧縮は、分母・条件・対象が違うので優劣の直接比較には使えません。

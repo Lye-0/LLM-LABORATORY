@@ -1,0 +1,13 @@
+---
+const states=[
+ ['学習ステップ開始',[1,0,0,0],'自分が担当する部分だけ常駐'],
+ ['all-gatherの後',[1,1,1,1],'同じ層の完全な重みでForward'],
+ ['再分割',[1,0,0,0],'他GPUの部分を解放'],
+ ['Backward前',[1,1,1,1],'再び集めて局所勾配を計算'],
+ ['reduce-scatter後',[1,0,0,0],'担当区間の合計勾配を使う'],
+] as const;
+---
+<figure class="shards"><figcaption>GPU 0から見た1モジュールの論理状態</figcaption>
+{states.map(([step,blocks,note])=><div class="row"><b>{step}</b><div class="blocks" aria-label={blocks.reduce((n,b)=>n+b,0)*20+' MB相当'}>{blocks.map((v,i)=><span class:list={[v?'available':'missing']}>{v?'区間'+i:'—'}</span>)}</div><small>{note}</small></div>)}
+<small>各区間はrankの担当範囲で20 MB相当。最初の4行は重み、最後の行だけはreduce-scatterで集約した勾配を示します。</small></figure>
+<style>.shards{border:1px solid var(--line);padding:1rem;margin:1.25rem 0}.row{display:grid;grid-template-columns:minmax(7.5rem,1fr) minmax(10rem,2fr);align-items:center;gap:.25rem 1rem;margin:.6rem 0}.row small{grid-column:2}.blocks{display:grid;grid-template-columns:repeat(4,1fr);gap:.2rem}.blocks span{text-align:center;border:1px solid var(--line);padding:.2rem 0}.available{border-color:var(--accent)!important}.missing{color:var(--muted);border-style:dashed!important}figcaption{font-weight:700}@media(max-width:38rem){.row{display:block}.blocks{margin:.2rem 0}}</style>

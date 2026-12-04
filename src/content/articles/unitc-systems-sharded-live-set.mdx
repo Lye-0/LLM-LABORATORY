@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-sharded-live-set"
+kind: "technology"
+title: "GPUに同時に載るバイト数を、Tensorの生存期間から計算する"
+description: "完全な重みを集める瞬間と隣の層を先読みする瞬間を分け、定常時の分割量だけではピークを求められない理由を読む。"
+domains: ["systems","optimization"]
+aliases: ["FSDP peak memory","生存Tensor"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-fsdp","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel","url":"https://arxiv.org/pdf/2304.11277","locator":"§3–4、prefetchとメモリ管理"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+二つの層A＝80 MB、B＝40 MBを4GPUへ等分します。GPUごとに保存する断片は20 MBと10 MBです。計算中は完全な重みに切り替わるものとし、この教育例では各層の断片が完全な重みの中に含まれて別途複製されない実装を仮定します。
+
+<EvaluationMarks axes={["Aの重み","Bの重み","GPU 1台の合計"]} rows={[{"label":"どちらも分割","cells":["20","10","30 MB"]},{"label":"Aを計算・Bは待機","cells":["80","10","90 MB"]},{"label":"Aを計算中にBを先読み","cells":["80","40",{"text":"120 MB","focus":true}]},{"label":"A解放後にBだけ計算","cells":["20","40","60 MB"]}]} caption="比較は重みのみ。勾配、optimizerの状態、CUDAの一時バッファやallocatorが確保済みの領域は別に数える。" />
+
+先読みを付けた計画は転送待ちを隠せる一方で30 MB余計にピークが高くなります。実装が通信バッファへ全重みを別途コピーする場合は、そのバッファと残存断片を同時に数えます。常駐量、実際に利用中の量、ランタイムが予約した量という三つのログは通常一致しません。

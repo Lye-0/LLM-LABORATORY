@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-twobw"
+kind: "paper"
+title: "PipeDream-2BWは、Forward時に使った重みをいつまで持つ？"
+description: "流れを毎回空にせず複数のmicrobatchを処理し、作業中の重みと次の版を二つのバッファで管理する。"
+domains: ["systems","optimization"]
+aliases: ["twobw","Memory-Efficient Pipeline-Parallel DNN Training"]
+year: 2020
+originalTitle: "Memory-Efficient Pipeline-Parallel DNN Training"
+authors: "Deepak Narayanan, Amar Phanishayee, Kaiyu Shi, Xie Chen, Matei Zaharia"
+version: "ICML 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v139/narayanan21a.html"}
+identifiers: ["arxiv:2006.09503"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Memory-Efficient Pipeline-Parallel DNN Training","url":"https://arxiv.org/pdf/2006.09503","locator":"§2–4、double buffering・gradient coalescing"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-pipedream","reason":"より多くの版を保持するパイプラインと比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 前向き計算と逆向き計算の間に、重みが更新されたら？
+
+層 y＝wx を考えます。x＝3、Forward時のw＝2、上流勾配＝1なら、同じ関数へ戻すxの勾配は2です。Backward開始時に最新のw＝2.4を無条件に読めば2.4となり、先ほど計算した関数の勾配と食い違います。
+
+<EvaluationMarks axes={["Forwardで読んだ版","Backwardで必要な版","教育例の入力勾配"]} rows={[{"label":"飛行中のbatch A","cells":["w₀ = 2","同じw₀を保持",{"text":"2","focus":true}]},{"label":"後のbatch B","cells":["w₁ = 2.4","同じw₁を保持",{"text":"2.4","focus":true}]}]} caption="Forwardのたびに全履歴を永久に残す必要はない。どの版を使うBackwardがまだ終わっていないかで決まる。" />
+
+PipeDream-2BWは複数microbatchの勾配をまとめる間隔を設け、2版の重みを交互に使い、都度パイプライン全体を空にする同期を避けます。ForwardとBackwardの版を揃えることと、更新時にその勾配が最新のパラメータで評価されたことは同じではありません。データ並列に近い更新の意味と、遅れを含む実際の計算を区別します。
+
+原論文はGPUメモリ容量と接続に応じた分割も選び、大規模GPT・BERTの比較で同程度の最終精度を得ながら最大20倍の訓練速度を報告しました。ベースラインに依存する最大値で、同じバッチやGPU数なら必ず20倍になるという指標ではありません。

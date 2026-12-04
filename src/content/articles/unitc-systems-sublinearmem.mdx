@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-sublinearmem"
+kind: "paper"
+title: "学習中の層出力をすべて保存しなくても、逆伝播できる理由"
+description: "一定間隔のチェックポイントと区間ごとの再計算を使い、平方根メモリが得られる条件を導く。"
+domains: ["systems","optimization"]
+aliases: ["sublinearmem","Training Deep Nets with Sublinear Memory Cost"]
+year: 2016
+originalTitle: "Training Deep Nets with Sublinear Memory Cost"
+authors: "Tianqi Chen, Bing Xu, Chiyuan Zhang, Carlos Guestrin"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1604.06174"}
+identifiers: ["arxiv:1604.06174"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Training Deep Nets with Sublinear Memory Cost","url":"https://arxiv.org/pdf/1604.06174","locator":"§3、checkpoint・1,000層ResNetの計測"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"lesson:autograd","reason":"逆伝播が必要とする値と勾配の置き場を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## Forwardで作った値を、Backwardでいつ使うか
+
+逆伝播には各演算の入力や中間値の一部が要ります。値を全部残さず、一部の層の出力だけを保存しておけば、Backwardが直前に戻るタイミングで区間の演算をやり直せます。重みを更新するのはその後なので、同じ入力・同じ演算条件を用いれば必要な活性に戻れます。
+
+<EvaluationMarks axes={["保存して残す境界数の目安","一時的に復元する区間の長さ","和の目安"]} rows={[{"label":"16層・2層おき","cells":["8","2","10"]},{"label":"16層・4層おき","cells":["4","4",{"text":"8","focus":true}]},{"label":"16層・8層おき","cells":["2","8","10"]}]} caption="各層の活性サイズが同じ鎖を仮定。入力、勾配、境界の共有、瞬間的な作業領域は省略した概算。" />
+
+n層をk層ずつ区切れば、保存する境界は約n/k、同時に復元するのは約k層です。n/k＋kはkが√n付近で小さく、MemoryはO(√n)になります。この方式の追加計算はmini-batchにつき高々およそもう一回のForwardです。非決定的な演算やdropoutがあれば乱数状態等を揃える必要があります。可逆関数の逆演算で入力を直接復元する仕組みとは違います。
+
+著者らはImageNetで1,000層の残差ネットを訓練した例でメモリ48Gから7Gへの低下を報告しました。多分岐のグラフや層ごとにサイズの違うTransformerでは都合のよい区切りは等間隔とは限りません。

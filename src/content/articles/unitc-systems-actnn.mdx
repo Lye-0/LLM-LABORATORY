@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-actnn"
+kind: "paper"
+title: "ActNNで、逆伝播のために保存する活性だけを低ビット化する"
+description: "確率的な丸めが勾配の平均とばらつきへどう作用するかを計算し、Forward、保存、Backwardの精度を区別する。"
+domains: ["systems","optimization"]
+aliases: ["actnn","ActNN: Reducing Training Memory Footprint via 2-Bit Activation Compressed Training"]
+year: 2021
+originalTitle: "ActNN: Reducing Training Memory Footprint via 2-Bit Activation Compressed Training"
+authors: "Jianfei Chen, Lianmin Zheng, Zhewei Yao, Dequan Wang, Ion Stoica, Michael W. Mahoney, Joseph E. Gonzalez"
+version: "ICML 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v139/chen21z.html"}
+identifiers: ["arxiv:2104.14129"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ActNN: Reducing Training Memory Footprint via 2-Bit Activation Compressed Training","url":"https://arxiv.org/pdf/2104.14129","locator":"§2–4、mixed precisionと画像ネットの実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"lesson:autograd","reason":"逆伝播のために保存されるTensorを確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## Forwardで使った値を、Backwardまで何bitで保存する？
+
+小さなLinear層 y＝wx で、Backwardに届く勾配が2なら重みの勾配は2xです。Forwardではx＝0.3を使い、保存する時だけ0か1へ確率的に丸める教育例を考えます。
+
+<EvaluationMarks axes={["保存値","選択確率","再構成した重み勾配","期待値への寄与"]} rows={[{"label":"下の値","cells":["0","0.7","0","0"]},{"label":"上の値","cells":["1","0.3","2",{"text":"0.6","focus":true}]}]} caption="近い値へいつも丸めて0にすると勾配も0。確率丸めでは単発値に誤差があっても、この例での勾配平均は2×0.3＝0.6。" />
+
+ActNNは各サンプル、特徴群、層の値の広がりを考慮し、逆伝播に重要な場所へ異なる量子化bitを割り当てます。上の勾配は平均0.6でも、一回の値は0または2です。二乗誤差の期待値は0.7×0.6²＋0.3×1.4²＝0.84。ばらつきを無視して「無損失の学習」と呼ぶことはできません。保存用のscaleや乱数処理にも費用がかかります。
+
+著者は分類・検出・セグメンテーションの画像モデルで平均2 bitの活性保存を用い、活性メモリを12倍圧縮、可能なbatch sizeを6.6–14倍にしたと報告しました。学習重みそのものやoptimizer状態のbit数を同じ比率で減らした結果ではありません。推論専用の重み量子化とは、対象Tensor、時間帯、精度への影響を別々に確認できます。

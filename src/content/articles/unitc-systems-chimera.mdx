@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-chimera"
+kind: "paper"
+title: "Chimeraで、同じ装置列の両端から別々の訓練例を流す"
+description: "層を逆向きに配置した二つのレプリカを使い、同期更新を保ちながら装置の空き時間と活性メモリの偏りを抑える。"
+domains: ["systems","optimization"]
+aliases: ["chimera","Chimera: Efficiently Training Large-Scale Neural Networks with Bidirectional Pipelines"]
+year: 2021
+originalTitle: "Chimera: Efficiently Training Large-Scale Neural Networks with Bidirectional Pipelines"
+authors: "Shigang Li, Torsten Hoefler"
+version: "SC 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://spcl.inf.ethz.ch/Publications/index.php?pub=427"}
+identifiers: ["doi:10.1145/3458817.3476145","arxiv:2107.06925"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Chimera: Efficiently Training Large-Scale Neural Networks with Bidirectional Pipelines","url":"https://arxiv.org/pdf/2107.06925","locator":"§3–5、bidirectional pipelineと比較実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-gpipe","reason":"単方向のパイプラインへ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 空いている終端のGPUからも、先頭層を始められるか
+
+順方向のレプリカが最後の層だけを右端GPUに置くと、そこは最初の入力が来るまで暇です。Chimeraでは別レプリカの先頭層をその右端に置きます。別の訓練例が右から入っても、モデルの層順はどちらも1→2→3→4です。
+
+<EvaluationMarks axes={["GPU 0","GPU 1","GPU 2","GPU 3"]} rows={[{"label":"レプリカAの配置","cells":["層1","層2","層3","層4"]},{"label":"レプリカBの配置","cells":["層4","層3","層2",{"text":"層1","focus":true}]},{"label":"最初の入力","cells":["Aを開始","—","—",{"text":"Bを開始","focus":true}]}]} caption="教育用。終端の装置を両側から利用できる一方で、同じGPU上の仕事を無制限に同時実行できるわけではない。" />
+
+両レプリカの同じ層は異なるGPUに置かれるので、パラメータ更新では対応する勾配を同期する必要があります。たとえば層1の二つの同じ大きさのbatchで勾配2と6なら平均4です。同期する時刻と重みの版を統一することで、後から届いた古い勾配を個別に適用する方式とは違った訓練になります。
+
+著者らは空き枠（bubble）を最大50%減らせる条件と、比較対象に対して1.16–2.34倍の訓練スループットを報告しました。空き枠を半分にすることが全体時間の半減になるわけではありません。二つの配置での重みの複製、Backwardまで保持する活性、通信の重なりが効きます。
