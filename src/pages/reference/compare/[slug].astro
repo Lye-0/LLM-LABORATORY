@@ -41,6 +41,7 @@ const { item } = Astro.props;
     前提の変数・オブジェクトは対応する教材で準備します。ここでは、違いが現れる呼び出しを抜粋しています。
   </p>
   <Code code={item.example} lang="python" />
+  <p class="intro-note">{item.outcome}</p>
   <a href={withBase(`/learn/${item.lesson}/`)} class="button">
     コードと結果を教材で確認する
   </a>

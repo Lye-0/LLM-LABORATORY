@@ -26,6 +26,11 @@ const { topic } = Astro.props;
         <p>{text}</p>
       </section>
     ))}
+    <section>
+      <h2>{topic.caseStudy.question}</h2>
+      <p>{topic.caseStudy.answer}</p>
+      <a href={withBase(topic.caseStudy.url)}>{topic.caseStudy.label}</a>
+    </section>
     <h2>関連する教材</h2>
     <p>
       <a href={withBase(`/learn/${topic.lesson}/`)}>中心となる仕組みを読む</a>

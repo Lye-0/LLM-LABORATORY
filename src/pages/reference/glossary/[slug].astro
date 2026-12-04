@@ -1,11 +1,18 @@
 ---
 import { withBase } from '../../../lib/paths';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
+import LossExample from '../../../components/LossExample.astro';
+import { getEntry } from 'astro:content';
 import { glossary } from '../../../data/glossary';
 export function getStaticPaths() {
   return glossary.map((item) => ({ params: { slug: item.slug }, props: { item } }));
 }
 const { item } = Astro.props;
+const lesson = await getEntry('lessons', item.lesson);
+if (!lesson) throw Error('Missing glossary lesson: ' + item.lesson);
+const related = glossary.filter(
+  (g) => g.slug !== item.slug && (item.related.includes(g.slug) || g.lesson === item.lesson),
+);
 ---
 
 <SiteLayout title={item.title}>
@@ -22,20 +29,40 @@ const { item } = Astro.props;
   <div class="prose" style="max-width:740px">
     <h2>具体的には</h2>
     <p>{item.example}</p>
+    <h2>{item.question}</h2>
+    <p>{item.explanation}</p>
+    {item.slug === 'loss' && (
+      <section class="loss-example">
+        <LossExample />
+      </section>
+    )}
     <h2>仕組みまで理解する</h2>
-    <p>対応する教材で、準備・コード・出力を一緒に確認できます。</p>
+    <p>{lesson.data.description}</p>
     <a class="button primary" href={withBase(`/learn/${item.lesson}/`)}>
-      対応する教材を読む
+      {lesson.data.title}を読む
     </a>
-    <h2>関連する言葉</h2>
-    <ul>
-      {glossary
-        .filter((g) => g.lesson === item.lesson && g.slug !== item.slug)
-        .map((g) => (
-          <li>
-            <a href={withBase(`/reference/glossary/${g.slug}/`)}>{g.title}</a> — {g.definition}
-          </li>
-        ))}
-    </ul>
+    {related.length > 0 && (
+      <>
+        <h2>関連する言葉</h2>
+        <ul>
+          {related.map((g) => (
+            <li>
+              <a href={withBase(`/reference/glossary/${g.slug}/`)}>{g.title}</a> — {g.definition}
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
   </div>
 </SiteLayout>
+
+<style>
+  .loss-example :global(figure) {
+    margin: 1.25rem 0;
+  }
+  .loss-example :global(figcaption) {
+    margin-top: 0.6rem;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+</style>

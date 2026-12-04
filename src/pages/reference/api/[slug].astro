@@ -1,9 +1,10 @@
 ---
 import { withBase } from '../../../lib/paths';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
+import { comparisons } from '../../../data/glossary';
 import { apiEntries } from '../../../data/api';
 import { getApiClass, apiLibraries } from '../../../data/api-groups';
-import { sources } from '../../../data/catalog';
+import { qwenRevision, sources } from '../../../data/catalog';
 import { Code } from 'astro:components';
 export function getStaticPaths() {
   return apiEntries.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
@@ -12,12 +13,19 @@ const { entry } = Astro.props;
 const apiClass = getApiClass(entry.owner)!;
 const library = apiLibraries.find((l) => l.slug === apiClass.library)!;
 const source = sources[entry.source as keyof typeof sources];
-const preparation =
-  entry.owner === 'Tokenizer' || entry.owner === 'AutoTokenizer'
-    ? 'Tokenizerの教材で、固定revisionのtokenizerを準備してから実行します。'
-    : entry.owner === 'PreTrainedModel' || entry.owner === 'GenerationMixin'
-      ? 'モデルの読み込み教材でmodel・tokenizer・inputsを準備してから実行します。'
-      : 'import torch と from torch import nn を実行してから使います。';
+const related = apiEntries
+  .filter((e) => e.slug !== entry.slug && e.owner === entry.owner && e.category === entry.category)
+  .slice(0, 5);
+const comparison = comparisons.find((c) => c.apis.includes(entry.slug));
+const needsModel = ['PreTrainedModel', 'GenerationMixin'].includes(entry.owner);
+const tokenizerSetup = `from transformers import AutoTokenizer\nrevision = "${qwenRevision}"`;
+const setup =
+  entry.owner === 'AutoTokenizer'
+    ? tokenizerSetup
+    : entry.owner === 'Tokenizer'
+      ? tokenizerSetup +
+        '\ntokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B", revision=revision)'
+      : 'import torch\nfrom torch import nn';
 ---
 
 <SiteLayout title={entry.name}>
@@ -54,24 +62,44 @@ const preparation =
         <p>{entry.returns}</p>
         <div class="notice warning">{entry.caveat}</div>
         <h2>小さな例で確かめる</h2>
-        <p style="font-size:13px;color:var(--muted)">{preparation}</p>
+        {needsModel ? (
+          <p>
+            先に<a href={withBase('/recipes/load/')}>modelとtokenizerを読み込む</a>
+            {entry.slug === 'generate' && (
+              <>
+                。続いて<a href={withBase('/recipes/input/')}>同じデバイスにinputsを用意する</a>
+              </>
+            )}
+            。
+          </p>
+        ) : (
+          <details>
+            <summary>この例の準備コード</summary>
+            <Code code={setup} lang="python" />
+          </details>
+        )}
         <Code code={entry.code} lang="python" />
         <p class="code-caption">対応する結果・出力例（既定設定やモデル条件に依存するものは注記）</p>
         <pre><code>{entry.output}</code></pre>
-        <h2>同じ目的のAPI</h2>
-        <ul>
-          {apiEntries
-            .filter(
-              (e) =>
-                e.owner === entry.owner && e.category === entry.category && e.slug !== entry.slug,
-            )
-            .slice(0, 5)
-            .map((e) => (
-              <li>
-                <a href={withBase(`/reference/api/${e.slug}/`)}>{e.name}</a> — {e.summary}
-              </li>
-            ))}
-        </ul>
+        {comparison && (
+          <p>
+            <a href={withBase(`/reference/compare/${comparison.slug}/`)}>
+              {comparison.title}を同じ条件で比べる
+            </a>
+          </p>
+        )}
+        {related.length > 0 && (
+          <>
+            <h2>同じ目的のAPI</h2>
+            <ul>
+              {related.map((e) => (
+                <li>
+                  <a href={withBase(`/reference/api/${e.slug}/`)}>{e.name}</a> — {e.summary}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
       <div class="article-extras">
         <a href={withBase(source.url)} target="_blank" rel="noreferrer" class="text-link">
