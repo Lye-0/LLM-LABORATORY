@@ -1,0 +1,43 @@
+---
+uid: paper:jacobian-direction-spectrum
+kind: paper
+title: 平均的に勾配が保たれても、学びにくい方向が残るのはなぜか
+description: 単位円を変換した楕円からヤコビアンの特異値を読み、深いネットワークで尺度を揃える条件を理解する。
+domains: [foundations, optimization, mlp]
+year: 2017
+originalTitle: 'Resurrecting the sigmoid in deep learning through dynamical isometry: theory and practice'
+authors: Jeffrey Pennington, Samuel S. Schoenholz, Surya Ganguli
+version: NeurIPS 2017採録版
+identifiers: ['arxiv:1711.04735']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://papers.neurips.cc/paper_files/paper/2017/hash/d9fc0cdb67638d50f411432d0d41d0ba-Abstract.html'}
+aliases: [dynamical isometry, Jacobian spectrum, 特異値, 動的等長性]
+status: published
+experiment: not-run
+prerequisites: ['paper:glorot-initialization', 'lesson:linear']
+related: [{id: 'paper:rectifier-initialization', reason: '平均二乗の伝わり方を確認する'}, {id: 'atlas:signal-scale', reason: '重みの初期尺度と実行時の正規化を位置づける'}]
+sources: [{title: 'Resurrecting the sigmoid in deep learning through dynamical isometry', url: 'https://papers.neurips.cc/paper/7064-resurrecting-the-sigmoid-in-deep-learning-through-dynamical-isometry-theory-and-practice.pdf', locator: '§2、Jacobianスペクトル、Fig. 4のCIFAR-10実験'}]
+---
+import JacobianEllipse from '../../components/articles/JacobianEllipse.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ大きさで入力を動かして、出力が動かない方向はある？
+
+ある入力の近くで、ごく小さな変化δxを加えます。一次近似で出力変化はJδx。Jは出力成分を行、入力成分を列に置いたヤコビアンです。正方形の線形層なら重みそのもの、非線形層を重ねた場合は、いまの入力での局所的な微分を掛け合わせたものです。
+
+<JacobianEllipse />
+
+右の例は対角成分が√1.8と√0.2の行列。横方向へ1だけ動かすと約1.342倍、縦方向なら約0.447倍です。倍率の二乗平均は (1.8＋0.2)/2＝1。それでも、縦にしか現れない差は縮みます。特異値はこの楕円の主軸の倍率に当たり、最大と最小の比は3です。
+
+## 深さが増すと、どんな積が現れる？
+
+活性化の局所微分を対角行列D、重みをWとすると、単純な直列ネットワークのヤコビアンは次の積です。
+
+<Formula tex={String.raw`J=D_LW_L\cdots D_2W_2D_1W_1`} />
+
+逆伝播では転置を逆向きに掛けます。Jとその転置は非零特異値を共有します。例と同じ楕円を同じ向きのまま3層重ねると、縦方向の倍率は (√0.2)³≒0.089。実際には層ごとに方向が変わるため、個々の特異値をそのまま3乗してよいのはこの教育例の条件です。
+
+## 論文は「平均1」から何を加えて調べたか
+
+著者は初期重みの分布と活性化を変え、深い全結合ネットワークのヤコビアンの**特異値分布全体**を解析しました。特異値がまとめて1付近にあれば、多くの方向で勾配の伝達が安定します。直交重みなら線形変換単独で長さを保ちますが、直後の活性化の導関数が0に近い方向はなお弱まります。ReLUでは負の入力の微分は0。tanhでは原点付近の傾きが1に近く、原点から離れると小さくなります。したがって活性化へ入る分布も条件に含まれます。
+
+Fig. 4ではCIFAR-10で深さ200・幅400のネットワークを学習し、ReLUとtanh、直交とガウス初期化を複数のOptimizerで比較しました。平均二乗が保たれる設定の中でも、初期スペクトルの違いと学習速度の違いが対応しました。これは残差・正規化・Attentionを備えた全LLMで同一初期化が最良だと示す比較ではありません。

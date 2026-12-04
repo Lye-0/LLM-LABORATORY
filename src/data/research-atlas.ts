@@ -25,6 +25,7 @@ export const researchMaps: ResearchMap[] = [
     question: '重みを一度だけ決める場合と、現在のTokenの統計を使う場合で、何のばらつきを扱うか。',
     edges: [
       {from:'glorot-initialization',to:'rectifier-initialization',relation:'改良',explanation:'幅に応じた初期重みの分散を選ぶ導出に、負側の入力に掛かる倍率を入れる。ReLUの後には平均が0でなくなるため二乗平均を追う。',evidence:'https://arxiv.org/pdf/1502.01852'},
+      {from:'glorot-initialization',to:'jacobian-direction-spectrum',relation:'比較',explanation:'分散をそろえて信号の典型的な大きさを保つ条件と、ヤコビアンの特異値がどれだけ散らばるかを比較する。平均二乗が1でも、異なる二方向を拡大・縮小する余地がある。',evidence:'https://arxiv.org/pdf/1711.04735'},
       {from:'glorot-initialization',to:'layernorm',relation:'比較',explanation:'初期化は層に入る本数と出る本数から重みを一度生成する。LayerNormは学習・推論の各forwardで、その例の特徴にわたる平均と分散を使う。適用時点が異なるので同じモデルに組み合わせられる。',evidence:'https://arxiv.org/pdf/1607.06450v1'},
     ],
   },

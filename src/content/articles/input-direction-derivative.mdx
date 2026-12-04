@@ -1,0 +1,40 @@
+---
+uid: technology:input-direction-derivative
+kind: technology
+title: 入力を一方向だけ動かすと、層の出力がどちらへ動くか
+description: 全ヤコビアンを作らず、入力側の方向を指定して出力側の変化を測る。ReLUが開いた場合と閉じた場合を同じコードで調べる。
+domains: [foundations, interpretability, mlp]
+aliases: [JVP, Jacobian-vector product, 方向微分, torch.func.jvp]
+status: published
+prerequisites: ['lesson:linear']
+related: [{id: 'paper:jacobian-direction-spectrum', reason: '一方向の感度から、全方向の特異値分布に問いを広げる'}, {id: 'technology:unita-train-hessian-vector', reason: '勾配の変化を調べる二階の積と比較する'}, {id: 'atlas:signal-scale', reason: '層を通るときの信号・勾配の尺度を比べる'}]
+sources: [{title: 'torch.func.jvp', url: 'https://docs.pytorch.org/docs/stable/generated/torch.func.jvp.html', locator: '関数の値と指定した方向のJacobian-vector積'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きな行列を作る前に、知りたい方向を決める
+
+隠れ状態の成分すべてを別々に動かす必要がないとき、一つの方向vに沿った出力変化を測れます。入力幅d、出力幅mならヤコビアンJ(x)はm×d。方向vはd成分、Jvの結果はm成分です。
+
+<Formula tex={String.raw`f(x+\epsilon v)\approx f(x)+\epsilon J(x)v`} />
+
+教育用の出力を「二成分の和にReLUを適用した値」と「二成分の差」にします。入力の最初の成分だけを増やす方向 v＝(1,0) を試します。
+
+<EvaluationMarks axes={['和の符号','ReLU経路の変化率','差の経路の変化率']} rows={[{label:'(2, −1)',cells:['正',{text:'＋1',focus:true},'＋1']},{label:'(−2, 1)',cells:['負',{text:'0',focus:true},'＋1']}]} caption="方向を固定したまま動作点を変えました。二つ目の経路は同じですが、一つ目ではReLUが閉じると変化が伝わりません。" />
+
+```python
+import torch
+from torch.func import jvp
+
+def layer(x):
+    return torch.stack((torch.relu(x[0] + x[1]), x[0] - x[1]))
+
+direction = torch.tensor([1.0, 0.0])
+for point in ([2.0, -1.0], [-2.0, 1.0]):
+    x = torch.tensor(point)
+    output, change = jvp(layer, (x,), (direction,))
+    print(output.tolist(), change.tolist())
+```
+
+1行目は出力 [1, 3] と変化率 [1, 1]、2行目は出力 [0, −3] と変化率 [0, 1] です。返る変化率は実際にεだけ大きくした後の出力ではありません。例えば最初の入力でε＝0.01なら、新しい出力は [1.01, 3.01]。境界をまたぐ大きな変化へ線形近似を外挿すると合わなくなります。一方向を測って出力が0でも、別の入力方向や別の動作点に反応する可能性があります。
