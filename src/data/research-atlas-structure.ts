@@ -43,6 +43,7 @@ export const structureAtlas: ResearchMap[] = [
         explanation: 'LongRoPE2が既存のRoPEモデルで操作するのは、成分対ごとの回転周波数。遠くの情報を取り出すTokenのPPLで係数を探索し、長文では新しい位置設定、短文では元の設定を使って同じ重みを追加学習する。xPosで振幅を変える場合と、同じ距離の見え方を比較できる。',
         evidence: 'https://arxiv.org/html/2502.20082v1',
       },
+      {from:'arch-roformer',to:'unitd-struct-rove-value-rotation',relation:'改良',explanation:'RoPEの相対回転を照合のQ/KからValueを運ぶ経路にも拡張する。Key位置でValueを回してからQuery位置で逆回転すると、受け取る方向にも相対距離が入る。',evidence:'https://arxiv.org/abs/2606.11275'},
       {
         from: 'alibi', to: 'fire-relative-bias', relation: '比較',
         explanation: 'どちらもSoftmaxの直前のスコアに距離由来の値を足す。ALiBiはHeadごとの傾きで距離を点数に変える。FIREは距離を対数変換し、Query位置に応じて正規化した座標から学習関数が点数を出す。FIRE原論文は両者をSCROLLSで比較した。',

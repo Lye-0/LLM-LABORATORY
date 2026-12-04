@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-rope-dependency-width
+kind: paper
+title: 拾いたい依存が広いほど遅い回転が合う、という条件を調べる
+description: 位置分解能と周回までの距離の交換条件を、訓練データの依存距離分布へ結び付ける。
+domains: [position, attention, architectures]
+aliases: ["rope-dependency-width"]
+year: 2026
+originalTitle: "How Data Shapes RoPE Frequency Usage: From Positional Scale Matching to Length Generalization"
+authors: "Xinyi Wu, Siyuan Liu, Ali Jadbabaie"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2607.07678v1"}
+identifiers: ['arxiv:2607.07678']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-headwise-rope","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"How Data Shapes RoPE Frequency Usage: From Positional Scale Matching to Length Generalization","url":"https://arxiv.org/pdf/2607.07678v1","locator":"field-resolution tradeoff・synthetic/text experiments・frequency scaling"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 近い二位置を区別する目盛りと、遠くまで一意に追う目盛り
+
+1位置ごとに90°回る成分は、隣の位置との向きの違いが大きい一方、4位置後には元と重なります。45°に遅くすると一周まで8位置へ広がりますが、隣位置差は半分。どちらがよいかは、何位置の幅にある手掛かりを見つけたいかで変わります。
+
+<Formula tex={String.raw`T=2\pi/\omega,\qquad d_{\rm adjacent}=\|R_\omega e_1-e_1\|_2=2|\sin(\omega/2)|`} />
+
+上の90°では隣の単位方向との距離√2、45°では約.765。実際のRoPEでは多数の異なる周波数を組み合わせるので、一成分の周期がそのまま全Headの限界長ではありません。
+
+著者は課題の依存距離プロファイルの幅Wと使用される周波数を結び、仮定の下で適した周波数が1/Wに比例することを導出しました。制御した合成データやテキストで調べ、位置補間のスケーリングがいつ古い分布に似た見え方を戻せるかも分析しています。幅を2倍にしたとき、学習済み全モデルの全Headが実測で一律に周波数を半減する、という主張ではありません。

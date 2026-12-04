@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-contextual-count
+kind: paper
+title: 単語数ではなく、区切りや対象語だけを数えて位置を作るCoPE
+description: Queryに応じたゲートの累積を連続的な距離として使い、二つの整数位置の表現を補間する。
+domains: [position, attention, architectures]
+aliases: ["contextual-count"]
+year: 2024
+originalTitle: "Contextual Position Encoding: Learning to Count What's Important"
+authors: "Olga Golovneva, Tianlu Wang, Jason Weston, Sainbayar Sukhbaatar"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2405.18719v2"}
+identifiers: ['arxiv:2405.18719']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-randomized-position-ids","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"Contextual Position Encoding: Learning to Count What's Important","url":"https://arxiv.org/pdf/2405.18719v2","locator":"§4、contextual position・linear interpolation、selective copy/Flip-Flop"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「二つ前の文」は常に同じToken差か
+
+文が短いときも長いときも、文末の区切りが何回現れたかを数えられれば「二文前」を表せます。CoPEはQueryごとに各過去位置へ0〜1のゲートを作り、現在からその位置まで累積して文脈依存の位置を定めます。区切りを人手で決め打ちするのでなく、何を数えるかを学びます。
+
+<Formula tex={String.raw`g_{ij}=\sigma(q_i^\top k_j),\qquad p_{ij}=\sum_{k=j}^{i}g_{ik}`} />
+
+教育例で現在位置から逆に.1,.8,.2,.9を数えると累積は.1,.9,1.1,2.0。3 Token先の値が1.1なら、整数1と2の位置表現を.9と.1で補間できます。すべてのゲートを1に近づければ距離はToken数に近づき、特定の事象だけを大きくすれば事象の数に近づきます。
+
+原論文は数え上げ・選択的コピー・状態の切替などの制御課題と、言語モデリング・コードでの損失を比較しました。一つの固定位置IDが全文で共有される方式と違い、同じKeyまでの位置がQueryの着目点で変わり得ます。長さが伸びてもすべてのカウントを誤差なく保持するという保証はありません。

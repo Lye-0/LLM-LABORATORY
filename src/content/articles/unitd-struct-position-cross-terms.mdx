@@ -1,0 +1,27 @@
+---
+uid: technology:unitd-struct-position-cross-terms
+kind: technology
+title: 位置ベクトルを足したときに生じる四つの内積を、一項ずつ読む
+description: 入力を足す場所と、スコアを足す場所の違いを2次元で追う。
+domains: [position, attention, foundations]
+aliases: ["position-content cross terms","untied positions"]
+status: published
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-untied-position","reason":"TUPEの独立投影へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2006.15595","locator":"untied positional encoding"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ入力を使って、足す順序だけを変える
+
+Query側の内容(1,0)、位置(0,2)、Key側の内容(2,1)、位置(1,0)を使います。両方を足してから内積にすると(1,2)·(3,1)=5。内容同士は2、位置同士は0なので、この二つの和だけなら2です。
+
+|左の項|右の項|内積|
+|---|---|---:|
+|内容Q|内容K|2|
+|位置Q|位置K|0|
+|内容Q|位置K|1|
+|位置Q|内容K|2|
+
+残る3は最後の二つの交差項です。実際のAttentionは別のQ/K投影とスケールを持つので、表にその行列を挟んで考えます。独立した位置スコアを採用しても、過去層から来た内容ベクトルがすでに位置を含むことがあります。入口の式からモデル全体で「位置と内容が完全分離した」とは結論できません。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-fractional-index-lookup
+kind: technology
+title: 文脈のカウントが1.25なら、位置表の何行を読む？
+description: なめらかな位置と離散表の接続を、補間値と隣接行への勾配で確認する。
+domains: [position, attention, foundations]
+aliases: ["fractional positional lookup","CoPE interpolation"]
+status: published
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-contextual-count","reason":"学習したゲートで数える位置へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2405.18719","locator":"continuous contextual position interpolation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 学習したゲートの合計は整数になるとは限らない
+
+位置1のベクトルe₁=(2,0)、位置2のe₂=(0,4)、連続位置p=1.25とします。離散IDを丸めると位置1の行だけを使いますが、線形補間では小数部分.25の割合で次の行も読みます。
+
+<Formula tex={String.raw`e(1.25)=.75 e_1+.25 e_2=(1.5,1),\quad \frac{de}{dp}=e_2-e_1=(-2,4)`} />
+
+整数の間で位置が少し増えると、第1成分は減り、第2成分は増えます。位置表の二行に戻る勾配も.75と.25の重みで分かれます。位置スコアをQueryとの内積で作る場合、補間後の表現に内積を取ることと、二つの内積を同じ重みで補間することは線形性で一致します。
+
+表の端を超える場合に最後の行へ制限するなどの設計では、その先での微分も変わります。小数位置が「Tokenの物理的な境界の中間」を表すとは限らず、条件付きで数えた事象の量として使う場合があります。

@@ -1,0 +1,8 @@
+---
+const terms=['青','灯','森','白'];
+---
+<figure><svg viewBox="0 0 380 159" role="img" aria-label="四つの語を長さ8の位置範囲で表す。通常は0,1,2,3、サンプリングした例では0,2,5,7。四語の内容と順序は同じ。">
+ {[[0,1,2,3],[0,2,5,7]].map((ids,r)=><g><text x="4" y={49+r*59}>{r?'抽出':'通常'}</text>{Array.from({length:8},(_,i)=><g><text x={61+43*i} y={26+r*59} text-anchor="middle">{i}</text><rect x={44+i*43} y={32+r*59} width="33" height="29" stroke={ids.includes(i)?'var(--accent)':'var(--line)'} fill={ids.includes(i)?'var(--surface)':'none'}/>{ids.includes(i)&&<text x={61+43*i} y={52+r*59} text-anchor="middle">{terms[ids.indexOf(i)]}</text>}</g>)}</g>)}
+ <text x="7" y="147">どちらも実入力は4語。空きは未使用の番号です。</text>
+</svg><figcaption>同じ4位置の因果マスクで計算しながら、位置を表す数値の間隔を変える教育例です。</figcaption></figure>
+<style>svg{width:min(100%,36rem);display:block}text{font:12px system-ui;fill:var(--text)}</style>

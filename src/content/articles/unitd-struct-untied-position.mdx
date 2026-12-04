@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-untied-position
+kind: paper
+title: 単語と絶対位置を足してから内積を取ると、どんな交差項が生まれる？
+description: TUPEが内容同士・位置同士の照合を独立に作り、CLSを別に扱う理由。
+domains: [position, attention, architectures]
+aliases: ["untied-position"]
+year: 2020
+originalTitle: "Rethinking Positional Encoding in Language Pre-training"
+authors: "Guolin Ke, Di He, Tie-Yan Liu"
+version: "ICLR 2021、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2006.15595v4"}
+identifiers: ['arxiv:2006.15595']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-contextual-count","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"Rethinking Positional Encoding in Language Pre-training","url":"https://arxiv.org/pdf/2006.15595v4","locator":"§2–3、TUPE・CLS位置のリセット、GLUE評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「猫」という単語と「三番目」という位置を、別の規則で比べたい
+
+単語埋め込みwと位置pを足してからQuery/Keyを作ると、スコアには内容と位置をまたぐ項も生じます。例として射影行列を単位行列に簡略化すると、四つの内積に展開できます。
+
+<Formula tex={String.raw`(w_i+p_i)^\top(w_j+p_j)=w_i^\top w_j+p_i^\top p_j+w_i^\top p_j+p_i^\top w_j`} />
+
+一成分でwᵢ=2,pᵢ=1,wⱼ=3,pⱼ=4なら従来式は21。内容同士6と位置同士4だけの和は10で、残る11は交差項です。実際のTUPEはそれぞれ**独立な学習投影**を使い、スケールも調整してスコアを足します。21から常に11を引く決め打ち方式ではありません。
+
+CLSは画像や文の代表として全体を読むため、単に「左端だから近い」という位置関係と同一に扱うかも別問題です。原論文はCLSとの位置スコアを特別に扱う構成と相対バイアスも調べ、BERT型事前学習・下流課題で比較しました。内容と位置が後の層でも独立のままという意味ではなく、Attentionスコアを作る特定の経路を分けた研究です。

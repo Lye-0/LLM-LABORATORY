@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-rope-retrieval-dimensions
+kind: paper
+title: 遠くにある同じ内容を検索するとき、速く回る次元が使いにくい理由
+description: 距離が変わると同じQ/Kの内積が符号まで変わる小例から、特定の検索課題での次元利用を読む。
+domains: [position, attention, architectures]
+aliases: ["rope-retrieval-dimensions"]
+year: 2025
+originalTitle: "The Rotary Position Embedding May Cause Dimension Inefficiency in Attention Heads for Long-Distance Retrieval"
+authors: "Ting-Rui Chiang, Dani Yogatama"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2502.11276v1"}
+identifiers: ['arxiv:2502.11276']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-rope-dependency-width","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"The Rotary Position Embedding May Cause Dimension Inefficiency in Attention Heads for Long-Distance Retrieval","url":"https://arxiv.org/pdf/2502.11276v1","locator":"controlled retrieval・three LLMs・long-context QA analysis"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「どこにあっても同じ語を拾う」ために、どんなQ/Kが必要？
+
+固定されたQueryとKeyの成分対が（1,0）で一致するときでも、相対角0なら寄与1、π/2なら0、πなら−1です。語が同じだからといってこの次元対だけを使って長い範囲で同じスコアを維持できません。
+
+<Formula tex={String.raw`(1,0)R_{\omega\Delta}(1,0)^\top=\cos(\omega\Delta)`} />
+
+教育例で距離が0から8、周波数π/4なら1周します。距離がどこでも同じ内容を検索したいHeadにとって、相対位置による大振幅の揺れは妨げになり得ます。一方、「直前の語」を探したいHeadには位置選択の手掛かりにもなります。
+
+著者は制御した実験でRoPEによる一部次元の利用率の低さを調べ、3つのLLMについて長文の質問応答で同じ方向の所見を報告しました。すべての高周波の次元を削除すればよいという提案ではありません。位置を問わない想起、距離を区別する操作、Q/K表現内の他の次元を分けて評価する必要があります。
