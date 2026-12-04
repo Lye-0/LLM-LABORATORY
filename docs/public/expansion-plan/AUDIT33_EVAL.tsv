@@ -1,6 +1,6 @@
 恒久ID	個別判定	学習者が追える操作・改訂内容
 paper:eval-arc	維持	日なたの布の反例、Challengeを決める二つのベースライン、コーパスによる比較を説明できる。
-paper:eval-atlas	維持	文書ごとの正解列尤度から検索器へ教師を作る例があり、11B・64例と索引条件を区別した。
+paper:eval-atlas	改訂	2文書の読解尤度から帰納した教師に対し、検索Logitへの勾配を計算し、候補にない文書への制約を補った。
 paper:eval-attentionexplanation	維持	同値Valueと異値Valueの両方を計算し、同じ出力を保つ分布と介入の限界を説明する。
 paper:eval-beir	維持	同じ二件でも順位が変わる割引利得と、多領域での検索器の費用をつなぐ。
 paper:eval-bertscore	維持	候補側・参照側の最大値を類似度行列で個別に追え、人の評価との相関に戻れる。
@@ -8,8 +8,8 @@ paper:eval-bigbench	維持	課題作成者のlow/highの換算と、部分的進
 paper:eval-boolq	維持	yes多数派のベースラインと推論課題からの転移を比較し、二択の偶然水準を解釈できる。
 paper:eval-bpedropout	改訂	abcの二経路が同じ長さで異なるIDになる点を訂正。最初の結合・見送りの確率を三通りに分解した。
 paper:eval-calibration	維持	検証NLLを温度で最小化する導出、変化しない順位、原論文ECEの区別がある。
-paper:eval-colbert	維持	2×3のMaxSimで質問方向の最大を取り、事前計算できる表現とクエリ時の処理を区別した。
-paper:eval-contriever	維持	文書クロップの正例と負例から対照損失を計算し、未知分野での検索へ接続する。
+paper:eval-colbert	改訂	保存ベクトルの形状と容量、MaxSimを逆向きに集計した際に異なる値になる理由を補った。
+paper:eval-contriever	改訂	モメンタムEncoderのキューに何を保持するか、負例を作る段階と推論索引を分けて表にした。
 paper:eval-dclm	改訂	分類器と最終言語モデルの役割を分離。文書保持率とToken保持率を計算し、Table 5を条件別に可視化した。
 paper:eval-dedup	維持	ExactSubstrとNearDupの単位、4.60%の分母、重複除去後の比較対象がある。
 paper:eval-documentingc4	改訂	除去率の比、残存構成比、各集団の文書長が変える学習Token比を区別する。
@@ -39,7 +39,7 @@ paper:eval-piqa	改訂	同じ瓶の教育例で目的と手段を変える対照
 paper:eval-pot	維持	前年80・今年100で分母を選び直し、採点と実行の違い、課題別の改善幅を確認できる。
 paper:eval-race	維持	本文の言い換えと候補の得点、同段落の質問を守るsplit、元の中高試験の出典を扱う。
 paper:eval-react	維持	思考・行動・観測の役割と、推論だけ／行動だけの対照を示す。
-paper:eval-realm	維持	検索重みと読解尤度の混合確率を二文書で算出し、索引更新と最終QAへ接続する。
+paper:eval-realm	改訂	正解語の観測後に文書の寄与を正規化し、両文書が同じ予測をした場合を対照にした。
 paper:eval-refinedweb	改訂	収集量、選別後の延べToken数、実学習Token、評価量を区別し、Webだけの条件と混合の因果比較を切り分けた。
 paper:eval-reflexion	改訂	異なる試行で引き継ぐ状態をPrompt・重み・観測に分け、記憶を外す対照を示した。
 paper:eval-retro	維持	長さ8の列と4位置の区間で、どこまでの取得結果をどの予測に使えるか追える。
@@ -49,13 +49,13 @@ paper:eval-scratchpad	改訂	桁上がりの中間Tokenにかかる追加の損�
 paper:eval-selfrefine	改訂	同じ10件の初稿と改稿の遷移を2×2に分け、修正率と破壊率を別に検算した。
 paper:eval-sentencepiece	維持	空白・文字正規化・復元のどこが可逆かを具体例で示し、英日翻訳条件に接続。
 paper:eval-squad	維持	回答範囲を予測する目的と単語F1・完全一致の違い、人のスコアが指す条件を説明する。
-paper:eval-squad2	維持	抽出範囲のスコアと無回答の閾値を比較し、正答可能・不能の両群で影響を説明する。
+paper:eval-squad2	改訂	段落に根拠を追加する対照で、世界知識と文脈上の回答可能性を分けた。
 paper:eval-stack	維持	同じ関数の重複で有効な学習頻度が変化する計算、コードの出典、モデル評価を区別する。
 paper:eval-subwordreg	維持	同一文字列に対する二分割の尤度を正規化し、平滑化と推論の決定的分割を比較する。
-paper:eval-swag	維持	識別器が見抜きやすい候補を更新する仕組みと、文章の出所を手掛かりにできる問題を説明する。
+paper:eval-swag	改訂	4候補の教育例で易しい負例を入れ替え、人間のラベル判定と識別器のスコアを区別した。
 paper:eval-toolbench	改訂	正解APIの回収と呼出し成功を条件付き確率に分け、8/10×5/8の例と代替APIの限界を追加した。
 paper:eval-toolformer	維持	結果あり・なし・呼出し文字列だけの損失を比較し、自己教師による候補選別から推論時の利用まで記載。
 paper:eval-tot	改訂	探索状態に値と式の由来を保存する理由、枝刈りと終端検証、Token単位ビーム探索との違いを補った。
 paper:eval-triviaqa	維持	文書の正解文字列一致と十分な根拠を区別し、WebとWikipediaで分割単位を変える理由を説明。
-paper:eval-truthfulqa	維持	事実性と情報量の二軸を保留の例で区別し、58%・94%の著者報告を条件付きで示す。
+paper:eval-truthfulqa	改訂	真実性・情報量の同時成立と、周辺集計を数え、保留が平均を変える理由を補った。
 paper:eval-winogrande	維持	語彙に依存する予測をAFLiteで削る意義と、訓練量による正答率の変動を扱う。
