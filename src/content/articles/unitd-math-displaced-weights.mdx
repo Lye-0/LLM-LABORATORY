@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-math-displaced-weights
+kind: paper
+title: 変位ランクで、フルランクの重みも少数の生成ベクトルから表す
+description: 行列をずらしたときに残る差を使い、低ランクのボトルネックと異なる種類の共有を設計する。
+domains: [architectures, mlp]
+aliases: ["displaced-weights"]
+year: 2015
+originalTitle: "Structured Transforms for Small-Footprint Deep Learning"
+authors: "Vikas Sindhwani, Tara N. Sainath, Sanjiv Kumar"
+version: "NeurIPS 2015、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1510.01722v1"}
+identifiers: ['arxiv:1510.01722']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-acdc-basis","reason":"同じ線形写像をどの因子・制約で実装するかを比べる"}]
+sources: [{"title":"Structured Transforms for Small-Footprint Deep Learning","url":"https://arxiv.org/pdf/1510.01722v1","locator":"Toeplitz-like transforms、small-footprint keyword spotting"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 対角線に沿って同じ係数が続く理由を圧縮に利用する
+
+行から列への線形写像のうち、位置の差だけで係数が決まるものはToeplitz行列になる。通常のランクは大きくても、行と列を同時に一つずらせば多くの要素が一致する。原論文は特定のシフト演算子のもとで変位が低ランクとなるToeplitz-like行列を、短い生成ベクトルから学習する。
+
+<Formula tex={String.raw`T=\begin{pmatrix}2&0&0\\1&2&0\\3&1&2\end{pmatrix},\quad Z=\begin{pmatrix}0&0&0\\1&0&0\\0&1&0\end{pmatrix},\quad T-ZTZ^\top=\begin{pmatrix}2&0&0\\1&0&0\\3&0&0\end{pmatrix}`} />
+
+この例は片側境界をゼロにしたStein型の教育例。Tの行列式は8なのでランク3、変位は第1列しか残らずランク1である。原論文の構成は指定した一対のシフトのSylvester変位を使う。どの演算子からのずれを測るかを書かなければ「変位ランク1」だけでは行列を特定できない。
+
+## 何を小さくして何を残したか
+
+生成ベクトルの組数を増やすと、より自由な行列を表現できる。著者は音声キーワード検出のパラメータ削減で単純な低ランク分解と比較し、性能をほぼ保ちながら3.5倍超の圧縮を報告した。入力が低次元へつぶれることを強制する圧縮ではない。高速乗算を使える構造と、それを対象装置で効率よく実装できるかは別の条件である。

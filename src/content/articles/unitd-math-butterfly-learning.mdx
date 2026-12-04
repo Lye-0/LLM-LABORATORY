@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-math-butterfly-learning
+kind: paper
+title: Butterfly分解で少数の接続から全入力を混ぜる
+description: どの距離の二成分を結ぶかを段ごとに変え、密行列に見える変換を短い演算列で実行する。
+domains: [architectures, mlp]
+aliases: ["butterfly-learning"]
+year: 2019
+originalTitle: "Learning Fast Algorithms for Linear Transforms Using Butterfly Factorizations"
+authors: "Tri Dao, Albert Gu, Matthew Eichhorn, Atri Rudra, Christopher Ré"
+version: "ICML 2019、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1903.05895v2"}
+identifiers: ['arxiv:1903.05895']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-kaleidoscope-circuit","reason":"同じ線形写像をどの因子・制約で実装するかを比べる"}]
+sources: [{"title":"Learning Fast Algorithms for Linear Transforms Using Butterfly Factorizations","url":"https://arxiv.org/pdf/1903.05895v2","locator":"蝶型因子、FFT復元実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import Butterfly from '../../components/articles/unitd-math-butterfly.astro';
+
+## 一段目で見えなかった入力が次段で届く
+
+二つの行を2×2の小行列で更新する。一段目が (0,1) と (2,3)、二段目が (0,2) と (1,3) を扱えば、各出力に4入力すべての経路がある。すべての重みを明示する密行列と異なり、この実装では小行列の積で表せる範囲が探索空間になる。
+
+<Butterfly />
+
+図の小行列は上下を和・差にする固定値で、全段を合わせるとHadamard型の例になる。学習法では係数を最適化し、より一般の変換には並べ替えや複数の因子を組み合わせる。幅Nが2の冪なら一段N/2対をlog₂N段通る。N=8で12対、N=1024で5120対。固定次元の小例で密行列より常に少ない演算になるという意味ではない。
+
+## FFTを学習できたことは何を示すか
+
+著者は対象線形変換の入出力に合わせる訓練を行い、最大N=1024までCooley–Tukey FFTを機械精度で回復したと報告した。既知の高速な計算の形を探索できる証拠であり、ランダムな密行列を同じコストで正確に再現する主張ではない。モデル内のLinearを置換する場合には、直接の行列近似と、ネットワーク全体の損失での学習を区別する。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-math-reflection-determinant
+kind: technology
+title: 反射を何枚重ねると回転になるか
+description: 一枚の反射で変わる固有方向の符号から、直交行列の二つの成分を読み分ける。
+domains: [architectures, mlp]
+aliases: ["reflection-determinant"]
+status: published
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-householder-rnn","reason":"構造の計算と原論文の実験を照合する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/1612.00188","locator":"構造化写像・状態遷移の定式化"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import Mirror from '../../components/articles/unitd-math-reflection.astro';
+
+<Mirror />
+
+反射Hは法線vだけを−vへ移し、垂直な全方向はそのまま。固有値を掛けると行列式は−1になる。二枚重ねると行列式は+1。二次元で最初の鏡をx軸、次を直線y=xとすれば、(2,1)→(2,−1)→(−1,2)となり、原点中心の90度回転が得られる。逆順では(2,1)→(1,2)→(1,−2)で、向きが反対になる。
+
+<Formula tex={String.raw`\det(H_k\cdots H_1)=(-1)^k,\qquad H(v)^2=I`} />
+
+一枚の反射が消した寸法はない。直線への**射影**なら法線成分をゼロにしてランクを落とすが、鏡映では符号だけ入れ替わる。高次元で行列式+1を得ることは、二次元平面一枚だけの回転をすることとも限らない。

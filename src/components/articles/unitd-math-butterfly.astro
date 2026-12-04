@@ -1,0 +1,11 @@
+---
+const labels = [['1','2','3','4'],['3','−1','7','−1'],['10','−2','−4','0']];
+const xx=[38,175,312], yy=[45,83,121,159];
+const pairs=[[0,1,0,1],[2,3,2,3],[0,2,0,2],[1,3,1,3]];
+---
+<figure><svg viewBox="0 0 380 190" role="img" aria-label="隣接対を和と差にしてから二つ離れた行を組み合わせ、1,2,3,4から10,−2,−4,0を得る">
+  {pairs.map(([a,b,c,d],i)=>[a,b].flatMap(src=>[c,d].map(dst=><line x1={xx[i<2?0:1]} y1={yy[src]} x2={xx[i<2?1:2]} y2={yy[dst]}/>)))}
+  {labels.map((col,i)=>col.map((val,j)=><g><circle cx={xx[i]} cy={yy[j]} r="14"/><text x={xx[i]} y={yy[j]+5}>{val}</text></g>))}
+  {['入力','隣り合う対','2行離れた対'].map((v,i)=><text x={xx[i]} y="16">{v}</text>)}
+</svg><figcaption>各対 (a,b) を上側 a+b、下側 a−b にする教育例。一段では2入力、二段では全4入力が各出力に届く。</figcaption></figure>
+<style>figure{margin:1.2rem 0}svg{width:min(100%,40rem)}line{stroke:currentColor;opacity:.55}circle{fill:Canvas;stroke:CanvasText}circle+text{fill:CanvasText}text{font:13px system-ui;text-anchor:middle;fill:currentColor}</style>

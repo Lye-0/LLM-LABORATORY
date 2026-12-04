@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-math-butterfly-partner
+kind: technology
+title: 蝶型ネットワークで、各行が次にどの行と組むか
+description: 入力番号のビットから接続先を求め、同じ和・差でも段の距離で到達範囲が変わることを検算する。
+domains: [architectures, mlp]
+aliases: ["butterfly-partner"]
+status: published
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-butterfly-learning","reason":"構造の計算と原論文の実験を照合する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/1903.05895","locator":"構造化写像・状態遷移の定式化"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import Butterfly from '../../components/articles/unitd-math-butterfly.astro';
+
+<Butterfly />
+
+幅8の例で0番から数える行5は二進表記101。ビット0を反転すると100=4、ビット1で111=7、ビット2で001=1。段sの相手は5 XOR 2ˢで、先に近い対、次に遠い対を混合する。グラフ上で全入力から経路があっても、係数がゼロなら実際の寄与は消える。
+
+<Formula tex={String.raw`N=2^m,\qquad \#\text{pairs}=\tfrac N2\,m`} />
+
+8入力の場合12対、すべて自由な実2×2行列なら48係数。段を繰り返すたびに別の組へつながるため、1段目だけを何度適用しても同じ接続範囲にはならない。FFTの特定の対称性・係数共有やデータ並べ替えを利用する場合は、この自由な係数の個数と区別する。
