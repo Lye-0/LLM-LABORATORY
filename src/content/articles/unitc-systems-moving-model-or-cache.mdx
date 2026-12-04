@@ -1,0 +1,24 @@
+---
+uid: "comparison:unitc-systems-moving-model-or-cache"
+kind: "comparison"
+title: "待ち時間を減らすために、重み・要求・KVのどれを動かす？"
+description: "同じ二台のGPUで、起動待ち、進行中の混雑、prefill・decode間の配送がそれぞれ異なる問題であることを比べる。"
+domains: ["systems","inference"]
+aliases: ["LLM serving placement","migration vs cache reuse"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-serverless","reason":"モデル起動とToken履歴の再計算"},{"id":"paper:unitc-systems-llumnix","reason":"要求の途中でKVと進行状態を移す"},{"id":"paper:unitc-systems-splitwise","reason":"通常の処理経路としてKVを送る"},{"id":"paper:unitc-systems-mooncake","reason":"共有済みKVの保存・配送"}]
+sources: [{"title":"ServerlessLLM: Low-Latency Serverless Inference for Large Language Models","url":"https://arxiv.org/pdf/2401.14351","locator":"モデル起動とToken履歴の再計算"},{"title":"Llumnix: Dynamic Scheduling for Large Language Model Serving","url":"https://arxiv.org/pdf/2406.03243","locator":"要求の途中でKVと進行状態を移す"},{"title":"Splitwise: Efficient generative LLM inference using phase splitting","url":"https://arxiv.org/pdf/2311.18677","locator":"通常の処理経路としてKVを送る"},{"title":"Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving","url":"https://arxiv.org/pdf/2407.00079","locator":"共有済みKVの保存・配送"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 片方に待ち行列、もう片方に空きがある
+
+要求を空いたGPUへ送るのに必要なデータは、そちらに何が載っているかで変わります。教育用に、重み20 GB・履歴KV 1 GB・ID列0.02 MB・リンク10 GB/sを仮定します。
+
+<EvaluationMarks axes={["移した先にあるもの","動かす候補","理想のデータ転送時間","その後に残る演算"]} rows={[{"label":"モデルが未起動","cells":["重み20 GB","2秒","入力prefillとdecode"]},{"label":"同じモデルが起動済み","cells":["KV 1 GBと生成状態","0.1秒程度","次のdecode"]},{"label":"同じモデルが起動済み","cells":["Token履歴のみ","約2 μs",{"text":"履歴KVを再計算","focus":true}]},{"label":"共通履歴のKVを保持","cells":["一致しない部分の入力","長さに依存","残りをprefillし応答"]}]} caption="時間は転送量÷帯域の下限。起動、キュー、コピーの固定費、増加中のKVは含まない。" />
+
+ServerlessLLMでは重みを近くに置き、起動と移動の両方を計画します。Llumnixではすでに動いている要求の再配置が中心です。Splitwiseはprefillとdecodeを別装置にするため、移行が通常の処理経路に入ります。Mooncakeでは保存済みの接頭辞を活用して新規prefillを減らします。どれもネットワークを使いますが、移す対象と移した後に復元すべき仕事が違います。
+
+実装の比較では、重みロードを含む初回の時間、移動による生成停止時間、モデル構成と履歴の整合、定常時のスループットを分けます。空のGPUが存在しても、重みの初期化やKVの復元が、元の台で順番を待つより長ければ移す理由はありません。

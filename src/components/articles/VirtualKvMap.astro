@@ -1,0 +1,6 @@
+<figure><svg viewBox="0 0 480 200" role="img" aria-label="各仮想ページは連続する。使用中のV0は物理P7、V1はP2に写り、予約のみのV2に実体はない。">
+<g stroke="var(--line)" fill="none"><rect x="75" y="23" width="90" height="34"/><rect x="165" y="23" width="90" height="34"/><rect x="255" y="23" width="90" height="34" stroke-dasharray="4 3"/><rect x="44" y="135" width="90" height="34"/><rect x="165" y="135" width="90" height="34"/><rect x="308" y="135" width="90" height="34"/></g>
+<path d="M120 58 C120 95 353 91 353 134 M210 58 C210 95 89 91 89 134" fill="none" stroke="var(--accent)" stroke-width="3"/>
+<g text-anchor="middle"><text x="120" y="45">V0</text><text x="210" y="45">V1</text><text x="300" y="45">V2</text><text x="89" y="159">P2</text><text x="210" y="159">他の用途</text><text x="353" y="159">P7</text><text x="200" y="191">GPUの物理ページ</text></g>
+</svg><figcaption>V0とV1は仮想上で隣り合い、物理上では離れている。破線のV2はアドレスを予約した段階で、書き込む前に物理ページを割り当てる。</figcaption></figure>
+<style>svg{width:min(100%,35rem);height:auto;display:block}text{font:15px system-ui;fill:var(--text)}figcaption{color:var(--muted)}</style>

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-mooncake"
+kind: "paper"
+title: "Mooncakeで、過去の会話のKVを別のGPUから再利用する"
+description: "登録済みの接頭辞、保存場所、再計算の費用からprefillの担当を選ぶKV中心の構成を読む。"
+domains: ["systems","inference"]
+aliases: ["mooncake","Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"]
+year: 2024
+originalTitle: "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
+authors: "Ruoyu Qin, Zheming Li, Weiran He, Mingxing Zhang, Yongwei Wu, Weimin Zheng, Xinran Xu"
+version: "FAST 2025掲載研究の著者本文（掲載版の副題はTrading More Storage for Less Computation）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/fast25/presentation/qin"}
+identifiers: ["arxiv:2407.00079"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving","url":"https://arxiv.org/pdf/2407.00079","locator":"設計とcache-aware scheduling、Kimiの運用評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-distserve","reason":"prefillとdecodeを分ける出発点へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 会話履歴が残っているGPUが混雑したら？
+
+長い会話で毎回同じ履歴を送れば、過去分のKeyとValueを何度も計算します。GPUだけに残すと、そのGPUに空きがないとき使えません。Mooncakeはprefillとdecodeを分け、CPU DRAMやSSDを含む分散KV貯蔵と送信経路を組み合わせます。スケジューラは単に空いている台を選ぶのでなく、どこまでキャッシュがあり、運ぶ時間と再計算のどちらが安いかを考えます。
+
+<EvaluationMarks axes={["履歴","どこにあるか","追加で必要な作業"]} rows={[{"label":"候補A","cells":["80%が手元","同一ノード","残り20%をprefill"]},{"label":"候補B","cells":["100%が遠隔","隣のノード",{"text":"KV転送と残りの出力準備","focus":true}]},{"label":"候補C","cells":["ヒットなし","—","全体をprefill"]}]} caption="同じモデル・同じID列・位置の教育例。候補Bが常に速いとは限らず、転送帯域と待ち行列で変わる。" />
+
+## 保存容量を増やすと、受付可能な要求はどこまで増えた？
+
+SLOを守れない要求まで受けると、先行要求も遅くなります。原論文は負荷予測と早めの受付判断も扱い、Kimiの実運用で75%多くのリクエストを処理できたと報告しました。固定のプロンプトで1回のForwardが75%速くなった数字ではありません。モデル版やアダプタ、位置が異なるKVを共有する条件も別途確認します。

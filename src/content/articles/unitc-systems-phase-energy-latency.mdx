@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-phase-energy-latency"
+kind: "technology"
+title: "電力を下げたのに、1 Token当たりのエネルギーが増える条件"
+description: "消費電力、処理時間、出力数を単位でつなぎ、平均電力とサービス効率を比較する。"
+domains: ["systems","inference"]
+aliases: ["tokens per joule","power cap throughput"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-phasepower","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Phase-Decoupled, Model-Calibrated Power Control for Disaggregated LLM Serving","url":"https://arxiv.org/pdf/2609.11133","locator":"実験、tokens/J・e2e・ITL条件"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+同じ100 Tokenを生成する二つの構成を考えます。電力Pが低くても、時間Tが長くなれば、積E＝PTは大きくなり得ます。
+
+<EvaluationMarks axes={["平均電力","実行時間","総エネルギー","効率"]} rows={[{"label":"元の設定","cells":["100 W","2秒","200 J","0.50 Token/J"]},{"label":"弱い上限","cells":["80 W","2.2秒","176 J",{"text":"0.568 Token/J","focus":true}]},{"label":"強い上限","cells":["60 W","4秒","240 J","0.417 Token/J"]}]} caption="計測の始点・終点と出力Token数を固定した教育例。待機時の消費とノード全体の電力を含めるかで結果は変わる。" />
+
+80 Wの設定でエネルギーを削減するには、同じ仕事なら200/80＝2.5秒より短く処理する必要があります。処理をまとめてスループットを上げても、先に来た要求の遅延が悪化する場合があります。運用の関心が対話なら、初回Tokenまでの時間やToken間のp99を併記して電力制御を選びます。

@@ -25,3 +25,9 @@ Fast WordPiece、有限状態変換、BPEの組合せ最適化・増分BPE、BPE
 既刊GPipe、Megatron-LM初代、ZeRO、ZeRO-Offload、Sequence Parallelismを照合し、後続の3D Megatron、ZeRO-Infinity、FSDP、Alpa、TeraPipe、Chimera、PipeDream-2BW、Checkpointによるsublinear memory、Checkmate、ActNNの10件を追加した。6専用技術・1比較。分散実行を訓練結果の精度と混同しないよう、GPU台数、訓練と推論、入力サイズと保存活性圧縮を区別した。
 
 独立担当が16GPUの3次元配置、NVMe転送の0.3秒待ち、FSDPの4断片収集と解放、ALPAの局所3+4+3=10 ms対互換配置7 ms、3つの区間を4枠で2段処理、逆向き配置・二重版、区間16層の4+4、量子化した勾配平均0.6を図・本文から再計算。FSDPの図の凡例に、最後の区間だけがreduce-scatter後の勾配であることを追記した。技術では0.6 GBの二段階退避、dropout再計算の乱数、6位置を4+2に切ると10+11という対数、bit削減と勾配誤差分散を検証。実プロファイルによる待ちとバッファの再現は未実施。MDXと数式を検証した。
+
+## 5　推論中に動く要求・重み・KV
+
+Mooncake、Llumnix、Splitwise、SGLang、S-LoRA、Punica、ServerlessLLM、vAttention、CacheBlendと2026年arXiv初出のFlatCake・phase-decoupled power control・PEEKの12論文。6専用技術・1横断比較。クラスタの受付、モデル配置、学習済みの行を共同で利用する段階と生成単体の時間を区別した。仮想ページV0/V1が物理P7/P2に写る専用図を作った。
+
+独立担当が16GPU等の訓練の前単位とは異なり、prefill/decodeの2台/3台、移動中の差分、同じ末尾7で履歴が異なる場合、rank2のアダプタ28個、電力制御時1.1875 Token/Jを確かめた。読者の指摘により、CacheBlendはB単独における過去がB内だけであること、文脈の違う同一TokenのKeyの差は過去を混合した深い層の例であることを図に明記。技術では物理枠20、仮想予約36、同じ要求順に戻した出力3/2/9、1台の移動先には何が既に載っているかを確認した。算術例と著者の実機報告を分離し、MDXと数式を検証した。ベンチマークの現地再実行はしていない。

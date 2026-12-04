@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-phasepower"
+kind: "paper"
+title: "prefillとdecodeの電力を別々に調節すると、1ジュールで何Token返せるか"
+description: "計算寄りのprefillとメモリ寄りのdecodeに別の電力制御を使い、出力効率と応答時間を合わせて読む。"
+domains: ["systems","inference"]
+aliases: ["phasepower","Phase-Decoupled, Model-Calibrated Power Control for Disaggregated LLM Serving"]
+year: 2026
+originalTitle: "Phase-Decoupled, Model-Calibrated Power Control for Disaggregated LLM Serving"
+authors: "Jae Gon Kim, Donghoon Yoo, Hanyul Ryu, Sungho Ha, Juyeon Lee, Soojung Ryu"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2609.11133"}
+identifiers: ["arxiv:2609.11133"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Phase-Decoupled, Model-Calibrated Power Control for Disaggregated LLM Serving","url":"https://arxiv.org/pdf/2609.11133","locator":"制御方式・8×B200実験、tokens/Jとe2eの同時計測"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-splitwise","reason":"分離後のGPUプールごとの仕事を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一律の電力上限が合わない二つの段階
+
+同じGPUを省電力モードにしても、どの計算が待っているかで効果は違います。著者らはprefill側をSMクロックの許容範囲で制御し、decode側では速度が急落する地点を測って、その少し上に電力上限を置きました。稼働中のSLOも監視し、対象モデル・量子化・機材で較正します。
+
+<EvaluationMarks axes={["10秒間の出力","電力","Token/J"]} rows={[{"label":"元の運転","cells":["1000 Token","100 W","1.00"]},{"label":"調整後","cells":["950 Token","80 W",{"text":"1.1875","focus":true}]}]} caption="教育例。調整後の効率は上がるが10秒間の出力は下がる。要求ごとの待ち時間はこれだけでは判定できない。" />
+
+## 出力当たりエネルギーと応答時間を一緒に読む
+
+著者は8×B200上のQwen3-Coder-480B FP8とagentic負荷で、balanced構成が基準比tokens/J＋20.4%、平均end-to-end時間＋3.5%だったと報告。Max-Qの＋8.6%、＋5.2%とも比較しています。平均応答が変わらないことと、遅い要求のp99がSLOを満たすことは別で、機種だけで電力上限を固定する結論にはなりません。

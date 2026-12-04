@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-peekqueue"
+kind: "paper"
+title: "PEEKで、まだ処理していない要求の共通prefixを先に見つける"
+description: "現在のキャッシュが空でも、待ち行列の二つの要求が互いに共有できることを取り込み、追い出し・投入順・公平性を設計する。"
+domains: ["systems","inference"]
+aliases: ["peekqueue","PEEK: Predictive Queue-Informed KV Cache Management for LLM Serving"]
+year: 2026
+originalTitle: "PEEK: Predictive Queue-Informed KV Cache Management for LLM Serving"
+authors: "Bing Xie, Zhipeng Wang, Masahiro Tanaka, Zhen Zheng"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2607.02525"}
+identifiers: ["arxiv:2607.02525"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"PEEK: Predictive Queue-Informed KV Cache Management for LLM Serving","url":"https://arxiv.org/pdf/2607.02525","locator":"§3、cluster pioneers・eviction・stride scheduling"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-sglang","reason":"すでに保存済みの最長共通接頭辞を使う基本形へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 今はキャッシュになくても次に使い回せるもの
+
+まだキャッシュに存在しない長い指示文でも、待っている10件が同じ指示文で始まれば、1件先に実行して得たKVを残す価値があります。PEEKは待ち要求のradix treeを更新し、既存のprefix cacheと照合します。代表の要求を先に受け入れ、後続の兄弟要求が必要とする祖先のブロックを追い出しにくくします。
+
+<EvaluationMarks axes={["要求","既存キャッシュと一致","ほかの待ち要求との一致"]} rows={[{"label":"A","cells":["1 2 3 4","0","Bと3 Token"]},{"label":"B","cells":["1 2 3 8","0",{"text":"Aと3 Token","focus":true}]},{"label":"C","cells":["9 7","0","0"]}]} caption="A→Bと処理して共通部分が残れば、A/Bの独立8位置分が5位置分になる。Cを永久に待たせない設計も必要。" />
+
+## 再利用しない要求を待たせすぎないために
+
+著者はレーンを分けてstride schedulingを使い、再利用が多い群だけを選び続けないようにしました。SGLangとvLLM、5負荷・最大4×H100で強い既存設定に対する比較を行い、構造を生かせる負荷で改善し、共通prefixがない負荷では概ね基準と同等だったと報告しています。待ち行列に将来の需要が見えないときや受付制約によっては、キャッシュ命中率だけの最大化が良い応答時間につながるとは限りません。

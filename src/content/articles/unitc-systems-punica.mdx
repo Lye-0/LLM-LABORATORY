@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-punica"
+kind: "paper"
+title: "Punicaで、同じバッチの各行に別のLoRAを適用する"
+description: "本体の大きな行列積を共有し、要求とアダプタの対応を保った小行列演算を追う。"
+domains: ["systems","inference"]
+aliases: ["punica","Punica: Multi-Tenant LoRA Serving"]
+year: 2023
+originalTitle: "Punica: Multi-Tenant LoRA Serving"
+authors: "Lequn Chen, Zihao Ye, Yongji Wu, Danyang Zhuo, Luis Ceze, Arvind Krishnamurthy"
+version: "MLSys 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlsys.org/paper_files/paper/2024/hash/054de805fcceb78a201f5e9d53c85908-Abstract-Conference.html"}
+identifiers: ["arxiv:2310.18547"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Punica: Multi-Tenant LoRA Serving","url":"https://arxiv.org/pdf/2310.18547","locator":"§3–5、SGMVとmulti-tenant serving"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:lora","reason":"低ランク行列で作る差分を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ本体の二行に異なるLoRAを加える
+
+画像や文章を扱う複数のLoRA利用者が、同じモデルの異なる差分を要求する場面を考えます。要求ごとに別々のGPUへ割り振ると、小さな仕事が各装置に散り、共有したい本体の計算も小さくなります。Punicaは要求をまとめて本体のWを一度のバッチ演算に載せ、各行へ対応するLoRAの差分を専用カーネルで加えます。
+
+<EvaluationMarks axes={["入力x","共通W=3の結果","要求固有の差分","最終値"]} rows={[{"label":"利用者A","cells":["2","6","+2",{"text":"8","focus":true}]},{"label":"利用者B","cells":["2","6","−1",{"text":"5","focus":true}]}]} caption="教育例。両者の出力差3を作るのは同じ入力へ足したアダプタ経路。2行を取り違えれば各利用者の答えが入れ替わる。" />
+
+## 小さな更新をまとめると何が速くなる？
+
+SGMVは同じ作業をする入力行のまとまりと対応重みを使い、低ランクの異種演算を処理します。利用の少ないアダプタも共有モデルのバッチを作る点が重要です。著者の複数LoRA比較では12倍のスループットが報告されています。単一LoRAをあらかじめ本体へマージした単一利用者向けの一要求で12倍になるわけではなく、同時要求・切替と配置を含む条件を読みます。

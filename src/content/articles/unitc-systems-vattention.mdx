@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-vattention"
+kind: "paper"
+title: "vAttentionで、連続したGPUアドレスに必要な物理ページだけをつなぐ"
+description: "KVを読むカーネルから見たアドレス列と、実機のメモリに載ったページの位置の対応を図で追う。"
+domains: ["systems","inference"]
+aliases: ["vattention","vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention"]
+year: 2024
+originalTitle: "vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention"
+authors: "Ramya Prabhu, Ajay Nayak, Jayashree Mohan, Ramachandran Ramjee, Ashish Panwar"
+version: "ASPLOS 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3669940.3707256"}
+identifiers: ["arxiv:2405.04437"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention","url":"https://arxiv.org/pdf/2405.04437","locator":"§3–5、virtual memory managementとカーネル比較"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:paged","reason":"ブロック表をカーネルから参照する方法と比較する"}]
+---
+
+import VirtualKvMap from '../../components/articles/VirtualKvMap.astro';
+
+## 仮想アドレスが連続することと、物理ページが連続すること
+
+将来生成する最大長まで連続のGPUメモリを確保すると、短く終わる要求もその場所を占有します。vAttentionでは仮想アドレスの範囲だけ先に予約し、伸びた分の物理メモリを段階的に割り当てます。カーネルは連続する仮想アドレスを読み、背後の物理ページは離れた場所にあっても構いません。
+
+<VirtualKvMap />
+
+## 割当が間に合わないとどうなるか
+
+著者はGPU仮想メモリ操作の費用、ページ粒度、先に実体を用意する処理を調べ、PagedAttention対応カーネルを用いた比較で最大1.23倍の生成速度を報告しました。予約しただけの範囲をアクセスできるわけではありません。必要なページ割当が計算に間に合わなければ待ちが発生します。

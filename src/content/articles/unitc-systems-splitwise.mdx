@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-splitwise"
+kind: "paper"
+title: "Splitwiseで、最初の1 Tokenとその後の生成を別の機材へ割り当てる"
+description: "同じ重みでもprefillは多数位置の積、decodeは小さいバッチのメモリ読取りが効くため、各段に適したGPUを選べる。"
+domains: ["systems","inference"]
+aliases: ["splitwise","Splitwise: Efficient generative LLM inference using phase splitting"]
+year: 2023
+originalTitle: "Splitwise: Efficient generative LLM inference using phase splitting"
+authors: "Pratyush Patel, Esha Choukse, Chaojie Zhang, Aashaka Shah, Íñigo Goiri, Saeed Maleki, Ricardo Bianchini"
+version: "ISCA 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://ieeexplore.ieee.org/document/10609649"}
+identifiers: ["arxiv:2311.18677"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Splitwise: Efficient generative LLM inference using phase splitting","url":"https://arxiv.org/pdf/2311.18677","locator":"§3–6、power・cost・throughputの制約別の設計"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-distserve","reason":"SLOに合わせた配分と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 入力を読む装置と出力を書く装置は何台ずつ要る？
+
+長いプロンプトのprefillでは一度に多数の位置を処理します。その後のdecodeは各要求で1位置ずつ増え、重みと履歴の読取りが効く場合があります。Splitwiseは二つの仕事に別々の資源プールを用意し、間でKVを転送します。
+
+<EvaluationMarks axes={["装置あたり能力","必要な仕事","必要台数の下限"]} rows={[{"label":"prefill","cells":["毎秒10要求","毎秒20要求","2台"]},{"label":"decode","cells":["毎秒100出力Token","20要求/秒×15 Token/要求",{"text":"3台","focus":true}]}]} caption="教育例。この5台のほかに、要求あたりのKVを毎秒20件転送できる回線が必要。" />
+
+## 電力と費用を固定すると選ぶ構成は変わる
+
+入力が2倍に伸びる場合と出力が2倍に伸びる場合では不足するプールが異なります。著者の設計比較では、対象とする一定の費用・電力などの制約によってGPUの組合せを変え、ある設計点で20%低コスト・1.4倍のスループットを報告しました。単に同じGPUを二つへ分ければ短縮するという結果ではなく、転送の遅さや少ない同時要求では利点も小さくなります。

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-lora-request-gather"
+kind: "technology"
+title: "LoRAをまとめて計算しても、元の要求に正しい行を戻す"
+description: "アダプタ別に順番を入れ替えた小行列演算で、行の整列と逆置換が必要な理由を確かめる。"
+domains: ["systems","inference"]
+aliases: ["segmented adapter batching","adapter row scatter"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-punica","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Punica: Multi-Tenant LoRA Serving","url":"https://arxiv.org/pdf/2310.18547","locator":"SGMVの入力とアダプタの対応"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+同じ層にA、B、Aの三つの要求が届き、各入力は順に1、2、3、共通重みは2とします。Aの差分は入力そのもの、Bはマイナス入力です。
+
+<EvaluationMarks axes={["本体の出力","追加経路","期待する最終値"]} rows={[{"label":"1番目 A・x=1","cells":["2","+1","3"]},{"label":"2番目 B・x=2","cells":["4","−2",{"text":"2","focus":true}]},{"label":"3番目 A・x=3","cells":["6","+3","9"]}]} caption="Aを先にまとめると追加の配列は(+1,+3,−2)。元の要求順へ戻して(+1,−2,+3)を足す。" />
+
+並べ替えた値をそのまま元の列に足すと(3,7,4)になり、同じ形のTensorなのに別利用者の差分が使われます。専用実装は明示的にコピーする代わりに区間・添字情報をカーネルへ渡す場合もあります。検査では形だけでなく、要求ごとに別々に実行した基準出力と照合します。

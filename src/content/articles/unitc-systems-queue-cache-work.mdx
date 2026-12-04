@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-queue-cache-work"
+kind: "technology"
+title: "待ち行列の共有prefixは、どの要求を先に通すと何回節約できるか"
+description: "処理済みヒット数と、次に新しく生む再利用機会を分け、追い出しがある場合の順序による違いを比較する。"
+domains: ["systems","inference"]
+aliases: ["prospective prefix reuse","queue-aware admission"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-peekqueue","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"PEEK: Predictive Queue-Informed KV Cache Management for LLM Serving","url":"https://arxiv.org/pdf/2607.02525","locator":"受け入れ順とqueued ancestorsの保護"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+長さ4の要求AとBの先頭3 IDが一致し、別の長さ4の要求Cは無関係とします。教育用にキャッシュは直前要求の先頭3位置だけを保持し、初めは空とします。
+
+<EvaluationMarks axes={["最初の計算位置","2件目","3件目","計"]} rows={[{"label":"A → B → C","cells":["A 4","B 1","C 4",{"text":"9","focus":true}]},{"label":"A → C → B","cells":["A 4","C 4","B 4","12"]}]} caption="3位置の差は最初から存在したヒットではなく、Aが作った状態がBまで残ったため。" />
+
+容量が十分でCの後にもAのprefixが残る条件では、二つの順序の差は消えます。処理順を再利用に偏らせ続けると、他と共有しない要求の待ち時間が伸びます。そこで未処理の要求に共通する祖先の大きさ、既存ヒット、すでに待った時間を分けて扱います。
