@@ -1,0 +1,36 @@
+---
+uid: paper:unitc-struct-scattermoe
+kind: paper
+title: Tokenの並べ替えを、Expertの線形演算と一緒に行う
+description: 二つのTokenが二つのExpertを共有するときの入力行番号・出力行番号を追い、不要な中間コピーを説明する。
+domains: [moe, mlp, systems]
+aliases: ["scattermoe"]
+year: 2024
+originalTitle: "Scattered Mixture-of-Experts Implementation"
+authors: "Shawn Tan, Yikang Shen, Rameswar Panda, Aaron Courville"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2403.08245v2"}
+identifiers: ['arxiv:2403.08245']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-megablocks","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"Scattered Mixture-of-Experts Implementation","url":"https://arxiv.org/pdf/2403.08245v2","locator":"§3、ParallelLinear と grouped/scattered layouts、GPU評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## Expertごとにまとまった入力を毎回コピーする？
+
+Token A,Bの入力行を0,1とします。AはExpert1と3、BはExpert1と2へ送るなら、実行すべき仕事は4件。Expert順で並べると、元の入力行の参照は0,1,1,0です。行のコピーを4個作ってからさらに並べ替えるのではなく、この行番号で元の表現を読みながら各Expertの投影を実行する余地があります。
+
+| Expert順の仕事 | Expert | 入力行 | 最後に戻すToken |
+|---|---:|---:|---|
+|1|1|0|A|
+|2|1|1|B|
+|3|2|1|B|
+|4|3|0|A|
+
+ParallelLinearはExpertごとの行列との積に、入力・出力の並べ替えを組み合わせます。結果を戻す段階では同一Tokenに属すExpert出力を係数付きで合成します。Aの出力が(1,3)と(5,1)、係数(.75,.25)なら、最終は(2,2.5)。Expertが異なる4件を同じ重みで一つの密な積にしたことにはなりません。
+
+著者はGPUでのバッチ推論・訓練においてMegaBlocksなどとスループットとメモリを比較し、入力の過度な複製やパディングを避ける実装の利点を報告しました。順序を変えても計算の意味は保ちますが、速度には行数、データ配置、カーネルの起動とアクセスパターンが効きます。

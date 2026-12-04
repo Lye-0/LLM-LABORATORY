@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-base-balanced
+kind: paper
+title: 二つのTokenが同じExpertを希望したら、どちらを譲る？
+description: 各Tokenの最大スコアを個別に取る方式と、同じ容量の中で全体の割り当てを解く方式を比較する。
+domains: [moe, mlp, systems]
+aliases: ["base-balanced"]
+year: 2021
+originalTitle: "BASE Layers: Simplifying Training of Large, Sparse Models"
+authors: "Mike Lewis, Shruti Bhosale, Tim Dettmers, Naman Goyal, Luke Zettlemoyer"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2103.16716v1"}
+identifiers: ['arxiv:2103.16716']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-bias-balancing","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"BASE Layers: Simplifying Training of Large, Sparse Models","url":"https://arxiv.org/pdf/2103.16716v1","locator":"§2、balanced assignment と訓練・推論のルーティング"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import ExpertAssignmentGrid from '../../components/articles/ExpertAssignmentGrid.astro';
+
+## 同じ装置に仕事を集め過ぎるとどうなる？
+
+DecoderのFFNを複数のExpertへ分け、Tokenごとに一つだけ動かします。処理のたび単純に最良のExpertを選ぶと、ある装置だけにTokenが集中します。BASEは訓練時に、各Expertが同数を受け取る制約のもとで、TokenとExpertの適合度の総和が大きい割り当てを探します。
+
+<ExpertAssignmentGrid />
+
+図の教育例は2 Token×2 Expertで、各Expertの定員1。A→1,B→2の合計は9＋1＝10、A→2,B→1なら8＋8＝16。最大値だけに着目すればAの9を優先したくなりますが、Aが第二候補へ譲る損は1、Bの損は7なので、全体では後者が有利です。
+
+<Formula tex={String.raw`\max_{X}\sum_{t,e}s_{te}X_{te},\quad \sum_e X_{te}=1,\quad \sum_t X_{te}=T/E`} />
+
+各Xは0か1です。原論文はオークションによる割り当て、分散環境でのToken配送を扱い、言語モデルとして学習した際の結果を調べました。推論では個別に最も適合するExpertを選ぶ方式を使い、同じバッチ内で別の要求が来るまで待って一律の定員を成立させる必要を避けています。学習時に厳密に均衡することと、任意の推論バッチでも均衡することは別です。

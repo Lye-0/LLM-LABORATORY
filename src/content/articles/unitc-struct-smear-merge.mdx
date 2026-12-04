@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-smear-merge
+kind: paper
+title: Expertの出力を混ぜる方法と、重みを先に混ぜて実行する方法
+description: 同じ2人のExpertでも非線形性をまたいで平均を取る位置によって答えが変わる。
+domains: [moe, mlp, systems]
+aliases: ["smear-merge"]
+year: 2023
+originalTitle: "Soft Merging of Experts with Adaptive Routing"
+authors: "Mohammed Muqeeth, Haokun Liu, Colin Raffel"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2306.03745v2"}
+identifiers: ['arxiv:2306.03745']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-soft-expert-slots","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"Soft Merging of Experts with Adaptive Routing","url":"https://arxiv.org/pdf/2306.03745v2","locator":"§3、merged expert、adapter experiments"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つのFFNの両方を評価せず、両方へ勾配を届けるには？
+
+SMEARでは入力に応じた係数を求め、その係数でExpertの対応するパラメータを平均し、一つのmerged expertとしてForwardします。top-1の離散選択を通さず、重みの平均を介してRouterと個々のExpertに勾配が流れます。
+
+<Formula tex={String.raw`\bar\theta=.5\theta_A+.5\theta_B,\qquad y=f(x;\bar\theta)`} />
+
+スカラー入力x＝1、重みが2と−2、最後にReLUをかける教育例です。重みを先に混ぜれば0となり出力0。一つずつ実行してから出力を平均すると(ReLU(2)＋ReLU(−2))/2＝1です。線形一層だけならこの違いは消えますが、一般のFFNでは平均の順序が重要です。
+
+原論文はadapterを用いる複数タスクの条件などで、メタデータによる振り分けや勾配推定を用いた離散的な振り分けと比べ、性能とExpertの特化を検査しました。merged expertを一度だけ計算しても、混合のために参照するパラメータ量と合成の費用は残ります。画像のSoft MoEでは混ぜる対象が**入力Token表現**ですが、ここではExpertの重みです。

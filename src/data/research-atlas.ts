@@ -125,6 +125,8 @@ export const researchMaps: ResearchMap[] = [
     edges:[
       {from:'arch-mixture-of-experts',to:'switch',relation:'改良',explanation:'少数の専門家へ振り分ける仕組みを引き継ぎ、SwitchはTokenあたり1専門家へのルーティングを採用する。複数専門家の出力を集める費用を抑えながら、容量超過と負荷の偏りを扱う必要がある。',evidence:'https://arxiv.org/pdf/2101.03961v3'},
       {from:'switch',to:'arch-expert-choice',relation:'比較',explanation:'4個のTokenが同じ専門家を選ぶ場合、Token側でtop-1を取っても負荷は均等にならない。Expert Choiceでは専門家ごとに受け入れるToken数を決めて選ぶ。専門家の仕事量は揃う一方、1個のTokenが選ばれる回数は揃わない。',evidence:'https://arxiv.org/pdf/2202.09368v2'},
+      {from:'switch',to:'unitc-struct-base-balanced',relation:'比較',explanation:'Tokenごとに上位1人を選ぶと混雑が生じる。BASEでは訓練時に各Expertの定員と各Tokenの行き先を同時に満たす割当として解く。個別に最高点へ送る場合と比べ、一つのTokenを第二候補へ回す選択が全体で有利になる。',evidence:'https://arxiv.org/abs/2103.16716'},
+      {from:'unitc-struct-base-balanced',to:'unitc-struct-bias-balancing',relation:'比較',explanation:'全体の割当制約をその場で満たす操作と、過去の偏りから次の選択スコアに補正を加える操作を比較する。後者が目指す均衡は各小バッチで必ず同人数になる条件とは異なる。',evidence:'https://arxiv.org/abs/2408.15664'},
     ],
   },
   {

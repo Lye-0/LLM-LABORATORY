@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-soft-causal-experts
+kind: paper
+title: 層ごとに必要なExpert数を学び、文頭から順に処理する
+description: 離散的なtop-kを連続的な選択へ緩める2026年のSoftMoEを、入力をスロットへ混ぜる画像版と区別する。
+domains: [moe, mlp, systems]
+aliases: ["soft-causal-experts"]
+year: 2026
+originalTitle: "SoftMoE: Soft Differentiable Routing for Mixture-of-Experts in LLMs"
+authors: "Mikołaj Zasada, Łukasz Struski, Jacek Tabor, Marcin Kurdziel"
+version: "ICML 2026、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2606.17952v1"}
+identifiers: ['arxiv:2606.17952']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-soft-expert-slots","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"SoftMoE: Soft Differentiable Routing for Mixture-of-Experts in LLMs","url":"https://arxiv.org/pdf/2606.17952v1","locator":"§3、LapSumと打ち切り、層の予算配分、言語モデル評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## ある層に2人、別の層に2人と最初から決めてよい？
+
+自己回帰モデルのFFNでTokenごとにExpertを選ぶとき、通常のtop-kは人数を変えにくく、境界をまたぐまで選択自体への勾配も得にくい。著者は、各TokenのRouterスコアに対しLaplace分布の累積分布関数で滑らかな選択値を構成し、その和が狙うkになるしきい値を求めます。
+
+<Formula tex={String.raw`p_i=F_{\rm Lap}(r_i-\tau),\qquad\sum_i p_i=k`} />
+
+指数スケール1で同点の2 expert、r₁=r₂=0、k=1ならτ=0でp=(.5,.5)。この例は緩和の合計を示すもので、実際に2人の半分ずつを物理的に実行するという意味ではありません。論文は小さな重みを打ち切って実際の疎な実行を可能にし、全体予算のもとで層別の平均的な選択数を学びます。
+
+たとえば2層で平均2枠なら、固定(2,2)と可変(1,3)は同じ合計4枠です。一つの層の尺度だけから全体の演算量を推定せず、実際に実行したExpert数とToken当たり費用を確認します。元の画像版Soft MoEが入力Token同士を混ぜるのに対し、ここでの基本操作は一つのTokenの表現からそのExpertを選ぶものなので未来のTokenを混ぜません。
+
+著者は言語モデルと下流課題で、固定top-kの疎モデルと同等以上の性能になる条件と、層ごとの活性Expert数の偏りを報告しました。後段の層に多く割り当てる傾向は実験結果で、個々の課題や別のモデルでも最適と決めた手動ルールではありません。

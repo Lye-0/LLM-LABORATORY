@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-stable-routing
+kind: paper
+title: 訓練前半で行き先を学び、後半ではその行き先を固定する
+description: 毎回のExpert人数が均等でも、同じ入力が同じExpertを育て続けるとは限らない。
+domains: [moe, mlp, systems]
+aliases: ["stable-routing"]
+year: 2022
+originalTitle: "StableMoE: Stable Routing Strategy for Mixture of Experts"
+authors: "Damai Dai, Li Dong, Shuming Ma, Bo Zheng, Zhifang Sui, Baobao Chang, Furu Wei"
+version: "ACL 2022、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2204.08396v1"}
+identifiers: ['arxiv:2204.08396']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-hash-experts","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"StableMoE: Stable Routing Strategy for Mixture of Experts","url":"https://arxiv.org/pdf/2204.08396v1","locator":"§2–4、routing fluctuation と二段階訓練"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## バッチ内の人数が同じなら、ルーティングは安定した？
+
+例として3 Tokenが、前回はA,B,Aへ、今回はB,A,Aへ送られたとします。人数はどちらもA＝2,B＝1。しかし最初の2件は異なるFFNを学習させています。最終的に一つのFFNしか使わないのに、訓練のたびに届く場所が変わる現象がrouting fluctuationです。
+
+<Formula tex={String.raw`\mathrm{switch\ rate}=\tfrac13\sum_{i=1}^3 \mathbf1[e_{i,\rm old}\ne e_{i,\rm new}]=2/3`} />
+
+ここでの率は現象を読む教育用指標です。学習中に同一の検査入力を再評価して比べます。違うバッチ二つにたまたま同じ人数があっただけでは、個々の行き先が安定したかは判断できません。
+
+著者は第1段階で均衡とまとまりを考慮してルーティングを学び、その選択を本体から分けた軽いRouterに蒸留しました。第2段階は蒸留済みRouterを凍結し、その割り当てに従ってExpert等を学習します。最初から固定するハッシュと違って、固定前にどの入力をまとめるかを学んでいます。言語モデル・多言語機械翻訳で収束と性能を比較しましたが、後から新しいドメインへ移ると、固定した分類が適切かはあらためて確かめる必要があります。

@@ -1,0 +1,6 @@
+<figure><svg viewBox="0 0 365 158" role="img" aria-label="Aの適合度はExpert1が9、2が8。Bの適合度は1が8、2が1。定員1で合計最大はAから2、Bから1の16。">
+ <text x="90" y="24">Expert 1</text><text x="215" y="24">Expert 2</text><text x="5" y="61">A</text><text x="5" y="106">B</text>
+ {[[9,8],[8,1]].map((row,i)=>row.map((n,j)=><g><rect x={53+126*j} y={35+43*i} width="114" height="37" fill={i+j===1?'var(--surface)':'none'} stroke={i+j===1?'var(--accent)':'var(--line)'} stroke-width={i+j===1?2.5:1}/><text x={110+126*j} y={60+43*i} text-anchor="middle">{n}{i+j===1?'　採用':''}</text></g>))}
+ <text x="40" y="144">各行・各列ひとつずつ。採用した合計 8＋8＝16</text>
+</svg><figcaption>全体の割り当てでは、一つのTokenの最高点9を採らずに2件の合計を高くできる。採用は文字と枠の両方で表示しています。</figcaption></figure>
+<style>svg{display:block;width:min(100%,32rem);height:auto}text{font:13px system-ui;fill:var(--text)}</style>

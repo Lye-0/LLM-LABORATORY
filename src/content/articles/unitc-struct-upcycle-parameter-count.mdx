@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-upcycle-parameter-count
+kind: technology
+title: 密なFFNをExpertに複製したとき、保存する重みと使う重みを数える
+description: 共有部分を一回だけ数え、一つのToken・バッチ全体・モデル全体という三つの集計を分ける。
+domains: [moe, mlp, systems]
+aliases: ["expert parameter counts","active vs total"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-sparse-upcycling","reason":"初期化と継続学習の研究へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2212.05055","locator":"upcycled architecture"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## パラメータが4倍なら、各Tokenも4倍の仕事になる？
+
+一つの層に共有部分100、FFNが60の学習パラメータを持つ教育例を考えます。FFNだけを4個の独立Expertへコピーし、1 Tokenが2 Expertを使うとします。Routerの小さい重みはこの例から省きます。
+
+<Formula tex={String.raw`P_{\rm dense}=100+60=160,\quad P_{\rm stored}=100+4\cdot60=340,\quad P_{\rm token}=100+2\cdot60=220`} />
+
+コピーは共有部分を増やしません。340/160＝2.125倍の保存数に対し、単一Tokenが触る重みは220/160＝1.375倍です。同じ2 expertをすべてのTokenが使えばそのバッチで使う固有の重みも220。別のTokenが残り2つを使えば全バッチで340種に届きます。
+
+パラメータ数には入力長・Activationのサイズ・向け先間の通信や再配置が含まれません。実時間を予想するには、Token単位の計算量、バッチ単位の重みの再利用、装置が待つ時間も別々に測ります。

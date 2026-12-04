@@ -1,0 +1,29 @@
+---
+uid: comparison:unitc-struct-soft-routing-objects
+kind: comparison
+title: Soft MoEの「混ぜる」は、Token、Expertの重み、選択のどこを指す？
+description: 同名に近い二つの研究とSMEARを、平均する対象、因果マスク、実行するFFNの単位で区別する。
+domains: [moe, mlp, architectures]
+aliases: [Soft MoE, SoftMoE, SMEAR, soft top-k]
+status: published
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{id: 'paper:unitc-struct-soft-expert-slots', reason: 'Tokenの平均をスロットへ集める'}, {id: 'paper:unitc-struct-smear-merge', reason: 'Expertパラメータの平均を取る'}, {id: 'paper:unitc-struct-soft-causal-experts', reason: '各Tokenの選択を連続量で緩和する'}]
+sources: [{title: 'From Sparse to Soft Mixtures of Experts', url: 'https://arxiv.org/abs/2308.00951', locator: 'Fig. 1'}, {title: 'Soft Merging of Experts with Adaptive Routing', url: 'https://arxiv.org/abs/2306.03745', locator: '§3'}, {title: 'SoftMoE: Soft Differentiable Routing for Mixture-of-Experts in LLMs', url: 'https://arxiv.org/abs/2606.17952', locator: '§3–4'}]
+---
+import ExpertSlotGrid from '../../components/articles/ExpertSlotGrid.astro';
+
+## 二つのTokenと二つのExpertを用意する
+
+ある層へ値2と8が到着します。入力が複数あるからといって、どの方法もこの二つを直接平均するわけではありません。
+
+| 論文 | FFNの手前で何を混ぜるか | FFNは何を入力に取るか | 自己回帰生成で確かめること |
+|---|---|---|---|
+| 画像のSoft MoE | 複数のパッチ位置の表現 | スロットごとの平均表現 | 全位置の混合を過去に戻せば未来の内容も届く |
+| SMEAR | 複数のExpertの対応する重み | 合成した関数に与える入力 | 係数を決めるRouterがいつ利用可能な情報を使うか |
+| LLMのSoftMoE | 各Tokenに対する複数Expertの選択値を緩和 | 活性化したExpertに同じTokenを渡す | Tokenごとの選択で、層ごとの人数予算を学ぶ |
+
+<ExpertSlotGrid />
+
+左の表で画像のスロット1は2×.75＋8×.25＝3.5。両方の入力を含むので、Token1にそのスロット出力を返すとToken2の情報が到達します。一方、SMEARなら重みを(2,−2)から半分ずつ混ぜて0にし、最初の値2を入れるという計算が考えられます。こちらで平均するのは2と8ではありません。最後の手法ならToken1のスコアで選んだExpertをToken1の表現だけに適用し、Token2の内容をそこへ混ぜずに決められます。
+
+正確に費用を比べるには、画像パッチと自己回帰Tokenの違い、スロット数、合成のために読む重み、実際に疎実行した専門家数をそろえる必要があります。三者の出力はいずれもモデルの後段へ戻りますが、情報が混ざる場所が違えば適用できる入力の順序にも違いが生まれます。

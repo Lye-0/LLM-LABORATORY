@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-soft-expert-slots
+kind: paper
+title: Tokenを誰か一人へ送らず、複数TokenをまとめたスロットをExpertに渡す
+description: 同じスコアを縦と横に正規化し、入力を集める係数と結果を戻す係数を別々に求める。
+domains: [moe, mlp, systems]
+aliases: ["soft-expert-slots"]
+year: 2023
+originalTitle: "From Sparse to Soft Mixtures of Experts"
+authors: "Joan Puigcerver, Carlos Riquelme, Basil Mustafa, Neil Houlsby"
+version: "ICLR 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2308.00951v2"}
+identifiers: ['arxiv:2308.00951']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-soft-causal-experts","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"From Sparse to Soft Mixtures of Experts","url":"https://arxiv.org/pdf/2308.00951v2","locator":"Fig. 1、Dispatch/Combine weights とViT評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import ExpertSlotGrid from '../../components/articles/ExpertSlotGrid.astro';
+
+## 全Tokenを全Expertで処理せず、全Tokenから情報を受け取るには
+
+Vision Transformerのパッチ列を例にすると、各Expertに少数のスロットを用意し、そのスロットへの入力をパッチの重み付き平均として作れます。Expertが計算する行数はスロット数で決まり、その出力を各パッチ位置に必要な比率で戻します。
+
+<ExpertSlotGrid />
+
+<Formula tex={String.raw`D_{ts}=\frac{e^{z_{ts}}}{\sum_{t'}e^{z_{t's}}},\quad C_{ts}=\frac{e^{z_{ts}}}{\sum_{s'}e^{z_{ts'}}},\quad \tilde x_s=\sum_tD_{ts}x_t,\quad y_t=\sum_s C_{ts} f_s(\tilde x_s)`} />
+
+Token値2,8、指数化後のスコアを二行で(3,1),(1,1)とすると、スロット1は3/4×2＋1/4×8＝3.5、スロット2は5。Expertがそれぞれ2倍と恒等なら出力7と5を作り、Token1へは3/4×7＋1/4×5＝6.5を戻します。Token2では1/2ずつで6です。
+
+著者は画像認識で検査し、Huge/14で16のMoE層に128 expertsを配置した条件では、密なViT Huge/14の40倍超のパラメータと約2%増の推論時間を報告しました。全位置を混ぜたスロットを前の位置へ戻せば未来の語も見えてしまうので、この処理を変更せず自己回帰Decoderへ持ち込むことはできません。

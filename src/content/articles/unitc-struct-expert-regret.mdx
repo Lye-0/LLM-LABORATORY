@@ -1,0 +1,30 @@
+---
+uid: technology:unitc-struct-expert-regret
+kind: technology
+title: Expertの定員が足りないとき、第二候補へ移す損を計算する
+description: 適合度の差と負荷を使い、2者2択で最良の割り当てを手で求める。
+domains: [moe, mlp, systems]
+aliases: ["assignment regret","balanced capacity"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-base-balanced","reason":"訓練で均等な割当を解く研究へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2103.16716","locator":"balanced assignment objective"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import ExpertAssignmentGrid from '../../components/articles/ExpertAssignmentGrid.astro';
+
+## 好きな方を先に埋めると、なぜ失敗する？
+
+二人とも第1 expertを希望し、その枠は一つ。誰に第1を割り当てると全体の適合度を最も保てるでしょう。二択では、自分の第1と第2の差を出し、譲ると大きく損をする方に第1を残せます。
+
+<ExpertAssignmentGrid />
+
+<Formula tex={String.raw`r_A=9-8=1,\qquad r_B=8-1=7`} />
+
+制約なしなら合計9＋8＝17。Aが譲ると17−1＝16、Bが譲ると17−7＝10です。ここでいう損はRouterの割当スコア上の差であり、モデル全体の次語損失差を意味しません。
+
+## Expertが増える場合
+
+一人が第2へ移ると、そこで別の人を第3へ動かす場合があります。二者での簡単な規則だけを全人数へ独立適用すると容量制約を破ります。実装では行ごとに一つ、列ごとに容量以下という割当全体を解くか、目的に合わせた近似を使います。
