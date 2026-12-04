@@ -1,0 +1,10 @@
+---
+const labels=['1','2','3','4','5','6'];
+---
+<figure><svg viewBox="0 0 365 167" role="img" aria-label="2行の現在Queryから、確定Key 1から4には線形状態を介し、未確定Key5と6には正確なSoftmaxを使う。現在ブロックは相互に読む。">
+ <text x="74" y="18">確定した過去</text><text x="252" y="18">現在ブロック</text>
+ {labels.map((t,i)=><text x={77+i*47} y="42" text-anchor="middle">K{t}</text>)}
+ {[5,6].map((q,r)=><g><text x="6" y={72+r*32}>Q{q}</text>{labels.map((_,i)=><rect x={55+i*47} y={52+r*32} width="43" height="26" stroke={i<4?'var(--muted)':'var(--accent)'} fill={i<4?'none':'var(--surface)'} stroke-dasharray={i<4?'3 3':undefined}/>)}</g>)}
+ <text x="10" y="142">破線：過去の要約から読む　／　実線：個別に照合</text>
+</svg><figcaption>現在の2位置を更新する模式例。4つの過去位置を別々のKeyとして毎回計算する代わりに、固定した過去状態を2 Queryで読めます。</figcaption></figure>
+<style>svg{display:block;width:min(100%,35rem)}text{font:12px system-ui;fill:var(--text)}</style>
