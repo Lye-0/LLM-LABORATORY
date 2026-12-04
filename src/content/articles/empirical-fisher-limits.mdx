@@ -1,0 +1,42 @@
+---
+uid: paper:empirical-fisher-limits
+kind: paper
+title: 正解ラベルの勾配を二乗すれば、確率モデルのFisherが得られるか
+description: 同じ一つのLogitで、教師ラベルを固定する平均と、モデルが出すラベルで取る期待値を比べる。
+domains: [foundations, optimization]
+year: 2019
+originalTitle: Limitations of the Empirical Fisher Approximation for Natural Gradient Descent
+authors: Frederik Kunstner, Lukas Balles, Philipp Hennig
+version: NeurIPS 2019採録PDF（著者順は表紙に従う）
+identifiers: ['arxiv:1905.12558']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.neurips.cc/paper/2019/hash/46a558d97954d0692411c861cf78ef79-Abstract.html'}
+aliases: [empirical Fisher, score outer product, Fisher approximation]
+status: published
+experiment: not-run
+prerequisites: ['paper:natural-gradient-geometry']
+related: [{id: 'technology:unita-train-second-moment-batch', reason: '勾配を平均する前後で二乗がどう変わるかを比べる'}]
+sources: [{title: 'Limitations of the Empirical Fisher Approximation for Natural Gradient Descent', url: 'https://papers.neurips.cc/paper_files/paper/2019/file/46a558d97954d0692411c861cf78ef79-Paper.pdf', locator: '§2–4、Fisherと経験的Fisherの定義、曲率近似の条件と反例'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ入力、同じ重みで、なぜ二つの答えが出る？
+
+二値分類でモデルが1を出す確率をp＝0.9とします。1個のLogitをパラメータとすれば、負の対数尤度の勾配はp−yです。違いは勾配の式でなく、**どのラベルyで平均したか**にあります。
+
+<EvaluationMarks axes={['y＝1','y＝0','二乗を平均']} rows={[
+  {label:'モデル分布',cells:['0.9×0.01','0.1×0.81',{text:'0.09',focus:true}]},
+  {label:'観測ラベル1だけ',cells:['1×0.01','0×0.81',{text:'0.01',focus:true}]}
+]} caption="同じモデルを評価しています。教師ラベルが1の例を何度繰り返しても下段は0.01のままです。" />
+
+上段はモデルの各結果を、モデル自身がその結果を出す確率で重みづけます。下段は訓練例で実際に観測した結果だけを使います。各例の勾配を二乗した統計は計算しやすく、外積の平均として半正定値になります。ただし、その性質だけから元のFisherと同じ形にはなりません。
+
+<Formula tex={String.raw`F=p(1-p),\qquad F_{\rm emp}=\frac1N\sum_{i=1}^{N}(p-y_i)^2`} />
+
+この式は全例で同じpを使うスカラー例です。教師が全て1のもとでpが1に近づくと、経験的な二乗は (1−p)²、モデルFisherは p(1−p)。両者とも小さくなりますが、消える速さが異なるため、逆数を掛けた更新では差が大きくなり得ます。
+
+## データ数を増やすだけで一致する？
+
+この教育例で観測ラベルの9割が1、1割が0なら平均は0.09になります。一般のネットワークでは、入力ごとの正解分布とモデル分布が適切に一致するか、曲率として何を近似したいかが条件です。単にデータが多いという理由だけでは保証できません。
+
+著者は回帰などの単純な最適化問題も使って挙動を検証し、経験的Fisherが局所曲率の代用として不適切になる例を示しました。これは勾配の二乗が適応的更新や重要度の経験的指標として全く使えないという結論ではありません。使用目的が「どのモデル分布変化を同じと測るか」なら、どの期待値を実装しているかを確認する必要があります。
