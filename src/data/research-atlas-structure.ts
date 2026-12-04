@@ -84,6 +84,17 @@ export const structureAtlas: ResearchMap[] = [
     ],
   },
   {
+    slug: 'in-context-algorithm-tests',
+    domain: 'interpretability',
+    title: '文中の予測規則を学んだとき、どこまで算法を同定できるか',
+    question: '固定した重みで例から推定するモデルについて、表現可能性・予測の一致・条件変更を切り分ける。',
+    edges: [
+      {from:'unitc-struct-icl-function-classes',to:'unitc-struct-icl-algorithm-probes',relation:'引用',explanation:'単純な関数族で未見の規則を推定させる設定を参照し、特定の推定法の構成・学習後の予測・活性から復号できる係数を別に調べた。',evidence:'https://arxiv.org/abs/2211.15661'},
+      {from:'unitc-struct-forward-gradient-step',to:'unitc-struct-icl-algorithm-probes',relation:'比較',explanation:'線形Attentionの一歩と勾配更新を一致させる構成と、深さやノイズでGD・ridge・最小二乗との振る舞いの近さが変わる実験を比較する。構成が存在することだけでは訓練で採用された規則は決まらない。',evidence:'https://arxiv.org/abs/2212.07677'},
+      {from:'unitc-struct-icl-algorithm-probes',to:'unitc-struct-ols-shift-test',relation:'比較',explanation:'訓練分布に似た例での予測の一致を、異なる分布のpromptでもう一度試す。分布外でOLSと違えば、そのモデルが普遍的なOLSを実行するという解釈は弱まる。Transformerでの表現可能性の反証とは異なる。',evidence:'https://arxiv.org/abs/2507.09440'},
+    ],
+  },
+  {
     slug: 'attention-transfer-targets',
     domain: 'attention',
     title: 'Softmaxのモデルを、履歴を集計する構造へ移す',

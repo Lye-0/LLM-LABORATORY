@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-transient-ridge
+kind: paper
+title: 訓練途中で一度得た一般的な推定法が、なぜ後で失われる？
+description: 有限個の課題を覚えるモデルと連続分布の未知課題を推定するモデルを、同じ訓練軌跡で比較する。
+domains: [interpretability, foundations, representations]
+aliases: ["transient-ridge"]
+year: 2025
+originalTitle: "Dynamics of Transient Structure in In-Context Linear Regression Transformers"
+authors: "Liam Carroll, Jesse Hoogland, Matthew Farrugia-Roberts, Daniel Murfet"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2501.17745v2"}
+identifiers: ['arxiv:2501.17745']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-ols-shift-test","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"Dynamics of Transient Structure in In-Context Linear Regression Transformers","url":"https://arxiv.org/pdf/2501.17745v2","locator":"§2–4、dMMSE/ridge・joint trajectory PCA、local learning coefficient"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## チェックポイントを二つだけ見れば、学び方を判断できる？
+
+事前学習の傾きが有限個しかない場合、見たことのある傾きから条件に合うものを選ぶ方法と、連続的な傾きを文脈から推定する方法が競合します。ノイズがあると一つに即決せず、候補の事後確率で平均するのが有限事前分布の二乗誤差最適な予測です。
+
+<Formula tex={String.raw`\hat w_{\rm finite}=\sum_{j=1}^{M}p(j\mid D)w_j`} />
+
+教育例の傾き候補を−1と＋1とし、観測からの事後確率を(.2,.8)とすれば予測係数は.6。候補がこの二つに限られると仮定していないridge解は同じ文脈でも異なり得ます。元の有限集合から改めて課題を選ぶテストと、連続な別の傾きを新しく引くテストを分けます。
+
+著者は訓練課題の種類数が中間の条件で、モデルの挙動が一時ridgeに接近し、その後に訓練分布に特化した有限事前の推定側へ向かうことを報告しました。joint trajectory PCAで予測の軌跡を比較し、局所学習係数からモデル複雑さも調べています。訓練損失の減少が続いていても、未知課題の精度が単調に上がることは保証されません。

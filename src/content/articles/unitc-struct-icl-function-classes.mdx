@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-icl-function-classes
+kind: paper
+title: モデルの重みを変えず、毎回違う直線を例から当てる課題を作る
+description: 文脈内の未知規則と、外側で何度も学習するTransformerのパラメータを区別する。
+domains: [interpretability, foundations, representations]
+aliases: ["icl-function-classes"]
+year: 2022
+originalTitle: "What Can Transformers Learn In-Context? A Case Study of Simple Function Classes"
+authors: "Shivam Garg, Dimitris Tsipras, Percy Liang, Gregory Valiant"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2208.01066v3"}
+identifiers: ['arxiv:2208.01066']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-icl-algorithm-probes","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"What Can Transformers Learn In-Context? A Case Study of Simple Function Classes","url":"https://arxiv.org/pdf/2208.01066v3","locator":"§2–5、linear functions・function classes・分布変化"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import RegressionPromptGrid from '../../components/articles/RegressionPromptGrid.astro';
+
+## 毎回正解のルールが変わるのに、何を学ぶ？
+
+教育例で一回目のpromptは(1,2),(2,4)を見て3の値を答え、二回目は(1,−1),(2,−2)を見て同じ3に答えます。未見入力は同じでも目標は6と−3。最後のxだけを読んでも答えが決まらず、文脈の対から今回の関数を推定する必要があります。
+
+<RegressionPromptGrid />
+
+<Formula tex={String.raw`y_i=w^\top x_i,\qquad \hat y_*=F_\theta(x_1,y_1,\ldots,x_n,y_n,x_*)`} />
+
+原論文はpromptごとに線形関数等を引き直し、一つのTransformerの重みθを多くのpromptにまたがって学習させました。評価で新しいwが与えられてもθをOptimizerで書き換えず、Forwardの内部で例を利用します。高次元で例が独立でなければwが一意に決まらない場合もあり、既知の推定器と同じデータ上で比較します。
+
+著者は単純な線形関数だけでなく疎な線形、決定木、二層ニューラルネットなどを用いた合成実験を行い、未見関数の予測と分布の変化を検査しました。これは一般の会話LLMが未知のあらゆる関数を学習できるという結果ではなく、何を訓練分布として与えたかを明確にした制御実験です。

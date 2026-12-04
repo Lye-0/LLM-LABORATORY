@@ -1,0 +1,29 @@
+---
+uid: comparison:unitc-struct-icl-evidence-levels
+kind: comparison
+title: 文脈の例から何を学んだか、構成・予測・内部計測でどう見分ける？
+description: 回帰の同じ例を使い、アルゴリズムを実装できること、学習後の予測の近さ、分布外の反例を比較する。
+domains: [interpretability, foundations, evaluation]
+aliases: [in-context linear regression, OLS, ridge, mesa-optimization, evidence]
+status: published
+prerequisites: ['lesson:linear', 'lesson:loss']
+related: [{id: 'paper:unitc-struct-forward-gradient-step', reason: '一層の構成で再現できる勾配の一歩'}, {id: 'paper:unitc-struct-icl-algorithm-probes', reason: '活性に符号化される推定量'}, {id: 'paper:unitc-struct-ols-shift-test', reason: '分布外の予測で試す'}, {id: 'paper:unitc-struct-transient-ridge', reason: '学習途中の推定法の変化'}]
+sources: [{title: 'What learning algorithm is in-context learning?', url: 'https://arxiv.org/abs/2211.15661', locator: '§3–5'}, {title: 'Transformers learn in-context by gradient descent', url: 'https://arxiv.org/abs/2212.07677', locator: '§2–4'}, {title: 'Transformers Don’t In-Context Learn Least Squares Regression', url: 'https://arxiv.org/abs/2507.09440', locator: '§3–5'}]
+---
+import RegressionPromptGrid from '../../components/articles/RegressionPromptGrid.astro';
+
+## 最後の予測が6なら、最小二乗を解いたことになる？
+
+例(1,2),(2,4)からx=3へ6を返すと、ノイズなしの最小二乗と一致します。しかし、この範囲に限れば「とにかく2倍」でも正解できます。次の実験は、それぞれ違う問いに答えます。
+
+<RegressionPromptGrid />
+
+|検査|操作|結果から言える範囲|
+|---|---|---|
+|構成|係数の勾配一歩を再現する線形Attentionの重みを設定|そのアーキテクチャで表現可能|
+|振る舞いの照合|モデル・OLS・ridgeに同じ多数の未見Queryを与える|その分布でどの予測器に近いか|
+|表現の計測|中間層から係数候補を読み出す|読み取りに使った関数で情報を復号できるか|
+|分布をずらした検査|入力とQueryをともに10倍し、予測がOLSの不変性を保つかを調べる|全条件で同じ算法を実行する仮説を検査|
+|訓練軌跡|同じ検査を複数のcheckpoint・未知課題で行う|最終成績が隠す一時的な一般化|
+
+さらに、計測で候補係数を読めたことをモデルの実際の利用へ結びつけるなら、該当する活性を対照入力から置き換え、どの予測が変わるかも調べます。出力が違う場合は候補仮説を棄却できますが、出力が同じときには別の実装も残ります。自然文でのコピーや課題ベクトルを調べる実験と、実数を渡す合成回帰の前提も分けて読みます。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-sequence-transition-denominator
+kind: technology
+title: 順序の異なる二つの列で、頻度と遷移確率を数え直す
+description: Token四つと遷移三本の分母の違いを確認し、次に続く語がない末端を除外する。
+domains: [foundations, interpretability]
+aliases: ["bigram denominator","one point vs two point statistics"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:loss']
+related: [{"id":"paper:unitc-struct-context-markov-motifs","reason":"相の違いを検査する合成課題へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2604.12151","locator":"Markov chains の1-point/2-point statistics"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TransitionPairs from '../../components/articles/TransitionPairs.astro';
+
+<TransitionPairs />
+
+列AABBのB出現は2/4＝.5です。Bの直後の観測は3番目のB→最後のBという一本のみなので、Bを条件とした次語Bの最尤推定は1/1＝1。末尾のBには次語の観測がなく、分母に足しません。ABABならB→Aが一本で、同じ語頻度に対し条件付き予測は逆になります。
+
+<Formula tex={String.raw`\hat p(B)=\# B/T,\qquad\hat p(B\mid B)=N_{BB}/(N_{BA}+N_{BB})`} />
+
+短い列の推定1は、未知の次のTokenが必ずBという確証ではありません。各遷移へ疑似カウント1を置くならAABBのB行はAに1、Bに2となりBの推定は2/3。平滑化の仮定を固定して比較し、訓練から記憶した遷移行列とpromptから推定した行列も区別します。

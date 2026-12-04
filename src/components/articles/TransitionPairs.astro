@@ -1,0 +1,8 @@
+---
+const samples=[{seq:'A A B B',counts:[[1,1],[0,1]]},{seq:'A B A B',counts:[[0,2],[1,0]]}];
+---
+<figure><svg viewBox="0 0 358 171" role="img" aria-label="A A B Bの遷移はA→A、A→B、B→Bが各1。A B A BではA→Bが2、B→Aが1。語頻度は両方同じ。">
+ {samples.map((s,i)=><g transform={`translate(${6+i*177},0)`}><text x="83" y="21" text-anchor="middle">{s.seq}</text><text x="61" y="44">次A</text><text x="111" y="44">次B</text>{s.counts.map((row,r)=><g><text x="5" y={70+r*33}>元{r?'B':'A'}</text>{row.map((n,c)=><g><rect x={47+c*51} y={49+r*33} width="49" height="31" fill="var(--surface)" stroke={n?'var(--accent)':'var(--line)'}/><text x={71+c*51} y={70+r*33} text-anchor="middle">{n}</text></g>)}</g>)}</g>)}
+ <text x="14" y="150">行は直前の語、列はその次。B行の行き先は二列で逆になる。</text>
+</svg><figcaption>与えた4語から観測できる遷移は3本。最後のBから次に出る未知語を、観測した三本の中には数えません。</figcaption></figure>
+<style>svg{width:min(100%,34rem);display:block}text{font:12px system-ui;fill:var(--text)}</style>

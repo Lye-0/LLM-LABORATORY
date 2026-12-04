@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-mesa-sequence-learner
+kind: paper
+title: 次の値を当てる訓練から、ひとつ下の予測問題を解く計算が育つ？
+description: 列内の前後の観測を教師対として扱い、次の状態を予測する内部の学習手順を考える。
+domains: [interpretability, foundations, representations]
+aliases: ["mesa-sequence-learner"]
+year: 2023
+originalTitle: "Uncovering mesa-optimization algorithms in Transformers"
+authors: "Johannes von Oswald, Maximilian Schlegel, Alexander Meulemans, Seijin Kobayashi, Eyvind Niklasson, Nicolas Zucchet, Nino Scherrer, Nolan Miller, Mark Sandler, Blaise Agüera y Arcas, Max Vladymyrov, Razvan Pascanu, João Sacramento"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2309.05858v2"}
+identifiers: ['arxiv:2309.05858']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-forward-gradient-step","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"Uncovering mesa-optimization algorithms in Transformers","url":"https://arxiv.org/pdf/2309.05858v2","locator":"synthetic autoregressive sequence tasks とmesa-layer"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 露骨な「問題・答え」のペアが並んでいなくても、何から学べる？
+
+時系列2,4,8を読んだとき、直前と次の組(2,4),(4,8)は元の列の内部にあります。この列が別の時系列では3倍で進むなら、各列の中で「次を予測する変換」を作ることが役立ちます。外側の訓練は次の値を当てさせるだけでも、そのための内部計算が学習問題の形を取る可能性があります。
+
+<Formula tex={String.raw`L_{\rm inner}(a)=\tfrac12[(2a-4)^2+(4a-8)^2],\qquad a_*=(2\cdot4+4\cdot8)/(2^2+4^2)=2`} />
+
+教育例では8の次に16を返せます。上の係数aは一つの系列内の予測器で、Transformerの全パラメータθとは異なります。言語モデルがシーケンスごとにOptimizerのstateを保存・更新したという意味ではありません。
+
+著者は複数の合成自己回帰課題で訓練済みTransformerの計算を調べ、系列が増えるごとに更新される回帰・勾配型の内部予測器として説明できる例を示しました。さらに最適化を陽に組み込むmesa-layerの設計にもつなげています。一列がたまたま2倍の例だけでは、単なるパターン暗記や別の外挿法との区別はつかず、新しいシステムで予測が保たれるかを検査します。

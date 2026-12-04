@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-linear-icl-training-dynamics
+kind: paper
+title: 入力によって変動の大きい方向から、文脈内の回帰能力が育つ条件
+description: 簡略な線形Transformerの学習方程式と、非線形ネットで対応する量を観察した実験を分ける。
+domains: [interpretability, foundations, representations]
+aliases: ["linear-icl-training-dynamics"]
+year: 2025
+originalTitle: "Exact Learning Dynamics of In-Context Learning in Linear Transformers and Its Application to Non-Linear Transformers"
+authors: "Nischal Mainali, Lucas Teixeira"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2504.12916v2"}
+identifiers: ['arxiv:2504.12916']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-forward-gradient-step","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"Exact Learning Dynamics of In-Context Learning in Linear Transformers and Its Application to Non-Linear Transformers","url":"https://arxiv.org/pdf/2504.12916v2","locator":"§2–5、covariance spectrum・fixed points・nonlinear experiments"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 全座標に同じ学習率をかけても、同じ速さで育つか
+
+訓練入力x=(x₁,x₂)の共分散を対角(4,1)とします。ゼロ平均・ノイズなしの二乗回帰なら、同じ係数誤差でもx₁方向で出力誤差が多く観測されます。単純な回帰で期待勾配に現れる計量は共分散Σです。
+
+<Formula tex={String.raw`\nabla L(w)=\Sigma(w-w_*),\qquad w-w_*=(1,1)\Rightarrow \nabla L=(4,1)`} />
+
+これは共分散で時定数が分かれる直観を得る一段の回帰の例です。原論文のTransformerの外側のSGDではQ/Kなどの重みの積が連動するため、この二数をそのまま各重みの更新量とはできません。
+
+著者は回帰を学ぶ簡略化した線形Transformerについて、SGDの力学を解析し、共分散の方向ごとの時間差、保存則、到達する内部算法に対応する固定点を調べました。層の演算を線形化しても学習させるパラメータが掛け合わされるため、成長曲線には非線形な段階が現れます。
+
+さらにスペクトル上のrank変化や部分空間の安定性をattention-onlyネットや剰余算課題で測りました。理論で方程式が閉じる条件と、非線形モデルで類似した指標の変化が観察された条件を区別します。

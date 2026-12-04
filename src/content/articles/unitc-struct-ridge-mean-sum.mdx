@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-ridge-mean-sum
+kind: technology
+title: 例を二回繰り返したとき、同じridge係数が変わる条件
+description: データ項を和にするか平均にするかで正則化係数の解釈が変わることを示す。
+domains: [foundations, interpretability]
+aliases: ["ridge loss convention","sample replication"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:loss']
+related: [{"id":"paper:unitc-struct-icl-algorithm-probes","reason":"ノイズと推定法の比較へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2211.15661","locator":"ridge regression predictors"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ例のコピーを増やしたら、情報は増えていないのに答えが変わる？
+
+一つの観測x=1,y=2で、二乗誤差とλw²を足します。λ=1で和を最小にするとw=1。まったく同じ例を2行へ複製して、誤差は和のまま、正則化は一回だけ加えるとw=4/3です。
+
+<Formula tex={String.raw`\arg\min_w\ n(w-2)^2+\lambda w^2=\frac{2n}{n+\lambda},\qquad \arg\min_w\ (w-2)^2+\lambda w^2=\frac{2}{1+\lambda}`} />
+
+誤差を平均にしてから正則化を足す定義では、同じサンプルを複製しても比率が変わりません。和で書いた正則化λと平均で書いた正則化λを文字だけそろえても、同じ推定器にはなりません。
+
+文脈内推定を比べる際は、例の数を増やしたときに独立な計測が増えたのか、同じ観測をコピーしたのかも分けます。観測ノイズが独立なら反復測定で信頼度が増し得ますが、コピーで測定自体が独立になるわけではありません。

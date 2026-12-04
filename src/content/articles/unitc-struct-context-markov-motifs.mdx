@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-context-markov-motifs
+kind: paper
+title: 並びの頻度を読むモデルが、語の回数と遷移のどちらを使ったか調べる
+description: 有限のMarkov連鎖から学ぶ設定を、訓練済み連鎖の記憶と未見系列での推定の二軸で比較する。
+domains: [interpretability, foundations, representations]
+aliases: ["context-markov-motifs"]
+year: 2026
+originalTitle: "Distinct mechanisms underlying in-context learning in transformers"
+authors: "Cole Gibson, Wenping Cui, Gautam Reddy"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2604.12151v3"}
+identifiers: ['arxiv:2604.12151']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-transient-ridge","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"Distinct mechanisms underlying in-context learning in transformers","url":"https://arxiv.org/pdf/2604.12151v3","locator":"§2–5、four algorithmic phases と data diversity、回路解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TransitionPairs from '../../components/articles/TransitionPairs.astro';
+
+## AとBが同じ回数なら、次も同じ予測になる？
+
+「A A B B」と「A B A B」はA/Bが2個ずつで同じ。しかし最後がBの次を予測するとき、系列中に観測したBからの遷移先は前者でB、後者でAです。単語頻度(1点統計)と、隣接する二語の遷移(2点統計)を切り分けられます。
+
+<TransitionPairs />
+
+<Formula tex={String.raw`\hat p(j\mid i)=N_{i\to j}/\sum_k N_{i\to k}`} />
+
+この教育例では観測過去が短いので、分母0の行や1回しか出ない遷移には強い推定誤差があります。原論文は有限集合のMarkov連鎖を事前学習させ、既知の連鎖を同定して返す傾向と、未見連鎖の統計をその場で推定して一般化する傾向を分けました。1点・2点との掛け合わせで四つの算法的な相が現れます。
+
+著者はモデルの部分回路を調べ、扱う連鎖種類数で学習の競争と表現容量に由来する境界が変わることを示しました。観測可能な遷移を数えられることと、どの回路を経てどの訓練時点でその予測を出したかは別です。自然言語内の語彙分布だけから、同じ四分類を機械的に割り当てる研究ではありません。
