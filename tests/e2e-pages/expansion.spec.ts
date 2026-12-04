@@ -32,3 +32,38 @@ test('検索条件を直接開き、解除して続きを読める', async ({ pa
   await page.getByRole('button', { name: '続きを表示' }).click();
   await expect(page.locator('.search-result')).toHaveCount(60);
 });
+
+test('事典入口と記事一覧で見出しと説明が横幅を使う', async ({ page }) => {
+  for (const width of [320, 1440, 2510]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base + '/reference/');
+    const entry = page.locator('main a[href$="/reference/technologies/"]');
+    expect(
+      await entry.evaluate((a) => {
+        const bounds = a.getBoundingClientRect();
+        return (
+          a.getClientRects().length === 1 &&
+          [...a.children].every((child) => {
+            const r = child.getBoundingClientRect();
+            return (
+              r.left >= bounds.left &&
+              r.right <= bounds.right &&
+              r.top >= bounds.top &&
+              r.bottom <= bounds.bottom
+            );
+          })
+        );
+      }),
+    ).toBe(true);
+    for (const route of ['reference/technologies', 'papers']) {
+      await page.goto(base + '/' + route + '/');
+      const titles = page.locator('main a h2');
+      expect(await titles.count()).toBeGreaterThan(0);
+      for (const title of await titles.all()) {
+        expect(
+          await title.evaluate((h) => h.clientWidth / h.closest('a')!.clientWidth),
+        ).toBeGreaterThan(0.8);
+      }
+    }
+  }
+});
