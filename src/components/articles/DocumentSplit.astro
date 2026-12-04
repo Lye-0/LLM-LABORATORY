@@ -1,0 +1,8 @@
+---
+const docs=[['A','A₁','A₂'],['B','B₁','B₂'],['C','C₁','C₂']];
+const rules=[{name:'行単位で分割した例',assign:[['訓練','評価'],['評価','訓練'],['訓練','評価']]},{name:'原文書単位で分割',assign:[['訓練','訓練'],['訓練','訓練'],['評価','評価']]}];
+---
+<figure><div class="panels">{rules.map(rule=><section><b>{rule.name}</b>
+  {docs.map(([doc,...chunks],d)=><div class="group"><small>原文書{doc}</small>{chunks.map((c,i)=><span class:list={{held:rule.assign[d][i]==='評価'}}>{c}<small>{rule.assign[d][i]}</small></span>)}</div>)}
+</section>)}</div><figcaption>同じ原文書の2チャンクを横に置きました。実線の評価枠と破線の訓練枠が同じ行にある場合、試したい「未知の原文書」への分割条件を満たしません。</figcaption></figure>
+<style>.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}.group{display:grid;grid-template-columns:4rem 1fr 1fr;gap:.4rem;align-items:center;margin:.4rem 0}.group span{border:1px dashed var(--muted);padding:.2rem;text-align:center}.group .held{border:2px solid var(--accent);color:var(--accent)}small{display:block;color:var(--muted)}</style>

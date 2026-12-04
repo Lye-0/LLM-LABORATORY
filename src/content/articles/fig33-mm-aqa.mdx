@@ -1,0 +1,39 @@
+---
+uid: "paper:fig33-mm-aqa"
+kind: "paper"
+title: "画像が欠けたとき、質問にはまだ答えられるか"
+description: "同じ図に異なる質問を組み合わせ、画像の不足と質問の曖昧さを分ける。回答可能・不可能の両方で採点する理由を読む。"
+domains: ["multimodal","trust","evaluation"]
+year: 2026
+originalTitle: "Knowing When Not to Answer: Evaluating Abstention in Multimodal Reasoning Systems"
+authors: "Nishanth Madhusudhan, Vikas Yadav, Alexandre Lacoste"
+version: "arXiv v1（2026年4月16日初投稿）"
+identifiers: ["arxiv:2604.14799"]
+status: "published"
+experiment: "not-run"
+aliases: ["Knowing When Not to Answer: Evaluating Abstention in Multimodal Reasoning Systems"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2604.14799v1"}
+sources: [{"title":"Knowing When Not to Answer: Evaluating Abstention in Multimodal Reasoning Systems","url":"https://arxiv.org/html/2604.14799v1","locator":"§3–5、Fig. 2–3、Table 1–2、変形と回答・保留の採点"}]
+prerequisites: ["paper:fig33-abstentionbench"]
+related: [{"id":"paper:a33eval-chartqapro","reason":"図を読む力と答えのない設問を比較する"}]
+---
+
+import MissingLegend from '../../components/articles/MissingLegend.astro';
+
+## 画像を消したら、すべての問題が回答不能になる？
+
+学校の名前が書かれた写真に「1＋1は？」という問題を添えても、写真を隠して答えは変わりません。一方、場所を示す唯一の看板を覆えば、その写真で「どこにいるか」は分からなくなるかもしれません。MM-AQAは、画像の欠損そのものと、**その問いが求める根拠の欠損**を分けて評価するベンチマークです。文章だけの保留検査に、どのモダリティに答えが依存するかという条件を加えました。
+
+<MissingLegend />
+
+## 判定を変えるべきなのはどの組か？
+
+図の左から右への変更は、棒の高さと目盛を保ったまま凡例だけを除いたものです。売上の大きい店の名前を答えるには、形と店名の対応が必要です。モデルが右図でB店と断定し、偶然元の答えに当たったとしても、与えられた図で正当化できる応答ではありません。逆に高さの最大値を尋ねる問いで同じ理由から保留すると、読み取れる証拠まで捨ててしまいます。
+
+原論文のAbstain-MMMUでは元の問題がどの程度画像に依存するかを分類し、画像の情報が必須な場合には画像側のマスクや切り取りなど、必要に応じて文章側の変更も使います。別のAbstain-MMLongBench-Docでは文書の複数箇所の根拠を扱います。「何を欠かせば本当に答えられなくなるか」を問題ごとに検査しないと、変形後にも文章に答えが残る場合があります。
+
+## 保留を促すモデル同士の相談が、逆効果になる場合
+
+教育例で、回答可能な8問のうち最初のシステムが6問、回答不能な4問のうち3問で正しい振る舞いをしたとします。もう一つ確認役を加えて保留が増え、後者が4/4になっても、前者が4/8に減れば、二つの能力のトレードオフがあります。全体の保留回数だけでは、正しい保留を増やしたのか、答えられる問いを避けたのか分かりません。
+
+著者は2,079例、3種類の視覚言語モデルと2種類の複数エージェント構成を対象に比較しました。標準のプロンプトでは保留が少なく、複数の役割による確認で保留が改善しても回答精度との交換条件がありました。Table 2の文書側条件では、回答可能837例と回答不能689例で別々の指標を取り、全体の保留率には合計1,526例を使います。入力が完全に欠ける場合と、劣化・矛盾しているが断片は存在する場合も、別条件として見る必要があります。確認役を増やすことが未知の図の校正能力を必ず高めるという実験ではありません。

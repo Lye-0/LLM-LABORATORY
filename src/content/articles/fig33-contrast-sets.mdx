@@ -1,0 +1,43 @@
+---
+uid: "paper:fig33-contrast-sets"
+kind: "paper"
+title: "Contrast Setsは、同じ原問の近くにどんな反例を置くか"
+description: "答えを支えている条件を一つ選び、対照例を設計する。担当者の編集過程、元テストと対照テストの違い、BoolQの報告結果を追う。"
+domains: ["evaluation","data"]
+year: 2020
+originalTitle: "Evaluating Models' Local Decision Boundaries via Contrast Sets"
+authors: "Matt Gardner, Yoav Artzi, Victoria Basmov, Jonathan Berant, Ben Bogin, Sihao Chen, Pradeep Dasigi, Dheeru Dua, Yanai Elazar, Ananth Gottumukkala, Nitish Gupta, Hannaneh Hajishirzi, Gabriel Ilharco, Daniel Khashabi, Kevin Lin, Jiangming Liu, Nelson F. Liu, Phoebe Mulcaire, Qiang Ning, Sameer Singh, Noah A. Smith, Sanjay Subramanian, Reut Tsarfaty, Eric Wallace, Ally Zhang, Ben Zhou"
+version: "Findings of EMNLP 2020掲載版"
+identifiers: ["arxiv:2004.02709"]
+status: "published"
+experiment: "not-run"
+aliases: ["Evaluating Models' Local Decision Boundaries via Contrast Sets"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.findings-emnlp.117/"}
+sources: [{"title":"Evaluating Models' Local Decision Boundaries via Contrast Sets","url":"https://aclanthology.org/2020.findings-emnlp.117.pdf","locator":"§2、Table 2、10データセットの著者編集と課題ごとの採点"}]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"technology:fig33-contrast-consistency","reason":"元問と変形を組にした完答率を算出する"},{"id":"paper:eval-boolq","reason":"Yes/Noの読解問題がどのように作られるか確認する"}]
+---
+
+import ContrastBoundary from '../../components/articles/ContrastBoundary.astro';
+
+## 元の問題に正解しても、規則を理解したかは決まらない
+
+「申請時に満18歳以上なら入会できる。18歳の人は対象か」。この原問に「はい」と答えたモデルが、境界の「以上」を読んだのか、質問に数字があると肯定しやすいのかはまだ分かりません。ランダムに別の問を増やしても、ちょうどこの条件が反転する例が含まれるとは限りません。著者らはデータセットを知る人が試験例に小さい意味のある編集を加え、予測の局所的な変化を調べる方法を示しました。
+
+## 編集した結果、答えを再計算できるか
+
+<ContrastBoundary />
+
+この図の教育例でモデルが両方の行に「×・○・○」を返せば、6点のうち5点は正しく見えます。ところが境界条件だけを変えたことで正解ラベルが反転するのは中央の列です。そこで答えが変わらず、期待した境界を捉えられていません。この小表はモデルの高次元の境界全体を復元したものではありません。人が意味を定めた数点の入出力を検査したものです。
+
+## 広いデータセットから検査できる問いを作る
+
+まず何を測りたいかを決め、原問を選び、一つの判断が変わる編集を作ります。編集後の文脈だけで答えられるか、元の答えがそのまま正解にならないかを再確認します。人名の置き換えだけで文章の別箇所と矛盾するなど、意図したもの以外まで動けば、モデルの失敗の理由が曖昧になります。生成した誤答をあるモデルに選別させる方法とは異なり、特定のモデルを騙せたときだけ対照例を採用する必要はありません。
+
+原論文ではデータセットを作った専門家らが、読解から構文解析まで異なる課題の事例を実際に編集しました。変形単体がどれだけ当たるかと、原問も含めて組を完答したかは別々に数えます。自由記述と構造予測では、何を個別正解とみなすかも課題ごとに定めます。
+
+## 原論文では差がどこに現れた？
+
+10データセットの比較のうち、Table 2のBoolQではRoBERTaの原テスト86.1%に対し、原問を除いた対照例339件では71.1%。原問を含めた各セットを完答するcontrast consistencyは59.0%で、対象は70セットでした。分母が違う三つの数を引き算するだけで、全体の失敗原因が一つに決まるわけではありません。どの編集で、期待した答えを変えられなかったかを見ます。
+
+どの境界を点検するかは執筆者の問いと判断に依存します。元テストの平均、対照例への反応と、配備後にその現象が発生する頻度を区別すると、手作りで難しくした問題を自然な遭遇確率と混同せずに使えます。

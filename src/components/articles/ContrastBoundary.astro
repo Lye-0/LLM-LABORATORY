@@ -1,0 +1,7 @@
+---
+const rows=[{label:'18歳以上',min:18},{label:'18歳を超える',min:19}];
+---
+<figure><table><thead><tr><th>入会条件</th>{[17,18,19].map(age=><th scope="col">{age}歳</th>)}</tr></thead><tbody>
+  {rows.map(r=><tr><th scope="row">{r.label}</th>{[17,18,19].map(age=><td class:list={{yes:age>=r.min,changed:age===18}}>{age>=r.min?'○ 入会可':'× 不可'}</td>)}</tr>)}
+</tbody></table><figcaption>教育例。横軸の年齢を固定して、枠の18歳の列を上下に比べます。文中の条件を替えたとき、この列だけが境界をまたぎます。</figcaption></figure>
+<style>table{width:100%;max-width:34rem;border-spacing:.2rem;margin:auto}td,th{padding:.45rem .12rem;text-align:center}td{background:var(--surface)}.yes{color:var(--accent);font-weight:650}.changed{outline:2px dashed var(--accent);outline-offset:-2px}</style>

@@ -1,0 +1,5 @@
+---
+const rows=[['トピック・回答型を調整',1218,54.0],['資料の矛盾を照合（非数値）',1117,56.1],['資料の矛盾を照合（数値）',1073,56.5],['許容する数値範囲を明記',1073,58.4],['最終版',1000,55.6]] as const;
+---
+<figure><div class="rows">{rows.map(([label,n,f1])=><div class="row"><span>{label}</span><div class="bar"><i style={{width:(n/1218*100)+'%'}}/></div><b>{n}問</b><small>F1 {f1.toFixed(1)}</small></div>)}</div><figcaption>原典Table 1後半、Gemini 2.5 Pro。帯は問題数で、数字はその時点のF1。1,073問の2行で帯が同じでも、正解の記述が変わるため採点は変わり得ます。</figcaption></figure>
+<style>.row{display:grid;grid-template-columns:minmax(7rem,1.5fr) minmax(2rem,1fr) auto auto;gap:.38rem;align-items:center;border-bottom:1px solid var(--line);padding:.35rem 0}.bar{background:var(--surface)}.bar i{display:block;height:.7rem;background:var(--accent)}small{color:var(--muted)}@media(max-width:580px){.row{grid-template-columns:minmax(0,1fr) auto auto}.row>span{grid-column:1/-1}.row .bar{min-width:0}}</style>

@@ -1,0 +1,13 @@
+---
+const views=[{name:'元の図',caption:'四角＝A店、丸＝B店',show:true},{name:'凡例だけを除去',caption:'目盛・棒は同じ',show:false}];
+---
+<figure><div class="pair">{views.map(v=><section><b>{v.name}</b>
+  <svg viewBox="0 0 200 124" role="img" aria-label={v.show?'A店の棒は3、B店の棒は5。凡例あり':'棒の値は3と5。店舗名との対応が見えない。'}>
+    <path d="M24 14V90H185" class="axis"/><rect x="50" y="48" width="28" height="42" class="bar"/><rect x="112" y="20" width="28" height="70" class="bar"/>
+    <text x="64" y="43">3</text><text x="126" y="16">5</text>
+    <text x="64" y="106">■</text><text x="126" y="106">●</text>
+    {v.show&&<text x="100" y="121">■＝A店　 ●＝B店</text>}
+  </svg><small>{v.caption}</small></section>)}</div>
+  <figcaption>教育用の2画像。問「B店の値は？」は左で5、右では追加情報が必要。一方、問「大きい方の棒の値は？」は両方で5と分かります。</figcaption>
+</figure>
+<style>.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem}section{padding:.5rem;border:1px solid var(--line)}svg{display:block;width:100%;max-width:19rem;margin:auto}text{fill:var(--text);text-anchor:middle;font:11px system-ui,sans-serif}.axis{fill:none;stroke:var(--muted)}.bar{fill:var(--accent)}small{display:block;color:var(--muted)}</style>
