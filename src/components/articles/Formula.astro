@@ -1,0 +1,60 @@
+---
+import 'temml/dist/Temml-Local.css';
+import temml from 'temml';
+interface Props {
+  tex: string;
+}
+const math = temml.renderToString(Astro.props.tex, {
+  displayMode: true,
+  throwOnError: true,
+  annotate: true,
+});
+---
+
+<div data-equation>
+  <div class="formula" set:html={math} />
+  <small hidden>式の続きは横にスクロールできます。</small>
+</div>
+<script>
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const element = target as HTMLElement;
+      const hint = element.nextElementSibling as HTMLElement;
+      const scrollable = element.scrollWidth > element.clientWidth + 1;
+      hint.hidden = !scrollable;
+      if (scrollable) {
+        element.tabIndex = 0;
+        element.setAttribute('role', 'region');
+        element.setAttribute('aria-label', '数式（横スクロール）');
+      } else {
+        for (const attr of ['tabindex', 'role', 'aria-label']) element.removeAttribute(attr);
+      }
+    }
+  });
+  document.querySelectorAll('[data-equation] .formula').forEach((el) => observer.observe(el));
+</script>
+<style>
+  .formula {
+    overflow-x: auto;
+    margin: 1rem 0;
+    padding: 1rem;
+    border-inline-start: 3px solid var(--teal);
+    background: var(--surface);
+  }
+  .formula :global(math) {
+    width: max-content;
+    margin-inline: auto;
+    font-size: 1.16em;
+  }
+  small {
+    color: var(--muted);
+  }
+  @media (max-width: 600px) {
+    .formula {
+      padding: 0.75rem 0.5rem;
+    }
+    .formula :global(math) {
+      font-size: 1.04em;
+    }
+  }
+</style>

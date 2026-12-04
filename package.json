@@ -29,7 +29,8 @@
     "astro": "7.4.2",
     "oxc-transform-react": "0.145.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "temml": "0.14.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
