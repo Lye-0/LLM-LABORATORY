@@ -7,7 +7,7 @@ domains: ["compression","architectures"]
 status: "published"
 aliases: ["structured pruning"]
 prerequisites: ["lesson:linear"]
-related: [{"id":"project:compare-quantization","reason":"同じ条件で容量と速度を測る"}]
+related: [{id: 'project:compare-quantization', reason: '同じ条件で容量と速度を測る'}, {id: 'technology:unitd-struct-head-mask-weight-shapes', reason: 'Head一つを外すときのQ/K/Vの行と出力列を数える'}, {id: 'paper:unitd-struct-slicegpt-rotation', reason: '基底を回してから密な行列を縮める実例'}, {id: 'paper:unitd-struct-shortgpt-block-influence', reason: '隠れ幅を保ちブロックの深さを減らす場合'}]
 sources: [{"title":"PyTorch — Pruning tutorial","url":"https://docs.pytorch.org/tutorials/intermediate/pruning_tutorial.html","locator":"structured pruning・mask"}]
 ---
 
