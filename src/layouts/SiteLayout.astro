@@ -1,5 +1,6 @@
 ---
 import { sections, sectionFor, practiceLinks } from '../data/sections';
+import RelatedReading from '../components/RelatedReading.astro';
 import { registry } from '../lib/article-registry';
 import { withBase, withoutBase } from '../lib/paths';
 import { getCollection } from 'astro:content';
@@ -42,11 +43,8 @@ const localSection = path.startsWith('/maps/')
       : path.startsWith('/projects/')
         ? '/projects/'
         : activeSection;
-const { byUrl, byId, related, bylines } = await registry();
-const record = byUrl.get(path);
-const neighbors = record
-  ? [...(related.get(record.id) ?? [])].map((id) => byId.get(id)!)
-  : [];
+const catalog = await registry();
+const record = catalog.byUrl.get(path);
 const apiDetail = apiEntries.find((e) => path === `/reference/api/${e.slug}/`);
 const detailClass = apiDetail ? getApiClass(apiDetail.owner) : undefined;
 interface SideGroup {
@@ -370,20 +368,7 @@ function isCurrentLink(href: string) {
         {record && <span hidden data-pagefind-filter={'kind:' + record.kind}></span>}
         {record?.alsoTechnology && <span hidden data-pagefind-filter="kind:技術事典"></span>}
         <slot />
-        {record && neighbors.length > 0 && (
-          <aside class="related-labs" aria-label="関連資料" data-pagefind-ignore>
-            {neighbors.slice(0,8).map((n) => (
-              <a href={withBase(n.url)}>
-                <span>{bylines.get(record.id + '|' + n.id)}</span>
-                <strong>{n.title} →</strong>
-              </a>
-            ))}
-            {neighbors.length>8 && <details class="more-related">
-              <summary>ほかの関連教材（{neighbors.length-8}件）</summary>
-              <ul>{neighbors.slice(8).map(n=><li><a href={withBase(n.url)}>{n.title}</a></li>)}</ul>
-            </details>}
-          </aside>
-        )}
+        {record && <RelatedReading record={record} catalog={catalog} />}
       </main>
       <footer class="site-footer" data-pagefind-ignore>
         <span>LLM LABORATORY</span>
@@ -489,6 +474,3 @@ function isCurrentLink(href: string) {
   </body>
 </html>
 
-<style>
-.more-related {flex-basis:100%}.related-labs .more-related a {display:inline-block;min-width:0;padding:.25rem 0;border:0;color:var(--accent);text-decoration:underline}.more-related ul {padding-inline-start:1.5rem}
-</style>

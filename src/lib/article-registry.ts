@@ -105,6 +105,7 @@ async function buildRegistry() {
     byUrl,
     related,
     bylines,
+    prerequisites: parents,
     articles: articles.filter((a) => a.data.status === 'published'),
   };
 }

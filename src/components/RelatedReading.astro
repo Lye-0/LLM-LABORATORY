@@ -1,0 +1,51 @@
+---
+import type { Entry, Registry } from '../lib/article-registry';
+import { withBase } from '../lib/paths';
+
+interface Props { record: Entry; catalog: Registry }
+const { record, catalog } = Astro.props;
+const prerequisites = catalog.prerequisites.get(record.id) ?? [];
+const groups = {
+  '前提教材': [] as Entry[],
+  '次に読む教材': [] as Entry[],
+  '関連研究': [] as Entry[],
+  '関連する教材・地図': [] as Entry[],
+};
+for (const id of catalog.related.get(record.id) ?? []) {
+  const entry = catalog.byId.get(id)!;
+  const group = prerequisites.includes(id) ? '前提教材'
+    : catalog.prerequisites.get(id)?.includes(record.id) ? '次に読む教材'
+    : entry.kind === '論文' ? '関連研究' : '関連する教材・地図';
+  groups[group].push(entry);
+}
+const sections = Object.entries(groups).filter(([, entries]) => entries.length);
+const initial = 3;
+---
+{sections.length > 0 && <aside aria-label="関連資料" data-pagefind-ignore>
+  {sections.map(([heading, entries]) => <section>
+    <h2>{heading}</h2>
+    <ul>{entries.slice(0, initial).map(entry => <li>
+      <a href={withBase(entry.url)}>{entry.title}</a>
+      <small>{catalog.bylines.get(record.id + '|' + entry.id)}</small>
+    </li>)}</ul>
+    {entries.length > initial && <details>
+      <summary>{heading}をさらに見る（{entries.length - initial}件）</summary>
+      <ul>{entries.slice(initial).map(entry => <li>
+        <a href={withBase(entry.url)}>{entry.title}</a>
+        <small>{catalog.bylines.get(record.id + '|' + entry.id)}</small>
+      </li>)}</ul>
+    </details>}
+  </section>)}
+</aside>}
+<style>
+aside{max-width:68rem;margin-block:2.5rem 1rem}
+section+section{margin-top:1.6rem}
+h2{font-size:1.05rem;margin:0 0 .55rem}
+ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.5rem 1rem;list-style:none;margin:0;padding:0}
+li{min-width:0;border-top:1px solid var(--line);padding:.65rem 0}
+a{display:block;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:.18em;overflow-wrap:anywhere}
+small{display:block;color:var(--muted);margin-top:.2rem}
+details{margin-top:.4rem}
+summary{cursor:pointer;color:var(--accent)}
+details[open] ul{margin-top:.55rem}
+</style>
