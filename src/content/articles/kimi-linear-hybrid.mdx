@@ -1,0 +1,48 @@
+---
+uid: paper:kimi-linear-hybrid
+kind: paper
+title: Kimi Linearは、固定サイズの記憶と全履歴のAttentionをどの層に残すか
+description: KDAの成分ごとに忘れるゲートと誤差書き込みを計算し、3対1のハイブリッド構造を生成時の記憶から読む。
+domains: [architectures, attention, inference]
+aliases: [Kimi Linear, Kimi Delta Attention, KDA, MLA, Gated DeltaNet]
+year: 2025
+originalTitle: 'Kimi Linear: An Expressive, Efficient Attention Architecture'
+authors: 'Kimi Team, Yu Zhang, Zongyu Lin, Xingcheng Yao, Jiaxi Hu, Fanqing Meng, Chengyin Liu, Xin Men, Songlin Yang, Zhiyuan Li, Wentao Li, Enzhe Lu, Weizhou Liu, Yanru Chen, Weixin Xu, Longhui Yu, Yejie Wang, Yu Fan, Longguang Zhong, Enming Yuan, Dehao Zhang, Yizhi Zhang, T. Y. Liu, Haiming Wang, Shengjun Fang, Weiran He, Shaowei Liu, Yiwei Li, Jianlin Su, Jiezhong Qiu, Bo Pang, Junjie Yan, Zhejun Jiang, Weixiao Huang, Bohong Yin, Jiacheng You, Chu Wei, Zhengtao Wang, Chao Hong, Yutian Chen, Guanduo Chen, Yucheng Wang, Huabin Zheng, Feng Wang, Yibo Liu, Mengnan Dong, Zheng Zhang, Siyuan Pan, Wenhao Wu, Yuhao Wu, Longyu Guan, Jiawen Tao, Guohong Fu, Xinran Xu, Yuzhi Wang, Guokun Lai, Yuxin Wu, Xinyu Zhou, Zhilin Yang, Yulun Du'
+version: 'arXiv v2（2025年11月1日）の式1とTable 1。初稿2025年10月30日。'
+publication: {type: '技術報告', review: '査読状況未確認', evidence: 'https://arxiv.org/abs/2510.26692v2'}
+identifiers: ['arxiv:2510.26692']
+prerequisites: ['technology:a33arch-delta-write', 'lesson:kv-cache']
+related: [{id: 'paper:a33arch-linear-routing', reason: '同じ訓練量で再帰型記憶を比較した別の実験と読む'}]
+status: published
+experiment: not-run
+sources: [{title: 'Kimi Linear 技術報告 v2', url: 'https://arxiv.org/html/2510.26692v2', locator: '§3式1、§4・5.2、Table 1、§6.2–6.3の推論コスト'}]
+---
+
+import KimiLayerMemory from '../../components/articles/KimiLayerMemory.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## すべての層で過去を一件ずつ読み直す必要はあるか
+
+Decoderの各層が過去のK/Vを蓄える構成では、長い文章の末尾で新しい1 Tokenを生成するたびに大きな履歴を読みます。逆にすべてを固定サイズの状態へ圧縮すると、遠くにある固有名詞をもう一度取り出すような課題で干渉が起こり得ます。Kimi Linearは、KDAと呼ぶ再帰型の層を3個使うごとに、全履歴を照合するMLA層を1個使う構成を検証しました。決まるのは層の種類で、入力Tokenごとに4層の一つを選ぶ方式ではありません。
+
+<KimiLayerMemory />
+
+## 固定枠に入れるなら、何を忘れてから書くか
+
+KDAの1 HeadはKey幅とValue幅の行列Sを持ちます。現在のKeyをk、書きたいValueをvとします。以前のSに同じKeyが既に何かを書いていたら、vをそのまま加算せず、今の読み出しとの差だけを補正します。KDAではこの前に、Keyの成分ごとに異なるゲートαを掛けます。一つの係数で状態全体を衰えさせるGated DeltaNetからの変更です。
+
+<Formula tex={String.raw`\bar S=\mathrm{Diag}(\alpha)S_{t-1},\quad S_t=\bar S+\beta k\left(v-\bar S^\top k\right)^\top,\qquad o_t=S_t^\top q`} />
+
+Key幅2・Value幅1とし、以前の記憶を列(4,8)とします。α＝(1, 0.25)で古い記憶は(4,2)。今回のKeyは(0,1)、目標Valueは6です。そのKeyで今の記憶を読めば2なので、不足は4。書き込みの強さβ＝0.5なら第2成分に2だけ加え、新しい状態は(4,4)です。次にQueryが(1,0)なら4、(0,1)でも4を読みますが、両者が4になった経緯は異なります。最初の成分は維持され、二つ目は古い8を弱めて新しい6へ近付けました。
+
+## 学習時と生成時で計算をどう使い分ける？
+
+同じ再帰式をすべてのTokenに逐次適用すると長い訓練列の並列性が下がります。著者は区間内の更新をまとめ、対角ゲートとrank 1更新の構造を使って行列演算として計算するアルゴリズムを設計しました。プロンプトをまとめて処理する段階にはチャンク用カーネルを、1 Token生成には以前の状態を1回更新する再帰用カーネルを使います。全履歴MLAを挟むため、モデル全体では履歴長に応じて増える記憶も残ります。
+
+## 3対1は定理で決まった比率か
+
+| 著者の構成比較（Table 1） | KDA 0：MLA 1 | 1：1 | 3：1 | 7：1 | 15：1 |
+|---|---:|---:|---:|---:|---:|
+| 検証Perplexity | 5.77 | 5.66 | 5.65 | 5.70 | 5.82 |
+
+同表では3：1と7：1の訓練PPLはどちらも9.23でしたが、検証PPLには差がありました。1：1では検証値は近くても、全履歴を読む層が増えます。3：1はこの実験条件での品質と効率の選択です。報告§6.2–6.3では1M Token条件のデコード速度比較と、メモリの余裕でバッチを増やす場合の理論上限を区別しています。「最大6.3倍」は後者であり、一つのリクエストの経過時間を常に6.3分の1にする意味には使えません。

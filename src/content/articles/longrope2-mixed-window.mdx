@@ -1,0 +1,50 @@
+---
+uid: paper:longrope2-mixed-window
+kind: paper
+title: LongRoPE2は長文の位置を広げながら、短文の読み方をどう保つか
+description: RoPEの周波数対ごとの回転と、遠方の情報を要するTokenだけで測るPPL、短文・長文の混合学習を関連付ける。
+domains: [position, optimization, evaluation]
+aliases: [LongRoPE2, RoPE rescaling, needle-driven perplexity]
+year: 2025
+originalTitle: 'LongRoPE2: Near-Lossless LLM Context Window Scaling'
+authors: 'Ning Shang, Li Lyna Zhang, Siyuan Wang, Gaokai Zhang, Gilsinia Lopez, Fan Yang, Weizhu Chen, Mao Yang'
+version: 'arXiv v1（2025年2月27日初稿）のFig. 5・Table 2。ICML 2025掲載を別途確認。'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://proceedings.mlr.press/v267/shang25a.html'}
+identifiers: ['arxiv:2502.20082']
+prerequisites: ['technology:rotary-position', 'technology:rotary-interpolation']
+related: [{id: 'paper:arch-roformer', reason: '位置差がQとKの内積に入る導出を読む'}]
+status: published
+experiment: not-run
+sources: [{title: 'LongRoPE2 初稿', url: 'https://arxiv.org/html/2502.20082v1', locator: '§3–4、Algorithms 1–2、Fig. 5、Table 2と短文評価'}]
+---
+
+import LongRopeScores from '../../components/articles/LongRopeScores.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 位置番号だけ伸ばしても、遠くの根拠を読む練習にはならない
+
+RoPEはQueryとKeyの2成分ずつを、位置に応じて異なる角度へ回転させます。速く回る成分対は学習期間内に多くの位相を経験できます。遅く回る成分対は、元の学習長では円周の一部分しか通らない場合があります。長文で初めて通る位相と、十分な回数の学習を経ていない位相が推論に影響する、というのが著者の仮説です。
+
+回転を一律に遅くすると遠くまで位置を割り当てられますが、既に使えていた近い距離の見え方も変わります。LongRoPE2はどの成分対をどれだけ遅くするかを探索し、その位置設定で既存モデルを追加学習します。
+
+## 同じ距離4を二つの成分対から見る
+
+教育例で1位置あたりの回転角を、速い成分対でπ/2、遅い成分対でπ/16とします。元の距離4ではそれぞれ2πとπ/4。遅い成分対だけを係数2で引き伸ばすと、同じ距離4でも2πとπ/8となります。これは長い距離8を遅い成分対から見たとき、元の距離4と同じπ/4になることを意味します。速い成分対が1回転して一致しても、他の成分対が距離の手掛かりを持ち得ます。
+
+<Formula tex={String.raw`\Delta\phi_i=(m-n)\,\omega_i/\lambda_i,\qquad \Delta\phi_{\mathrm{slow}}(8)=8\cdot(\pi/16)/2=\pi/4`} />
+
+添字iが成分対、λが引き伸ばし係数です。図形の同じ角度が良い性能を保証するわけではありません。モデルが学習した距離の使い方に合うかを測る必要があります。
+
+## 係数の良し悪しを、どのTokenで採点する？
+
+普通の長い本で平均PPLを測ると、直前の文だけで予測できるTokenが多く、遠方から情報を取り出す能力の差が埋もれます。著者は文章の冒頭に取り出すべき情報を埋め込み、末尾でそれを求める人工例を構成しました。出力する目標のTokenだけでPPLを計り、その値を使う進化的探索で、臨界となる成分と係数を絞ります。
+
+教育用に、近所だけで解ける98 Tokenの損失は同じで、遠い情報を必要とする2 Tokenの平均損失だけが3から1へ下がったとします。文書全体の平均損失では改善が0.04、対象区間だけでは2です。PPLはそれぞれの平均損失を指数変換して得ます。探索に使った人工例で良い値が出ても、未知の文書や複数根拠を扱う問題でも確かめる必要があります。
+
+## なぜ追加学習中に位置設定を二つ使う？
+
+長い例では探索した係数でRoPEを計算し、短い例では元のRoPEを使います。同じ重みを両方の条件で更新して、長距離への適応と短文の従来の読み方を両立させる狙いです。複数の短文を同じTensorに詰めた訓練では、文書をまたいだ参照もマスクします。手法が操作するのはQ/Kを回転させる位置計算と学習データの提示方法で、密なAttentionの候補数自体は減りません。
+
+<LongRopeScores />
+
+著者のLLaMA3-8BとPhi3-miniでは同じ入力長でも性能が異なります。たとえばPhi3-miniのLongRoPE2は128kで58.81でした。またRULER平均と元の短文タスクの保持率は異なる指標です。128kまで計算できたこと、合成課題の手掛かりを取り出せたこと、実際の長文を理解できたことは個別の条件で検証します。

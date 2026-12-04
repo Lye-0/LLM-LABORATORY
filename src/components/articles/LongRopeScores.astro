@@ -1,0 +1,24 @@
+---
+const lengths=[4,8,16,32,64,128];
+const scores=[[94.60,92.70,91.01,86.60,81.23,73.40],[94.61,93.68,92.31,90.49,85.62,82.03]];
+const x=(i:number)=>45+54*i;
+const y=(score:number)=>155-(score-70)*4.1;
+---
+<figure>
+  <svg viewBox="0 0 385 214" role="img" aria-label="LLaMA3-8BのRULER平均。4kでは94.60と94.61、128kではLongRoPE 73.40、LongRoPE2 82.03。">
+    <text x="4" y="15">RULERの13課題平均</text>
+    {[70,80,90,100].map(s=><g><path d={`M40 ${y(s)}H323`} stroke="var(--line)"/><text x="32" y={y(s)+4} text-anchor="end">{s}</text></g>)}
+    {scores.map((row,j)=><g>
+      <polyline points={row.map((s,i)=>[x(i),y(s)].join(',')).join(' ')} class:list={['curve',{previous:j===0}]}/>
+      {row.map((s,i)=>j===0 ? <rect x={x(i)-3} y={y(s)-3} width="6" height="6" fill="var(--amber)"/> : <circle cx={x(i)} cy={y(s)} r="3" fill="var(--accent)"/>)}
+      <text x="324" y={y(row[5])+4}>{row[5].toFixed(2)}</text>
+    </g>)}
+    {lengths.map((n,i)=><text x={x(i)} y="177" text-anchor="middle">{n}k</text>)}
+    <text x="40" y="200">■ 破線 LongRoPE　　● 実線 LongRoPE2</text>
+  </svg>
+  <figcaption>原典Table 2、LLaMA3-8Bベースの著者報告値。横軸は入力長が2倍になるごとの目盛、縦軸は70〜100の範囲を表示。4k時の差は0.01点、128k時の差は8.63点です。</figcaption>
+</figure>
+<style>
+  svg{width:100%;max-width:35rem;display:block;margin:auto}text{font-size:11px;fill:var(--text)}
+  .curve{stroke:var(--accent);stroke-width:2.4;fill:none}.previous{stroke:var(--amber);stroke-dasharray:5 3}
+</style>

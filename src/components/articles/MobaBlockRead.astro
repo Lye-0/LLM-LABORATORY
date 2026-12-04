@@ -1,0 +1,26 @@
+---
+const blocks=[
+ {name:'A',keys:['4','−4'],scores:'0',state:'候補外',status:'skip'},
+ {name:'B',keys:['0','ln 3'],scores:'(ln 3)/2',state:'過去から選択',status:'pick'},
+ {name:'C',keys:['−1','−1'],scores:'−1',state:'候補外',status:'skip'},
+ {name:'D',keys:['0','未来'],scores:'自位置を含む',state:'常に選択',status:'pick'},
+];
+---
+<figure>
+  <div class="blocks">
+    {blocks.map((b,j)=><section class={b.status}>
+      <strong>{b.name} · {b.state}</strong>
+      <div class="keys">{b.keys.map((k,i)=><span class:list={{future:j===3 && i===1}}><small>位置{j*2+i}</small>{k}</span>)}</div>
+      <p>{j===3 ? b.scores : '平均 '+b.scores}</p>
+    </section>)}
+  </div>
+  <figcaption>位置6のQueryが1、Key幅1の例。Bの2位置は両方読めます。Dを選んでも位置7はまだ使えません。Aの位置0は個別に照合すれば高得点ですが、ブロック平均では目立ちません。</figcaption>
+</figure>
+<style>
+  .blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem}
+  section{border:1px dashed var(--line);padding:.5rem;border-radius:.3rem}.pick{border:2px solid var(--accent)}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:.2rem;margin:.45rem 0}
+  .keys span{display:grid;text-align:center;border:1px solid var(--line);background:var(--surface);padding:.25rem}
+  small{font-size:.75rem;color:var(--muted)}.future{text-decoration:line-through;color:var(--muted)}
+  section p{margin:0;font-size:.87rem}
+</style>

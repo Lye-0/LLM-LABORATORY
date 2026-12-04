@@ -1,0 +1,48 @@
+---
+uid: paper:moba-block-routing
+kind: paper
+title: MoBAは平均Keyで段落を選び、選んだ場所で何を読み直すのか
+description: 過去のK/Vを一定幅のブロックに分ける。平均Keyによる候補選択と、選んだブロック内の各Tokenで行うSoftmaxを分けて計算する。
+domains: [attention, position, inference]
+aliases: [MoBA, Mixture of Block Attention, block routing]
+year: 2025
+originalTitle: 'MoBA: Mixture of Block Attention for Long-Context LLMs'
+authors: 'Enzhe Lu, Zhejun Jiang, Jingyuan Liu, Yulun Du, Tao Jiang, Chao Hong, Shaowei Liu, Weiran He, Enming Yuan, Yuzhi Wang, Zhiqi Huang, Huan Yuan, Suting Xu, Xinran Xu, Guokun Lai, Yanru Chen, Huabin Zheng, Junjie Yan, Jianlin Su, Yuxin Wu, Neo Y. Zhang, Zhilin Yang, Xinyu Zhou, Mingxing Zhang, Jiezhong Qiu'
+version: 'arXiv v1（2025年2月18日初稿）、技術報告'
+publication: {type: '技術報告', review: '査読状況未確認', evidence: 'https://arxiv.org/abs/2502.13189v1'}
+identifiers: ['arxiv:2502.13189']
+prerequisites: ['lesson:attention', 'lesson:kv-cache']
+related: [{id: 'paper:a33arch-native-sparse', reason: '圧縮・選択・局所窓という複数経路を持つ方式と比べる'}, {id: 'technology:a33arch-softmax-merge', reason: 'ブロック別の加重和と分母を正しく合流する'}]
+status: published
+experiment: not-run
+sources: [{title: 'MoBA 初版技術報告', url: 'https://arxiv.org/pdf/2502.13189v1', locator: '§2、Algorithm 1、§3.1 Table 1とFig. 3、§3.2の混合訓練'}]
+---
+
+import MobaBlockRead from '../../components/articles/MobaBlockRead.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 遠くの1行を読むために、毎回全文を採点する？
+
+密な因果Attentionは過去の全Tokenを今のQueryと照合します。固定窓では計算が減りますが、その窓から外れた手掛かりは、内容が合っていても直接読めません。MoBAはDecoderのAttention層で、履歴を連続したブロックに分け、今のQueryに合う過去ブロックを選んでから、内部の元のK/VでAttentionを計算します。FFNの複数専門家を別々に学ぶMoEとは、選択する対象が異なります。
+
+## 候補を選ぶときのスコアと、出力を作るスコア
+
+1 Headで、Key行列はN×dです。B行ずつ区切り、各ブロックのKeyを成分ごとに平均して幅dの代表を作ります。各Queryは過去の代表との内積を使って候補を選びます。現在のブロックには常に注目し、内部で因果マスクを掛けます。未来ブロックを候補に加えたり、現在のブロックの未来Keyを見て経路を決めたりすると、生成前に未知の情報が漏れます。
+
+<MobaBlockRead />
+
+図は予算が「過去1＋現在1」の教育例。過去の平均スコアはA＝0、B＝(ln 3)/2、C＝−1なのでBを選びます。平均を使うのはここまで。B内のKeyを個別に採点すると0とln 3、D内で因果的に見える位置6は0です。指数を取った重みは1、3、1となります。対応するValueを2、6、5にすると次の出力を得ます。
+
+<Formula tex={String.raw`y=\frac{1\cdot2+3\cdot6+1\cdot5}{1+3+1}=5`} />
+
+ブロックBとDの出力をそれぞれ作る実装でも、分母を共有して合流する必要があります。またA内に単独で強いKey＝4があっても、同居する−4の影響で取り落とします。候補全体を細かくすれば取り落とし方は変わりますが、同じ文書長では代表の個数と選択処理が増えます。
+
+## ルータを増やさずに経路を変える仕組み
+
+MoBAでは既存のQueryとKeyを利用するため、新しいゲート行列を追加しません。選択されたブロックごとに担当Queryを並べ、そのブロックのK/Vをまとめて再利用できます。各ブロックで求めた部分結果は元のQuery順へ戻し、オンラインSoftmaxの分母とともに統合します。これにより一部の層を密なAttentionとして学習・評価するなど、同じ重みで方式を切り替える実験もできます。
+
+## 系列長だけを見れば、節約量も決まる？
+
+著者の8K事前学習の比較では、568M〜2.1Bの5規模でブロック幅512、選択3ブロックを使用しました。最後の位置では最大1,536位置を選ぶため、全8,192位置との比から81.25%を省く計算です。冒頭ではそもそも過去が短く、全Queryが同じ割合で省けるわけではありません。
+
+同じ規模・他の学習設定を揃えたFig. 3の8K検証損失では、MoBAと密なAttentionはよく似たスケーリング傾向を示しました。この比較は、どの質問でも同じ根拠ブロックを選んだことを保証しません。候補選択の費用、複数Queryのまとめ方、長い入力を一括処理するprefillと1 Tokenずつの生成を分けて測る必要があります。
