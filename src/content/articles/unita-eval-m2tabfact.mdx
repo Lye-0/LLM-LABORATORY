@@ -1,0 +1,31 @@
+---
+uid: "paper:unita-eval-m2tabfact"
+kind: "paper"
+title: "M²-TabFactで文章とグラフにまたがる事実を検証する"
+description: "一方の資料に明示されない比較対象を別の資料から特定し、二つの量をそろえて主張を判定する。"
+domains: ["evaluation","multimodal"]
+aliases: ["m2tabfact","M2-TabFact: Multi-Document Multi-Modal Fact Verification with Visual and Textual Representations of Tabular Data"]
+year: 2025
+originalTitle: "M2-TabFact: Multi-Document Multi-Modal Fact Verification with Visual and Textual Representations of Tabular Data"
+authors: "Mingyang Zhou, Lingyu Zhang, Sophia Horng, Maximillian Chen, Kung-Hsiang Huang, Shih-Fu Chang"
+version: "Findings of the Association for Computational Linguistics: ACL 2025 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-acl.1345/"}
+identifiers: ["doi:10.18653/v1/2025.findings-acl.1345","acl:2025.findings-acl.1345"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"M2-TabFact: Multi-Document Multi-Modal Fact Verification with Visual and Textual Representations of Tabular Data","url":"https://aclanthology.org/2025.findings-acl.1345.pdf","locator":"§3–5、データ生成、比較・共参照・計算、Table 3"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-m3tqa","reason":"単独の表から答える課題を読む"}]
+---
+
+import EvaluationRange from '../../components/articles/EvaluationRange.astro';
+
+## 正しい値を一つ読めても検証は終わらない
+
+教育例の文章資料には「前年、最も多く運んだ支店は東で、120箱だった」とあります。今年のグラフは支店ごとの箱数を示します。「昨年首位だった支店は今年30箱増えた」という主張を検証しましょう。昨年の首位という表現が指す対象はグラフだけでは決まりません。
+
+<EvaluationRange rows={[{"label":"東","value":150,"note":"文章資料で昨年首位だった支店"},{"label":"西","value":190,"note":"今年は多いが、主張の比較対象ではない"}]} max={200} unit="箱" caption="教育用の今年の記録。昨年の120箱と同一支店の150箱を結び、150−120＝30と判断する。" />
+
+今年の最大値190を機械的に使うと70箱増えたと誤解します。必要なのは「昨年首位」の指示対象を東に解決し、東の今年値を取り、同じ単位で差を取ることです。文章資料がなければ対象も基準値も不足し、グラフがなければ今年値が不足します。
+
+原典は関連する構造化表をグラフと文章として示し、それらに基づく主張の支持・反証を求める8,856件のベンチマークを構築しました。Table 3の総合成績はGPT-4oのプロンプト条件55.0、UniChartの監督調整条件59.2、人間88.2でした。比較・共参照・算術の内訳は異なります。モデル間で訓練条件まで同じという意味ではなく、片方の資料だけで偶然当たる例の有無も別に検査します。

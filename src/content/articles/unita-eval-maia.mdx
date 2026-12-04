@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-maia"
+kind: "paper"
+title: "MAIAで同じ動画への自由回答と真偽判断を突き合わせる"
+description: "動画の出来事を、説明できるかと正しい記述を一貫して認識できるかの両面から検査する。"
+domains: ["evaluation","multimodal"]
+aliases: ["maia","All-in-one: Understanding and Generation in Multimodal Reasoning with the MAIA Benchmark"]
+year: 2025
+originalTitle: "All-in-one: Understanding and Generation in Multimodal Reasoning with the MAIA Benchmark"
+authors: "Davide Testa, Giovanni Bonetta, Raffaella Bernardi, Alessandro Bondielli, Alessandro Lenci, Alessio Miaschi, Lucia Passaro, Bernardo Magnini"
+version: "Findings of the Association for Computational Linguistics: EMNLP 2025 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-emnlp.1091/"}
+identifiers: ["doi:10.18653/v1/2025.findings-emnlp.1091","acl:2025.findings-emnlp.1091","arxiv:2502.16989"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"All-in-one: Understanding and Generation in Multimodal Reasoning with the MAIA Benchmark","url":"https://aclanthology.org/2025.findings-emnlp.1091.pdf","locator":"§3–5、Fig. 2、Tables 1–4、2タスクとpool単位の採点"}]
+prerequisites: []
+related: [{"id":"technology:unita-eval-cross-language-correctness","reason":"予測の一貫性と正しさの違いを確かめる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 見た出来事を説明できても、似た誤文を見抜けるか
+
+短い架空の動画で「最初に白い紙を折り、そのあと青い箱へ入れた」とします。自由回答で「紙をどうした？」と問い、続いて同じ出来事に関する記述を検証させます。単一の静止画だけなら箱に入れたのは見えても、折ったのが先か後かが決まりません。
+
+<EvaluationMarks axes={["時点1","時点2","映像に照らした判定"]} rows={[{"label":"出来事","cells":["紙を折る","箱に入れる","順序は折る→入れる"]},{"label":"記述A","cells":["折ってから","入れた",{"text":"真","focus":true}]},{"label":"記述B","cells":["入れてから","折った",{"text":"偽","focus":true}]}]} caption="独自の時系列。使う単語がほぼ同じでも順序で真偽が変わる。自由回答なら二つの出来事を自分で表現する。" />
+
+## 何問正しいかと、表現が変わっても正しいか
+
+原典はイタリアの文化的背景を持つ100動画を用い、12種類の推論について各動画に2問ずつ、計2,400問を整備しました。各問8回答のpoolを作り計19,200回答を検証しました。検証課題ではpoolに含まれる全パターンへの一貫した判断、自由回答課題では同じ事実への記述を確認します。Table 1で正しいpoolを数える8/8という条件は、個別記述を7/8正解することより厳しくなります。
+
+映像を黒画面にした比較では、言語だけの手掛かりで答えていないかを点検できます。映像のある条件で点が上がっても、どの時点を本当に見たかを一問ずつ保証するものではありません。動画数、言語、集計単位を記録して他のベンチマークと比較します。

@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-encodedchart"
+kind: "paper"
+title: "図の情報が読める層と、その情報を回答に使う位置を区別する"
+description: "同一データを表とグラフで提示し、中間表現の線形Probeとモデル自身の判定成績のずれを追う。"
+domains: ["evaluation","interpretability","multimodal"]
+aliases: ["encodedchart","Encoded but Not Routed: Explaining the Table-Chart Gap in Scientific Claim Verification"]
+year: 2026
+originalTitle: "Encoded but Not Routed: Explaining the Table-Chart Gap in Scientific Claim Verification"
+authors: "Sunisth Kumar, Xanh Ho, Tim Schopf, Andre Greiner-Petter, Florian Boudin, Akiko Aizawa"
+version: "Findings of the Association for Computational Linguistics: IJCNLP-AACL 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-aacl.185/"}
+identifiers: ["doi:10.18653/2026.findings-aacl.185","acl:2026.findings-aacl.185","arxiv:2606.01679"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Encoded but Not Routed: Explaining the Table-Chart Gap in Scientific Claim Verification","url":"https://aclanthology.org/2026.findings-aacl.185.pdf","locator":"§3–5、Tables 1–4、mean-pool/last-token probe・attentionと形式差"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-chartbert","reason":"座標とテキストから図を検証するモデルを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## グラフの値を取り込めなかったのか、取り込んでも回答に使わなかったのか
+
+同じ数値を表にすると主張の真偽を正しく判定し、棒グラフにすると誤るモデルを想像します。最終出力だけでは、値の読み取りに失敗したのか、読んだ情報を最後の判断へ伝え損ねたのか区別できません。著者は内容を対応させた表とグラフについて、3つの公開重みの視覚言語モデルの各層から表現を取り出しました。
+
+<EvaluationMarks axes={["入力側を含む中間表現","最終判断に近い位置","最終応答"]} rows={[{"label":"どこに何が読めるか","cells":[{"text":"複数位置の表現を平均しProbe","focus":true},{"text":"最後の位置の表現をProbe","focus":true},"元モデルが支持・反証を回答"]},{"label":"比較する対象","cells":["同じラベルの予測","同じラベルの予測","元モデルの判定精度"]}]} caption="教育用の観測図。Probeは別に学習した読み出し器であり、その重みが実際の生成計算へ追加されるわけではない。" />
+
+## 一つのスコア差を読む
+
+InternVL3-8Bのbasic chart条件ではmean-poolの線形Probeが82.7%正解、モデル自身の判定は56.2%。差は26.5ポイントです。中間表現には別の読み出し器で使える信号があるのに、通常の出力はそれを同程度には使えていないと読めます。全入力の答えが一つのニューロンに格納された、あるいはProbeを差せば任意の図表で改善する、とまでは言えません。
+
+原典は最後の位置と平均した表現、表と画像、層の深さ、Attention分布を組み合わせて検討し、同じ形式差にもモデル系列ごとに異なるパターンを観察しました。注意重みの相関や線形に読めることは因果の証明と異なります。次に確かめるなら対象経路への介入と同程度の対照を用意し、元の予測がどの方向へ変わるかを測ります。

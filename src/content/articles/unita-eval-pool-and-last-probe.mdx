@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-pool-and-last-probe"
+kind: "technology"
+title: "図表の情報を全位置の平均から読む場合と最終位置から読む場合"
+description: "同じ層・同じ正解・同じデータ分割を保ち、読み出す位置だけを替えて何が言えるかを追う。"
+domains: ["evaluation"]
+aliases: ["mean pooled versus last token probe","Probeの読出位置"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-encodedchart","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Encoded but Not Routed: Explaining the Table-Chart Gap in Scientific Claim Verification","url":"https://aclanthology.org/2026.findings-aacl.185.pdf","locator":"§3–5、mean-poolとlast-token、表・グラフの比較"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ある位置に情報があっても、最後の位置に届くとは限らない
+
+4位置の隠れ状態を持つモデルを考えます。真例ではある成分が[2,2,0,0]、偽例では[−2,−2,0,0]になるとします。線形分類器を別に学習して正解が取り出せるかを調べるとき、特徴をどの位置から作るかが結果を左右します。
+
+<EvaluationMarks axes={["位置1","位置2","位置3","最後","全位置の平均"]} rows={[{"label":"真例","cells":["2","2","0",{"text":"0","focus":true},{"text":"1","focus":true}]},{"label":"偽例","cells":["−2","−2","0",{"text":"0","focus":true},{"text":"−1","focus":true}]}]} caption="平均した一成分の符号なら二例を分離できる。最後の0だけからは同じ入力に異なるラベルが割り当てられる。" />
+
+学習例と評価例を分け、同じ層・ラベル・件数・正則化条件で、最終位置と平均位置の二つの特徴を比較します。平均が分離しても、平均を出した読み出し器は元モデルの計算に含まれていません。逆に離れた位置の正負が相殺されると、平均だけで読めなくても個々の位置に信号が残ることがあります。
+
+表とグラフを比べるなら元データをそろえ、留保した資料でProbeを評価します。同じ図の色違いを訓練と評価にまたがらせると内容の記憶と区別できません。どの情報を実際に使ったかを主張するには、その表現を変更した場合の出力変化と対照条件も必要です。
