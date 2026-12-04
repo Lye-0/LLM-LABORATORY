@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-charformer"
+kind: "paper"
+title: "Charformerで各Byteが参照する候補ブロックを滑らかに選ぶ"
+description: "短い候補と長い候補の表現を位置ごとに混ぜてから系列を縮め、目標の勾配を分割側へ流す。"
+domains: ["tokenization","architectures"]
+aliases: ["charformer","Charformer: Fast Character Transformers via Gradient-based Subword Tokenization"]
+year: 2021
+originalTitle: "Charformer: Fast Character Transformers via Gradient-based Subword Tokenization"
+authors: "Yi Tay, Vinh Q. Tran, Sebastian Ruder, Jai Gupta, Hyung Won Chung, Dara Bahri, Zhen Qin, Simon Baumgartner, Cong Yu, Donald Metzler"
+version: "arXiv著者版 v3・2022-02-23（ICLR 2022掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://research.google/pubs/charformer-fast-character-transformers-via-gradient-based-subword-tokenization/"}
+identifiers: ["arxiv:2106.12672"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Charformer: Fast Character Transformers via Gradient-based Subword Tokenization","url":"https://arxiv.org/pdf/2106.12672v3","locator":"§2–4、Fig. 1、GBST・block scoring・downsampling"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-canine","reason":"文字単位で始める固定strideの設計と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 境界を一つ選んでしまう前に、その近くの候補を学べるか
+
+入力Byte列から表記を学ぶと、BPE辞書の作り方に依存しません。ただし全Byteへ同じ深さのTransformerをかけ続けると長くなります。GBSTは幅の異なる候補ブロックを入力表現のPoolingから作り、そのブロックの評価値を元の各位置へ持ち帰ります。各位置から見ると、短い代表と長い代表の双方を候補にできます。
+
+<EvaluationMarks axes={["位置に届く候補","候補の1成分","学習した重みの例","寄与"]} rows={[{"label":"幅1","cells":["そのByte","2","0.25","0.5"]},{"label":"幅2","cells":["近隣を含む代表","6","0.75","4.5"]}]} caption="同じ位置が得る表現は0.25×2＋0.75×6＝5。図は一成分・二候補だけを抜き出した。" />
+
+<Formula tex={String.raw`z_i=\sum_b \operatorname{softmax}_b(s_{i,b})\,v_{i,b}`} />
+
+スコアも表現も連続値なので、下流の損失から「この位置でどの幅を重くしたか」へ勾配が届きます。その後に指定幅で短縮して、大きなTransformerへ渡します。候補を混ぜることと、出力の行数を何倍減らすかは別の操作です。明示的な全語彙IDを一つずつ確定する分割器とは異なります。
+
+著者は英語GLUE、多言語タスク、ノイズのあるテキストで比較し、評価した構成でByteやサブワードの基準Transformerに対して28〜100%の速度改善を報告しました。速度は比較先・縮約率・バッチに依存します。ある位置で長いブロックの重みが大きいことは、その位置に言語学的な語境界があると証明するものではありません。

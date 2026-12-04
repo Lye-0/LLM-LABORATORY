@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-char2char"
+kind: "paper"
+title: "文字から文字へ翻訳するとき、Encoderだけを縮める理由"
+description: "畳み込み・Pooling・Highwayを通る原文側と、一文字ずつ生成する訳文側の長さを分けて追う。"
+domains: ["tokenization","architectures"]
+aliases: ["char2char","Fully Character-Level Neural Machine Translation without Explicit Segmentation"]
+year: 2016
+originalTitle: "Fully Character-Level Neural Machine Translation without Explicit Segmentation"
+authors: "Jason Lee, Kyunghyun Cho, Thomas Hofmann"
+version: "Transactions of the Association for Computational Linguistics 2017 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/Q17-1026/"}
+identifiers: ["doi:10.1162/tacl_a_00067","acl:Q17-1026"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Fully Character-Level Neural Machine Translation without Explicit Segmentation","url":"https://aclanthology.org/Q17-1026.pdf","locator":"§2–4、Fig. 1、conv/max-pooling/highway、4言語対"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-canine","reason":"文字を縮めるEncoderどうしを読み比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 原文も訳文も一文字ずつなら、Attentionはどれくらい大きい？
+
+原文が20文字、訳文が10文字なら、各訳文位置で原文20位置の表現を参照すると簡略例では10×20個の照合が必要です。原典は原文側で文字を重なる畳み込みの特徴にし、続くPoolingで時刻の数を減らしてからEncoderで文脈化します。訳文側は単語の境界や辞書を先に決めず文字を出します。
+
+<EvaluationMarks axes={["原文特徴の位置数","訳文位置数","参照スコアの概算"]} rows={[{"label":"文字をそのまま使う","cells":["20","10","200"]},{"label":"原文を5位置ごとに短縮","cells":["4","10",{"text":"40","focus":true}]}]} caption="Padding・端を単純化した教育例。5文字を一つの明示的な辞書語に登録する必要はない。" />
+
+異なる幅の文字窓のフィルタで局所的な模様を取り、最大値プーリングとHighway層で特徴をまとめます。縮約後のベクトルは学習された特徴で、原文を訳文に変換する固定辞書のIDではありません。Highwayのゲートは変換された特徴とそのまま通す特徴の割合を決めます。
+
+著者は英語との4言語対でBLEUと訓練・生成の効率を検討し、複数言語をまとめて学習する条件も調べました。原文を縮めても訳文の文字を出す反復回数は減らず、文字の途中の細かな違いがPoolingで取りにくくなる可能性もあります。どちら側の長さを短縮したのかを記録して結果を読みます。

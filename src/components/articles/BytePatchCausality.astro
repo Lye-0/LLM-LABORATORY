@@ -1,0 +1,12 @@
+---
+const bytes=['a','b','c','d','e','f','g','h'];
+---
+<figure>
+  <table><caption>8 Byteを4 Byteずつに区切る教育例</caption><thead><tr><th>局所Decoderが予測</th>{bytes.map(b=><th>{b}</th>)}</tr></thead><tbody>
+  {[4,5,6,7].map(i=><tr><th>{bytes[i]}</th>{bytes.map((b,j)=><td class:list={[{past:j<4,local:j>=4&&j<i}]}>{j<4?'全体':j<i?'局所':'—'}</td>)}</tr>)}
+  </tbody></table>
+  <figcaption>「全体」は既に完成した前のパッチを介す経路、「局所」は現在のパッチで生成済みのByte。今から出すByteとその後はどちらの経路にも入りません。</figcaption>
+</figure>
+<style>
+figure{margin:1.2rem 0;overflow-x:auto}table{border-collapse:collapse;width:100%}caption{text-align:start;font-weight:600}td,th{text-align:center;padding:.28rem;border:1px solid var(--line,currentColor)}td.past{background:color-mix(in srgb,var(--accent,currentColor) 18%,transparent)}td.local{font-weight:700;border-bottom:3px solid var(--accent,currentColor)}figcaption{margin-top:.5rem}
+</style>

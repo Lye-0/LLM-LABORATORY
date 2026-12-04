@@ -56,3 +56,11 @@ NLI11本（SNLI、MultiNLI、HANS、Stress Test、Lexical NLI、EQUATE、数のN
 Adaptive SoftmaxとAdaptive Inputの入出力の違い、Differentiated Softmaxで隠れ状態の接続を分ける方法、Jeanらの区間語彙、語彙サイズと訓練予算、Pointer-Generator、CopyNet、Multi-facet Softmax、文字生成＋キャッシュ、形態素生成、出力語の文字CNNを原典と照合した。既存のSoftmaxのランク論文と入出力の重み共有に接続した。Adaptive InputはOpenReviewのPDF取得が保護画面になったため、著者公開PDFとICLR掲載記録を使った。
 
 独立レビューでは、希少語の確率0.20×0.75、4,000対2,208パラメータが該当入力表だけの比較であること、同一表記へのコピー位置.35＋.35、CopyNetの共通分母で0.6、文字を使う出力側と未知語の生成集合の違いを再現できた。技術6件では期待候補数4.7と全件12、帯予算208・削減192、表記別の総和、条件付きコピー寄与0.200/0.212、分割に依存するPPLとbit/byte、語末を含む完成語確率を検算。横断比較は同じ新しい名前を記録・原文・文字・固定語彙のどこから出せるかを整理し、原典ベンチマークの順位付けには用いていない。
+
+## 文字・Byteの計算を階層化する11論文、5技術、1比較
+
+Charformer、MEGABYTE、SpaceByte、MambaByte、BLT、ByteFormer、文字→文字翻訳、H-Net、Dynamic Token Pooling、MrT5、Block Transformerを収録。会議・学術誌の掲載証拠と読んだarXiv版を区別した。固定パッチのAttention経路を示す行列と、次Byte分布からエントロピーを計算する図を作った。既存ByT5とモデルの入口で文字を扱う教材に接続した。
+
+独立担当が、現在パッチの未来が大域経路から入らないこと、GBSTの候補混合、SpaceByteの表記規則、MambaByteの固定状態と訓練メモリの区別、BLTのエントロピーと実現値の驚きの違い、ByteFormerの入力と文字翻訳の出力、H-Netと動的Poolingの異なる境界、MrT5の−30から0のゲートと閾値、Block TransformerのKVの役割を説明できた。技術5件では未来入り平均の漏洩、0.469 bitと観測後3.322 bit、一定長64のパッチ幅によるスコア数、境界の閾値0.50対0.51と、同じ「あ」の文字/Byte数を再計算した。比較では固定幅・空白などの表記・確率分布・隣接表現の4経路を、情報が利用可能になるタイミングを揃えて点検した。
+
+Bの評価・入力表現担当は収録対象66論文・33専用技術・6横断比較。NLIの11原稿は別保管でこの件数に含めていない。継続単位では、既存の埋め込み表やTokenizer解説だけでは薄い語彙変換、生成確率の数学、モデル内部を中心に原典を選ぶ。

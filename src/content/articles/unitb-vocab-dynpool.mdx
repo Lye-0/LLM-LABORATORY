@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-dynpool"
+kind: "paper"
+title: "Dynamic Token Poolingで中間層の区画を入力に応じて変える"
+description: "境界予測器による可変幅の集約と、未来のTokenを漏らさずに元の位置へ戻す操作を追う。"
+domains: ["tokenization","architectures"]
+aliases: ["dynpool","Efficient Transformers with Dynamic Token Pooling"]
+year: 2022
+originalTitle: "Efficient Transformers with Dynamic Token Pooling"
+authors: "Piotr Nawrot, Jan Chorowski, Adrian Lancucki, Edoardo Maria Ponti"
+version: "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2023 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.acl-long.353/"}
+identifiers: ["doi:10.18653/v1/2023.acl-long.353","acl:2023.acl-long.353"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Efficient Transformers with Dynamic Token Pooling","url":"https://aclanthology.org/2023.acl-long.353.pdf","locator":"§2–4、Fig. 1、stochastic boundaries・supervised boundaries・causal upsampling"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-hnet","reason":"代表を境界から選ぶ別の学習方式と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 各区画を4位置と決めるより、意味の切れ目でまとめたい
+
+教育例で入力の一成分が(2,4,8,10,12)とします。境界予測器が前二つと後ろ三つを別区画とすれば、平均Poolingした代表は3と10。固定幅2なら最後に単独位置が余り、代表数も文脈も変わります。
+
+<EvaluationMarks axes={["位置1","位置2","位置3","位置4","位置5"]} rows={[{"label":"前段表現","cells":["2","4","8","10","12"]},{"label":"区画","cells":["A","A","B","B","B"]},{"label":"区画平均","cells":[{"text":"3","focus":true},"3",{"text":"10","focus":true},"10","10"]}]} caption="各平均はその区画の最後の値を取り込んで初めて計算できる。位置1で「次の値は4？」を予測する際に平均3を渡すと未来が漏れる。" />
+
+原典は中間のTransformer表現を可変長に縮め、短い列で重い層を計算し、元の時間解像度へ戻す構成です。自己回帰LMでは、完成前の区画の平均を過去側へ配ってしまわないよう、復元に使う代表と出力の時点をずらします。入力の浅い位置で作った特徴を渡す経路もあり、圧縮で落ちた各位置の違いを補います。
+
+著者は境界を確率的に学習する方法、サブワード分割や条件付きエントロピーの変化を教師にする方法などを比較しました。同じ平均圧縮率でも、文字と次の文字の間のどこを切るかで学習される表現・計算量は変わります。学習された区切りと人間の語境界がどれほど一致したか、最終的な予測が改善したかも別の問いです。

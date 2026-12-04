@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-byte-vs-codepoint"
+kind: "technology"
+title: "UTF-8のByteとUnicodeコードポイントで、モデルの入力位置はどう違うか"
+description: "同じ語を両方式で符号化し、長さ・埋め込み範囲・出力が意味する位置の違いを追う。"
+domains: ["tokenization"]
+aliases: ["UTF-8 byte embedding","codepoint embedding","文字単位モデル"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-canine","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Canine: Pre-training an Efficient Tokenization-Free Encoder for Language Representation","url":"https://aclanthology.org/2022.tacl-1.5.pdf","locator":"§2–3、Unicode code pointsとhash embeddings"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「Aあ」はモデルの何位置になるか
+
+表示上は2文字ですが、UnicodeコードポイントではU+0041とU+3042、UTF-8では16進の41・E3・81・82です。分割器を用いないという説明だけでは、どの番号を一位置の入力へ渡すかは決まりません。
+
+<EvaluationMarks axes={["A","あ","合計位置数"]} rows={[{"label":"コードポイント","cells":["U+0041","U+3042",{"text":"2","focus":true}]},{"label":"UTF-8 Byte","cells":["41","E3 ｜ 81 ｜ 82",{"text":"4","focus":true}]}]} caption="教育例には特殊Tokenを加えていない。Byteは一つずつでは「あ」のUnicode文字を表示できない。" />
+
+Byte語彙は通常256個の値に特殊記号などを加えれば入力値を表せますが、非ASCII文字を含む原文の列は長くなります。コードポイントをそのまま密な巨大表に対応させる必要もなく、CANINEのように複数ハッシュで一つの入力行を構成できます。絵文字や結合文字では、見た目の一文字が複数コードポイントになることもあります。
+
+原文のどの文字を分類・抽出したかを出す場合、どのByteを代表にするか、変換で失われた位置がないかを定めます。次Byteを順に生成するモデルは文字の中間まで出力し得るため、全Byte列がそろってからデコードします。二方式のPPLは予測単位が違うので、同一原文のバイトあたり損失などへ換算して比べます。

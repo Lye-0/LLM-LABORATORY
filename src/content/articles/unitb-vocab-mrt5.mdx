@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-mrt5"
+kind: "paper"
+title: "MrT5でByteの行を途中から減らし、残した位置に文脈を引き継ぐ"
+description: "Encoderの削除ゲートとAttentionへの加算、学習時の柔らかい抑制と推論時の実際の行削除を区別する。"
+domains: ["tokenization","architectures"]
+aliases: ["mrt5","MrT5: Dynamic Token Merging for Efficient Byte-level Language Models"]
+year: 2024
+originalTitle: "MrT5: Dynamic Token Merging for Efficient Byte-level Language Models"
+authors: "Julie Kallini, Shikhar Murty, Christopher D. Manning, Christopher Potts, Róbert Csordás"
+version: "arXiv著者版 v3・2025-04-02（ICLR 2025掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/8e9dd32cb9f9bff397f1a7ebd07010f2-Abstract-Conference.html"}
+identifiers: ["arxiv:2410.20771"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MrT5: Dynamic Token Merging for Efficient Byte-level Language Models","url":"https://arxiv.org/pdf/2410.20771v3","locator":"§2–4、delete gate・soft/hard deletion、継続事前学習と多言語条件"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unita-train-byt5","reason":"基礎になるByte単位のT5を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 入力の文字を削ったら、その文字の情報は消えないか
+
+最初の数層はByte位置を全て文脈化します。「cap」のpを後段で直接読まなくなっても、残した位置が前段でpを参照した可能性があります。MrT5が行を落とすのは入力の生Byteを読み込む前ではなく、ByT5のEncoderの途中です。
+
+<EvaluationMarks axes={["位置1","位置2","位置3","位置4"]} rows={[{"label":"学習時のゲート（教育値）","cells":["−1","−25","−2","−20"]},{"label":"閾値−15での推論","cells":[{"text":"残す","focus":true},"削る",{"text":"残す","focus":true},"削る"]},{"label":"後段の行番号","cells":["新0","—","新1","—"]}]} caption="原典設定はゲートが概ね−30から0。閾値はその中点。ゲート値はTokenを残す確率そのものではない。" />
+
+学習中はゲートを注意スコアへ加算し、非常に負の値を取った位置を読み取りにくくします。実際に行の長さを毎回変えず連続した計算経路を使う条件と、推論で閾値により行を取り除き後段を短くする条件を分けます。目標削減率とByte予測の損失の釣り合いを取らなければ、全て残す／多数捨てる変化に偏り得ます。
+
+原典は多言語の継続事前学習で、言語ごとに異なる削減率が生じること、損失をbit/byteで比較した場合と実際の実行時間をそれぞれ検証しました。削られた一文字の情報を必ず別の行に正確に復元できる保証はありません。生成に必要な綴りや小さい差を読まなければいけないタスクでも確認します。

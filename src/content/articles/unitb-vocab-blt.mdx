@@ -1,0 +1,37 @@
+---
+uid: "paper:unitb-vocab-blt"
+kind: "paper"
+title: "Byte Latent Transformerで次Byteの不確かさからパッチを切る"
+description: "小さい予測器のエントロピーで大域モデルの更新位置を変え、局所Encoder・大域Transformer・局所Decoderの経路を追う。"
+domains: ["tokenization","architectures"]
+aliases: ["blt","Byte Latent Transformer: Patches Scale Better Than Tokens"]
+year: 2024
+originalTitle: "Byte Latent Transformer: Patches Scale Better Than Tokens"
+authors: "Artidoro Pagnoni, Ram Pasunuru, Pedro Rodriguez, John Nguyen, Benjamin Muller, Margaret Li, Chunting Zhou, Lili Yu, Jason Weston, Luke Zettlemoyer, Gargi Ghosh, Mike Lewis, Ari Holtzman, Srinivasan Iyer"
+version: "arXiv著者版 v1・2024-12-13（ACL 2025掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.acl-long.453/"}
+identifiers: ["acl:2025.acl-long.453","arxiv:2412.09871"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Byte Latent Transformer: Patches Scale Better Than Tokens","url":"https://arxiv.org/pdf/2412.09871v1","locator":"§2–4、Figures 3–4、entropy patching、local encoder/decoderとglobal transformer"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"固定長パッチから動的な境界へ進む"},{"id":"paper:unitb-vocab-spacebyte","reason":"表記に基づく境界と比較する"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import ByteEntropyStrip from '../../components/articles/ByteEntropyStrip.astro';
+
+## 先が読みにくい場所では、なぜ新しいパッチを始める？
+
+決まりきった綴りが続く場所に何度も大域モデルを使うより、次に何が来るか不確かな境目へ計算を割きたい。BLTは小さなByteレベルのモデルに、現在までの履歴から**次のByteの分布**を予測させ、そのエントロピーを境界判定に使います。
+
+<Formula tex={String.raw`H_i=-\sum_b p(b\mid x_{<i})\log_2 p(b\mid x_{<i})`} />
+
+<ByteEntropyStrip />
+
+二択の教育例で(0.5,0.5)なら1 bit、(0.95,0.05)なら約0.286 bitです。これは実際に次に出たByteの驚き−log p(実現値)とは異なり、候補全体の不確かさです。位置iのByteを見る前の分布で境界を決定できるため、生成時にも同じ判断を実行できます。
+
+小さい局所Encoderがパッチ内のByteから表現を作り、重い大域Transformerは短いパッチ系列を処理します。局所Decoderは大域側の文脈と既出Byteを使い、次Byteを予測します。単に曖昧なByteを捨てるわけではなく、全Byteを出力しつつ高価な処理の頻度を変えます。
+
+原典はパッチ長を変えた計算予算やモデルサイズでBPEベースラインと比較し、Byteの情報を直接扱う利点やスケーリングも調べました。圧縮率は入力によって変わり、エントロピーを作る追加モデルの費用も含めて測る必要があります。
