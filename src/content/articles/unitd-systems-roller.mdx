@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-roller"
+kind: "paper"
+title: "ROLLERで、測る前にハードウェアに合うタイルを組み立てる"
+description: "高速メモリに収まる範囲とデータ再利用を見積もり、候補の形を絞ってカーネルを生成する。"
+domains: ["systems","optimization"]
+aliases: ["roller","ROLLER: Fast and Efficient Tensor Compilation for Deep Learning"]
+year: 2022
+originalTitle: "ROLLER: Fast and Efficient Tensor Compilation for Deep Learning"
+authors: "Hongyu Zhu, Ruofan Wu, Yijia Diao, Shanbin Ke, Haoyu Li, Chen Zhang, Jilong Xue, Lingxiao Ma, Yuqing Xia, Wei Cui, Fan Yang, Mao Yang, Lidong Zhou, Asaf Cidon, Gennady Pekhimenko"
+version: "OSDI 2022掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi22/presentation/zhu"}
+identifiers: ["usenix:osdi22-zhu"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ROLLER: Fast and Efficient Tensor Compilation for Deep Learning","url":"https://www.usenix.org/system/files/osdi22-zhu.pdf","locator":"rTile・resource alignment・micro-performance model"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-ansor","reason":"探索と計測に多くを任せる設計と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## すべてのタイルを実機で試せない場合、何で絞る？
+
+同じN×Nの行列積でも、小さいタイルは値を何度も読みやすく、大きいタイルは高速な保存領域を占有します。ROLLERはハードウェアの特性に合わせたrTileを段階的に構築し、実機測定に頼り切らず候補の性能を見積もります。
+
+<EvaluationMarks rowHeading="タイルに必要なもの" axes={["例のShape","要素数"]} rows={[{"label":"Aの部分","cells":["8×4","32"]},{"label":"Bの部分","cells":["4×8","32"]},{"label":"Cの部分和","cells":["8×8",{"text":"64","focus":true}]}]} caption="一段のタイルの教育例。A/Bをダブルバッファすれば同時に持つ数も変わり、全てが同じ種類のメモリにあるとは限らない。" />
+
+原論文はGPUやIPUで検証し、秒単位で競合する実行速度のカーネルを生成した条件を報告しました。この秒数はコンパイル側の時間です。費用モデルが高速な候補を常に最適と断定するわけではなく、実際の入力形状と機材で基準カーネルと照合します。

@@ -11,3 +11,9 @@
 PowerSGD・PowerSGD+、QSGD、signSGD多数決、Error Feedback、Deep Gradient Compression、1-bit Adam、TernGrad、Natural Compression、Oₖ-Topₖ、ATOMOの11論文・6技術。行列の階数、成分ごとの量子化、疎な座標選択の違いを保ち、既存のZeRO++・通信圧縮の損益分岐へつないだ。
 
 独立担当がrank2で384/8192要素、符号多数決＋対平均−98/3、三値化の分散0.75と4.75、二乗のタイミングによる1-bit Adamの制約を再計算した。累積曲線図は3回の残差0.3、−0.4、−0.1を示す。6技術では密96に対してrank5で100、添字を含めて512×4 B、積平均2対平均因子の積2.25を点検。図の「行5」は値5の行と明記した。行見出しの有無で列がずれる既存23表を点検・修正し、今後は不一致でビルドを停止する。MDX・式の検証済み。局所の通信値と訓練の収束条件の差を課題として残した。
+
+## 3　GPUタイルとTensorコンパイラ
+
+Triton初期論文、TVM、Tensor Comprehensions、Ansor、TensorIR、ROLLER、Welder、Mirage、TileLang、ThunderKittens、Nautilusの11論文と5技術。逐次の入出力とk方向の部分和を混同しない専用図を作り、既存のLiger-Kernelとつないだ。2019年のTritonのC言語系・中間表現を、現行Python APIと区別した。
+
+独立担当がk前半と後半から同一出力へ11＋11＝22、積の括弧で800対40,000、GPUの入力タイルだけで2/4 FLOP毎Byte、端数10のロード・ストアは8,9のみ、2領域16 KiB、チューニング30秒の損益分岐75,000実行を読めた。線の色を指す図の説明を、kの前半と後半を意味する表現に修正。報告した速度は必ずしもコンパイル時間を含まないため、実行速度・調整予算・数値等価性を別々に記録する。16件MDXと数式を検証済み。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-tritonil"
+kind: "paper"
+title: "Triton原論文で、GPUの一つの仕事を固定Shapeのタイルとして表す"
+description: "行列の小領域を渡し、どの部分和を保持しどの値を保存するかを読む。2019年の言語構成と後世のAPIを区別する。"
+domains: ["systems","optimization"]
+aliases: ["tritonil","Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations"]
+year: 2019
+originalTitle: "Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations"
+authors: "Philippe Tillet, H. T. Kung, David Cox"
+version: "MAPL 2019会議録掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://research.ibm.com/publications/triton-an-intermediate-language-and-compiler-for-tiled-neural-network-computations"}
+identifiers: ["doi:10.1145/3315508.3329973"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations","url":"https://www.eecs.harvard.edu/~htk/publication/2019-mapl-tillet-kung-cox.pdf","locator":"§2–5、tile language・IR・評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-ligerkernel","reason":"LLMのカーネルで使うタイル演算を見る"}]
+---
+
+import MatmulTileParts from '../../components/articles/MatmulTileParts.astro';
+
+## 1スレッドずつ書かずに行列積を表すには？
+
+C=ABではCの小さい長方形を一度に担当し、それに必要なAの行とBの列を縮約軸のタイルごとに読めます。Tritonの原論文は固定Shapeの多次元タイルを言語と中間表現の中心に置き、タイル内の並列化やメモリ処理をコンパイラに扱わせました。
+
+<MatmulTileParts />
+
+2019年版はCベースの言語・LLVMベースのIRとタイル最適化を説明し、行列積・畳み込みで手調整のベンダーライブラリに匹敵する条件やshift convolutionを評価しました。現行のPython APIをそのままこの初期論文の記法として読む必要はありません。タイルを大きくしすぎればレジスタや共有メモリが足りず同時に実行する仕事を減らすこともあります。

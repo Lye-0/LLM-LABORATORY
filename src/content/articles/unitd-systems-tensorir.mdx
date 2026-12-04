@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-tensorir"
+kind: "paper"
+title: "TensorIRで、ループのまとまりがTensor Core命令へ置換できる条件を表す"
+description: "入力と出力のブロックの意味を残したまま、タイル・メモリ階層・専用命令を対応付ける。"
+domains: ["systems","optimization"]
+aliases: ["tensorir","TensorIR: An Abstraction for Automatic Tensorized Program Optimization"]
+year: 2022
+originalTitle: "TensorIR: An Abstraction for Automatic Tensorized Program Optimization"
+authors: "Siyuan Feng, Bohan Hou, Hongyi Jin, Wuwei Lin, Junru Shao, Ruihang Lai, Zihao Ye, Lianmin Zheng, Cody Hao Yu, Yong Yu, Tianqi Chen"
+version: "ASPLOS 2023掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3575693.3576933"}
+identifiers: ["arxiv:2207.04296"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TensorIR: An Abstraction for Automatic Tensorized Program Optimization","url":"https://arxiv.org/pdf/2207.04296","locator":"TensorIR block abstraction、scheduling・tensorization・評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tritonil","reason":"タイルを表す別の言語設計と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 高速な行列命令に、何をどう合わせればよい？
+
+専用命令が決まった形状で積和を計算するなら、コードの一部分をその形状だけに切っても不十分です。どの添字が縮約され、どこを読み書きし、部分和をどこへ蓄えるかが命令の意味と合わなければ置換できません。TensorIRはブロックごとの情報を持ち、スケジュール変換後にもそうした対応を検査しやすくしました。
+
+<EvaluationMarks rowHeading="局所領域" axes={["命令の要求例","成立させる条件"]} rows={[{"label":"16×16出力","cells":["縮約軸16の積和","必要なAとBタイルがある"]},{"label":"大きな縮約軸32","cells":["同じ命令を2回",{"text":"2回目は同じ累積先を更新","focus":true}]},{"label":"端の出力10行","cells":["16行命令","端処理かパディングが必要"]}]} caption="形状は教育用。実際の命令はデータ型・レイアウト・メモリ領域にも条件がある。" />
+
+著者はtensorized programの自動生成と複数ワークロードでの実行性能を検査しました。合法な書き換えでも効率的とは限りません。変換が数式を壊さないか、機材の制約を満たすか、測定で速くなったかは三つの検証です。

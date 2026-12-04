@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-welder"
+kind: "paper"
+title: "Welderで、演算同士の間をTensor全体ではなくタイル単位でつなぐ"
+description: "生産側の出力タイルと消費側の入力タイルを突き合わせ、複数演算をまたぐメモリ転送を計画する。"
+domains: ["systems","optimization"]
+aliases: ["welder","Welder: Scheduling Deep Learning Memory Access via Tile-graph"]
+year: 2023
+originalTitle: "Welder: Scheduling Deep Learning Memory Access via Tile-graph"
+authors: "Yining Shi, Zhi Yang, Jilong Xue, Lingxiao Ma, Yuqing Xia, Ziming Miao, Yuxiao Guo, Fan Yang, Lidong Zhou"
+version: "OSDI 2023掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi23/presentation/shi"}
+identifiers: ["usenix:osdi23-shi"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Welder: Scheduling Deep Learning Memory Access via Tile-graph","url":"https://www.usenix.org/system/files/osdi23-shi.pdf","locator":"tile graph・memory traffic scheduling・実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-roller","reason":"一演算内のタイルサイズ選択へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 前の演算が全部終わるまで待つ必要はある？
+
+演算Aが大きな中間表を作り、次のBがそのうち同じ小領域をすぐ必要とするなら、そのタイルを高速メモリで受け渡せる場合があります。Welderは演算グラフの各辺をタイルの関係として扱い、どの範囲を一緒に計算しどのメモリに置くかを調べます。
+
+<EvaluationMarks rowHeading="Aの出力" axes={["Bに必要な入力","実行上の意味"]} rows={[{"label":"タイル0","cells":["タイル0だけ",{"text":"生成直後にBの一部を実行可能","focus":true}]},{"label":"タイル1","cells":["タイル0と1の境界","境界データの保持が必要"]},{"label":"全軸の総和","cells":["全タイル","一つのタイルだけでは最終値が決まらない"]}]} caption="データ依存がそろう時刻を表す教育例。融合できる辺とできない辺がある。" />
+
+原論文はアクセラレータとホストのメモリ階層を扱い、既存の個別の最適化を共通の探索空間にまとめ、複数DNNで性能を検証しました。複数の消費者が同じ中間値を使うとき、独立に再計算して書き戻しを減らす案と、一度保存して共有する案のどちらが安いかは別に評価します。

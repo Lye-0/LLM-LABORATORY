@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-nautilus"
+kind: "paper"
+title: "Nautilusで、複数カーネルの境界まで含めてタイルの予定を決める"
+description: "長い系列で巨大になる中間結果を例に、自動スケジューリングが扱う空間と実機による違いを読む。"
+domains: ["systems","optimization"]
+aliases: ["nautilus","Nautilus: An Auto-Scheduling Tensor Compiler for Efficient Tiled GPU Kernels"]
+year: 2026
+originalTitle: "Nautilus: An Auto-Scheduling Tensor Compiler for Efficient Tiled GPU Kernels"
+authors: "Yifan Zhao, Yuchen Yang, Matei Budiu, Sasa Misailovic"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2604.14825"}
+identifiers: ["arxiv:2604.14825"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Nautilus: An Auto-Scheduling Tensor Compiler for Efficient Tiled GPU Kernels","url":"https://arxiv.org/pdf/2604.14825","locator":"設計・五モデル150条件・GH200/RTX 5090"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-welder","reason":"演算間のタイル再利用を調べる設計へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 演算を融合するなら、どの単位で何を残す？
+
+LLMの演算を数式通りに一段ずつ実行すると、巨大な中間行列をメモリに残す場合があります。タイル化すれば要る分を読み直したり小さな縮約結果を持ち回ったりできますが、分割と融合の組合せは機種で変わります。Nautilusはこれらを対象に効率の良いタイルGPUカーネルを自動スケジュールします。高水準の代数式から段階的に低い表現へ変換し、式をどの順で書き換えるかも探索します。後のタイル最適化に必要な規則的な構造を、早い段階の変換で壊さないことが提案の中心です。
+
+<EvaluationMarks axes={["中間のShape","保存要素数","16bitのByte数"]} rows={[{"label":"全スコア","cells":["1024×1024","1,048,576","約2 MiB"]},{"label":"一タイル","cells":["64×64","4,096",{"text":"8 KiB","focus":true}]}]} caption="教育例。一タイルで全演算が終わるわけではない。次のタイルと整合させる縮約状態や再読込の費用が生じる。" />
+
+著者は5種のTransformer系モデル・150構成の比較で、既存コンパイラに対するthroughputがGH200で最大23%、RTX 5090で最大42%高いと報告しました。「最大」は全形状での差ではありません。同じ抽象アルゴリズムでも、共有メモリや演算器・データ移動命令などの違いで選ばれるスケジュールが変わります。

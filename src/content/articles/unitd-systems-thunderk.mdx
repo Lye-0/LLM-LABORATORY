@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-thunderk"
+kind: "paper"
+title: "ThunderKittensで、GPUのタイル移動と積和を小さな部品から組み立てる"
+description: "16×16タイルとデータ移送・演算担当の分担を読み、HBMからTensor Coreに値が届く条件を確かめる。"
+domains: ["systems","optimization"]
+aliases: ["thunderk","ThunderKittens: Simple, Fast, and Adorable AI Kernels"]
+year: 2024
+originalTitle: "ThunderKittens: Simple, Fast, and Adorable AI Kernels"
+authors: "Benjamin F. Spector, Simran Arora, Aaryan Singhal, Daniel Y. Fu, Christopher Ré"
+version: "ICLR 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/05dc08730e32441edff52b0fa6caab5f-Abstract-Conference.html"}
+identifiers: ["arxiv:2410.20399"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ThunderKittens: Simple, Fast, and Adorable AI Kernels","url":"https://arxiv.org/pdf/2410.20399","locator":"tile abstractions・producer/consumer・GPU benchmarks"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tilelang","reason":"タイルのデータフローを宣言するもう一つの方式と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## Tensor Coreのピークが高いのに、どこで待つ？
+
+演算器が高速でも、入力タイルがまだグローバルメモリから届かなければ計算できません。ThunderKittensは16×16を基本とするタイルと、レジスタ・共有メモリ・メモリ間転送・計算を扱う部品を用意し、複雑なカーネルの中でもデータの経路を明示しやすくしました。
+
+<EvaluationMarks rowHeading="入出力" axes={["Shape","16bitなら何Byteか"]} rows={[{"label":"A・Bのタイル各1枚","cells":["16×16が2枚","2×256×2＝1024 B"]},{"label":"出力タイル","cells":["16×16",{"text":"512 B","focus":true}]},{"label":"積の内部","cells":["縮約幅16","4096乗算＋加算"]}]} caption="教育例。実際の累積器の幅は入力より広く取ることがあり、出力を他段と融合すれば外へ書く量も変わる。" />
+
+著者はAttention backward、状態空間モデル、Linear Attentionを含む複数の処理を基準実装と比較し、カーネルと処理内容で異なる速度差を報告しました。データの生産・消費を分けるときは同期を正しく置き、速さに加えて途中の数値と出力を確認する必要があります。

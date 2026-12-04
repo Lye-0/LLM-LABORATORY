@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-tilelang"
+kind: "paper"
+title: "TileLangで、何を計算するかと、タイルをどこで動かすかを組み合わせる"
+description: "データ移動・計算の順序を小さなパイプラインで追い、タイルレイアウトとハードウェア固有の操作を分離する。"
+domains: ["systems","optimization"]
+aliases: ["tilelang","TileLang: A Composable Tiled Programming Model for AI Systems"]
+year: 2025
+originalTitle: "TileLang: A Composable Tiled Programming Model for AI Systems"
+authors: "Lei Wang, Yu Cheng, Yining Shi, Zhengju Tang, Zhiwen Mo, Wenhao Xie, Lingxiao Ma, Yuqing Xia, Jilong Xue, Fan Yang, Zhi Yang"
+version: "arXiv 2025年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2504.17577"}
+identifiers: ["arxiv:2504.17577"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TileLang: A Composable Tiled Programming Model for AI Systems","url":"https://arxiv.org/pdf/2504.17577","locator":"programming model・layout・thread binding・pipeline"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tritonil","reason":"タイルを用いる初期の言語と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一つ前のタイルを掛けている間に、次のタイルを読めるか
+
+TileLangは計算のデータフローとthread配置・レイアウト・パイプラインなどのスケジュールを分けて記述するモデルです。高水準のタイル操作を組み合わせつつ、必要な箇所では機材固有の命令やバッファの配置も明示できます。
+
+<EvaluationMarks axes={["区間0","区間1","区間2","区間3"]} rows={[{"label":"ロード担当","cells":["A","B","C","—"]},{"label":"演算担当","cells":["—",{"text":"A","focus":true},"B","C"]}]} caption="同じ時間の独立資源を想定。BをロードするときAを上書きしないよう二つのバッファが必要。" />
+
+起動と終了の空き枠、依存を待つ同期、共有メモリの増加も含めて実際の速さが決まります。論文は量子化行列積やAttentionなどのカーネルを用い、既存の実装との効率を検査しました。タイルを記述する言語が同じでも、同じモデルの別Shape・別GPUへ同じスケジュールを移せるとは限りません。
