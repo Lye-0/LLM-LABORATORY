@@ -1,0 +1,33 @@
+---
+uid: paper:unitb-struct-function-vectors
+kind: paper
+title: 例の答えを伏せても「反対語を答える」という働きを移せるか
+description: 複数例のHead出力を集め、未知の単語を含む別の文へ注入する。
+domains: [interpretability, attention, representations]
+aliases: ["function-vectors"]
+year: 2023
+originalTitle: "Function Vectors in Large Language Models"
+authors: "Eric Todd, Millicent L. Li, Arnab Sen Sharma, Aaron Mueller, Byron C. Wallace, David Bau"
+version: "ICLR 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2310.15213v2"}
+identifiers: ['arxiv:2310.15213']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-icl-head-ablation","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"Function Vectors in Large Language Models","url":"https://arxiv.org/pdf/2310.15213v2","locator":"Fig. 1、causal mediation、語彙空間・合成実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 書いてある解答のコピーで解けない設定を作る
+
+反対語の例「明るい→暗い、長い→短い」を見せ、最後に「熱い→」を置きます。「冷たい」は例にありません。著者はお手本の関係を実行するときに一部のHeadが運ぶ情報を集め、その情報だけを別の入力の中間層へ加えて、例を与えない場合にも働くかを調べました。
+
+<Formula tex={String.raw`v=\sum_{h\in H}\mathbb E_{p\sim\mathcal P}[o_h(p)],\qquad r'_{\ell}=r_{\ell}+v`} />
+
+教育例でHead Aが二つの実演で(1,3),(3,1)を返し、Head Bの平均が(−1,0)なら、Aの平均(2,2)との和は(1,2)。平均を取るのは**同じ課題で異なる事例**、和を取るのは選んだHeadです。モデル重みを変えず、新しい入力に対する層の状態だけを動かします。
+
+## 適切なHeadはどう選ぶ？
+
+実演の出力を入れ替えて課題を解きにくくし、Head出力の一部を正常な例から戻します。正答の予測が戻るかで候補を選ぶと、ただ位置をよく見るHeadと区別できます。著者は複数の課題・モデルで中間層への注入の効果を確かめ、単に「あり得る出力語の集合」を表すだけでは効果を再現できないことも調べました。ベクトルの和で一部の複合課題が動く結果は、任意の操作をベクトル加算で逐次実行できる保証ではありません。

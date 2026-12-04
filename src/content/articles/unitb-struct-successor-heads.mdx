@@ -1,0 +1,42 @@
+---
+uid: paper:unitb-struct-successor-heads
+kind: paper
+title: 月曜日を見て火曜日を押し上げるHeadを見つける
+description: 参照位置を選ぶQKと、その位置の内容を順序の次へ変えるOVを別々に観察する。
+domains: [interpretability, attention, representations]
+aliases: ["successor-heads"]
+year: 2023
+originalTitle: "Successor Heads: Recurring, Interpretable Attention Heads In The Wild"
+authors: "Rhys Gould, Euan Ong, George Ogden, Arthur Conmy"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2312.09230v1"}
+identifiers: ['arxiv:2312.09230']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-copy-suppression","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"Successor Heads: Recurring, Interpretable Attention Heads In The Wild","url":"https://arxiv.org/pdf/2312.09230v1","locator":"Fig. 1、successor score、mod-10 features"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import HeadLogitSigns from '../../components/articles/HeadLogitSigns.astro';
+
+## コピー元に答えそのものがなくてもよい？
+
+「月曜日」の位置を強く見るHeadが「火曜日」のスコアを高める場合、同じTokenのコピー用Headと注意マップだけで見分けるのは困難です。参照した位置の表現にValue投影と出力投影を施し、その方向を語彙で読むと、**どの語へ**加点したかが分かります。
+
+|語彙を3つに絞った教育例|月|火|水|
+|---|---:|---:|---:|
+|コピーする変換に「月」|2|0|0|
+|次へ送る変換に「月」|0|2|0|
+|次へ送る変換に「火」|0|0|2|
+
+<HeadLogitSigns />
+
+<Formula tex={String.raw`\Delta z=U W_O W_V h_{\rm source}\,a_{\rm dest,source}`} />
+
+列ベクトル表記でUは語彙への行列、aはこの位置へのAttention重み。頭単独の線形読み出しで語を分類しても、文脈・他のHead・最終正規化を経た最終出力は別に調べます。
+
+## 多くの順序に同じ機能があるか
+
+著者は数・月・曜日などにまたがる順序付きTokenで次の語を押し上げるかを採点し、31Mから12B級の複数モデルで該当Headを見つけました。数字に共通するmod-10特徴を同定し、方向を操作してHeadの動作の変化も検査しています。全ての自然文で一律に1を足す装置という結論ではなく、Pythiaの自然文では複数の働きも見つかりました。

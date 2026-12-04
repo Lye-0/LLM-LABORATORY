@@ -1,0 +1,39 @@
+---
+uid: paper:unitb-struct-induction-heads
+kind: paper
+title: 一度見た並びの続きを、二つのHeadはどう運ぶ？
+description: 反復列で、現在と同じTokenの位置と、実際に参照すべき次の位置を分けて追う。
+domains: [interpretability, attention, representations]
+aliases: ["induction-heads"]
+year: 2022
+originalTitle: "In-context Learning and Induction Heads"
+authors: "Catherine Olsson, Nelson Elhage, Neel Nanda, Nicholas Joseph, Nova DasSarma, Tom Henighan, Ben Mann, Amanda Askell, Yuntao Bai, Anna Chen, Tom Conerly, Dawn Drain, Deep Ganguli, Zac Hatfield-Dodds, Danny Hernandez, Scott Johnston, Andy Jones, Jackson Kernion, Liane Lovitt, Kamal Ndousse, Dario Amodei, Tom Brown, Jack Clark, Jared Kaplan, Sam McCandlish, Chris Olah"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2209.11895v1"}
+identifiers: ['arxiv:2209.11895']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-icl-head-ablation","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"In-context Learning and Induction Heads","url":"https://arxiv.org/pdf/2209.11895v1","locator":"六系列の証拠、Key composition、attention-only models"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import InductionShift from '../../components/articles/InductionShift.astro';
+
+## 「青　灯　森　青」の次で、どこに注目する？
+
+正解として続けたい「灯」は、最初の「青」の**次**にあります。同じ色のTokenを見つけてそのValueをコピーするだけなら、予測も「青」になってしまいます。Decoderの因果マスクは未来を見られませんが、元の並びで「灯」はすでに過去にあります。
+
+<InductionShift />
+
+前段のprevious-token headが1位置前の情報を残差へ書き込み、後段のHeadがそれをKeyの一部として使うと、「灯」の位置には直前が「青」という手掛かりが付く。現在の「青」からこの位置を選び、Value経路で現在そこにある「灯」を運べます。Keyが覚えるものとValueが渡すものの役割が違います。
+
+<Formula tex={String.raw`o_3=\sum_{j\le3}a_{3j}W_{OV}h_j,\qquad a_{31}\text{ が大きい}`} />
+
+教育例で灯の位置に0.8、他3位置に合計0.2のAttentionを置きます。これは候補位置への重みで、出力語「灯」の確率0.8を意味しません。出力の向き、他のHead・層、最終の語彙投影が残っています。
+
+## この実験でどこまで説明できたか
+
+著者は学習途中の急な損失変化と反復列を読むHeadの出現を追跡し、構造への介入・Head除去など複数の証拠を合わせました。小さなAttention-onlyモデルでは因果的証拠が強く、大きなMLP付きモデルについては相関的な証拠が中心です。反復文字列のコピーと、新しい指示の意味を少数例から推定する課題は別々の検査を要します。

@@ -1,0 +1,42 @@
+---
+uid: paper:unitb-struct-copy-suppression
+kind: paper
+title: コピーし過ぎる予測に、Headがブレーキを掛ける
+description: 参照位置への正のAttentionと、その語のLogitへの負の寄与が共存する仕組みを読む。
+domains: [interpretability, attention, representations]
+aliases: ["copy-suppression"]
+year: 2023
+originalTitle: "Copy Suppression: Comprehensively Understanding an Attention Head"
+authors: "Callum McDougall, Arthur Conmy, Cody Rushing, Thomas McGrath, Neel Nanda"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2310.04625v1"}
+identifiers: ['arxiv:2310.04625']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-successor-heads","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"Copy Suppression: Comprehensively Understanding an Attention Head","url":"https://arxiv.org/pdf/2310.04625v1","locator":"Fig. 1、CSPAとself-repairの評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import HeadLogitSigns from '../../components/articles/HeadLogitSigns.astro';
+
+## 「よく見る」と「その語を言いたがる」は同じ？
+
+先に現れた地名を出力しようとする信号が残差にあっても、文法上は次に動詞が来るかもしれません。GPT-2 smallのLayer 10 Head 7について著者が調べたのは、このように先行部分が予測している語が文脈にも現れるときに、安易なコピーを抑える機構です。
+
+<Formula tex={String.raw`\Delta z_t=a_j u_t^\top W_{OV}h_j\quad(a_j\ge0)`} />
+
+|教育例|注目率|語T方向の内積|語Tへの寄与|
+|---|---:|---:|---:|
+|Tが書かれた位置|.75|−2|−1.5|
+|別の位置|.25|.4|+.1|
+|合計|||−1.4|
+
+<HeadLogitSigns />
+
+確率のAttentionはどちらも非負です。負号は、出力方向と語彙行の内積で生まれます。実験ではQK側で「すでに強く予測した語」の過去の位置を探し、OV側でその語のLogitを主に抑える仮説を確かめました。
+
+## Headを外しても他の部分の効果が一定とは限らない
+
+コピーを促す側を除去すると、後段で抑える必要も弱まります。この補償があると、除去時のモデル全体の性能差は、元のモデルでの直接寄与と一致しません。著者はコピー抑制に絞った近似がL10H7の影響の76.9%を説明したと報告しました。これは正答率やHeadの使用頻度ではなく、当該Headを介入したときの予測分布の変化をどこまで説明したかという評価です。

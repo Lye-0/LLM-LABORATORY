@@ -14,6 +14,7 @@ import OnlineSoftmax from './articles/OnlineSoftmax.astro';
 import ResidualNormRoutes from './articles/ResidualNormRoutes.astro';
 import MlpDownColumns from './articles/MlpDownColumns.astro';
 import EditProjectionPlane from './articles/EditProjectionPlane.astro';
+import InductionShift from './articles/InductionShift.astro';
 import LoraPaths from './articles/LoraPaths.astro';
 import XposEnvelope from './articles/XposEnvelope.astro';
 import BigBirdMasks from './articles/BigBirdMasks.astro';
@@ -29,7 +30,11 @@ import SignalScale from './articles/SignalScale.astro';
 
 import AttentionSupport from './articles/AttentionSupport.astro';
 
+import VocabHeadPaths from './articles/VocabHeadPaths.astro';
+
 const illustrations = {
+  'context-head-functions': [InductionShift,'以前の同じ語と、続きの語がある位置を分ける','/papers/unitb-struct-induction-heads/'],
+  'vocabulary-read-write': [VocabHeadPaths,'語の確率と、語群の中での条件付き確率','/papers/unitb-vocab-adaptivesoft/'],
   'ffn-knowledge-editing': [EditProjectionPlane,'保存したいキーに沿った修正量だけを落とす','/papers/unitb-struct-alphaedit/'],
   'score-to-probability': [AttentionSupport,'同じスコアで確率が正になる範囲を読む','/papers/adaptive-entmax-head/'],
   'mlp-gates-and-sparse-execution': [MlpDownColumns,'中間活性が0のときに省けるdown投影の列','/reference/compare/methods/unitb-struct-mlp-gates-and-sparsity/'],

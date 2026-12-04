@@ -1,0 +1,24 @@
+---
+uid: technology:unitb-struct-candidate-set-mass
+kind: technology
+title: 正答候補が複数あるとき、確率を集合で評価する
+description: 候補語の確率を足した量と、選択肢内に限った正規化を比較する。
+domains: [interpretability, attention]
+aliases: ["probability mass","valid year candidates"]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-greater-than-years","reason":"終了年の候補を押し上げる回路へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2305.00586","locator":"year-span task と probability difference"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 合格する年が複数ある場合
+
+有効な二つの候補に.18と.22、比較用の無効な二つに.12と.08、残りの語彙に.40の確率があるとします。1位の単語だけの比較では、他の有効な答えに割り当てた確率を捨ててしまいます。
+
+<Formula tex={String.raw`P(V)=.18+.22=.40,\quad P(I)=.12+.08=.20,\quad P(V\mid V\cup I)=.40/.60=2/3`} />
+
+候補集合の確率差なら.40−.20＝.20。どの値も同じモデルから得られますが、質問が違います。候補だけで選ぶときの2/3は、自由生成で有効な語になる確率.40より大きくなります。
+
+生成する答えが複数Tokenに分かれる場合は最初のTokenの確率だけでは候補文字列の確率になりません。境界に同じTokenを共有する候補や、同じ語に別表記がある場合は、重複計上やToken化をそろえてから介入前後を比較します。

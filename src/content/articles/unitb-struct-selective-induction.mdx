@@ -1,0 +1,31 @@
+---
+uid: paper:unitb-struct-selective-induction
+kind: paper
+title: 毎回「直前の語」から予測してよいかを文中で見分ける
+description: 同じ遷移ルールを異なる間隔で織り交ぜ、どの過去が予測に役立つかを選ぶ。
+domains: [interpretability, attention, representations]
+aliases: ["selective-induction"]
+year: 2025
+originalTitle: "Selective Induction Heads: How Transformers Select Causal Structures In Context"
+authors: "Francesco D'Angelo, Francesco Croce, Nicolas Flammarion"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2509.08184v1"}
+identifiers: ['arxiv:2509.08184']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-induction-emergence","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"Selective Induction Heads: How Transformers Select Causal Structures In Context","url":"https://arxiv.org/pdf/2509.08184v1","locator":"Fig. 1、interleaved Markov chains、3層構成と漸近解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つ飛ばしで見ると、別々の列が見える
+
+二つの系列を交互に挟むと、隣同士は違う系列、2位置前は同じ系列です。たとえば「A, X, B, Y, A, X, …」を奇数・偶数位置に分けると「A,B,A,…」と「X,Y,X,…」。前者の次の候補を見つける手掛かりは最後のXではなく、その前のAにあります。
+
+<Formula tex={String.raw`p(x_t\mid x_{t-\ell})=P[x_{t-\ell},x_t],\qquad S(\ell)=\sum_{t\in I}\log P[x_{t-\ell},x_t]`} />
+
+教育用に有力な遷移の確率を.8、珍しい遷移を.2とし、同じ評価位置集合Iで比較します。lag 1が珍しい遷移2回、lag 2が有力な遷移2回なら尤度比は(.8²)/(.2²)＝16。全ての系列で必ず2を選ぶのではなく、並びの証拠で適切な間隔を絞ります。
+
+原論文は遷移確率を固定して、複数のマルコフ系列を異なる間隔で織り交ぜる合成課題を設計しました。三層のTransformerによる構成を示し、訓練モデルがlagを見分けて意味のある過去をコピーする挙動を分析しています。漸近的な最尤解との対応は論文が置いた過程での結果です。自然な文章で唯一の正しいlagが存在する、あるいはその三層がそのまま大型言語モデルに実装されているという意味ではありません。

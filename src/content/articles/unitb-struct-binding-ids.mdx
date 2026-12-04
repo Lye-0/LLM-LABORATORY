@@ -1,0 +1,34 @@
+---
+uid: paper:unitb-struct-binding-ids
+kind: paper
+title: 登場人物と属性の組は、文中のどこに結び付いている？
+description: 同じ属性語を残したまま対応関係を入れ替え、位置間を結ぶ信号を検査する。
+domains: [interpretability, attention, representations]
+aliases: ["binding-ids"]
+year: 2023
+originalTitle: "How do Language Models Bind Entities in Context?"
+authors: "Jiahai Feng, Jacob Steinhardt"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2310.17191v2"}
+identifiers: ['arxiv:2310.17191']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-function-vectors","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"How do Language Models Bind Entities in Context?","url":"https://arxiv.org/pdf/2310.17191v2","locator":"entity/attribute binding、交換介入、binding ID subspace"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 赤も青も覚えているのに、どちらの持ち物かを間違える
+
+「ユイは赤い札、ソラは青い札を持つ」とします。「ソラの札は？」に答えるには「青」というTokenの存在だけでなく、どちらの人物にその色が付くかを保つ必要があります。著者は、文脈に応じてエンティティと対応する属性の両方に共通の識別信号が付く可能性を検査しました。
+
+|教育用の分解|対象の表現|対応する属性の表現|
+|---|---|---|
+|1組目|ユイの内容＋b₁|赤の内容＋b₁|
+|2組目|ソラの内容＋b₂|青の内容＋b₂|
+
+たとえばb₁=(1,0), b₂=(0,1)として識別成分の内積を取る単純化なら、ソラから赤は0、青は1。属性「赤」「青」の内容を消さず、属性側の識別成分だけを交換すると、今度はソラから赤が1になります。この対応表は仕組みを理解する例で、原モデルが二次元のone-hotタグを保存していたという結果ではありません。
+
+原論文は活性への交換・編集を行い、対象と属性を結ぶ信号を変えると答えの対応が変わるかを検査しました。Pythia・LLaMAの十分大きいモデルでの結果から連続的な部分空間を提案し、識別信号の距離と区別しやすさも調べています。Token位置の観察だけでは、**位置にたまたま相関する信号**と、回答の入れ替えを起こせる成分を見分けられません。

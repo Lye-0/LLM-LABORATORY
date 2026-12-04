@@ -21,6 +21,15 @@ export const researchMaps: ResearchMap[] = [
   ...trainingAtlas,
   ...evaluationAtlas,
   {
+    slug: 'vocabulary-read-write', domain: 'tokenization', title: '語彙を読む計算と、次の語を書き出す計算',
+    question: '語彙の行数、各帯の幅、出力確率の分母をそれぞれ変えると、どの計算が節約され、どんな語が出せるか。',
+    edges: [
+      {from:'unitb-vocab-adaptivesoft',to:'unitb-vocab-adaptiveinput',relation:'併用',explanation:'出力側で頻度帯と帯内の条件付き確率に分け、入力側では頻度帯ごとに埋め込み幅を変える。Adaptive Inputは対応する入出力の重みを共有する構成も比較した。',evidence:'https://arxiv.org/pdf/1809.10853'},
+      {from:'unitb-vocab-adaptivesoft',to:'softmax-output-rank',relation:'比較',explanation:'一つの正解語へ至る枝をたどって計算量を節約する方式と、同じ語に対する複数の確率を加えて分布の表現力を変える方式。両方とも確率を組み合わせるが、枝の積と混合成分の和は別の演算になる。',evidence:'https://arxiv.org/pdf/1711.03953v4'},
+      {from:'unitb-vocab-copynet',to:'unitb-vocab-ptrgen',relation:'比較',explanation:'原文に複数回ある同じ名前をどこで集約するか、語彙からの生成と位置からのコピーの確率をどこで正規化するかを比べる。これらは入力側の語彙を大きくする操作とは異なる。',evidence:'https://aclanthology.org/P17-1099.pdf'},
+    ],
+  },
+  {
     slug: 'score-to-probability', domain: 'foundations', title: 'スコアを確率に変える設計は、どこで何を決めるか',
     question: '次の語の確率を作る場合と、Valueを集める重みを作る場合で、混合・正規化・参照可能な位置はどう異なるか。',
     edges: [

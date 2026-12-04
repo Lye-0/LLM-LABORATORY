@@ -84,6 +84,17 @@ export const structureAtlas: ResearchMap[] = [
     ],
   },
   {
+    slug: 'context-head-functions',
+    domain: 'interpretability',
+    title: '反復列の続きを読むHeadから、文脈内の課題実行へ',
+    question: '同じHeadを、反復参照・文脈を移した正答・提示順の再生という異なる指標で検査する。',
+    edges: [
+      {from:'unitb-struct-induction-heads',to:'unitb-struct-icl-head-ablation',relation:'比較',explanation:'反復列で直前が一致する位置の次を読む能力と、少数の例から未見入力にも正しく答える能力の両方を測る。二つの採点で重複するHeadを除去対象から分けると、共通の候補を通じた性能低下を見分けられる。',evidence:'https://arxiv.org/abs/2502.14010'},
+      {from:'unitb-struct-function-vectors',to:'unitb-struct-icl-head-ablation',relation:'引用',explanation:'実演から切り出した特定のHead出力が課題の情報を運ぶという研究を取り上げ、学習が進む間のFVとinductionのスコアと、各候補を除去した正答率を比較した。早期の挙動と後の訓練にそれが因果的に必要かを区別する。',evidence:'https://arxiv.org/abs/2502.14010'},
+      {from:'unitb-struct-induction-heads',to:'unitb-struct-temporal-recall-lag',relation:'引用',explanation:'反復参照スコアで選んだHeadを除去し、リスト中の語をもう一度提示したときに元の並びの次の項目への偏りが減るかを調べた。言語課題全般の精度と区別して、位置のずれごとに読む。',evidence:'https://arxiv.org/abs/2604.01094'},
+    ],
+  },
+  {
     slug: 'ffn-knowledge-editing',
     domain: 'interpretability',
     title: 'FFNで記憶を読む操作から、書き換える操作へ',

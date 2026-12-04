@@ -19,6 +19,7 @@ sources: [{"title":"Norm Anchors Make Model Edits Last","url":"https://arxiv.org
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import ValueNormAnchor from '../../components/articles/ValueNormAnchor.astro';
 
 ## 一回の更新が小さくても、何百回も繰り返せば？
 
@@ -30,6 +31,8 @@ locate-and-editでは現在のモデルから新しい事実のためのValueを
 |---|---|---:|---|
 | 第1編集 | (3,4) | 5 | (3,4) |
 | 後の編集 | (6,8) | 10 | (3,4) |
+
+<ValueNormAnchor />
 
 ここで変換は方向を保って**目標全体**の長さを制御します。直前のValueからの差Δvだけを切り詰める方式と異なり、各回で小さい変化が同じ向きに積み重なっても基準を見失いにくくします。逆に、方向自体が誤っていればノルムを戻しても修復できません。
 

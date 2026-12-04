@@ -1,0 +1,9 @@
+---
+const rows=[{name:'コピー',vals:[2,0,0]},{name:'順序の次へ',vals:[0,2,0]},{name:'コピー抑制',vals:[-2,0,0]}];
+---
+<figure><svg viewBox="0 0 390 193" role="img" aria-label="同じ月曜日の位置に注目。語彙投影でコピーは月にプラス2、順序の次は火にプラス2、コピー抑制は月にマイナス2を加える教育例。">
+ {['月','火','水'].map((d,i)=><text x={128+87*i} y="21" text-anchor="middle">候補 {d}</text>)}
+ {rows.map((row,i)=><g><text x="2" y={51+i*44}>{row.name}</text>{row.vals.map((val,j)=><g><line x1={128+87*j} x2={128+87*j} y1={32+i*44} y2={62+i*44} stroke="var(--muted)"/>{val!==0 && <rect x={128+87*j+Math.min(0,val*17)} y={39+i*44} width={Math.abs(val*17)} height="15" fill={val>0?'var(--accent)':'var(--amber)'}/>}</g>)}</g>)}
+ <text x="20" y="178">縦線は寄与0。左へ −2　／　右へ ＋2</text>
+</svg><figcaption>参照した元位置を固定した教育例。どの位置を選んだかだけでは、コピー、後続項への変換、コピーの抑制を識別できません。</figcaption></figure>
+<style>svg{width:min(100%,36rem);height:auto;display:block}text{font:12px system-ui;fill:var(--text)}</style>

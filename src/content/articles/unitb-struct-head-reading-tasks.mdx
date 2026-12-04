@@ -1,0 +1,30 @@
+---
+uid: comparison:unitb-struct-head-reading-tasks
+kind: comparison
+title: 過去を読むHeadが、コピー・順序変換・抑制・課題実行のどれを助けたか
+description: 過去のTokenに注目するという共通点から、選ぶ位置、運ぶ方向、必要な対照課題を切り分ける。
+domains: [interpretability, attention, evaluation]
+aliases: [induction head, successor head, copy suppression, function vector]
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+status: published
+related: [{id: 'paper:unitb-struct-induction-heads', reason: '直前のTokenを使う二段構造'}, {id: 'paper:unitb-struct-copy-suppression', reason: '注意した語を抑える負の寄与'}, {id: 'paper:unitb-struct-successor-heads', reason: '順序付きTokenを後続項へ変換する'}, {id: 'paper:unitb-struct-icl-head-ablation', reason: '少数例課題で二種類の候補Headを除去する'}]
+sources: [{title: 'Induction Heads', url: 'https://arxiv.org/abs/2209.11895', locator: '反復列での証拠'}, {title: 'Successor Heads', url: 'https://arxiv.org/abs/2312.09230', locator: 'Fig. 1'}, {title: 'Copy Suppression', url: 'https://arxiv.org/abs/2310.04625', locator: 'Fig. 1'}, {title: 'Function Vectors', url: 'https://arxiv.org/abs/2310.15213', locator: 'causal mediation'}]
+---
+import HeadLogitSigns from '../../components/articles/HeadLogitSigns.astro';
+import InductionShift from '../../components/articles/InductionShift.astro';
+
+## 過去の語に注目した結果、どの候補が変わった？
+
+列「月曜、会議、木曜、会食、月曜」を考えます。続きの語を推測するとき、最初の月曜の**次に出た会議**をコピーするのが反復列で見るinductionです。月曜そのものを読み、曜日の順序で次の**火曜**のLogitを高めたならsuccessorの働きです。月曜の繰り返しを予測し過ぎたときに**月曜**のLogitを下げる役割もあります。
+
+<InductionShift />
+<HeadLogitSigns />
+
+|仮説|変える手掛かり|どう変われば支持されるか|
+|---|---|---|
+|過去の続きのコピー|最初の月曜の直後だけを別語に交換|後押しする続きもその別語へ移る|
+|順序の後続項を取る|月曜を火曜の例に交換|次を表す方向が水曜側へ移る|
+|予測し過ぎた既出語を抑制|同じ語が文脈に現れる条件と、先行層の予測を操作|同じ語への負の寄与が両条件に依存|
+|課題を表す信号を運ぶ|異なる例の平均信号を、例のない未知入力へ移す|例に書いていない解答でも課題を実行する確率が上がる|
+
+判定には最終出力の評価が必要です。同じ位置へのAttentionが高くても、OVがその語を促すか、別の語を促すか、抑えるかで逆の機能を持ち得ます。また一つのHeadが常に一役だけとは限りません。反復語の検査で選んだHead集団と、少数の実演に基づく実課題で選んだ集団の重なりを測り、両方を除く条件も試すと、課題によってどの働きが重要かを絞れます。

@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-icl-head-ablation
+kind: paper
+title: 反復をコピーできるHeadと、少数の例から課題を解くHeadを比べる
+description: 二つの採点で選んだ集団の重なりを制御し、どちらを除くと課題正答が落ちるかを測る。
+domains: [interpretability, attention, representations]
+aliases: ["icl-head-ablation"]
+year: 2025
+originalTitle: "Which Attention Heads Matter for In-Context Learning?"
+authors: "Kayo Yin, Jacob Steinhardt"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2502.14010v1"}
+identifiers: ['arxiv:2502.14010']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-induction-heads","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"Which Attention Heads Matter for In-Context Learning?","url":"https://arxiv.org/pdf/2502.14010v1","locator":"Fig. 1、Table 1、訓練チェックポイントの解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ成績の上昇を、どちらの回路が説明する？
+
+繰り返し列の続きをよく見るHeadにはinduction scoreを、実演を壊した文で正常なHeadの信号を戻すと答えが回復するHeadにはFV scoreを付けます。両方で高いHeadが含まれると、片方の上位群を止めただけでは原因を特定しにくくなります。
+
+|架空の4 Head|反復参照が高い|FVが高い|
+|---|---|---|
+|A|○|○|
+|B|○|低|
+|C|低|○|
+|D|低|低|
+
+AとBを一緒に止めて成績が落ちた場合、AのFVとしての働きも失われています。Bだけ、Cだけ、個数を合わせた対照などの介入で、二つの採点が拾う効果を切り分けられます。比較対象は同じ課題の元の正答率と介入後の正答率です。
+
+## いつ、どの能力を測ったか
+
+12の言語モデルを対象にした著者の比較では、特に大きいモデルで少数例課題の性能にFV Headが重要でした。一方、訓練途中を追うと多くのFV Headが早い段階でinduction的に振る舞っていました。時間順序は、その早い機能が後の機能の学習に必須であることまで証明しません。終盤の少数例課題での正答率と、長い並びでToken損失が改善する現象はそれぞれ測り直す必要があります。

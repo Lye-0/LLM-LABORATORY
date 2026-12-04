@@ -1,0 +1,34 @@
+---
+uid: paper:unitb-struct-induction-emergence
+kind: paper
+title: 参照先を一つずらすHeadの学習に、文脈の長さが効く理由
+description: 最小化した合成課題で、巨大な重みの自由度と実際の学習軌道の自由度を区別する。
+domains: [interpretability, attention, representations]
+aliases: ["induction-emergence"]
+year: 2025
+originalTitle: "On the Emergence of Induction Heads for In-Context Learning"
+authors: "Tiberiu Musat, Tiago Pimentel, Lorenzo Noci, Alessandro Stolfo, Mrinmaya Sachan, Thomas Hofmann"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2511.01033v2"}
+identifiers: ['arxiv:2511.01033']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-induction-heads","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"On the Emergence of Induction Heads for In-Context Learning","url":"https://arxiv.org/pdf/2511.01033v2","locator":"モデル構成・19次元の不変部分空間・出現時刻の漸近解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import InductionShift from '../../components/articles/InductionShift.astro';
+
+## 二段の情報伝達はどのように育つ？
+
+「先に現れたAの後を答える」には、直前がAだった位置を区別する信号と、その場所のTokenを出力へ運ぶ信号の両方が必要です。多数の自由な行列を持つTransformerをそのまま分析すると、この二つがいつ形成されるかを数式で追うのは難しくなります。
+
+<InductionShift />
+
+著者は二層のアーキテクチャとデータ生成を単純化し、対称性を保つ初期化・学習で重みの変化が19次元の部分空間内にとどまることを示しました。ここで19は隠れベクトルの幅ではなく、多くの行列要素が連動して変わる軌道を記述する自由度です。その内部で実際にHead形成を説明する主要な3方向を調べています。
+
+<Formula tex={String.raw`T(n)=\Theta(n^2)\quad\Longrightarrow\quad (2n)^2/n^2=4`} />
+
+入力長nを増やしたときの出現時刻について、教育例で先頭項だけなら2倍の長さに約4倍の時間を対応させます。これは1回のAttentionが使うメモリ量ではありません。ある機能が訓練中に出現するまでの時間に関する漸近的な主張であり、8 Tokenと16 Tokenで厳密に4倍を保証しません。一般のLLMでは初期化も課題の対称性も異なるため、19方向に制限されるかは別の問題です。
