@@ -1,0 +1,49 @@
+---
+uid: "paper:a33arch-gated-sdpa"
+kind: "paper"
+title: "Attentionの出力にゲートを付けると、どの情報が残差へ戻る？"
+description: "注目先を決めるSoftmaxと、読み終えた特徴を通すゲートの違いを同じ2 Tokenで計算する。"
+domains: ["attention","architectures"]
+aliases: ["gated-sdpa","Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free"]
+year: 2025
+originalTitle: "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free"
+authors: "Zihan Qiu, Zekun Wang, Bo Zheng, Zeyu Huang, Kaiyue Wen, Songlin Yang, Rui Men, Le Yu, Fei Huang, Suozhi Huang, Dayiheng Liu, Jingren Zhou, Junyang Lin"
+version: "arXiv v1（初回投稿年で分類）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://papers.nips.cc/paper_files/paper/2025/hash/904e89bb4e632e75fb47f093b620b257-Abstract-Conference.html"}
+identifiers: ["arxiv:2505.06708"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:attention-sink"]
+related: [{"id":"paper:arch-residual-attention","reason":"Softmaxの前で変更する手法と、集約した後で変更する手法を区別する"}]
+sources: [{"title":"Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free","url":"https://arxiv.org/html/2505.06708v1","locator":"Fig. 1–2、Table 1–2、G1とG2、Head別ゲート、Attention Sink"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 何も取り出したくないHeadにも、Softmaxは合計1を課す
+
+Attentionの1行は「どの位置から読むか」を決めます。どの位置にも有用な情報がないときでも、重みの和は1です。先頭Tokenが多くの重みを受ける現象はAttention Sinkと呼ばれます。重みが大きいことと、その位置から最終予測に大きな影響があることは同じではありません。では、Headが情報を読んだ**後で**、今の文脈にどれくらい渡すかを決める経路を作ったらどうなるでしょうか。
+
+この論文はゲートを一箇所に付けた一例だけでなく、Q/K/V・集約出力などの挿入位置、Head間での共有、スカラーか成分別か、活性化の種類を比較しました。中心となるのはSDPAが返した各Headの出力へのsigmoidゲートです。
+
+## 読み先と、書き戻す強さを別々に変えてみる
+
+教育例で2位置からの重みが(0.75,0.25)、それぞれのValueが(4,0)と(0,8)とします。このHeadが得る出力は(3,2)。現在の隠れ状態から、同じ2成分を持つゲートを計算します。
+
+<Formula tex={String.raw`a=\operatorname{softmax}(qK^\top/\sqrt d),\qquad u=aV=(3,2)`} />
+<Formula tex={String.raw`g=\sigma(xW_g)=(0.2,0.8),\qquad u'=g\odot u=(0.6,1.6)`} />
+
+<Arch33Matrix corner="操作" columns={["成分1","成分2"]} rows={["読んだ特徴 u","現在位置のゲート","次に渡す u′"]} cells={[["3","2"],["0.2","0.8"],["0.6","1.6"]]} emphasis={[[0,1],[],[0,1]]} caption="ゲートが動く軸は出力特徴。二つのTokenへのAttentionの割合0.75と0.25は、この1回の乗算では変化しない。" />
+
+Head数をH、幅をdとすると、成分別のゲートは位置ごとにH×d個です。Headごとに1スカラーの方式ならH個で、その値をHead内の全成分にかけます。Headごとの出力を連結してから通常どおり出力投影し、残差ストリームへ戻します。すべてをまとめて1個の固定scaleで縮めるのとは異なり、入力xが変われば同じHeadでも通す量が変わります。
+
+## 出力を小さくするだけで、先頭を読む割合が変わる？
+
+すでに計算したAttentionの重みを、後段のゲートがこの1回のForwardの中でさかのぼって変えることはありません。論文の比較は、ゲートを組み込んで学習したモデルと、対応するベースラインの**学習後**の分布の比較です。ゲートを利用できれば必要な成分を抑えられます。出力を抑えるため常に決まった場所を読む、といった振る舞いへの依存が減る可能性を、実測で調べています。
+
+原典Fig. 2では、テスト用PPLデータ上において、層を平均した先頭TokenへのAttentionの割合が46.7%から4.8%になりました。これは誤答率やLossの数字ではありません。Gateの位置やHead共有の有無を替えた比較では、SDPA後の乗算とHeadごとの違いを保つ設計が有力でした。FFN幅を縮めてパラメータ数をそろえたdenseモデルでも比較し、学習率や深さを変えた際の安定性も検査しています。
+
+## 実装を読むとき、どこを観察すればよい？
+
+元のAttention重み、Valueを混ぜ終えたu、ゲートg、残差側へ渡す直前のu′を同じ入力で保存すると、重みが先頭に集中したことと、先頭由来の成分が強く伝わったことを別々に追えます。学習済みの普通のモデルへ無調整でゲートを足すだけで論文の結果が出るとは限りません。パラメータの追加、最適化条件、観測した入力分布が結論の条件に含まれます。

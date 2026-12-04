@@ -1,0 +1,56 @@
+---
+uid: "paper:a33arch-linear-routing"
+kind: "paper"
+title: "線形Attentionの記憶は、足し続ける以外にどう書き換えられる？"
+description: "Delta則の書き込み残差を1次元で計算し、4種類の再帰的記憶、層間の受け渡し、学習速度と損失を分けて読む。"
+domains: ["attention","optimization"]
+aliases: ["linear-routing","Linear Attention Architectures: Mechanisms, Trade-offs, and Cross-Layer Routing"]
+year: 2026
+originalTitle: "Linear Attention Architectures: Mechanisms, Trade-offs, and Cross-Layer Routing"
+authors: "Tommaso Cerruti, Tim Rieder, George Rowlands, Lingfeng Jin, Imanol Schlag"
+version: "arXiv v1（初回投稿年で分類）"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2607.07953v1"}
+identifiers: ["arxiv:2607.07953"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:kv-cache"]
+related: [{"id":"paper:arch-gated-linear-attention","reason":"忘却ゲートを持つ加算型状態と、現在の読み出し誤差を使う更新を比べる"}]
+sources: [{"title":"Linear Attention Architectures: Mechanisms, Trade-offs, and Cross-Layer Routing","url":"https://arxiv.org/html/2607.07953v1","locator":"§3–6、Table 1–2、350M級・15B Tokenの比較とcross-layer value routing"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 同じ鍵の情報が訂正されたとき、古い値はどこへ行く？
+
+固定サイズの行列で過去のK/Vを要約すると、長くなっても生成時に全位置を読み返さずに済みます。しかし「住所Aは3番地」と書いた後に「5番地へ訂正」と来たとき、単純に5を足せば8が残ります。既に何を覚えているかを一度読んでから、**不足している分**だけを書くのがDelta則です。
+
+この論文はDeltaNet、Gated DeltaNet、Kimi Delta Attention、Gated DeltaNet-2を同じ再帰的記憶の表記で比較し、層構成とOptimizerも替えました。さらに、ある層が書き込む情報を上の層にどう渡すかを実験しています。
+
+## 1個の要素から、Key×Valueの表に広げる
+
+教育例で鍵が1、状態が3、書きたい値が5、書き込み率βが0.5とします。既存状態から同じ鍵で読める値は3、誤差は2、実際に加える量は1。新状態は4です。次に同じ条件でもう一度書くと、今度の誤差は1なので新状態は4.5となります。
+
+<Formula tex={String.raw`S_t=S_{t-1}+\beta_t\,k_t\big(v_t^\top-k_t^\top S_{t-1}\big)`} />
+
+行を鍵の成分、列を値の成分とすると、状態のShapeは鍵幅×値幅です。括弧の中は値幅の行ベクトルで、外積によって元の状態と同形状の差分へ戻ります。Queryの出力は現在の状態に対する別の読み出しです。複数の鍵方向が近ければ、一方に書いた修正がもう一方の読み出しにも影響します。
+
+<Arch33Matrix corner="同じ訂正を2回" columns={["変更前の読み","目標との差","変更後の読み"]} rows={["1回目","2回目"]} cells={[["3","5−3＝2","3＋1＝4"],["4","5−4＝1","4＋0.5＝4.5"]]} emphasis={[[1],[1]]} caption="β＝0.5、鍵の長さ1という教育例。毎回目標そのものを加える場合と、誤差を加える場合では二度目の挙動が違う。" />
+
+## 何を忘れ、何を次の層へ渡すか
+
+Gated DeltaNetは過去状態の減衰と、訂正を書き込む量を別に制御します。Kimi Delta Attentionでは忘れ方を鍵のチャネルごとに変えられます。Gated DeltaNet-2では古い対応の消去と新しい値の書き込みの制御を分けます。これらの違いは、標準Attentionの全位置の一覧を残す方式と比べたときに、固定幅の記憶をどの粒度で使い回せるかに現れます。
+
+著者は一つ下の層の書き込み誤差を上のValueの目標に渡す案も検証しました。下の層でまだ書けていない情報が上で有益とは限りません。同じ条件のベースラインに対してこの方式で改善せず、書き込む値を転送するCLVRでは小幅な改善を観測しました。「層間を接続した」だけでは結果は決まらず、送り手と受け手の表現の意味が合うかが実験の問いです。
+
+## 最小損失と最速の学習は、同じ行か？
+
+原典Table 2は350M級、15B学習Tokenで、複数のアーキテクチャ・純粋構成とハイブリッド構成・Optimizerを比較します。相対速度の100%はこの表で最速の学習スループットです。
+
+| 構成・Optimizer | 相対学習速度 | 最終検証Loss |
+|---|---:|---:|
+| Gated DeltaNetのみ・AdamW | 100.0% | 2.433 |
+| Gated DeltaNetハイブリッド・AdamW | 90.5% | 2.356 |
+| Kimi Delta Attentionハイブリッド・Muon | 70.9% | 2.273 |
+
+初めの2行ならOptimizerを固定して構成を比べられます。1行目と3行目では三つの条件が変わるので、差のすべてをゲートに帰属できません。比較は単一seedの各実行で、生成時の実測速度は含まれません。生成のための選択では、必要なCache量と実際の装置での1 Token当たり時間を別途測る必要があります。

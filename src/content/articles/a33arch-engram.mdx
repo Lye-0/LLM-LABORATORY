@@ -1,0 +1,50 @@
+---
+uid: "paper:a33arch-engram"
+kind: "paper"
+title: "Engramは、よく出るToken列をモデルのどこから引くのか"
+description: "N-gramの番地、埋め込みの連結、文脈ゲートを順に計算し、MoEの計算分岐と条件付き記憶を区別する。"
+domains: ["architectures","moe"]
+aliases: ["engram","Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models"]
+year: 2026
+originalTitle: "Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models"
+authors: "Xin Cheng, Wangding Zeng, Damai Dai, Qinyu Chen, Bingxuan Wang, Zhenda Xie, Kezhao Huang, Xingkai Yu, Zhewen Hao, Yukun Li, Han Zhang, Huishuai Zhang, Dongyan Zhao, Wenfeng Liang"
+version: "arXiv v1（初回投稿年で分類）"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2601.07372v1"}
+identifiers: ["arxiv:2601.07372"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding","lesson:attention"]
+related: [{"id":"paper:arch-mixture-of-experts","reason":"入力ごとに計算する重みを選ぶMoEと、入力から表を直接引く条件付き記憶を比べる"}]
+sources: [{"title":"Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models","url":"https://arxiv.org/html/2601.07372v1","locator":"初版§2–5、式1–5、同予算27B比較と長文検索"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## よく現れる並びを、層を重ねて毎回作り直す必要はある？
+
+単語埋め込みは1個のToken IDから対応するベクトルを引けます。ところが「New」と「York」のように複数Tokenの組で手掛かりになる表現は、それぞれを引いた後でモデルが計算して組み立てます。決まった組を小さな負担で引くもう一つの表があれば、計算層は文脈に応じて組み替える仕事に容量を使えるかもしれません。
+
+Engramは局所的なToken列から引く記憶表を、指定した層の残差ストリームにつなぐ提案です。外部文書を検索するRAGと違い、取得するのはネットワークの学習パラメータであるベクトルです。予測したい次のTokenを先に答えとして引くものでもありません。
+
+## 語彙の二乗の行を持たずに、2-gramを表す
+
+まず表記の揺れなどをまとめるために、元のToken IDを参照用の正規化されたIDへ写します。現在位置で終わる長さ2、3などの列をハッシュして表の行番号を得ます。衝突で無関係の列が偶然同じ行を引いても、異なるハッシュで引いた行まですべて同じになる頻度を抑えるため、一つの長さに複数の表を用意します。
+
+<Arch33Matrix corner="2-gram" columns={["表1の番地","表2の番地","連結するベクトル"]} rows={["列A","列B"]} cells={[["3","1","表1[3] と 表2[1]"],["3","4","表1[3] と 表2[4]"]]} emphasis={[[0],[0]]} caption="同じ表1の番地で衝突した教育例。表2まで一致するとは限らず、二つの列の連結表現は異なる。" />
+
+各表の行幅を2とすれば、上例で取得する値は計4成分です。表を大きくすると異なる並びを区別しやすくなる一方、1位置で読む行数はハッシュの本数で決まります。したがって「番地を求める作業が一定」と「全表を高速なメモリに載せられる」は別の問題です。
+
+## 同じ列が異なる文脈に現れたら？
+
+引いた記憶eをKeyとValueへ射影し、前段のAttentionで文脈を取り込んだ隠れ状態hをQueryにします。原典のゲートは1個のスカラーで、入力と記憶のKeyをRMSNormしてから照合します。
+
+<Formula tex={String.raw`k=W_K e,\quad v=W_V e,\quad a=\sigma\!\left(\frac{\operatorname{RMSNorm}(h)^\top\operatorname{RMSNorm}(k)}{\sqrt d}\right)`} />
+
+教育用に正規化とスケールの後の内積がln 3、v=(4,−2)なら、a=3/4で通る値は(3,−1.5)。同じ記憶vでも別の文脈で内積が−ln 3なら(1,−0.5)まで弱まります。この後は短い因果的なdepthwise畳み込みと活性化を持つ経路も加え、元の隠れ状態へ足して通常のAttentionとMoEに渡します。ハッシュに文書の遠い部分は入りませんが、足し込む強さには文脈が反映されます。
+
+## 全パラメータを記憶表に割り当てればよい？
+
+専門家に割り当てた重みは選択されたときに**計算**を担い、Engramの表は狙った少数の行を**参照**する役割を担います。著者はパラメータと計算予算を揃え、容量の配分を変えました。初版の27Bの比較では、MoE基準に対してMMLUが3.4ポイント、BBHが5.0ポイント向上しました。配分を動かした実験で損失はU字状になり、実験範囲では両者を併用する余地がありました。特定の予算における配分をあらゆる規模へ固定できる結果ではありません。
+
+推論時には、どの行を読むかを途中の活性が揃う前にToken列から確定できます。先行する層の計算中にホスト側から必要行を読み始める工夫ができる理由です。一方、帯域が細い機器や参照が集中した運用で同じ遅延が得られるとは限らず、実測では表の容量、メモリの配置、計算と転送を重ねた条件を確認します。

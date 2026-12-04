@@ -1,0 +1,50 @@
+---
+uid: "paper:a33arch-native-sparse"
+kind: "paper"
+title: "Native Sparse Attentionは長い履歴のどこを細かく読むのか"
+description: "圧縮・選択・局所窓の3経路を一つのQueryで追い、GPUがまとめて読めるブロック単位の疎性を理解する。"
+domains: ["attention","position","systems"]
+aliases: ["native-sparse","Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention"]
+year: 2025
+originalTitle: "Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention"
+authors: "Jingyang Yuan, Huazuo Gao, Damai Dai, Junyu Luo, Liang Zhao, Zhengyan Zhang, Zhenda Xie, Y. X. Wei, Lean Wang, Zhiping Xiao, Yuqing Wang, Chong Ruan, Ming Zhang, Wenfeng Liang, Wangding Zeng"
+version: "arXiv v2（初回投稿年で分類）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.acl-long.1126/"}
+identifiers: ["arxiv:2502.11089"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:kv-cache"]
+related: [{"id":"paper:arch-longformer","reason":"固定窓と、文脈で選ぶ遠方ブロックを比べる"}]
+sources: [{"title":"Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention","url":"https://arxiv.org/html/2502.11089v2","locator":"§3、Fig. 1・6、3経路のゲートと64Kカーネル比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 1行の索引で長い文書の答えを出せる？
+
+本の最後で「冒頭にだけ出た注文番号は？」と聞かれたとき、全ページを精読すれば見落としにくいものの、読む量は多くなります。各章の短い要約だけなら速く読めても、番号の細かな違いが要約で消えるかもしれません。現在の質問と関係しそうな章を選び、そこだけ元の本文を読むにはどうするか。NSAはこの考えを、言語モデルの各層でQが過去のK/Vを読む演算に組み込みます。
+
+通常の因果Attentionでは、一つ先のTokenを生成するたびに、その時点までのKeyを全部読み、Queryとの内積をSoftmaxに入れ、同じ重みでValueを混ぜます。学習時は多数のQueryをまとめて計算し、生成時は少数のQueryのために長いCacheを読み出します。同じ長文でも前者では積和の量、後者ではメモリからの読み出し量が重くなりやすいのです。
+
+## 粗い記憶と細かい記憶を同時に使う
+
+圧縮の枝は、近接する複数TokenのK/Vを学習可能な写像で短い列へまとめます。選択の枝は、圧縮されたブロックへの注意スコアを手掛かりに有望な領域を選び、その領域の**元の解像度のK/V**を読みます。窓の枝は、現在位置の周囲を選択スコアにかかわらず読みます。語尾や直前の構文のように、近いだけで有用な情報をこの枝が扱えます。
+
+<Arch33Matrix corner="あるQueryから見た履歴" columns={["位置1–4","位置5–8","位置9–12"]} rows={["圧縮した系列","選んだブロック","直近の窓"]} cells={[["要約A","要約B","要約C"],["元の4位置","—","—"],["—","—","直近の位置"]]} emphasis={[[0,1,2],[0],[2]]} caption="教育用の読み取り範囲。Aの要約が有望なら選択の枝がAの詳細を再び読む。実装には圧縮のストライドや因果マスクがある。" />
+
+各枝は独自のキー集合の中でAttentionを正規化します。最後に入力から求めたゲートで三つの出力を合流させます。教育用に三つの枝のスカラー出力を2、8、4、ゲートを0.2、0.7、0.5とすると次の結果です。
+
+<Formula tex={String.raw`o_t=g_c\,o_c+g_s\,o_s+g_w\,o_w=0.2\cdot2+0.7\cdot8+0.5\cdot4=8`} />
+
+ゲートの合計は1.4です。各枝の中でTokenにかけるSoftmaxと、枝の出力に掛けるゲートは別の演算です。実際は各枝がHead幅のベクトルを返すので、同じ座標同士にこの計算をします。
+
+## GPUでは、なぜ1 Tokenずつ拾いに行かない？
+
+異なるHeadがばらばらの位置を少しずつ読めば、選択数が少なくても、離れたメモリアドレスへの要求が増えます。NSAでは連続したブロック単位で選び、同じKV Headに属する複数のQuery Headのスコアを集約して選択を共有します。GQAでK/Vが共通でも、各QueryのAttention出力までは共通になりません。各Headには選んだ候補の中で自分のQueryに合う位置を選ぶ余地があります。
+
+この選択を学習と推論の両方で使うのが「natively trainable」の重要な点です。全結合で訓練し、生成時だけ勝手に読む位置を減らす場合とは、学習時にモデルが経験する情報の通り道が違います。
+
+## 64Kで速くなったのは何の時間か
+
+原典Fig. 6では8枚のA100を使い、Triton版FlashAttention-2を基準にNSAのTriton実装を比較し、64K文脈でAttentionの順伝播が最大9.0倍、逆伝播が最大6.0倍になりました。これらはカーネルの倍率です。学習全体にはFFN、通信、データ供給も含まれます。モデル品質は別にベンチマークや長文課題で評価されています。圧縮した段階で重要な領域を低く評価すると、選択枝はその中の珍しい1語を詳しく読めません。速度計測と、必要な根拠が選ばれたかという計測を併せて解釈します。
