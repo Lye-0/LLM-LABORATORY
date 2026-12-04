@@ -1,0 +1,33 @@
+---
+uid: "paper:unitb-eval-feqa"
+kind: "paper"
+title: "FEQAで要約が言い切った内容を、元記事から問い直す"
+description: "要約中の回答候補を隠して問いを作り、元記事を使う読解器で同じ答えを取り出せるかを測る。"
+domains: ["evaluation","trust"]
+aliases: ["feqa","FEQA: A Question Answering Evaluation Framework for Faithfulness Assessment in Abstractive Summarization"]
+year: 2020
+originalTitle: "FEQA: A Question Answering Evaluation Framework for Faithfulness Assessment in Abstractive Summarization"
+authors: "Esin Durmus, He He, Mona Diab"
+version: "Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.454/"}
+identifiers: ["doi:10.18653/v1/2020.acl-main.454","acl:2020.acl-main.454"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FEQA: A Question Answering Evaluation Framework for Faithfulness Assessment in Abstractive Summarization","url":"https://aclanthology.org/2020.acl-main.454.pdf","locator":"§3–5、human faithfulness annotations、生成した質問と本文の回答の比較"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-qasper","reason":"問いを作る人と答えを読む人の視界を比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 流暢な要約中の間違いをどこから探す？
+
+元記事は「青橋が6月に開通」、要約は「青橋が4月に開通」と書いています。参照要約の単語と似ていても、一つの数字で伝えた事実が変わります。FEQAは要約の側から答え候補を取り、その候補を問う質問を生成し、元記事を使う読解器が同じ答えを出せるかを測ります。
+
+<EvaluationMarks axes={["要約で選んだ答え","作る問い","元記事からの答え"]} rows={[{"label":"対象","cells":["青橋","開通したのは何？",{"text":"青橋","focus":true}]},{"label":"時点","cells":["4月","青橋が開通したのはいつ？",{"text":"6月","focus":true}]}]} caption="時間の問いでは回答が異なるので、誤りの疑いがある場所を要約の「4月」に戻せる。" />
+
+教育例で両方を一票の完全一致とすれば1/2です。実際の指標は回答のTokenの重なりなどを使い、語が一つ異なるだけで常に0になるわけではありません。逆に「青橋とは何？」のように曖昧な問いを生成すると、正しい要約でも対応しない答えが出る可能性があります。
+
+## 人が見た忠実性とどこまで対応した？
+
+著者はCNN/DailyMailとXSumという抽象化の程度が異なる二つのニュース要約で人手の忠実性評点を集め、他の指標と比較しました。とくに言い換えが大きくなる条件で、参照との表面的な一致が少なくても質問を介して照合できる利点を検討しています。要約から質問を作るため、記事にあった重要な事実をすっかり落とした場合は問い自体が生まれません。忠実性と網羅性を分けて評価します。

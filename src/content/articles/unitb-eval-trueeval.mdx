@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-trueeval"
+kind: "paper"
+title: "TRUEで「採点器の採点」を同じ例単位で比較する"
+description: "生成文の事実性スコアが整合例を不整合例より上位にするかを測り、モデル平均の相関と区別する。"
+domains: ["evaluation","trust"]
+aliases: ["trueeval","TRUE: Re-evaluating Factual Consistency Evaluation"]
+year: 2022
+originalTitle: "TRUE: Re-evaluating Factual Consistency Evaluation"
+authors: "Or Honovich, Roee Aharoni, Jonathan Herzig, Hagai Taitelbaum, Doron Kukliansy, Vered Cohen, Thomas Scialom, Idan Szpektor, Avinatan Hassidim, Yossi Matias"
+version: "Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies 2022 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.naacl-main.287/"}
+identifiers: ["doi:10.18653/v1/2022.naacl-main.287","acl:2022.naacl-main.287"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TRUE: Re-evaluating Factual Consistency Evaluation","url":"https://aclanthology.org/2022.naacl-main.287.pdf","locator":"§3–5、Table 2–4、11データセットの統一とexample-level ROC AUC"}]
+prerequisites: []
+related: [{"id":"technology:unita-eval-ranking-agreement","reason":"順位の評価対象と分母を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 良い要約器を上に並べても、どの一文が誤りかは分からない
+
+二つの要約システムで平均すると人の順位に一致しても、あるシステム内で個々の正しい出力と誤りを区別できない場合があります。TRUEは複数の生成課題を横断し、原文と生成文に対する人の整合性ラベルを例単位にそろえ、自動指標そのものを評価しました。
+
+<EvaluationMarks axes={["不整合例0.6","不整合例0.1"]} rows={[{"label":"整合例0.8","cells":[{"text":"上","focus":true},{"text":"上","focus":true}]},{"label":"整合例0.4","cells":["下",{"text":"上","focus":true}]}]} caption="大きい得点ほど整合とする採点器。全4個の正負ペアのうち3個で正しい順序。" />
+
+同点がない教育例のROC AUCは3/4＝0.75です。判定閾値0.5なら整合例0.4は取りこぼし、不整合例0.6は通過します。AUCは閾値を固定しない順位の性能なので、実運用の取りこぼし数や確率としての正確さまでは指定しません。
+
+原典は11の既存データセットを整理し、要約・対話・事実検証など異なる課題で含意型・QA型などの指標を同じ枠組みで比較しました。1件の「整合」が何に対する整合かは根拠資料や元の注釈方法に依存します。複数データセットの平均だけを見ず、自分が使う文章の長さや誤りの種類に近い条件の成績を読みます。

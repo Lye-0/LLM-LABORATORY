@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-ager"
+kind: "paper"
+title: "正解が変わるベンチマークで古いラベルによる誤採点を数える"
+description: "質問が参照する時点を固定し、古い回答・現在の回答・どちらにも誤りを別々に判定する。"
+domains: ["evaluation","trust"]
+aliases: ["ager","When Benchmarks Age: Temporal Misalignment through Large Language Model Factuality Evaluation"]
+year: 2025
+originalTitle: "When Benchmarks Age: Temporal Misalignment through Large Language Model Factuality Evaluation"
+authors: "Xunyi Jiang, Dingyi Chang, Julian McAuley, Xin Xu"
+version: "Proceedings of the 19th Conference of the European Chapter of the Association for Computational Linguistics (Volume 2: Short Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.eacl-short.37/"}
+identifiers: ["doi:10.18653/v1/2026.eacl-short.37", "acl:2026.eacl-short.37", "arxiv:2510.07238"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"When Benchmarks Age: Temporal Misalignment through Large Language Model Factuality Evaluation","url":"https://aclanthology.org/2026.eacl-short.37.pdf","locator":"§3–5、Table 1、DDSとEMR、時点付き事実の取得"}]
+prerequisites: []
+related: [{"id":"paper:fig33-simpleqa-verified","reason":"事実の検証と回答の分母を比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## モデルの答えが変わらなくても正解表のほうが古くなる
+
+架空の施設の「現在の館長は？」という問題は、2021年ならミナ、2025年ならリオが正解だとします。質問の利用時点が2025年で、正解表だけが2021年のままの場合、正しく「リオ」と回答したモデルまで誤答扱いされます。一方「2021年時点の館長は？」という歴史問題の正解はミナのままです。
+
+<EvaluationMarks axes={["元ラベルで採点","現在のラベルで採点"]} rows={[{"label":"今の館長→リオ","cells":["誤",{"text":"正","focus":true}]},{"label":"今の館長→ミナ","cells":[{"text":"正","focus":true},"誤"]},{"label":"今の館長→サラ","cells":["誤","誤"]}]} caption="架空の人事・日付で示す。時点がラベルの定義に関わる質問を先に選ぶ必要がある。" />
+
+原典は時間に敏感な問いのうち古い正解と更新した正解が食い違う割合DDSと、モデルが現在正しいのに古い正解表で不利になる例などを区別しました。仮に時点依存20問中5問で答えが交代すればDDSは25%。その5問のうちモデルが2問だけ新事実を回答したなら、5問全件がそのモデルの誤採点というわけではありません。
+
+著者は五つの既存ベンチマークと八つの異なる時期のモデルを調べ、現時点の根拠を取得する方法と人手評価も使いました。「現在」を問うのか、問題作成時の時点を問うのかを記録しなければ、更新したことで逆に正しい歴史問題を壊す恐れがあります。モデルの最新性と元の採点設計の新鮮さを別々に検査します。

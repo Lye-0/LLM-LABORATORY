@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-confneedles"
+kind: "paper"
+title: "長文中に矛盾する三つの値があると、モデルは何を選ぶか"
+description: "同じ対象の異なる答えを置き、出現位置・繰り返し回数・矛盾の指摘を別々に調べる。"
+domains: ["evaluation","external"]
+aliases: ["confneedles","Conflicting Needles in a Haystack: How LLMs behave when faced with contradictory information"]
+year: 2025
+originalTitle: "Conflicting Needles in a Haystack: How LLMs behave when faced with contradictory information"
+authors: "Murathan Kurfali, Robert Östling"
+version: "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.emnlp-main.1742/"}
+identifiers: ["doi:10.18653/v1/2025.emnlp-main.1742","acl:2025.emnlp-main.1742"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Conflicting Needles in a Haystack: How LLMs behave when faced with contradictory information","url":"https://aclanthology.org/2025.emnlp-main.1742.pdf","locator":"§3–5、three mutually exclusive needles・位置/反復の操作"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-ager","reason":"事実の更新時点と、解決不能な矛盾を区別する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 答えの書かれた一行が三つあり、互いに食い違ったら？
+
+架空の資料の先頭に「箱の番号は17」、途中に「34」、末尾に「56」とあります。全てが同じ箱・同じ時刻の記述で、信頼度や訂正関係も与えられていません。値の一つを取り出す能力だけでは、この状況で何を伝えるべきか決まりません。
+
+<EvaluationMarks axes={["先頭","途中","末尾"]} rows={[{"label":"記録A","cells":["17","34","56"]},{"label":"掲載順だけ交換","cells":["56","34","17"]},{"label":"一つを多く繰り返す","cells":["17・17","34","56"]}]} caption="同じ対象と時点を固定。最後の値だけを選ぶ規則ならAと次の行で答えが反転する。頻度を事実の証拠とみなすこともできない。" />
+
+モデルが17・34・56のいずれを出すかと、「資料間に矛盾があり一意に決まらない」と説明できるかを別に記録します。教育例で三つの数を一回ずつ書いても、位置を変えたとき出力が追随するなら、内容の整合に加えて近接位置へ引かれた可能性があります。
+
+著者は長文内に排他的な三値を埋め、位置、回数、書式、話題との関連を系統的に操作しました。評価した範囲では矛盾を明示せずに一つを選ぶケースが多く、反復や新しい位置などへの傾向を観察しました。現実には発行日や信頼できる訂正文で解決できる矛盾もあるため、人工例の選好を現実の全出典の信頼性判断へ一般化しません。

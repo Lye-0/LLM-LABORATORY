@@ -1,0 +1,28 @@
+---
+uid: "comparison:unitb-eval-long-context-reading-demands"
+kind: "comparison"
+title: "長い入力で「一箇所」「全出典」「広い範囲」を読む違いは何か"
+description: "同じ8区画を使い、位置の回収・複数箇所の列挙・文脈の統合・長い出力の制約を比較する。"
+domains: ["evaluation"]
+aliases: ["長文理解","情報カバレッジ","出典照合","長文出力"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-reflo","reason":"§3–6、該当資料IDの集合"},{"id":"paper:unitb-eval-ethic","reason":"§2.3、チャンク単位の情報カバレッジ"},{"id":"paper:unitb-eval-docfollow","reason":"§3–5、長文入出力の階層制約"},{"id":"paper:unitb-eval-longsocial","reason":"§3–5、返信と枝の構造"}]
+sources: [{"title":"Ref-Long: Benchmarking the Long-context Referencing Capability of Long-context Language Models","url":"https://aclanthology.org/2025.acl-long.1162.pdf","locator":"§3–6、該当資料IDの集合"},{"title":"ETHIC: Evaluating Large Language Models on Long-Context Tasks with High Information Coverage","url":"https://aclanthology.org/2025.naacl-long.283.pdf","locator":"§2.3、チャンク単位の情報カバレッジ"},{"title":"DocFollow: A Hierarchical Fine-Grained Constraints Following Benchmark in Long Contexts for LLMs","url":"https://aclanthology.org/2026.emnlp-main.261.pdf","locator":"§3–5、長文入出力の階層制約"},{"title":"LongSocialBench: Do Long-Context LLMs Understand Online Discussion Threads?","url":"https://aclanthology.org/2026.emnlp-main.896.pdf","locator":"§3–5、返信と枝の構造"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ8区画の議事録を四つの設問に使う
+
+議事録に公共施設の改修計画があり、第2・4・7節で青館に言及しています。第8節には最終決定が一文あります。「結論を抜く」なら8だけで答えられても、同じモデルが全参照や議論の進み方まで追えるとは限りません。
+
+<EvaluationMarks axes={["区画2","区画4","区画7","区画8","求める出力"]} rows={[{"label":"決定を一つ抜く","cells":["—","—","—",{"text":"決定","focus":true},"短い値"]},{"label":"青館の言及を全て挙げる","cells":[{"text":"言及","focus":true},{"text":"言及","focus":true},{"text":"言及","focus":true},"—","番号2,4,7"]},{"label":"案を比較して決定理由を説明","cells":[{"text":"案A","focus":true},{"text":"案B","focus":true},{"text":"反対理由","focus":true},{"text":"採決","focus":true},"理由と結論"]},{"label":"発言の返信枝を確認","cells":["提案",{"text":"返信の親","focus":true},{"text":"追加の理由","focus":true},"—","どの案への反対か"]}]} caption="原典の正解ではない教育例。同じ文書でも必要な位置、関連の種類、出力の長さが変わる。" />
+
+Ref-Longのように参照先を全て提出する課題では、2と4を見つけても7を落とせば不完全です。ETHICの情報カバレッジは、採点時の問いについて、考慮する必要があると判定されたチャンクの割合を見ます。広く読む必要性と、参照IDを漏らさず書くことは別です。LongSocialBenchでは記録の順序だけでなく、発言の親子や別枝という構造が必要です。
+
+## 長い答えを求めると新たに何が増える？
+
+結論を一語で返せればよい設定から、DocFollowのように「各案を別節にして支持者を正しく挙げる」という条件へ進むと、正しい根拠を読み取った後に、出力の複数箇所で指定を守る工程が増えます。例えばA案を支持した人をB案の節へ書いてしまえば、関連する名前をすべて出していても関係が誤ります。
+
+同じモデルを比較するなら入力のToken数だけでなく、必要な資料位置の広さ、同時に満たす条件、返すIDや出力長、検索の有無を記録します。原典の各成績は出力形式も資料も違うため、一列の長文読解ランキングとして扱えません。

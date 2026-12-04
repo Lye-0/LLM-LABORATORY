@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-time-qualified-labels"
+kind: "technology"
+title: "質問の基準日と採点資料の更新日を分けて記録する"
+description: "同じ回答を旧ラベルと新ラベルで採点し、事実の変化とモデルの記憶違いを判別する。"
+domains: ["evaluation"]
+aliases: ["temporal ground truth","時点付き正解ラベル"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-ager","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"When Benchmarks Age: Temporal Misalignment through Large Language Model Factuality Evaluation","url":"https://aclanthology.org/2026.eacl-short.37.pdf","locator":"§3–5、更新された正解と評価の食い違い"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「現在」と「当時」のどちらを尋ねているか
+
+架空の博物館の入館料は2020年が500円、2025年が700円です。資料の取得日が2025年でも、2020年の料金を尋ねる問いの正解を700円へ上書きしてはいけません。
+
+<EvaluationMarks axes={["参照する期間","正しい資料の記録","回答700円"]} rows={[{"label":"2020年の料金は？","cells":["2020年","2020年に有効な500円","誤"]},{"label":"現行料金は？（2025年に出題）","cells":["2025年","2025年に有効な700円",{"text":"正","focus":true}]},{"label":"以前から同じ料金？","cells":["両時点","500円→700円","金額単独では不足"]}]} caption="取得日と、証拠が述べる事実の有効期間は別。" />
+
+各問いに、参照したい時点、事実の有効開始・終了、根拠を取得した日、旧ラベルと新ラベルを記録します。ウェブページの更新日だけでは、その中の表がどの年度の値か分からないことがあります。
+
+対象時点が未指定なら、評価する前に「出題時点」「回答時点」など意味を固定します。モデルの知識更新日が古いと分かっていても、採点の目的が現在の質問への正確さなら、古い回答を現在の正解にする理由にはなりません。

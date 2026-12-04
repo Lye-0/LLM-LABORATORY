@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-ethic"
+kind: "paper"
+title: "ETHICで入力の長さではなく、答えに必要な範囲を測る"
+description: "同じ長さの二つの文章を分割し、一箇所の拾い読みで足りる問いと全体に散った問いを比べる。"
+domains: ["evaluation","external"]
+aliases: ["ethic","ETHIC: Evaluating Large Language Models on Long-Context Tasks with High Information Coverage"]
+year: 2024
+originalTitle: "ETHIC: Evaluating Large Language Models on Long-Context Tasks with High Information Coverage"
+authors: "Taewhoo Lee, Chanwoong Yoon, Kyochul Jang, Donghyeon Lee, Minju Song, Hyunjae Kim, Jaewoo Kang"
+version: "Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers) 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.naacl-long.283/"}
+identifiers: ["doi:10.18653/v1/2025.naacl-long.283","acl:2025.naacl-long.283","arxiv:2410.16848"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ETHIC: Evaluating Large Language Models on Long-Context Tasks with High Information Coverage","url":"https://aclanthology.org/2025.naacl-long.283.pdf","locator":"§2.3 式1、Table 1–3、4長文課題の情報カバレッジ"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-reflo","reason":"資料番号の参照と、必要文脈の広さの違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 10万Tokenを渡せたら10万Tokenを理解したことになる？
+
+本文を同じ長さの8区画に分け、ある登場人物の誕生年を問います。年が一箇所に書かれていれば、残り7区画を読まなくても答えられます。条件を「その人の立場がどう変わったか」に変えれば、各章の出来事を突き合わせる必要が出てきます。
+
+<EvaluationMarks axes={["1","2","3","4","5","6","7","8"]} rows={[{"label":"誕生年","cells":["—",{"text":"要","focus":true},"—","—","—","—","—","—"]},{"label":"経緯の統合","cells":[{"text":"要","focus":true},"—",{"text":"要","focus":true},{"text":"要","focus":true},"—",{"text":"要","focus":true},"—",{"text":"要","focus":true}]}]} caption="教育用の区画判定。「要」が1/8と5/8なら必要範囲の推定値は12.5%と62.5%。入力長は同じ。" />
+
+著者は最大512の長さのチャンクへ文脈を分け、問いを解くうえで各区画を考慮する必要があるかを評価モデルに判定させ、その割合を情報カバレッジICとしました。正解に絶対必要な唯一の因果集合を数学的に特定した値ではなく、分割法・判定器で変わる推定です。長い区画のうち1行だけが関係しても、その区画が一票になります。
+
+原典は本・議論・医療・法律の四領域にまたがる1,986例を集め、高いICを狙った評価で複数モデルに低下が見られると報告しました。正解率とICは別の軸なので、ICが高いだけで優れたテストや難しい設問と断定せず、本当に全体を読む必要があるかを例で確認します。

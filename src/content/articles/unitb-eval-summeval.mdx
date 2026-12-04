@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-summeval"
+kind: "paper"
+title: "SummEvalで一つの要約を四つの観点から読み分ける"
+description: "流暢さ・一貫した事実・文章のまとまり・必要な情報を分け、評価者と集約単位をそろえる。"
+domains: ["evaluation","trust"]
+aliases: ["summeval","SummEval: Re-evaluating Summarization Evaluation"]
+year: 2020
+originalTitle: "SummEval: Re-evaluating Summarization Evaluation"
+authors: "Alexander Richard Fabbri, Wojciech Kryściński, Bryan McCann, Caiming Xiong, Richard Socher, Dragomir Radev"
+version: "Transactions of the Association for Computational Linguistics 2021 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.tacl-1.24/"}
+identifiers: ["doi:10.1162/tacl_a_00373","acl:2021.tacl-1.24"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SummEval: Re-evaluating Summarization Evaluation","url":"https://aclanthology.org/2021.tacl-1.24.pdf","locator":"§3–5、Table 1–4、人手評定・モデル別相関・統一評価"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-frank","reason":"事実に関する誤りをさらに細かく分ける"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 読みやすいのに使えない要約はどこが悪い？
+
+架空の記事「青橋は6月に開通し、夜間は閉鎖される」を「青橋は4月に開通した。夜間も通れる」とまとめました。単体の文章は簡潔で文法的でも、二つの事実は原文と食い違います。反対に、原文の一節を正確に繰り返すだけでは、全体として重要なことが抜ける場合があります。
+
+<EvaluationMarks axes={["見る対象","この例で問うこと"]} rows={[{"label":"流暢さ","cells":["要約内の文","読める日本語か"]},{"label":"まとまり","cells":["要約の文同士","順に読んだときつながるか"]},{"label":"事実の整合性","cells":["要約と記事",{"text":"4月と夜間通行が支持されるか","focus":true}]},{"label":"関連性","cells":["必要な情報の選択",{"text":"記事の重要な点を伝えたか","focus":true}]}]} caption="同じ要約に対し異なる観点を評定する。整合性の低さを文法の誤りと解釈してはいけない。" />
+
+SummEvalはCNN/DailyMailで複数のモデルの出力を同じ形式に集め、専門の評価者とクラウドの評価者による評定も整えました。自動指標14種類を再検討し、23の要約モデルについて共通の自動評価を行っています。一つの要約への評価を持つことと、システム単位に平均した評価を持つことでは問える内容が違います。
+
+原典の人手資料は各要約に5人のクラウド評価者と3人の専門評価者を用い、計12,800の要約単位の注釈を得ました。全モデルをこの人数で採点したという意味ではなく、人手評価した部分集合の集計です。どの軸、どの評価者、どの単位で指標が人の判断と相関したかを添えて値を読みます。

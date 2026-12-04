@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-qobench"
+kind: "paper"
+title: "QO-Benchで関連文の検索と、条件に合う出来事の抽出を分ける"
+description: "同じ企業名を含む記事から、人物・役職・時期をそろえたイベント集合を作り、積集合を手で解く。"
+domains: ["evaluation","external"]
+aliases: ["qobench","QO-Bench: Diagnosing Query-Operator-Preserving Retrieval over Typed Event Tuples"]
+year: 2026
+originalTitle: "QO-Bench: Diagnosing Query-Operator-Preserving Retrieval over Typed Event Tuples"
+authors: "Mengao Zhang, Xiang Yang, Liu Chang, Tan Tianhui, Ke-Wei Huang"
+version: "Findings of the Association for Computational Linguistics: EMNLP 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-emnlp.1653/"}
+identifiers: ["doi:10.18653/2026.findings-emnlp.1653","acl:2026.findings-emnlp.1653","arxiv:2606.04646"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QO-Bench: Diagnosing Query-Operator-Preserving Retrieval over Typed Event Tuples","url":"https://aclanthology.org/2026.findings-emnlp.1653.pdf","locator":"§3–5、typed event tuples、18 templates、operator-level recall"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-finqa","reason":"数値演算プログラムの実行と根拠選択も読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 関連する会社の記事が集まれば質問に答えられるか
+
+教育例の質問は「4月に新拠点を開き、同じ月に責任者を交代した会社を全て」です。両方の語が出る記事を一つ探す問題ではなく、出来事ごとに会社・種別・時点を結んで二条件の積集合を取る問いです。
+
+<EvaluationMarks axes={["4月に開設","4月に交代","両方"]} rows={[{"label":"青社","cells":[{"text":"有","focus":true},{"text":"有","focus":true},{"text":"採用","focus":true}]},{"label":"赤社","cells":["有","5月に交代","除外"]},{"label":"白社","cells":["3月に開設","有","除外"]}]} caption="会社名が共通するだけでは、別月の交代を採用してしまう。" />
+
+検索が赤社の記事を高く出しても、日付を保持せずに要約した索引では後から4月と5月を区別できません。入力時に条件を保った記録を作ったかと、検索時に結合・積集合を正しく実行したかは独立の失敗です。正解タプルが複数ある場合、部分回収と全回収も別に数えます。
+
+原典は22,984記事、614企業イベントから18テンプレート・785問を作り、型付きの出来事から正解を決定的に計算しました。RAG、ReAct RAG、GraphRAG、抽出してSQLで処理する方法を近い条件で比べ、長文のoracle条件も置いて検索の不足を調べました。正解タプルとの対応を採点する再現率（日付は対象テンプレートで±7日の許容を置く）は、一般的な自由文章への主観的な良さを測る指標ではありません。

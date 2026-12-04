@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-operator-preserved-index"
+kind: "technology"
+title: "検索索引が結合に必要な企業・日付・役割を保つか確かめる"
+description: "関連単語を集めた文章から落ちた出来事の対応は、検索の件数を増やしても戻らない例を読む。"
+domains: ["evaluation"]
+aliases: ["operator preserving retrieval","typed event tuples"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-qobench","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"QO-Bench: Diagnosing Query-Operator-Preserving Retrieval over Typed Event Tuples","url":"https://aclanthology.org/2026.findings-emnlp.1653.pdf","locator":"§3–5、index-time preservationとquery-time execution"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「青社・赤社・6月・7月」が全てあれば足りるか
+
+原文の表では6月の合意の売り手が青社、買い手が赤社です。7月の別取引では売買の役割が逆。「6月に青社から購入したのは？」を解くには、固有名と月に加えて、**同じ取引の中の役割**を保持します。
+
+<EvaluationMarks axes={["月","売り手","買い手"]} rows={[{"label":"取引1","cells":[{"text":"6月","focus":true},{"text":"青社","focus":true},{"text":"赤社","focus":true}]},{"label":"取引2","cells":["7月","赤社","青社"]}]} caption="会社名だけなら両行が同一集合。6月かつ売り手＝青社で行を絞り、その買い手列を取り出す。" />
+
+索引が「6月、7月に青社と赤社が取引」とだけ要約して元記録へのリンクも捨てると、売り手・買い手を後から復元できません。完全な表を保持した場合にも、クエリが買い手と売り手を取り違えれば失敗します。保存時の情報喪失と検索時の演算ミスを切り分けます。
+
+実装では元文書・文位置やイベントIDを保持し、型付きの日付・参加者のどこまでを完全一致にするかを宣言します。表記ゆれや時差に許容を設ける場合も、関係の向きまで同一扱いしないようにします。

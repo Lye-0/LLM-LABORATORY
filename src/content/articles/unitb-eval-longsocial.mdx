@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-eval-longsocial"
+kind: "paper"
+title: "LongSocialBenchで長い掲示板を時系列と返信の二通りで読む"
+description: "直前の発言と返信先が違う例で、枝の範囲・意見の変化・発言者の帰属をたどる。"
+domains: ["evaluation","external"]
+aliases: ["longsocial","LongSocialBench: Do Long-Context LLMs Understand Online Discussion Threads?"]
+year: 2026
+originalTitle: "LongSocialBench: Do Long-Context LLMs Understand Online Discussion Threads?"
+authors: "Xinyi Liu, Rinat Khaziev, Dilek Hakkani-Tur, Tarek F. Abdelzaher"
+version: "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.emnlp-main.896/"}
+identifiers: ["doi:10.18653/2026.emnlp-main.896","acl:2026.emnlp-main.896","arxiv:2610.04118"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"LongSocialBench: Do Long-Context LLMs Understand Online Discussion Threads?","url":"https://aclanthology.org/2026.emnlp-main.896.pdf","locator":"§3–5、reply structure、94 threads、18モデル・29設定"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-quac","reason":"対話の履歴と現在の質問をつなぐ"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import DiscussionBranches from '../../components/articles/DiscussionBranches.astro';
+
+## 画面で一行上にある投稿への返事とは限らない
+
+<DiscussionBranches />
+
+教育例では、投稿1「市内の朝の便を増やそう」に、投稿2「夜が先だ」と投稿3「賛成」がどちらも返信し、投稿4「理由は乗換の都合」は投稿2にだけ返信しています。「夜を優先する理由」を探すなら、直前の投稿3ではなく、4の親をたどります。
+
+<EvaluationMarks axes={["投稿","返信先ID","追うべき枝"]} rows={[{"label":"1","cells":["なし","元提案"]},{"label":"2","cells":["1",{"text":"夜の便","focus":true}]},{"label":"3","cells":["1","朝の便"]},{"label":"4","cells":["2",{"text":"夜を優先する理由","focus":true}]}]} caption="表示順は1→2→3→4。発言4から返信を戻ると4→2→1で、3はこの枝に入らない。" />
+
+モデルに直列テキストだけを渡すと、直前の発言へ理由を帰属しそうです。返信木の親IDを与えても、正しい部分木だけを読む、別枝と比較する、同じ参加者が途中で立場を変えたかを見るなど、演算は問いに応じて変わります。
+
+原典は94件の実在する議論から人が作った四択1,462問を検証し、スレッド長の中央値は約73,000 Tokenでした。18モデル・29評価条件の最高成績63.0%は選択肢を消去してから答える条件、人の比較は72.4%。単に長い文章を受理できることと、誰がどの枝で何を主張したかを正しく表現できることには隔たりがあります。

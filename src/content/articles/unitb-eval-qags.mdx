@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-eval-qags"
+kind: "paper"
+title: "QAGSで要約と原文に同じ質問をして誤りの位置を見つける"
+description: "誰・何・いつについて二つの読解結果を比べ、語が両方にあるのに日付が取り違えられた例を追う。"
+domains: ["evaluation","trust"]
+aliases: ["qags","Asking and Answering Questions to Evaluate the Factual Consistency of Summaries"]
+year: 2020
+originalTitle: "Asking and Answering Questions to Evaluate the Factual Consistency of Summaries"
+authors: "Alex Wang, Kyunghyun Cho, Mike Lewis"
+version: "Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.450/"}
+identifiers: ["doi:10.18653/v1/2020.acl-main.450","acl:2020.acl-main.450"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Asking and Answering Questions to Evaluate the Factual Consistency of Summaries","url":"https://aclanthology.org/2020.acl-main.450.pdf","locator":"§2–4、Table 1–3、CNN/DailyMailとXSumの相関"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-feqa","reason":"要約の回答候補を元記事で検査する方式も読む"}]
+---
+
+
+import SummaryEvidenceAudit from '../../components/articles/SummaryEvidenceAudit.astro';
+
+## 4月という言葉が記事にも要約にもあれば正しいのか
+
+<SummaryEvidenceAudit />
+
+架空の記事に4月と6月がどちらも登場しても、どの出来事がどの月に対応するかで主張は変わります。QAGSは生成済み要約を手掛かりに質問を生成し、同じ質問へ原文条件と要約条件で別々に答え、回答間の類似度を集計します。関連語を一つずつ探す指標では混同しやすい、対象と属性の結び付きを問えます。
+
+## 一つの点にまとめる前にどの質問を検査する？
+
+図の三問を単純な完全一致で同じ重さにすると、人・施設は一致、開館日は不一致で2/3です。一つずつ見れば日付で何を誤ったかが分かります。読解器が要約を正しく読めず別の答えを出したり、原文中の同名施設を選んだりすると、要約の誤りと評価器の誤りが重なります。生成した質問と両回答を保存する目的はこの切り分けにもあります。
+
+著者は二つのニュース要約データに対する人の事実一貫性判断と比較しました。Table 1の要約単位Pearson相関はCNN/DailyMailで0.5453、XSumで0.1749。同じ指標でもデータの文体や要約の抽象度で相関が異なります。この値は不正確な日付を自動で発見できた割合ではありません。

@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-strict-chain-success"
+kind: "technology"
+title: "検索・根拠の特定・回答がすべて正しい割合を測る"
+description: "同じ四問の成功行を並べ、各工程の平均や周辺確率の積と、実際の完全成功率の違いを見る。"
+domains: ["evaluation"]
+aliases: ["strict joint success","end-to-end evidence trace"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-littrace","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"LitTraceQA: A Benchmark for Multi-Stage Grounding and Verification in Scientific Question Answering","url":"https://aclanthology.org/2026.groundlm-1.81.pdf","locator":"§4、stage-wise metricsとstrict joint success"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 各段階が75%成功なら、全部成功するのは何問？
+
+同じ四問に対して、論文検索・掲載位置・最終回答を独立に採点します。失敗が同じ一問に集中した場合と、別々の問いで起きた場合では、各段が同じ75%でも最終的に監査できる問いの数が変わります。
+
+<EvaluationMarks axes={["問1","問2","問3","問4"]} rows={[{"label":"検索IDが合う","cells":["失敗","成功","成功","成功"]},{"label":"掲載位置が合う","cells":["成功","失敗","成功","成功"]},{"label":"答えが合う","cells":["成功","成功","失敗","成功"]},{"label":"三つがそろう","cells":["—","—","—",{"text":"成功","focus":true}]}]} caption="工程ごとの指標を独立に採点する教育例。位置は種別・番号の予測、完全な出典は論文IDとの組で判定する。" />
+
+図では各段3/4なのに完全成功は1/4です。全部が同じ問で失敗すれば3/4です。単純な平均0.75にも、独立と仮定した0.75³＝0.422にも原理的に固定されません。実際は同じ入力の難しさが全段に影響することがあり、行を横断して同じ問題IDで照合します。
+
+oracleとして論文を与える場合は、検索に失敗した問いでも場所の特定と回答を評価できます。しかしその成績だけでは、システムに検索から任せた際の完全成功数を推定できません。厳格な指標と工程別指標を併記します。

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-longfiction"
+kind: "paper"
+title: "小説の筋・登場人物の状態・物語内の経過時間を分けて測る"
+description: "読み終わった時点で持ち物がどこにあるか、章が進んでも時間が進まない回想を含めて追跡する。"
+domains: ["evaluation","external"]
+aliases: ["longfiction","Too Long, Didn’t Model: Decomposing LLM Long Context Understanding With Novels"]
+year: 2026
+originalTitle: "Too Long, Didn’t Model: Decomposing LLM Long Context Understanding With Novels"
+authors: "Sil Hamilton, Rebecca Hicke, Mia Ferrante, Matthew Wilkens, David Mimno"
+version: "Proceedings of the 10th Joint SIGHUM Workshop on Computational Linguistics for Cultural Heritage, Social Sciences, Humanities and Literature 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.latechclfl-1.28/"}
+identifiers: ["doi:10.18653/v1/2026.latechclfl-1.28","acl:2026.latechclfl-1.28"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Too Long, Didn’t Model: Decomposing LLM Long Context Understanding With Novels","url":"https://aclanthology.org/2026.latechclfl-1.28.pdf","locator":"§3–5、TLDM、Table 2、章単位と全巻の比較"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-narrativeqa","reason":"物語の質問応答で語の一致を超えて読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 本文に「三年前」と書いてあれば、三年経過したのか？
+
+架空の小説で第1章に月曜の朝、主人公が赤い鍵を持っています。第2章は三年前の思い出。第3章で同じ月曜の夕方に鍵を駅員へ渡します。章順、出来事の発生時点、読み終わった時の世界状態は違います。
+
+<EvaluationMarks axes={["第1章","第2章","第3章"]} rows={[{"label":"語られる時点","cells":["月曜の朝",{"text":"三年前の回想","focus":true},"月曜の夕方"]},{"label":"現在進行中の鍵","cells":["主人公が所持","本筋の更新はない",{"text":"駅員が所持","focus":true}]},{"label":"本筋の経過","cells":["基準","三年経ったとは言えない",{"text":"同日の朝から夕方まで","focus":true}]}]} caption="一つの年や人物を検索するだけでは、物語全体の時制と状態更新は復元できない。" />
+
+TLDMは小説の筋の要約、人物・状況などのstory-world、物語内の経過時間を別の観点で検査します。主人公の名前を覚えているモデルでも、回想の年数を本筋の経過に足してしまうかもしれません。章ごとに解く条件と全巻を与える条件を比べれば、個々の場面を読めても長距離の整合を崩した場合を追えます。
+
+著者は7モデルを調べ、64k Tokenを超える長さでは調べたモデルに安定した理解が維持されるとは言えないと報告しました。本文は長さ範囲を分けて比較しています。64kを一Token超えたら必ず失敗する一律の境界や、すべての長文用途の限界を意味する結果ではありません。

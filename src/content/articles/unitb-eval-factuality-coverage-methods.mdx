@@ -1,0 +1,30 @@
+---
+uid: "comparison:unitb-eval-factuality-coverage-methods"
+kind: "comparison"
+title: "要約が落とした事実と、追加した誤りをどう検出するか"
+description: "一つの原文と要約で、QAの二方向・文単位の含意・原子事実の支持率が何を数えるか比較する。"
+domains: ["evaluation"]
+aliases: ["要約の忠実性","網羅性","事実精度","factual consistency"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-qags","reason":"§2–4、両側の回答比較"},{"id":"paper:unitb-eval-questeval","reason":"§3–4、precision/recallの作問方向"},{"id":"paper:unitb-eval-summac","reason":"§3–4、文ごとの含意の集約"},{"id":"paper:unitb-eval-factscore","reason":"§2–4、知識源に支持される原子事実"}]
+sources: [{"title":"Asking and Answering Questions to Evaluate the Factual Consistency of Summaries","url":"https://aclanthology.org/2020.acl-main.450.pdf","locator":"§2–4、両側の回答比較"},{"title":"QuestEval: Summarization Asks for Fact-based Evaluation","url":"https://aclanthology.org/2021.emnlp-main.529.pdf","locator":"§3–4、precision/recallの作問方向"},{"title":"SummaC: Re-Visiting NLI-based Models for Inconsistency Detection in Summarization","url":"https://aclanthology.org/2022.tacl-1.10.pdf","locator":"§3–4、文ごとの含意の集約"},{"title":"FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation","url":"https://aclanthology.org/2023.emnlp-main.741.pdf","locator":"§2–4、知識源に支持される原子事実"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 2件を正しく伝え、1件を落とし、1件を書き足した要約
+
+架空の原文は「橋が開通した」「開通は6月」「夜間通行は禁止」の三つ。要約は「橋は6月に開通した。通行料は100円」。今度は評価を比べやすくするため、外部の知識源を使う検査でも同じ原文だけを証拠とします。100円は原文で支持されず、夜間の制限は要約に現れません。
+
+<EvaluationMarks axes={["開通","6月","夜間制限","通行料100円"]} rows={[{"label":"原文","cells":["有","有",{"text":"有","focus":true},"なし"]},{"label":"要約","cells":["有","有","欠落",{"text":"新規主張","focus":true}]},{"label":"要約から原文に質問","cells":["支持","支持","問いが出ない","根拠不足"]},{"label":"原文から要約に質問","cells":["見つかる","見つかる","答えが消えた","問いが出ない"]}]} caption="すべて一票とした教育例。どちらの方向も2/3だが、失った一点は別の事実。" />
+
+## 問いを変えると何に敏感か
+
+QAGSのように要約から質問を作り、元記事と要約の答えを照合すれば、通行料に関する不一致をたどれます。ただし読解器が元記事にない金額を当てずっぽうで返す可能性があります。QuestEvalのように逆方向も測れば、夜間制限の抜けが見えます。実際の要約では細部を全て入れる必要はないので、質問の重要性をどう扱うかも別の判断です。
+
+SummaCの文対行列では、「橋は6月に開通した」を一つの列として支持を探し、料金の文を別の列として扱います。原文側で「開通」「6月」が別文にあれば、二文合わせたときの支持が一セルに表れない場合があります。原子事実の支持率なら「開通・6月・料金」の3主張中2支持＝2/3です。料金を削って「橋が開通」だけにすれば精度は1/1でも、伝えた事実の数は減ります。FActScore原典の人物紹介では指定の外部知識源を使ったことを、この共通原文の例と分けて読みます。
+
+## 用途に応じて残す記録
+
+要約中の誤りを編集したければ、質問と両回答、または支持されない主張と根拠候補を保存します。伝え忘れた注意事項が問題なら、原文のどの重要な問いに要約から答えられないかも記録します。多文推論の多い資料では、何文ずつ評価器へ渡したか、取得できたかが実験条件になります。示した2/3を異なる論文の実測スコアと比較して順位付けすることはできません。

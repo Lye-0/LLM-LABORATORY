@@ -1,0 +1,20 @@
+---
+const checks = [
+ {text:'だれが発表した？',summary:'ミナ',source:'ミナ',reason:'記事の主語と要約の主語が一致する。'},
+ {text:'開館したのはいつ？',summary:'4月',source:'6月',reason:'記事の4月は発表月。要約は別の出来事の日付を付けてしまった。'},
+ {text:'何が開いた？',summary:'図書館',source:'図書館',reason:'対象施設は記事にある。日付の誤りがあっても、この部分は支持される。'}
+];
+---
+<figure>
+  <blockquote><strong>元記事</strong>　ミナは4月に図書館の開館日を発表した。図書館は6月に開館した。</blockquote>
+  <blockquote><strong>要約</strong>　ミナは図書館の開館を発表した。開館は4月だった。</blockquote>
+  {checks.map(c=><details><summary>{c.text}</summary><p>要約で答えると「{c.summary}」。元記事で答えると「{c.source}」。{c.reason}</p></details>)}
+  <figcaption>問いを開くと、同じ事実についての二つの答えを照合できます。独自の教育例です。</figcaption>
+</figure>
+<style>
+  figure {margin:1.4rem 0}
+  blockquote {margin:.5rem 0;padding:.7rem 1rem;border-inline-start:.24rem solid var(--accent,currentColor)}
+  details {padding:.4rem .8rem;border-bottom:1px solid var(--line,currentColor)}
+  summary {cursor:pointer}
+  figcaption {margin-top:.6rem}
+</style>

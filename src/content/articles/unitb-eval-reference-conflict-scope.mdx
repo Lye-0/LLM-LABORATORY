@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-reference-conflict-scope"
+kind: "technology"
+title: "同じ問いに違う答えを返す資料が、本当に矛盾しているかを判定する"
+description: "時点・対象・適用条件をそろえてから、異説の数と根拠の数を別々に数える。"
+domains: ["evaluation"]
+aliases: ["conflicting references","条件付き矛盾"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-confweb","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Benchmarking LLM’s Capability in Reasoning over Conflicting Web References","url":"https://aclanthology.org/2026.acl-long.11.pdf","locator":"§3–5、answer clustering・coverage・reason coverage"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「駅は閉まっている」「駅は開いている」は矛盾か
+
+資料Aは改札が午前6時に開くと言い、Bは午前5時の改札は閉鎖と述べます。二つは同時に成立します。Cが同じ日の午前6時も改札は閉鎖と明記したなら、AとCは同じ対象・時点で食い違います。
+
+<EvaluationMarks axes={["対象","時点","判断"]} rows={[{"label":"A","cells":["改札",{"text":"午前6時","focus":true},"開"]},{"label":"B","cells":["改札","午前5時","閉"]},{"label":"C","cells":["改札",{"text":"午前6時","focus":true},"閉"]},{"label":"D","cells":["売店","午前6時","閉"]}]} caption="A対Cだけが、同じ対象・同じ時点の真偽で対立する。Dは対象が違う。" />
+
+同じ結論の資料をひとまとめにしても、根拠が同じとは限りません。工事による閉鎖と祝日の短縮営業では、解除条件も信頼できる出典も違います。資料が何件あるかより、出所が独立しているか、古い記事を転載しただけかを確かめます。
+
+この検査は出典の判断を整理し、不足する条件を明らかにするものです。時点や対象が合っても、どちらが正しいかは別の信頼できる一次情報なしには解決しない場合があります。

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-confweb"
+kind: "paper"
+title: "ConfRAGで矛盾するウェブ資料の答えと理由を整理する"
+description: "同じ結論を述べる資料をまとめ、結論の種類と理由の網羅を独立に数える。"
+domains: ["evaluation","external"]
+aliases: ["confweb","Benchmarking LLM’s Capability in Reasoning over Conflicting Web References"]
+year: 2026
+originalTitle: "Benchmarking LLM’s Capability in Reasoning over Conflicting Web References"
+authors: "Yizhen Yuan, Rui Kong, Dongze Li, Yuanchun Li, Yunxin Liu"
+version: "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.acl-long.11/"}
+identifiers: ["doi:10.18653/v1/2026.acl-long.11","acl:2026.acl-long.11"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Benchmarking LLM’s Capability in Reasoning over Conflicting Web References","url":"https://aclanthology.org/2026.acl-long.11.pdf","locator":"§3–5、answer clustering/coverage・reason coverage、1,814 questions"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-confneedles","reason":"人工的な三値の食い違いと現実の出典の違いを比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 反対意見が三つのページにあったら、三種類の結論か？
+
+架空の三資料で、Aは「雨なら屋内、設備が壊れるため」、Bは「屋内、足元が滑るため」、Cは「小雨なら屋外、屋根付きのため」と説明しています。「雨の日の会場は？」に一つの語だけを返すと、雨量条件も情報源間の不一致も失われます。
+
+<EvaluationMarks axes={["場所の結論","条件・理由","同じ結論を共有"]} rows={[{"label":"A","cells":["屋内","設備保護",{"text":"Bと同群","focus":true}]},{"label":"B","cells":["屋内","転倒防止",{"text":"Aと同群","focus":true}]},{"label":"C","cells":["屋外","小雨・屋根付き","別群"]}]} caption="場所だけで二群、理由は三種類。資料に多く現れるというだけで屋内が真だと決まらない。" />
+
+モデルが「屋内という説と屋外という説がある」と答えれば、二つの結論には触れますが、それぞれの理由を説明していません。「屋内派は設備保護だけ」と書けばBを取り落とします。またCは同じ雨量を仮定していない可能性があるため、条件まで戻したとき本当の矛盾なのかを確かめる必要があります。
+
+原典のConfRAGは1,814の問いと一問平均9.58のウェブ由来段落を用い、57.2%の問いで明示的な食い違いを報告しました。答えのクラスタリング、答えの網羅、理由の網羅という三課題を設定しています。これは情報源の間にある対立を読者に説明するための枠組みで、どの資料が現実に正しいかを多数決で決める採点ではありません。

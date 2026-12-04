@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-t2rag"
+kind: "paper"
+title: "T²-RAGBenchで「この会社」のように資料を前提とした問いを書き直す"
+description: "元の表を先に見せる条件と、質問だけで会社・年・表を検索してから計算する条件を区別する。"
+domains: ["evaluation","external"]
+aliases: ["t2rag","T2-RAGBench: Text-and-Table Benchmark for Evaluating Retrieval-Augmented Generation"]
+year: 2026
+originalTitle: "T2-RAGBench: Text-and-Table Benchmark for Evaluating Retrieval-Augmented Generation"
+authors: "Jan Strich, Enes Kutay Isgorur, Maximilian Trescher, Chris Biemann, Martin Semmann"
+version: "Proceedings of the 19th Conference of the European Chapter of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.eacl-long.8/"}
+identifiers: ["doi:10.18653/v1/2026.eacl-long.8","acl:2026.eacl-long.8"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"T2-RAGBench: Text-and-Table Benchmark for Evaluating Retrieval-Augmented Generation","url":"https://aclanthology.org/2026.eacl-long.8.pdf","locator":"§3–5、QCA triple、質問のcontext independence、retriever/reader比較"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-tatqa","reason":"正しい表が初めから与えられる読解と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 資料が最初から渡される問いを、そのまま検索に使えるか？
+
+架空の決算表を目の前に置き「今年の差はいくら？」と聞けば、今年がどの年度で、何の会社かは表を見て補えます。しかし大量の資料の検索欄にこの一文だけを入れても、正しい表は特定できません。T²-RAGBenchは既存の表・文章のQAを、資料がまだ与えられていない段階でも解釈できる問いへ変換します。
+
+<EvaluationMarks axes={["企業・年度","問われる量","検索で起こること"]} rows={[{"label":"元の問い「差はいくら？」","cells":["前の資料に依存","差の対象も未指定","複数資料が答え得る"]},{"label":"「青社の2023年の会員増加数は？」","cells":[{"text":"青社・2023年","focus":true},{"text":"前年からの人数差","focus":true},"特定の資料を検索できる"]}]} caption="架空の例。会社と年度を加えても、連結・単体など区別に必要な条件が残るなら再点検する。" />
+
+正しい文書を渡せば、仮に80→100というセルから20を返せます。検索時に別の会社の80→100を拾っても実行値は偶然合うので、文書ID・根拠のセル・最終値を別々に検証します。
+
+原典は23,088の質問・文脈・回答の三つ組を整備し、専門家の検査では91.3%が文脈なしでも問いとして解釈可能とされました。同じ評価内で密ベクトルと疎な語一致を組み合わせるHybrid BM25が有効でした。数値はデータ変換の品質や検索条件の結果であり、モデルが91.3%正答した意味ではありません。

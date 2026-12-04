@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-questeval"
+kind: "paper"
+title: "QuestEvalで要約から原文へ、原文から要約へ問いを返す"
+description: "余分な事実と重要な事実の抜けを、質問を作る側を入れ替えて測る。"
+domains: ["evaluation","trust"]
+aliases: ["questeval","QuestEval: Summarization Asks for Fact-based Evaluation"]
+year: 2021
+originalTitle: "QuestEval: Summarization Asks for Fact-based Evaluation"
+authors: "Thomas Scialom, Paul-Alexis Dray, Sylvain Lamprier, Benjamin Piwowarski, Jacopo Staiano, Alex Wang, Patrick Gallinari"
+version: "Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.emnlp-main.529/"}
+identifiers: ["doi:10.18653/v1/2021.emnlp-main.529","acl:2021.emnlp-main.529"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QuestEval: Summarization Asks for Fact-based Evaluation","url":"https://aclanthology.org/2021.emnlp-main.529.pdf","locator":"§3–5、precision/recall、saliency・4つの人手評価軸"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-feqa","reason":"要約が主張した内容を調べる一方向の方法を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正しいけれど、必要なことを何も伝えない要約
+
+記事の要点が「橋が開通した」「6月開始」「夜間は通れない」の三つだとします。要約が「橋が開通した」だけなら、書いてあることは正しい一方、重要な利用条件が消えています。QuestEvalは、記事と要約のどちらから問いを作るかを交換し、二つの種類の不足を調べます。参照要約を必須としません。
+
+<EvaluationMarks axes={["作問する側","答えを探す側","上の例で調べること"]} rows={[{"label":"適合率に対応","cells":["要約","原文",{"text":"開通したことは支持されるか","focus":true}]},{"label":"再現率に対応","cells":["原文","要約",{"text":"開始月と夜間制限が残ったか","focus":true}]}]} caption="三つを等しく扱う教育例なら、支持は1/1、網羅は1/3。実指標は質問の重要度や回答可能性も扱う。" />
+
+教育例の調和平均は2×1×(1/3)/(1＋1/3)＝0.5です。原文の細部すべてを等しく含めると要約ではなく復唱になるので、論文は質問の重要性を学ぶ方法やQAの答えらしさも取り込みます。何を大切な情報とするかが評価値に含まれます。
+
+著者は整合性、まとまり、流暢さ、関連性の人手評点との相関を調べました。人と相関したからといって、個々の誤りを修正する箇所が一つの集約値から決まるわけではありません。両方向を別表示し、抜けた要点と余分に加わった主張を個別に見ると採点結果を使いやすくなります。

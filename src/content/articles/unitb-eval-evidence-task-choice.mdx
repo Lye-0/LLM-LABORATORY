@@ -1,0 +1,30 @@
+---
+uid: "comparison:unitb-eval-evidence-task-choice"
+kind: "comparison"
+title: "同じ二文から、短答・主張の検証・不足情報の検索をどう作り分けるか"
+description: "問われた値、支持する文の組、資料外へのリンクのうち、どこをモデルに予測させたかをそろえて比較する。"
+domains: ["evaluation"]
+aliases: ["QA","claim verification","multi-hop","evidence retrieval"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-qasper","reason":"§2–3、回答と証拠段落"},{"id":"paper:unitb-eval-fever","reason":"§2–5、ラベルと根拠集合の採点"},{"id":"paper:unitb-eval-iirc","reason":"§2–5、元段落に欠ける事実の取得"}]
+sources: [{"title":"A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers","url":"https://aclanthology.org/2021.naacl-main.365.pdf","locator":"§2–3、回答と証拠段落"},{"title":"FEVER: a Large-scale Dataset for Fact Extraction and VERification","url":"https://aclanthology.org/N18-1074.pdf","locator":"§2–5、ラベルと根拠集合の採点"},{"title":"IIRC: A Dataset of Incomplete Information Reading Comprehension Questions","url":"https://aclanthology.org/2020.emnlp-main.86.pdf","locator":"§2–5、元段落に欠ける事実の取得"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ資料で異なる能力を試す
+
+資料Aに「青館の設計者はソラ」、資料Bに「ソラは北町で生まれた」とあります。これを一つのデータセットに入れるだけでは、モデルに何をさせ、どこで失敗したかは決まりません。質問、利用できる資料、返すもの、採点規則を一つずつ変えます。
+
+<EvaluationMarks axes={["入力する問い","最初に渡すもの","返すもの"]} rows={[{"label":"証拠付きQA","cells":["青館の設計者はどこ生まれ？","全文A・B",{"text":"北町と根拠の箇所","focus":true}]},{"label":"主張検証","cells":["「青館の設計者は南町生まれ」","検索可能な文書集合",{"text":"反証と根拠A＋B","focus":true}]},{"label":"不足情報を補うQA","cells":["青館の設計者はどこ生まれ？","Aと関連文書へのリンク",{"text":"Bを探して北町","focus":true}]}]} caption="三つとも架空の同一事実を使った対照。元研究のデータや点数を同条件として並べる図ではない。" />
+
+## 答えの文字列だけ当てたモデルを評価すると？
+
+モデルMが「北町」と答え、根拠としてAだけを提出したとします。短答の一致なら1点ですが、Aには出身地がないので回答の根拠は不足します。検証課題で「反証」と正しく判断しても、AとBが一組で必要なら、Aだけの提出は証拠を要求した指標で0点です。リンクをたどる課題で誤った文書へ移っていたら、短答が合っていても検索の成功には数えられません。
+
+QASPERで実際に論文を読むときは、本文の節・図表だけでどこまで答えられるかを測れます。FEVERは短い答えを一つ取り出すことより、提出した証拠文が与えた主張を支持・反証するかが中心です。IIRCではモデルが関連リンクから元の資料に足りない事実を取りに行くことも教材の焦点です。質問を明らかにすること、ソースを見つけること、ソースから推論することは組み合わせられます。
+
+## どう選ぶか
+
+書いてある論文を読んで答える補助が目的なら、短答と根拠を別々に評価します。すでに生成された説明の監査なら、支持・反証・資料不足の判定と証拠を要求します。複数文書を探すことも性能の対象なら、検索先が与えられた上限条件と、選択から始める条件を分けます。1件当たりの証拠数や検索範囲が違うので、それぞれの原典の正解率だけを比較して優劣を決めることはできません。
