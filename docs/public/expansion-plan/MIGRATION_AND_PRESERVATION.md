@@ -2,9 +2,16 @@
 
 ## 基本方針
 
-Phase 2でも、上位の分類変更をURL変更と同時に実行する必要はありません。既存280ページは現URLを維持し、新しい入口から接続する方針を推奨します。本文の編集は構造の変更から別コミットにし、必要性を個別に説明します。今回は移行を実装していません。
+保護するのは、質問を通して理解につながった説明、具体例、数式の途中式、コードと対応する出力、図解や実験の条件です。用語集・リファレンス・詳細教材も、説明不足や誤りがあれば同じURLで改善します。教材の長さ自体は品質の判定基準にしません。
 
-全件の対応は[page-inventory.json](page-inventory.json)、教材の節と固有説明は[lesson-inventory.json](lesson-inventory.json)、数値とhashは[preservation-baseline.json](preservation-baseline.json)が基準です。
+Phase 1時点の対象は[ページ台帳](page-inventory.json)・[教材の節と固有説明](lesson-inventory.json)・[照合基準](preservation-baseline.json)で確認できます。現在の教材改善は[全ページ品質点検](EXISTING_CONTENT_QUALITY.md)に記録します。
+
+### 教材を編集したときの確認
+
+1. Git差分で、以前の例・疑問・途中式・実行条件・リンクがどこに残ったかを確認します。誤りを直すときは根拠と正しい結果を記録します。
+2. 保護対象のファイルを変更した場合、[レビュー記録](preservation-reviews.json)に元の基準hashとレビューした内容のhash（CRLFをLFに統一したバイト列のSHA-256）、変更理由・維持した価値・検証方法を記入します。過去の記録はGit履歴から比較できます。URL・アンカー・行解説とコードの対応も別途検証します。
+3. 現行ビルドの検査は `python docs/public/expansion-plan/check_preservation.py --phase2`。初期基準に一致する箇所と、レビュー済みの変更を分けて報告します。レビュー後に別の編集が加われば再び差分になります。
+4. 「動きで学ぶ」のアニメーション本体と専用ページには教材編集用のhash更新を適用しません。演算、図の対応、時間、操作感の特別保護は継続します。
 
 ## URL・query・アンカーの互換性
 

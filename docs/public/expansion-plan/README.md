@@ -14,6 +14,7 @@
 
 | 資料 | 内容 |
 |---|---|
+| [既存ページの品質点検](EXISTING_CONTENT_QUALITY.md) | 全ページの調査方法、改善した教材、今後の優先順位 |
 | [現状監査](CURRENT_STATE_AUDIT.md) | 実数、実装、問題と根拠、検証結果、限界 |
 | [教材台帳](CONTENT_INVENTORY.md) | 36教材の固有の説明と保護箇所 |
 | [情報構造](INFORMATION_ARCHITECTURE.md) | 3案の比較、推奨案、主要導線、レイアウト |

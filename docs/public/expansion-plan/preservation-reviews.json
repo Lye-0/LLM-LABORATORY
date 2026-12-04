@@ -1,0 +1,23 @@
+{
+  "src/layouts/SiteLayout.astro": {
+    "baseline": "afc8b423f1a5c3f68a830cf1f9e2b5ee23a870521670e53dc3a565eb2ae0e9d5",
+    "reviewed": "a2a65067cf1c60e9de02ba350eaebb2df05f98d6ead00af393a1740388c94e23",
+    "reason": "承認済みの6入口、検索分類と関連資料を共有外枠に追加した。",
+    "retained": "教材の本文と動きの演算・時刻・操作は各教材側に残した。",
+    "verification": "Phase 2・3.1の全URL/アンカーと専門E2E。今後の外枠変更も再検証する。"
+  },
+  "src/content/lessons/loss.mdx": {
+    "baseline": "7269238302bebda7f4a18a557380557525ba33e306abde0e9602a63fafe53d36",
+    "reviewed": "eeb6561a79c4cbbc505f3210a1836545147af71bbecb25140db6631a8899a60e",
+    "reason": "Logitsから0.4076までの途中式とSGD更新後の損失を補った。",
+    "retained": "元の二つのコード、その出力、位置shift、ignore_index、勾配とstepの区別を保持。",
+    "verification": "同一入力のSoftmaxと自然対数、更新後0.16を再計算。旧見出しとリンクをビルドで照合。"
+  },
+  "src/content/lessons/data-evaluation.mdx": {
+    "baseline": "3eb1e02043b8c055880486e43095d5a7d2cb288519ea90b16acbdb406fe86a56",
+    "reviewed": "7e89b8685c2889b9f1afd3ee541894d61abb9b100bcb235b28b0e922a8fa9227",
+    "reason": "長さの違う回答でToken平均と回答平均が分かれる例を追加。",
+    "retained": "train・validation・testの分け方、exp(1.5)のコードと4.482の出力、過学習の注意を保持。",
+    "verification": "有効Token4個の平均1.25とexp(1.25)を再計算。見出しと旧URLを照合。"
+  }
+}

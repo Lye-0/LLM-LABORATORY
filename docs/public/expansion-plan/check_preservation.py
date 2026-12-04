@@ -48,14 +48,24 @@ for page in pages:
     assert (ROOT / page["template"]).is_file(), page["template"]
 
 phase2 = "--phase2" in sys.argv
+reviews = read("preservation-reviews.json") if phase2 else {}
 checked = set()
+reviewed = set()
 for group in ["animation_files", "shell_files", "lessons", "public_examples"]:
     for entry in snapshot[group]:
-        if phase2 and group == "shell_files" and entry["path"] == "src/layouts/SiteLayout.astro":
-            continue  # Six-entry navigation is covered by browser tests.
         source = ROOT / entry["path"]
-        assert hashlib.sha256(source.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == entry["sha256"], entry["path"]
+        digest = hashlib.sha256(source.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+        if digest != entry["sha256"]:
+            record = reviews.get(entry["path"], {})
+            assert group != "animation_files" and entry["path"] != "src/pages/motion/index.astro", entry["path"]
+            assert record.get("baseline") == entry["sha256"] and record.get("reviewed") == digest, (
+                entry["path"], "Document the change, retained educational content, and verification."
+            )
+            assert all(record.get(k, "").strip() for k in ("reason", "retained", "verification")), entry["path"]
+            reviewed.add(entry["path"])
         checked.add(entry["path"])
+
+assert reviewed == set(reviews), "Stale or unknown preservation review"
 
 built = {}
 links = {}
@@ -97,4 +107,4 @@ for file in HERE.glob("*.md"):
             continue
         assert (file.parent / unquote(target.split("#")[0])).is_file(), (file.name, target)
 print(f"Protection inventories passed: {len(pages)} pages, {len(lessons)} lessons, "
-      f"{len(data)} data items; {len(checked)} protected files unchanged.")
+      f"{len(data)} data items; {len(checked - reviewed)} protected files unchanged, {len(reviewed)} reviewed changes.")
