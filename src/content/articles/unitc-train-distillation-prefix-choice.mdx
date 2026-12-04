@@ -1,0 +1,27 @@
+---
+uid: "comparison:unitc-train-distillation-prefix-choice"
+kind: "comparison"
+title: "参照解で学ぶか、自分の続きを教師に見せるか"
+description: "同じ質問の二つの出だしを固定し、SFT・次語蒸留・系列蒸留・on-policy蒸留の学習データを組み立てる。"
+domains: ["optimization","inference"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-seqkd","reason":"教師の完結文を使う"},{"id":"paper:unitc-train-gkd","reason":"生徒の履歴にも問い合わせる"},{"id":"paper:unitc-train-minillm","reason":"系列全体の逆KLへ"},{"id":"paper:unitc-train-entropykd","reason":"教師エントロピーを使う"}]
+sources: [{"title":"Sequence-Level Knowledge Distillation","url":"https://aclanthology.org/D16-1139/","locator":"§3–4"},{"title":"On-Policy Distillation of Language Models","url":"https://arxiv.org/pdf/2306.13649","locator":"§3、Algorithm 1"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 参照解はAX、教師の一番の全文はBU、生徒の出だしはCだった
+
+すべて同じ質問から出たとします。ここでは次語を予測する位置で、入力する接頭辞と、合わせる目標とを組み合わせて考えます。教師が同じ質問に答えられるだけで十分な方法と、生徒が生成した任意の接頭辞で教師の語彙分布を読める必要がある方法が分かれます。
+
+<Matrix corner="方法" rows={["SFT","参照解上の次語蒸留","系列蒸留","生徒軌道での次語蒸留"]} columns={["入力した出だし","次語の目標","教師に必要なもの"]} cells={[["A","正解ID X","人手の参照解"],["A","T(次語｜A)","参照解を与えた語彙分布"],["B","疑似正解ID U","教師から生成した完成文"],["C","T(次語｜C)","生徒の履歴へ任意に問い合わせ"]]} emphasis={[[1],[1],[1],[1]]} caption="1語を入力した位置で比較。人手解・Teacher・Studentの三つの履歴を意図的に別の文字で表した。" />
+
+仮にCの次の候補が二つあり、T=(0.75,0.25)、S=(0.5,0.5)なら、Teacherを外側に置くKLは 0.75 ln 1.5 + 0.25 ln 0.5 ≈ 0.131 nat。Cを一度も用いない三つの設定のその訓練例からは、このC位置の値は計算されません。これはどの手法が良いかのスコアではなく、どの誤差を観測できるかの違いです。
+
+## データ・配備条件から経路を選ぶ
+
+完成した教師回答だけが渡される場合は、その保存済みToken列で系列蒸留を実行できます。固定の正解文があり、そこの教師ロジットを一度保存できれば、同じ例を繰り返す次語蒸留の問い合わせを省けます。配備時の生徒の癖から来る失敗が問題で、教師に接頭辞ごとの問い合わせができるならon-policyが候補になります。生成・教師の採点・更新を繰り返す追加費用も比較対象です。実際には固定応答と生徒の生成を混ぜたり、正解IDへの損失を加えたりできます。

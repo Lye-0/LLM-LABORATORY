@@ -1,0 +1,37 @@
+---
+uid: "paper:unitc-train-minillm"
+kind: "paper"
+title: "MiniLLMは、生徒が高く見積もった悪い続きをどう罰するか"
+description: "TeacherとStudentの確率比を各時刻で足し、系列の逆KLと一歩先だけの比較の関係を区別する。"
+domains: ["optimization","reasoning"]
+aliases: ["minillm","MiniLLM: On-Policy Distillation of Large Language Models"]
+year: 2023
+originalTitle: "MiniLLM: On-Policy Distillation of Large Language Models"
+authors: "Yuxian Gu, Li Dong, Furu Wei, Minlie Huang"
+version: "arXiv v6を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2306.08543"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/file/8ac015d409635f196f9e3e9dcfb9a94e-Paper-Conference.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-gkd","reason":"接頭辞の取得と距離の選択を分解して読む"}]
+sources: [{"title":"MiniLLM: On-Policy Distillation of Large Language Models","url":"https://arxiv.org/pdf/2306.08543v6","locator":"§2–3、単一ステップ分解・教師混合・長さ正規化、Table 1。表題は参照arXiv版"},{"title":"ICLR 2024 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2024/file/8ac015d409635f196f9e3e9dcfb9a94e-Paper-Conference.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 教師から見てあり得ない答えに、生徒がよく飛び込む
+
+Teacherが多数の自然な表現を生成できても、小さいStudentに同じ分布を保つ能力があるとは限りません。MiniLLMは生徒の分布から実際に回答を出し、生徒が高確率を与えたのに教師が低確率しか与えていない経路を重く扱います。目的は系列についての逆KLです。軌道を自分で選ぶことと、その選び方まで含めて目的の勾配を求めることは別です。
+
+<Formula tex={String.raw`D_{\rm KL}(S\Vert T)=\mathbb E_{y\sim S}\sum_t\log\frac{S(y_t\mid y_{<t},x)}{T(y_t\mid y_{<t},x)}`} />
+
+<Matrix corner="教育用の2語の道" rows={["最初のA","A後のB","道AB"]} columns={["生徒の確率","教師の確率","対数比"]} cells={[["0.8","0.4","ln 2"],["0.5","0.25","ln 2"],["0.4","0.1","ln 4"]]} emphasis={[[],[],[2]]} caption="両モデルが次に必ず終了する教育例。個別の経路の対数比が負のこともあるが、生徒で平均したときのKLは非負。" />
+
+## 次の語の評価と、そこから先の評価を分ける
+
+今日の予測を変えると明日どこへたどり着くかも変わります。すべてをサンプルした一つの続きの良し悪しだけで推定すると、更新が大きく揺れます。著者はその時点の語彙全体で計算できる一歩分の項と、それ以降の軌道について見積もる項に分解します。さらに教師を混ぜた分布から応答を生成して生徒だけの偏った経路に閉じるのを緩和し、後続の報酬を長さで正規化して短い応答に有利な偏りを抑えています。これらは単に固定された教師回答へCross Entropyを掛ける手順とは違います。
+
+Table 1はDollyEvalの500例を含む指示応答課題を調べました。LLaMA 13Bから7Bへ蒸留した行のDollyEvalでは、通常のKDでGPT-4の平均評価73.7、ROUGE-L 27.4、MiniLLMで76.4と29.0です。自動評価者による点数は人手の合意率とは異なります。また期待値で教師へ近づけても、学習時に訪れなかった稀な答えの多様性が守られるとは限りません。

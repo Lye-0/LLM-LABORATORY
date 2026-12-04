@@ -1,0 +1,28 @@
+---
+uid: "technology:unitc-train-sequence-kl-chain"
+kind: "technology"
+title: "系列KLを次語KLに分けると、どのモデルの履歴で平均するか"
+description: "2ステップの分岐を完結させ、同じ二つの分布から系列KLと条件付きKLの合計を計算する。"
+domains: ["optimization","representations"]
+aliases: ["chain rule of relative entropy","KL chain rule"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-minillm","reason":"系列逆KLの推定への接続"},{"id":"technology:unitc-train-prefix-occupancy","reason":"訪問分布を例で読む"}]
+sources: [{"title":"MiniLLM","url":"https://arxiv.org/pdf/2306.08543","locator":"§2–3、系列逆KLの分解"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 次語分布の距離を、位置ごとに単純平均してよいか
+
+同じ質問に対してSもTも最初にAを80%、Bを20%で出すとします。Aの後では両者ともXを必ず出します。Bの後ではSのX/Yが50/50、Tは90/10です。いずれも2語で終了します。このとき違いはBの先だけにあります。
+
+<Matrix corner="完成文" rows={["AX","BX","BY"]} columns={["Sの質量","Tの質量","Sを外側としたKLの寄与"]} cells={[["0.80","0.80","0"],["0.10","0.18","0.1 ln(5/9)"],["0.10","0.02","0.1 ln 5"]]} emphasis={[[],[2],[2]]} caption="合計は約0.102 nat。ある完成文の寄与は負でも、すべての寄与の合計は非負。" />
+
+一方、Bを訪れた後だけなら次語KLは 0.5 ln(5/9)+0.5 ln 5 ≈ 0.511。これにSがBを訪れる確率0.2を掛けると約0.102となり、完成文を直接足した結果と一致します。AとBに同じ重み0.5を掛けると0.255となって一致しません。
+
+<Formula tex={String.raw`\begin{aligned}d_t(h)&=D(S_t(\cdot\mid h)\Vert T_t(\cdot\mid h))\\D(S\Vert T)&=\sum_t\mathbb E_{h\sim S_{<t}}[d_t(h)]\end{aligned}`} />
+
+式は一つの完結文の対数確率を、接頭辞を条件とする対数確率の和に分解した結果です。KLの向きを逆にすれば、どの接頭辞をどの確率で訪れるかの期待もT側になります。実際の長さが変わる生成ではEOSまでを扱う定義など、どこで系列を終えるかを揃えます。一位置平均への正規化を追加すれば、元の一系列あたりの和とは目的が変わります。

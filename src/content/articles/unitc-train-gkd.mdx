@@ -1,0 +1,42 @@
+---
+uid: "paper:unitc-train-gkd"
+kind: "paper"
+title: "GKDは、生徒が参照訳から外れた後に何を教師から学ぶか"
+description: "生徒がたどる接頭辞と、そこで比較する分布の向きを独立に選ぶ。"
+domains: ["optimization","inference"]
+aliases: ["gkd","On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes"]
+year: 2023
+originalTitle: "On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes"
+authors: "Rishabh Agarwal, Nino Vieillard, Yongchao Zhou, Piotr Stanczyk, Sabela Ramos, Matthieu Geist, Olivier Bachem"
+version: "arXiv v3を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2306.13649"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=3zKtaqxLhW"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-seqkd","reason":"教師の完結文を使う訓練と比べる"}]
+sources: [{"title":"On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes","url":"https://arxiv.org/pdf/2306.13649v3","locator":"§3–4、Algorithm 1、データ分布と距離の比較"},{"title":"ICLR 2024 掲載記録","url":"https://openreview.net/forum?id=3zKtaqxLhW","locator":"正式書誌・掲載形態"}]
+---
+
+import PrefixTutor from '../../components/articles/PrefixTutor.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 間違えた一語の後に、軌道を修正できるか
+
+参照解の出だしだけを見て学習したStudentは、生成時に自分の違う言い回しから始めたとき、続きをどう書くか十分に練習していないかもしれません。GKDは実際にStudentへ応答を生成させ、その途中の各接頭辞をTeacherにも読ませます。Teacherの重みを更新せず、同じ接頭辞に条件付いた両者の次語分布を使ってStudentを更新します。
+
+<PrefixTutor mode="student" />
+
+## 履歴を選ぶ確率と、語を選ぶ確率は別の量
+
+原論文のλは教師からどの単語を選ぶかを表しません。その訓練単位で固定データの応答を使うか、生徒が新しく生成した応答を使うかの混合を決めます。固定データの接頭辞がすべてA、生徒はAを40%、Bを60%生成する仮定なら、λ=0.5でBが学習に現れる割合は 0.5×0+0.5×0.6=0.3 です。
+
+<Matrix corner="接頭辞の出所" rows={["固定データのみ","半分ずつ混合","生徒のみ"]} columns={["A上で次語を比較","B上で次語を比較"]} cells={[["100%","0%"],["70%","30%"],["40%","60%"]]} emphasis={[[],[1],[1]]} caption="二つの接頭辞に分岐する教育例。Bを教師が生成したことがなくても、Bを入力すればTeacherは次語を採点できる。" />
+
+各接頭辞で**何を最小化するか**はまた別の選択です。forward KL、reverse KL、重み付きJensen–Shannonなどを比較します。訪れた履歴を固定したまま距離だけ変える実験と、距離を固定したまま履歴の割合を変える実験を分けられます。生徒の出力をサンプルしても、そのサンプリング過程自体を誤差逆伝播することが必須にはなりません。
+
+## どの条件で比較したか
+
+著者はT5-XL（約3B）を教師とし、同じ事前学習データ由来の77M、250M、800MのStudentを、同じ教師あり微調整済み出発点から比較しました。λ=0、0.5、1を含み、XSumの要約ではROUGEに加え、生成温度を変えたときの多様性も観察しています。Fig. 1の各Studentサイズを平均した要約で、初期Studentからの改善幅は比較KDの改善幅の2.1倍でした。最終ROUGE値が2.1倍になったのではありません。教育例の30%は履歴の頻度です。生徒がほぼ訪れない難しい領域にはon-policyだけでは教師信号が届きにくく、固定データを混ぜるか、用途ごとの評価で判断する余地があります。

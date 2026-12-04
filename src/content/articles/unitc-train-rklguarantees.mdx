@@ -1,0 +1,37 @@
+---
+uid: "paper:unitc-train-rklguarantees"
+kind: "paper"
+title: "教師の一語の確率と語彙全体を知ることは、いつ違うのか"
+description: "一つの行動への答えだけでは区別できない二人の教師を作り、逆KL蒸留の標本数解析を読む。"
+domains: ["optimization","foundations"]
+aliases: ["rklguarantees","Reverse-KL Policy Distillation: Statistical Guarantees and Limits"]
+year: 2026
+originalTitle: "Reverse-KL Policy Distillation: Statistical Guarantees and Limits"
+authors: "Haolin Liu, Chen-Yu Wei, Julian Zimmert"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2610.30844"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2610.30844v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-minillm","reason":"逆KLの系列目的の例"},{"id":"paper:unitc-train-offonobject","reason":"生徒と教師それぞれが軌道を選んだ場合"}]
+sources: [{"title":"Reverse-KL Policy Distillation: Statistical Guarantees and Limits","url":"https://arxiv.org/pdf/2610.30844v2","locator":"§2–4、Table 1、full/action feedback、オンライン・オフラインの仮定"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じ問い合わせに同じ値を返す、違う二人の先生
+
+ある接頭辞で生徒がAばかり選んで学習しているとします。Teacherが「今選んだAの確率」を返すのと、可能な次語の分布全部を返すのとでは、まだ訪れていない正解がどこかを知る機会が違います。少なくとも三択があれば、Aの確率だけから残り二語への配分は決まりません。
+
+<Matrix corner="同じ接頭辞" columns={["A","B","C","Aを選んだときの返答"]} rows={["教師T₁","教師T₂"]} cells={[["0.2","0.7","0.1","0.2"],["0.2","0.1","0.7","0.2"]]} emphasis={[[1],[2]]} caption="二つの教師はBとCの選好が逆。全分布なら同じ問い合わせで分かる。生徒がAしか選ばない間はAの確率だけからは識別できない。" />
+
+## 誰が答えを選んだのかも情報になる
+
+教師が自分で生成したTokenを観測できる場合、確率の数字を読む前からサンプルの選ばれ方に情報があります。仮にT₁ならBとCを合わせた観測のうち、Bの条件付き期待割合は 0.7/(0.7+0.1)=0.875。T₂なら0.125です。一回の出力で相手の同定が確実になる話ではありません。生徒側でAを選んだ回数を教師のAへの選好とみなすこともできません。
+
+原論文は有限の方策候補に対し、未知の教師との系列分布の逆KLが、候補中で最良の逆KLと比べてどの程度まで小さくできるかを解析しています。軌道全体の数をTとして、候補数の対数とT、軌道の尤度比やモーメントの仮定を含む保証を比較します。オンラインでは選択行動だけのフィードバックが全分布より多くのデータを必要とし得ます。他方、教師から軌道が来る場合、軌道尤度比に上界を置いた設定などでは行動単位の観測でも全分布に匹敵するミニマックス率を達成し得ます。
+
+これは同じGPU時間でどちらの学習法が速いかを比較した測定ではありません。原典では過去に観測した生徒軌道上で候補方策を採点するだけでは失敗する例も扱い、軌道全体の損失と比の打ち切りを導入します。仮定の外にある巨大な実モデルの正答率へ、そのまま上界を読み替えることはできません。
