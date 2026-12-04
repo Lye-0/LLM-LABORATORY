@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-integrated-gradients
+kind: paper
+title: 入力の先端で勾配が0でも、予測を変えた特徴をどう探す？
+description: 基準入力からの経路に沿って勾配を積分し、合計が出力差になる仕組みを手計算する。
+domains: [interpretability, representations, evaluation]
+aliases: ["integrated-gradients"]
+year: 2017
+originalTitle: "Axiomatic Attribution for Deep Networks"
+authors: "Mukund Sundararajan, Ankur Taly, Qiqi Yan"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1703.01365v2"}
+identifiers: ['arxiv:1703.01365']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-deep-lift-rules","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"Axiomatic Attribution for Deep Networks","url":"https://arxiv.org/pdf/1703.01365v2","locator":"§2–4、Sensitivity・Implementation Invariance・Completeness"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PathAttributionPlane from '../../components/articles/PathAttributionPlane.astro';
+
+## 「今ここで少し増やす」と、「基準からここまで増やした」は違う
+
+例えばF(x)=min(1,max(0,x))、基準0、入力2ならFの差は1。入力2ではすでに上限に達したので、局所勾配は0です。Integrated Gradients（IG）は一つの点での傾きの代わりに、基準から入力までの直線上の傾きの平均へ移動幅を掛けます。
+
+<Formula tex={String.raw`\mathrm{IG}_i=(x_i-x_i')\int_0^1\partial_i F(x'+t(x-x'))\,dt`} />
+
+この例は0から1の区間だけ勾配1、1から2では0。tの半分で勾配1なので、平均.5に幅2を掛けて1を回収できます。多次元なら連鎖律から各成分の和がF(x)−F(x′)になります。図は二成分が相互作用する場面です。
+
+<PathAttributionPlane />
+
+著者が重視した感度と実装不変性では、同じ入出力関数の別の実装に同じ帰属を期待します。原論文は画像やテキスト等のモデルで挙動を調べました。一方、基準入力に意味があるか、積分の離散近似が十分かは別の選択です。特定Tokenを本当に削除したときの因果的効果を、どの基準でも同じ数で返す方法ではありません。

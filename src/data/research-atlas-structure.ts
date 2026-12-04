@@ -84,6 +84,17 @@ export const structureAtlas: ResearchMap[] = [
     ],
   },
   {
+    slug: 'reference-path-attribution',
+    domain: 'interpretability',
+    title: '基準となる文から、語・層・反復の影響を帰属する',
+    question: '一つの直線を全語で共有するか、近傍を通るか、一語だけを動かすか。',
+    edges: [
+      {from:'unitc-struct-integrated-gradients',to:'unitc-struct-discrete-ig-path',relation:'改良',explanation:'IGの直線が実在する単語のEmbeddingから遠いことに着目し、DIGは近傍語を使う単調な非直線経路を作る。各移動区間の幅を勾配に掛ける。',evidence:'https://arxiv.org/abs/2108.13654'},
+      {from:'unitc-struct-integrated-gradients',to:'unitc-struct-sequential-ig-token',relation:'改良',explanation:'SIGでは対象語だけが異なる基準文を作って積分し、それ以外の語は実際の文脈に保つ。各語ごとに基準が違うので、全語を空にした基準との差への加算分解とは意味が異なる。',evidence:'https://arxiv.org/abs/2305.15853'},
+      {from:'unitc-struct-integrated-gradients',to:'unitc-struct-diffusion-layer-ig',relation:'改良',explanation:'DLIGは拡散モデルの出力候補のcommitmentを選んだ層・denoising stepで定め、promptに帰属させる。図の一つのセルを高くした語と、介入でそのセルを消した実験の違いも調べる。',evidence:'https://arxiv.org/abs/2610.01177'},
+    ],
+  },
+  {
     slug: 'in-context-algorithm-tests',
     domain: 'interpretability',
     title: '文中の予測規則を学んだとき、どこまで算法を同定できるか',

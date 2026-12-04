@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-smoothgrad-signed-magnitude
+kind: technology
+title: 近傍で符号が反転する勾配を、どの段階で絶対値にする？
+description: 符号付き平均、絶対値平均、二乗平均が異なる問いに答えることを具体値で確かめる。
+domains: [interpretability, foundations, evaluation]
+aliases: ["signed gradients","mean absolute saliency"]
+status: published
+prerequisites: ['lesson:autograd', 'lesson:embedding']
+related: [{"id":"paper:unitc-struct-smoothgrad-neighborhood","reason":"摂動した入力の勾配を平均する原典へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/1706.03825","locator":"sensitivity-map aggregation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ位置に＋2と−2が交互に出た
+
+4回の近傍評価で一座標の勾配が(2,−2,2,−2)だったとします。符号付き平均は0、絶対値を取ってからの平均は2、二乗平均は4です。いずれも計算ミスではありません。
+
+<Formula tex={String.raw`\left|\mathbb E g\right|\leq \mathbb E|g|,\qquad \mathrm{Var}(g)=\mathbb E[g^2]-(\mathbb Eg)^2`} />
+
+平均すると0なのは、一定方向へ入力を動かすときの一貫した局所感度が打ち消し合ったからです。二乗平均が大きいことは、毎回同じ向きで予測に作用する証拠ではありません。ノイズ幅が違えばサンプルした領域も変わります。
+
+図を色だけで示す場合も、「赤＝正／青＝負」か「濃さ＝大きさ」かを記録します。ノイズを加えた時点で別クラスを選び直すと微分対象の関数まで変わるので、比較の目的が一つのクラスの感度なら固定して測ります。

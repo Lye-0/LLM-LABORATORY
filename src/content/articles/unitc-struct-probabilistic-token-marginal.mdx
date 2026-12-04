@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-probabilistic-token-marginal
+kind: paper
+title: あるprompt Tokenを周辺化したとき、同じ応答の確率はいくら下がる？
+description: Tokenを削除する代わりに代替語の可能性を足し合わせ、応答確率比で帰属を定義する。
+domains: [interpretability, representations, evaluation]
+aliases: ["probabilistic-token-marginal"]
+year: 2026
+originalTitle: "Probabilistic Attribution For Large Language Models"
+authors: "Shilpika Shilpika, Carlo Graziani, Bethany Lusch, Venkatram Vishwanath, Michael E. Papka"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.21726v1"}
+identifiers: ['arxiv:2605.21726']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-cage-generation-paths","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"Probabilistic Attribution For Large Language Models","url":"https://arxiv.org/pdf/2605.21726v1","locator":"§2–4、Bayes inversion、条件付きentropy と8モデル7promptの事例"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一語を文字どおり消すと文の形まで変わる
+
+対象の語を固定した応答確率と、その語が取り得る候補を条件付き確率で平均した応答確率を比べます。文脈の他の位置を保ちながら値を周辺化するので、そのTokenを物理的に削除した短いpromptで一回生成する操作とは違います。著者は自己回帰モデルの次Token確率からBayes則でこの比較を構成しました。
+
+<Formula tex={String.raw`p(y\mid c)=\sum_t p(y\mid c,t)p(t\mid c),\qquad a=\log\frac{p(y\mid c,t_{\rm obs})}{p(y\mid c)}`} />
+
+cは対象位置以外の情報です。教育例で候補A/Bの条件付き確率が.75/.25、同じ応答の確率がAなら.8、Bなら.2とします。周辺化後は.65。実際がAならln(.8/.65)≒.208 nat、Bならln(.2/.65)≒−1.179 nat。観測語が応答を後押しした場合も、逆らった場合もあり得ます。
+
+因果的な次語モデルで途中のTokenを他の位置すべてに条件付ける分布は、単に左prefixから得た予測と同じとは限りません。右側の既知の語の尤度も効きます。著者は8モデル・7つのpromptで異常、感度、安定性を分析しました。これは調べた応答に対するモデル内確率の比較で、社会的・物理的原因を同定したり全課題で人間の説明に一致することを示したりするものではありません。

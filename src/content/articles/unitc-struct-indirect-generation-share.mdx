@@ -1,0 +1,26 @@
+---
+uid: technology:unitc-struct-indirect-generation-share
+kind: technology
+title: 中間生成を経由した寄与を、直接の辺と二重に数えずに戻す
+description: 時間順に生成した行を一つずつ消去し、冒頭のprompt群に残る割合を再計算する。
+domains: [interpretability, foundations, evaluation]
+aliases: ["indirect prompt attribution","generation path marginalization"]
+status: published
+prerequisites: ['lesson:autograd', 'lesson:embedding']
+related: [{"id":"paper:unitc-struct-cage-generation-paths","reason":"CAGEの確率行グラフへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2512.15663","locator":"causality and row stochasticity"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import GeneratedCredit from '../../components/articles/GeneratedCredit.astro';
+
+<GeneratedCredit />
+
+中間文Mから冒頭のA,Bへの配分が(.8,.2)、最終文Yから(A,B,M)への配分が(.1,.3,.6)。YはMへ.6を置いたので、Mの全量1ではなく.6分だけを冒頭へ戻します。
+
+<Formula tex={String.raw`r_Y=(.1,.3)+.6(.8,.2)=(.58,.42)`} />
+
+ここでMを独立した要因のまま残し、さらにAとBへ分配済みの.6も足すと総和1.6となり、同じ量を二度数えます。一時点の内訳(A,B,M)を表示するか、最初のprompt群まで戻した(A,B)を表示するかを決めます。
+
+辺には各文への参照を測る局所的な評価法が必要で、それ自体に誤差があります。経路をたどることで生成の依存関係を整理できますが、出典の真偽や、モデルが実際に同じ手順を実行したことを確定する方法ではありません。

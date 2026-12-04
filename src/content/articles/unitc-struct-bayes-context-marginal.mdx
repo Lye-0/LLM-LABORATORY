@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-bayes-context-marginal
+kind: technology
+title: 途中の一語の候補を、左右の文脈で重み付けして平均する
+description: 左のprefixだけから選んだ候補と、右側の尤度も考慮した候補の違いを確率で追う。
+domains: [interpretability, foundations, evaluation]
+aliases: ["Bayes token marginal","bidirectional conditional"]
+status: published
+prerequisites: ['lesson:autograd', 'lesson:embedding']
+related: [{"id":"paper:unitc-struct-probabilistic-token-marginal","reason":"応答確率比の帰属へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2605.21726","locator":"Bayes inversion"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 左の文では五分五分でも、右の語が来ると候補は変わる
+
+ある位置tにA/Bのどちらかがあり、左側Lからの確率は各.5とします。右側の既知語列Rが続く確率はAの後では.8、Bの後では.2。両側を条件にするとAは.5×.8/(.5×.8＋.5×.2)＝.8になります。
+
+<Formula tex={String.raw`p(t\mid L,R)=\frac{p(t\mid L)p(R\mid L,t)}{\sum_u p(u\mid L)p(R\mid L,u)}`} />
+
+この位置だけを周辺化し、応答Yの確率がAなら.7、Bなら.2の場合は.8×.7＋.2×.2＝.6。対象語を勝手に五分五分で平均すれば.45となり、右文脈の情報を落としています。
+
+候補が全語彙に広がると、各代替の右文脈・応答の尤度を計算する費用が残ります。候補を上位だけに切って再正規化すれば別の近似分布になります。文字列から一語を削除する操作との違い、置換後のToken区切りが変わる条件も記録します。
