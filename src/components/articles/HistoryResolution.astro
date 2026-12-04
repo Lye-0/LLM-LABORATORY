@@ -1,0 +1,19 @@
+---
+const rows=[
+  {label:'局所窓',visible:[6,7],summary:[],tail:'直前の2位置'},
+  {label:'窓＋ブロック選択',visible:[2,3,6,7],summary:[],tail:'選ばれた過去ブロックも個別に読む'},
+  {label:'圧縮＋直近の記憶',visible:[6,7],summary:[[0,1],[2,3],[4,5]],tail:'古い記憶は2位置で1枠'},
+  {label:'外部の近傍検索＋局所窓',visible:[1,4,6,7],summary:[],tail:'例では過去の1・4を検索'}
+];
+---
+<figure>
+  {rows.map(row=><section><strong>{row.label}</strong>
+    <div class="slots">{Array.from({length:8},(_,i)=>{
+      const pair=row.summary.find(pair=>pair.includes(i));
+      if(pair && pair[0]!==i)return null;
+      return <span class:list={[{on:row.visible.includes(i),pair:!!pair}]}>{pair?pair.join('＋'):i}</span>;
+    })}</div>
+    <small>{row.tail}</small></section>)}
+  <figcaption>位置0〜7を入力し、最後の位置7のQueryから読める範囲を示す教育例。6・7は現在ブロックで、自位置7を含みます。実線枠は個別表現、横に広い破線枠は2位置から作った一つの圧縮表現。薄い位置は今回の読み出しに含めません。各論文の実測値や固定設定ではありません。</figcaption>
+</figure>
+<style>section{margin-block:.8rem}.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.15rem;margin:.25rem 0}.slots span{padding:.25rem 0;text-align:center;color:var(--muted);border:1px solid var(--line)}.slots .on,.slots .pair{font-weight:bold;color:var(--text);border:2px solid var(--accent)}.slots .pair{grid-column:span 2;border-style:dashed}</style>

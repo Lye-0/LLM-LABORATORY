@@ -1,0 +1,30 @@
+---
+uid: technology:reciprocal-rank-fusion
+kind: technology
+title: Reciprocal Rank Fusionで異なる検索器の順位を合わせる
+description: 語彙検索と意味検索の上位3件から、両方に出た文書の票を読み解く。
+domains: [external, evaluation]
+aliases: [RRF, reciprocal rank fusion, hybrid search, 順位融合]
+status: published
+prerequisites: ['paper:eval-dpr']
+related: [{id: 'paper:hypothetical-document-retrieval', reason: '検索キーを変えて別の順位を得る方法と比べる'}]
+sources: [{title: 'Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods', url: 'https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf', locator: 'RRFの定義、定数60と複数のランキングの統合'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import RankVotes from '../../components/articles/RankVotes.astro';
+
+## 検索器ごとに得点の物差しが違う
+
+同じ質問への上位候補を、語の一致と埋め込みの内積から別々に得たとします。前者の8.2と後者の0.82をそのまま足すと、単位の選び方で重みが変わります。RRFは各リストで何位に現れたかを使います。RAGでは検索結果を集めた後、生成器へ渡す文書を選ぶ前に置ける処理です。
+
+<Formula tex={String.raw`s(d)=\sum_{r:\,d\in r}\frac{1}{k+\mathrm{rank}_r(d)}`} />
+
+順位は1位から数えます。この例では各検索器から返った上位3件だけを使い、現れなかったリストは0票とします。
+
+<RankVotes />
+
+図のBは1位を取っていませんが、二つの2位が合わさって0.5です。AとDは1位の1票で各0.333…。新しい順位はBが先頭です。同点の決め方は別に必要です。小例は差を見るためk＝2ですが、原論文では予備検討で選んだ60を以降の検証にも使いました。kが大きくなるほど近い順位間の票の差は縮まります。
+
+## 上位に来た文書は、答えを裏付けている？
+
+同じ情報源に依存する似た検索器を何本も加えると、その傾向に繰り返し票が入ります。どのリストにも入らなかった文書を、順位の足し算で復活させることもできません。比較時には各検索器から何件取るか、同じ文書を何のIDで照合するかを固定し、候補集合のRecallと融合後の上位順位を別に確認します。

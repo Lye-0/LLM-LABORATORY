@@ -1,0 +1,31 @@
+---
+uid: comparison:history-readout-resolution
+kind: comparison
+title: 長い履歴を読むとき、過去の各位置はどこまで区別できるか
+description: 同じ8位置を使い、窓、ブロック選択、圧縮記憶、外部近傍検索の違いを読み出し単位から考える。
+domains: [position, attention, inference]
+aliases: [sliding window, compressed memory, external memory, block routing]
+prerequisites: ['lesson:attention','lesson:kv-cache']
+related: [{id: 'paper:moba-block-routing', reason: '過去ブロックと自ブロックを併せて選ぶ'}, {id: 'paper:arch-compressive-transformer', reason: '古い隠れ状態の圧縮と破棄を追う'}, {id: 'paper:memorizing-transformers', reason: '近傍検索と局所Attentionの出力を結合する'}]
+status: published
+sources: [{title: 'MoBA', url: 'https://arxiv.org/pdf/2502.13189v1', locator: '§2、因果的ブロック選択'}, {title: 'Compressive Transformers', url: 'https://arxiv.org/abs/1911.05507', locator: 'Fig. 1、圧縮記憶と直近の記憶'}, {title: 'Memorizing Transformers', url: 'https://arxiv.org/pdf/2203.08913v1', locator: '§3、検索したK/Vの読出しと局所出力の混合'}]
+---
+import HistoryResolution from '../../components/articles/HistoryResolution.astro';
+
+## 位置3だけに書かれた合言葉を取り出したい
+
+長い履歴を安く処理する方法は、どれも読む量を変えます。ところが「読まなかった過去の位置」には、まだどこかに個別の表現がある場合と、既に集約された値しか残っていない場合があります。後からQueryが変わったときに取り直せるかが違います。
+
+<HistoryResolution />
+
+局所窓だけの1層では、例の位置3を直接参照できません。さらに下の層で近傍から受け継いだ情報はあり得ます。ブロックを選ぶ方式では、例のように位置2・3を含むブロックが選ばれれば、ブロック内の各位置へ別々のスコアを付けられます。MoBAの実際の設定では、過去の代表Keyから選ぶ部分と、因果マスク付きの現在ブロックがあります。図のブロック選択はこの読み方を比較する小例です。
+
+## 圧縮のどこで区別が消える？
+
+教育用に、古い2位置のスカラー値を平均するとします。位置2・3の値が(0,8)でも(8,0)でも、残る平均は4です。後から質問が「位置3の値は？」に変わっても、この4だけでは答えを復元できません。実際のCompressive Transformerでは圧縮方法を選べますが、少数の記憶枠へ写す段階の情報損失と、記憶を読む段階のスコアは別です。
+
+外部の近傍検索なら過去の個別のKeyとValueを保存しておき、Queryごとに一部を返します。位置3が保存されていても、返却候補が1・4だけならその回の外部Attentionでは読めません。次のQueryでは候補が変わり得ます。局所出力との合成重みも、検索器の候補順位とは別に働きます。
+
+## 同じ計算量なら比較できる？
+
+1回のAttentionが読む位置数を揃えても、ブロックを選ぶ費用、圧縮を行う時刻、外部索引の保存量と検索時間は残ります。実験では、根拠を置いた位置を変え、候補に入ったか、入った場合に正しく答えたかを別々に数えます。処理速度も、長い入力を一括で読む場合と逐次生成する場合を区別します。

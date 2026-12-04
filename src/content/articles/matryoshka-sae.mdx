@@ -1,0 +1,42 @@
+---
+uid: paper:matryoshka-sae
+kind: paper
+title: Matryoshka SAEは、辞書を大きくしても粗い特徴をどう残すか
+description: 辞書の先頭だけで同じ入力を復元する課題を加え、細かな例外に吸収されがちな概念を調べる。
+year: 2025
+domains: [interpretability, representations]
+aliases: [Matryoshka SAE, BatchTopK, nested dictionaries, feature absorption]
+originalTitle: Learning Multi-Level Features with Matryoshka Sparse Autoencoders
+authors: Bart Bussmann, Noa Nabeshima, Adam Karvonen, Neel Nanda
+version: ICML 2025掲載版、PMLR 267
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://proceedings.mlr.press/v267/bussmann25a.html'}
+identifiers: ['arxiv:2503.17547']
+experiment: not-run
+status: published
+prerequisites: ['paper:sae']
+related: [{id: 'paper:sae-benchmark', reason: '概念の分離を調べる評価に進む'}]
+sources: [{title: 'Learning Multi-Level Features with Matryoshka Sparse Autoencoders', url: 'https://proceedings.mlr.press/v267/bussmann25a.html', locator: 'Fig. 1、学習目的、付録の疑似コードとグループ数・損失重みの比較'}]
+---
+
+import NestedDictionary from '../../components/articles/NestedDictionary.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 語を詳しく区別できるほど、広い概念も読みやすくなる？
+
+言語モデルの活性を読み解くため、外側に疎な辞書を学習します。辞書を大きくすると、たとえば「都市名」という共通の特徴に加え、特定の都市を説明する方向も持てます。ところが、ある都市の固有方向だけで共通の情報までまとめて復元できると、その例では広い「都市名」特徴を使わずに済んでしまいます。これは**特徴の吸収**を考えるためのたとえです。復元が良くても、一つの広い概念を一つの特徴から安定して読み出せるとは限りません。
+
+## 一つの辞書に、異なる大きさの読出し口を作る
+
+入力xの特徴強度を一度計算し、疎性を適用した後の強度をfとします。復元に使ってよい辞書列数を複数決めます。幅の小さい復元では先頭の列しか使えず、広い復元では同じ先頭列に後続列を足せます。制限を変えるたびに別の辞書を最初から学習する手順とは異なります。
+
+<Formula tex={String.raw`\hat x_m=b+\sum_{j=1}^{m}f_jd_j,\qquad L_{\mathrm{rec}}=\sum_{m\in M}w_m\|x-\hat x_m\|_2^2`} />
+
+教育用に入力を(2,1,1)、辞書方向を3本の座標軸、強度を順に2、1、1、バイアスをゼロとします。図では復元後の差の各成分を二乗し、足しています。
+
+<NestedDictionary />
+
+最後の段だけなら誤差は0です。式の各重みを1/3として3段を等しく平均すれば、損失は(2＋1＋0)/3＝1。後ろの列をいくら改善しても、先頭だけで作る復元誤差を直接埋められません。そこで先頭は多くの入力で使える構造を、後続列は先頭が取りこぼした詳細を持つ動機が生まれます。どの列がどの概念になるかを人が事前に指定しているわけではありません。
+
+## 何と引き換えに改善した？
+
+著者はGemma 2 2BとTinyStoriesの活性で辞書を学習し、少数特徴を使う分類、概念消去、吸収などを調べました。こうした課題で良くなる一方、復元性能には小さな代償がありました。付録ではGemma 2 2Bの第12層、学習200M Tokenの条件で入れ子の段数や損失重みも変更しています。段数を増やせば常に全指標が改善するという結果ではありません。調べたい現象が「広い概念の取りこぼし」なら、全辞書の誤差に加え、その概念の例が変わっても同じ特徴で読めるかを確かめます。

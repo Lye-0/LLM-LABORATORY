@@ -1,0 +1,31 @@
+---
+uid: technology:matched-sparsity
+kind: technology
+title: SAEを同じ疎性で比べるには、グラフのどこを見るか
+description: 特徴を多く使ったために誤差が下がった場合と、同じ特徴数で復元が改善した場合を見分ける。
+domains: [evaluation, interpretability]
+aliases: [matched sparsity, sparsity fidelity trade-off, L0, Pareto frontier]
+status: published
+prerequisites: ['paper:sae']
+related: [{id: 'paper:jump-relu-sae', reason: '実モデルで比較した条件に戻る'}, {id: 'paper:matryoshka-sae', reason: '復元誤差と概念の分離が異なる設計を読む'}]
+sources: [{title: 'Jumping Ahead', url: 'https://arxiv.org/html/2407.14435v1', locator: '§5.1、平均L0と復元忠実度を対応させる評価'}]
+---
+
+import SparsityTradeoff from '../../components/articles/SparsityTradeoff.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 誤差が一番小さい設定を選ぶと、どんな比較になる？
+
+同じ言語モデルの同じ層の活性を二通りのSAEで復元します。片方が1 Tokenあたり平均8個、もう片方が24個の特徴を使っていれば、後者は復元に使える項が多くなります。平均発火数は辞書に登録された総特徴数とも異なります。65,536列の辞書があっても、そのTokenで寄与する列は十数個かもしれません。
+
+各Tokenの特徴ベクトルを fₜ とし、非ゼロ成分の個数を数えてから平均します。たとえば3 Tokenで12個、16個、20個なら平均は16個です。3 Tokenのあいだに現れた特徴IDの和集合の大きさを数える操作ではありません。
+
+<Formula tex={String.raw`\overline{L_0}=\frac1T\sum_{t=1}^{T}\sum_j \mathbf{1}[f_{t,j}\ne0]`} />
+
+<SparsityTradeoff />
+
+## 同じ横位置で読む
+
+平均16個で揃えると、教育例ではBの誤差が0.04小さくなります。平均24個では逆にAの方が0.01小さい。Bの8個とAの24個を結んで「Aの設計の方が良い」と言うと、方式と使用できた特徴数を同時に変えた比較になります。運用の制約が平均16個以下なら、その範囲内で比較します。
+
+実験では元モデル・層・辞書幅・評価データ・誤差の定義を揃え、疎性ペナルティなどを振って複数の点を得ます。ちょうど同じ発火数で測れていない場合、補間した値と実際の測定点を区別します。さらに、平均発火数が同じでも、いつも同じ特徴だけが反応する辞書と入力ごとに別の特徴が反応する辞書があります。発火頻度の分布、少数特徴で読める概念、介入効果は用途に応じて別途調べます。
