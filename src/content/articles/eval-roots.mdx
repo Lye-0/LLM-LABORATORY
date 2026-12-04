@@ -1,0 +1,35 @@
+---
+uid: "paper:eval-roots"
+kind: "paper"
+title: "ROOTSの多言語データをどの語で数え、どう記録するか"
+description: "言語別・出典別の構成と処理履歴を分け、モデル性能を比較する前の条件を整える。"
+domains: ["data", "tokenization", "trust"]
+aliases: ["roots"]
+year: 2023
+originalTitle: "The BigScience ROOTS Corpus: A 1.6TB Composite Multilingual Dataset"
+authors: "Hugo Laurençon, Lucile Saulnier, Thomas Wang, Christopher Akiki, Albert Villanova del Moral, Teven Le Scao, Leandro Von Werra, Chenghao Mou, Eduardo González Ponferrada, Huu Nguyen, Jörg Frohberg, Mario Šaško, Quentin Lhoest, Angelina McMillan-Major, Gerard Dupont, Stella Biderman, Anna Rogers, Loubna Ben allal, Francesco De Toni, Giada Pistilli, Olivier Nguyen, Somaieh Nikpoor, Maraim Masoud, Pierre Colombo, Javier de la Rosa, Paulo Villegas, Tristan Thrush, Shayne Longpre, Sebastian Nagel, Leon Weber, Manuel Muñoz, Jian Zhu, Daniel Van Strien, Zaid Alyafeai, Khalid Almubarak, Minh Chien Vu, Itziar Gonzalez-Dios, Aitor Soroa, Kyle Lo, Manan Dey, Pedro Ortiz Suarez, Aaron Gokaslan, Shamik Bose, David Adelani, Long Phan, Hieu Tran, Ian Yu, Suhas Pai, Jenny Chim, Violette Lepercq, Suzana Ilic, Margaret Mitchell, Sasha Alexandra Luccioni, Yacine Jernite"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2303.03915"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:tokenizer"]
+related: [{"id": "paper:eval-pile", "reason": "英語中心の複合コーパスとの設計の違いを見る"}]
+sources: [{"title": "The BigScience ROOTS Corpus: A 1.6TB Composite Multilingual Dataset", "url": "https://arxiv.org/pdf/2303.03915v1", "locator": "corpus creation、data sourcing・governance、言語別統計"}]
+---
+
+## 多言語モデルの「学習した言語」は同じ量を意味する？
+
+ROOTSはBigScienceがBLOOMの訓練に使った多言語コーパスです。参加者が提供・選定した出典とWeb由来の文章を集め、言語・出典ごとの整形や品質確認を行い、その過程を記録しました。単一の英語フィルタを全言語に流用すれば、文字体系や文の境界の違いを理由に正しい文を捨ててしまいます。
+
+## 同じバイト数を読めば同じ量を学べる？
+
+| 教育用の2出典 | 保存バイト | Token化後 | 1 Token当たり |
+|---|---:|---:|---:|
+| A | 1,200 | 300 | 4バイト |
+| B | 1,200 | 600 | 2バイト |
+
+等しい保存量でも、一定長の学習系列に詰めるとBから得るTokenはAの2倍です。これは言語別の実測値ではありません。データのサイズ、訓練時のサンプリング、Tokenizerの効率が別の量であることを示す例です。
+
+## 論文が提供した証拠
+
+著者は59言語、約1.6 TBのコーパスの由来・構築と、176BのBLOOMでの利用を報告しました。成分の一部と処理ツール・分析を公開し、データの収集経路や言語ごとの判断を検討できるようにしています。ある言語の文章が含まれるだけでは、その言語の多様な話者・文体が十分に代表されるとは言えません。比較では原資料の公開範囲、言語の割当て、重複、訓練比率と評価分布を一緒に読みます。

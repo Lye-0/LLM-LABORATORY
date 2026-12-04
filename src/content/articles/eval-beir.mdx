@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-beir"
+kind: "paper"
+title: "BEIRで未知分野に持ち出した検索器をどう比べるか"
+description: "順位、関連度ラベル、上位k件を結び、検索時間と検索品質を切り分ける。"
+domains: ["external", "evaluation"]
+aliases: ["beir"]
+year: 2021
+originalTitle: "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models"
+authors: "Nandan Thakur, Nils Reimers, Andreas Rücklé, Abhishek Srivastava, Iryna Gurevych"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2104.08663"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:embedding"]
+related: [{"id": "paper:eval-contriever", "reason": "同じベンチマークで教師なし密検索を調べる"}]
+sources: [{"title": "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models", "url": "https://arxiv.org/pdf/2104.08663v4", "locator": "dataset selection、zero-shot setting、nDCG@10比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 一つの検索コーパスで勝っただけでは足りない
+
+医療論文とニュースと質問フォーラムでは、質問の長さ、文書の語彙、何を関連文書と呼ぶかが違います。BEIRは18の公開データセットを集め、対象分野の訓練ラベルを使わないzero-shot転移で、語彙検索、密検索、再ランキング、late interaction等を比較しました。
+
+## 同じ2文書を拾っても順位で価値は変わる
+
+関連度を二値とした教育例で、上位3件の関連度が [1,0,1]。割引を1/log₂(順位＋1)とすれば、DCGは1＋0＋0.5＝1.5です。理想順 [1,1,0] のDCGは約1.631なので、正規化は約0.920です。
+
+<Formula tex={String.raw`\mathrm{nDCG@}k=\mathrm{DCG@}k/\mathrm{IDCG@}k`} />
+
+取得件数だけなら両方とも2件ですが、ユーザーが先に読む順位ほど強く評価されます。実データには段階的関連度を含む課題もあり、評価で使う実装・上限k・未判定文書の扱いを合わせます。
+
+## モデルのどの段階に費用が掛かる？
+
+著者は10種の検索モデルを比較し、BM25が強い基準であり、再ランキングやlate interactionが平均で良好な一方で計算費がかかることを報告しました。一つの対象データで追加学習した後の得点は、同じzero-shot条件とは言えません。品質に加えてコーパスの事前索引時間・索引容量・質問ごとの遅延を分けて測ると、得意な方式を選びやすくなります。

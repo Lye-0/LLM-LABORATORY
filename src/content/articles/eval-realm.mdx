@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-realm"
+kind: "paper"
+title: "REALMは穴埋め損失を検索器にどう返すのか"
+description: "潜在文書の確率を混ぜ、正解に役立つ文書の検索重みを調整する事前学習を読む。"
+domains: ["external", "representations"]
+aliases: ["realm"]
+year: 2020
+originalTitle: "REALM: Retrieval-Augmented Language Model Pre-Training"
+authors: "Kelvin Guu, Kenton Lee, Zora Tung, Panupong Pasupat, Ming-Wei Chang"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2002.08909"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss", "lesson:embedding"]
+related: [{"id": "paper:rag", "reason": "文書を周辺化する自己回帰生成と比べる"}]
+sources: [{"title": "REALM: Retrieval-Augmented Language Model Pre-Training", "url": "https://arxiv.org/pdf/2002.08909v1", "locator": "retrieval-augmented pretraining、索引更新、open-domain QA"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 検索の正解ラベルを大量に集めずに学びたい
+
+REALMでは事前学習中から外部の文書を検索し、文書を読んで隠した語を予測します。人手で「この穴には文書Aが正解」と教えなくても、目標語を当てる助けになった文書へ検索確率を振り向けられます。検索するベクトルと読むモデルを、予測目的を通して結びます。
+
+<Formula tex={String.raw`p(y|x)=\sum_z p_{\rm ret}(z|x)\,p_{\rm read}(y|x,z)`} />
+
+## 二文書で計算すると何が増えるか
+
+教育例で検索確率がAとBに0.5ずつ、正しい語の読解確率がAで0.8、Bで0.2なら、混合確率は0.5です。読解器を固定し、Aの重みだけを0.75へ移せば0.75×0.8＋0.25×0.2＝0.65になります。正しい語の損失が下がる方向が、検索器への学習信号になります。
+
+文書を毎回すべてEncoderで再計算できないため、文書ベクトルを索引に保存し、訓練と非同期に更新します。古い索引を長く使えば検索結果と現在の文書Encoderにずれが生じます。さらに、予測に外部知識が要る箇所を隠さないと、読解器は検索を使わずに当てられます。
+
+## 評価は事前学習後に行う
+
+著者はopen-domain QAへFine-tuningし、三つの評価で比較手法に対して4〜16ポイントの精度改善を報告しました。検索資料を入れ替えやすい利点と、適切な資料を取得できるかは別です。上位に正しい文書がなくても読解器の事前知識で答えられるので、回答正解率と取得内容を両方記録します。

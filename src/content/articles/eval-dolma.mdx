@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-dolma"
+kind: "paper"
+title: "Dolmaの混合コーパスで処理の途中を比較する"
+description: "どこで性能が変わったかを追うため、出典混合とフィルタの変更を分離する。"
+domains: ["data", "evaluation"]
+aliases: ["dolma"]
+year: 2024
+originalTitle: "Dolma: an Open Corpus of Three Trillion Tokens for Language Model Pretraining Research"
+authors: "Luca Soldaini, Rodney Kinney, Akshita Bhagia, Dustin Schwenk, David Atkinson, Russell Authur, Ben Bogin, Khyathi Chandu, Jennifer Dumas, Yanai Elazar, Valentin Hofmann, Ananya Harsh Jha, Sachin Kumar, Li Lucy, Xinxi Lyu, Nathan Lambert, Ian Magnusson, Jacob Morrison, Niklas Muennighoff, Aakanksha Naik, Crystal Nam, Matthew E. Peters, Abhilasha Ravichander, Kyle Richardson, Zejiang Shen, Emma Strubell, Nishant Subramani, Oyvind Tafjord, Pete Walsh, Luke Zettlemoyer, Noah A. Smith, Hannaneh Hajishirzi, Iz Beltagy, Dirk Groeneveld, Jesse Dodge, Kyle Lo"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2402.00159"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:evaluation"]
+related: [{"id": "paper:eval-pile", "reason": "コーパスの重み付き成分を比較する"}]
+sources: [{"title": "Dolma: an Open Corpus of Three Trillion Tokens for Language Model Pretraining Research", "url": "https://arxiv.org/pdf/2402.00159v2", "locator": "source families・data curation、intermediate experiments"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 完成した巨大ファイルだけで比較できるか
+
+DolmaはWeb、学術、コード、書籍、百科事典などから約3兆Tokenをまとめるだけでなく、各成分をどう選別・重複除去し、混ぜたかを記録したコーパスです。目的は、別のモデルが改善したときに、データ作成上のどの操作が関係したかを実験できるようにすることです。
+
+## 「混ぜたら良くなった」を二つの仮説に分ける
+
+教育例では、Webだけを100単位読む条件に対し、Web 80とコード20を読む条件を作ります。後者でプログラム課題が改善しても、コード追加の働きと、Webを20減らした効果の組合せです。さらに重複処理も同時に替えれば原因は絞れません。
+
+<CalculationPath steps={[{"label": "同一出典で比較", "value": "重複除去の有無だけ替える"}, {"label": "同じ総予算で比較", "value": "出典の混合率を替える"}, {"label": "評価", "value": "一般文・コードなどで個別に損失を見る"}]} caption="教育用の実験設計。固定する条件はTokenizer、モデル、更新ステップを含みます。" />
+
+## 原論文で扱った検証単位
+
+著者は最終組成の説明に加え、中間段階のデータでモデルを訓練して、重複除去や品質・内容フィルタ等の判断を比較しました。処理ツールを公開したことで、成分の由来から加工後の結果を追いやすくしています。小規模な中間実験で選んだ設定が、大規模モデルや別言語でも最適とは限りません。除外前後の量と文の例を記録すると、評価点が上がった代わりに失った分布も点検できます。

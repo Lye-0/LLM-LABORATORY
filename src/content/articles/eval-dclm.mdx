@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-dclm"
+kind: "paper"
+title: "DataComp-LMで訓練データの選び方を同じ予算で競わせる"
+description: "固定した訓練・評価パイプラインによって、データ選択の寄与を比較する。"
+domains: ["data", "evaluation"]
+aliases: ["dclm"]
+year: 2024
+originalTitle: "DataComp-LM: In search of the next generation of training sets for language models"
+authors: "Jeffrey Li, Alex Fang, Georgios Smyrnis, Maor Ivgi, Matt Jordan, Samir Gadre, Hritik Bansal, Etash Guha, Sedrick Keh, Kushal Arora, Saurabh Garg, Rui Xin, Niklas Muennighoff, Reinhard Heckel, Jean Mercat, Mayee Chen, Suchin Gururangan, Mitchell Wortsman, Alon Albalak, Yonatan Bitton, Marianna Nezhurina, Amro Abbas, Cheng-Yu Hsieh, Dhruba Ghosh, Josh Gardner, Maciej Kilian, Hanlin Zhang, Rulin Shao, Sarah Pratt, Sunny Sanyal, Gabriel Ilharco, Giannis Daras, Kalyani Marathe, Aaron Gokaslan, Jieyu Zhang, Khyathi Chandu, Thao Nguyen, Igor Vasiljevic, Sham Kakade, Shuran Song, Sujay Sanghavi, Fartash Faghri, Sewoong Oh, Luke Zettlemoyer, Kyle Lo, Alaaeldin El-Nouby, Hadi Pouransari, Alexander Toshev, Stephanie Wang, Dirk Groeneveld, Luca Soldaini, Pang Wei Koh, Jenia Jitsev, Thomas Kollar, Alexandros G. Dimakis, Yair Carmon, Achal Dave, Ludwig Schmidt, Vaishaal Shankar"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2406.11794"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:evaluation"]
+related: [{"id": "paper:eval-fineweb", "reason": "別のデータ選別と評価を比較する"}]
+sources: [{"title": "DataComp-LM: In search of the next generation of training sets for language models", "url": "https://arxiv.org/pdf/2406.11794v4", "locator": "DCLM benchmark・model-based filtering・baseline results"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## データを良くしたのか、モデルを変えたのか
+
+新しいデータセットで強いモデルを作っても、モデル幅や訓練期間も変えたら、品質改善をデータに帰しにくくなります。DataComp-LMは候補コーパス、複数規模の訓練レシピ、共通の評価群をそろえ、データ選別の方法そのものを検証できる形にしました。著者はその枠組みでフィルタリングや重複除去を比較し、データとモデルのベースラインも提示しました。
+
+## 分類器はどう使われる？
+
+高品質とみなす正例群と対照文書から、候補が正例に似ている度合いを予測する分類器を作ります。教育例で候補100件にスコアを付け、上位30件を選ぶとします。30件を1回ずつ読む条件と、元の100件から無作為に30件読む条件で総Tokenをそろえます。スコアが高いこと自体が「正しい知識」を保証するわけではなく、正例の出典との近さも結果に影響します。
+
+<CalculationPath steps={[{"label": "候補データ", "value": "同じWebプール"}, {"label": "変更箇所", "value": "どの文書を訓練へ入れるか"}, {"label": "比較", "value": "共通のモデル・予算・評価で差を測る"}]} caption="モデルを訓練する前の分類器の精度と、訓練後の言語モデルの評価を分けます。" />
+
+## 著者が報告した証拠の範囲
+
+DCLM-Baselineは7Bモデルを2.6兆Tokenで学習し、MMLUの5-shot正解率64%を報告しました。著者によるMAP-Neoとの比較では6.6ポイント高く、学習計算量は40%少ないという結果です。これは同じモデル形状で一つのフィルタだけを替えたアブレーションとは異なる全体比較です。比較に使った例示数・評価スイート・重複排除を調べ、特定ベンチマークへの過適応を別の未使用課題で検査します。
