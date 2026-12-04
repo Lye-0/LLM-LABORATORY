@@ -19,6 +19,7 @@ sources: [{"title":"Right Answer, Wrong Mechanism: Detecting Pernicious Divergen
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import InterventionPlane from '../../components/articles/InterventionPlane.astro';
 
 ## 成功した介入の中に、仕込んだ近道を混ぜる
 
@@ -29,5 +30,7 @@ import Formula from '../../components/articles/Formula.astro';
 教育例で常にゼロのユニットが、介入した時だけ3を出し、最終スコアへ2倍で書くとする。出力差7のうち、このユニットを通常範囲のゼロへ戻して6が失われれば、その変更が効いた証拠になる。HPCは自然な実行で同じ出力を取る場合の範囲へ下流ユニットを制限し、介入の決定がどれだけ失われるかを調べる。入力の近傍距離だけを測る方法と異なり、どの段階で決定が壊れたかを検査する。
 
 ## 何を検出できなかったか
+
+<InterventionPlane />
 
 72条件・100,800介入の人工経路実験で、介入地点の距離指標のAUROCは.35–.47。単一ユニットの通常範囲を外れる経路でHPCは.99以上だったが、全ユニットが個別の範囲内に留まるケースでは失敗した。自然なモデルで未知の経路を同じ率で見つけられるという測定ではない。複数ユニットの同時パターンが自然かという問いが残る。

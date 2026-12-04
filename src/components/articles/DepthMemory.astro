@@ -1,0 +1,7 @@
+---
+const rows = [['最初の入力','2','2'],['第1回','+3','5 = 2 + 3'],['第2回','−1','4 = 2 + 3 − 1']];
+---
+<figure><table><caption>同じ一つのTokenが、モデルの深さ方向に通った履歴</caption><thead><tr><th>適用回</th><th>その段で書いた値</th><th>過去を含む出力</th></tr></thead>
+<tbody>{rows.map(r=><tr>{r.map((v,i)=>i===0?<th>{v}</th>:<td>{v}</td>)}</tr>)}</tbody></table>
+<figcaption>最終2行の出力の平均は4.5。更新だけを平均して入力に加えると3。重みの共有を同じにしても、何を保存するかで結果が変わる。</figcaption></figure>
+<style>figure{margin:1.4rem 0;overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:.55rem;text-align:left;border-bottom:1px solid currentColor}caption{text-align:left;font-weight:700;margin-bottom:.6rem}figcaption{margin-top:.65rem}</style>

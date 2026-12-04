@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-arloop-depth-window
+kind: paper
+title: ARLoopは一つのTokenで直近のどの深さを読み直すか
+description: 反復するブロックの重みを共有しながら、途中層の選び方に深さ方向の注意を使う。
+domains: [architectures, normalization]
+aliases: ["arloop-depth-window"]
+year: 2026
+originalTitle: "ARLoop: Fully-Open Pre-trained Looped Transformers with Attention Residuals"
+authors: "Yuekun Yao, Yupei Du, Dawei Zhu, Huan Sun"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2611.05234v1"}
+identifiers: ['arxiv:2611.05234']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-loopback-updates","reason":"重みを再利用する場所と深さ方向の情報の渡し方を比べる"}]
+sources: [{"title":"ARLoop: Fully-Open Pre-trained Looped Transformers with Attention Residuals","url":"https://arxiv.org/pdf/2611.05234v1","locator":"§3–4、Table 1、depth window"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DepthMemory from '../../components/articles/DepthMemory.astro';
+
+## 反復によって増えた途中状態にアクセスする
+
+同じ層を繰り返せば、保存する重みの個数を変えず実行深さを増やせる。ただし普通の残差加算で後段が受け取るのはそれまでの合計である。ARLoopは層の入力を作る際に深さ方向のAttentionを使い、選択的に過去の情報を呼び出す。時間方向の文脈窓を切る話ではない。
+
+<DepthMemory />
+
+教育例であるTokenの候補3値が2,5,4、指数スコアが1,2,1なら、完全な候補集合の平均は4。直近2つだけを見ると、分母を作り直して (2×5+4)/3≈4.67。古い層の情報が直近の表現に含まれることはあっても、除いた値2を個別に選ぶ経路はない。
+
+## 全履歴を残す方がよいとは限らない
+
+140Mでは1/3/5回、370Mでは1/3回の再帰などを比較し、FineWeb-Eduの保留Tokenでperplexityを測定した。著者は再帰深さが増えた条件で、深さの窓が全履歴と同等以上になる例を報告し、0.6Bと1.2Bでも事前学習を行った。この観察は固定Token予算・モデル・窓の設定に依存する。文中の過去Tokenを同じ幅に切ってもよいという結果ではない。

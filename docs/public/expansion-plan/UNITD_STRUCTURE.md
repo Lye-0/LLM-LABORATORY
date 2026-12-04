@@ -35,3 +35,9 @@
 10論文で因果抽象化・IIT・DASとRAVEL、部分空間の反例と人工経路診断、Tracr・InterpBench・TracrBench、媒介分析を接続。6技術で介入時の分母、射影、属性の同時達成、相互作用、辺回収、各座標の範囲と同時分布を扱った。
 
 独立担当は交換後に元の答え5と供給側8から10を作る過程、斜めの射影、自然な入力時に静かな経路の効果6、ABAでの自己を含む数え方、機能回収と辺回収の違いを確認。D累計92 MDX・64数式を検査した。
+
+## 第7組　深さ方向の残差履歴と重みの共有
+
+10論文はDenseFormer、ResiDual、Hyper-Connections、Subformer、Relaxed Recursive Transformers、Mixture-of-Recursions、Loop-μP、ARLoop、Loopback、Fixed Universal Transformers。6技術で履歴中の実効係数、相関、活動する因果ペア、深さ別アダプタの保存量、窓の候補、ストリーム混合のランクを検算した。既存のAttention Residuals・Universal Transformers・mHCの記事にもリンクを追加した。
+
+独立担当は2本の残差を(2,8)へ書き戻す計算、活動中の7行・21枠、深さ方向の履歴の平均4と14/3を読み取れた。総保存数と適用回数、計算の仮定と実験条件を確認した。第6組の介入による座標組み換えに座標図も追加した。担当のD合計70論文・38技術。108 MDX・74数式のコンパイルを確認した。統合サイトの表示・保護・性能は全体の記録を参照。

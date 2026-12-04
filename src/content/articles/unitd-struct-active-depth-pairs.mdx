@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-active-depth-pairs
+kind: technology
+title: 再帰を続けるToken数から、因果Attentionの有効な組を数える
+description: 正方形の枠、因果マスク通過後の組、KVを別の段から読む場合を分ける。
+domains: [architectures, normalization]
+aliases: ["active-depth-pairs"]
+status: published
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-mixture-of-recursions","reason":"深さを通る実際のモデルと原典の実験を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2507.10524","locator":"反復する層・深さ方向の履歴"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+活動中の位置が4,2,1と減る3段を考える。同じ活動集合の中で自分以前を読むなら、順序を保ったn個の位置が作る因果ペア数はn(n+1)/2。合計は10+3+1=14で、毎段4個なら30となる。
+
+<Formula tex={String.raw`P=\sum_r\sum_{i\in Q_r}|\{j\in K_r:j\le i\}|`} />
+
+同じ活動数でも、QueryとKeyの集合が違う方式では値が変わる。第2段で位置2,4のQueryが最初の4位置すべてのKeyを再利用できれば、2番は2件、4番は4件、計6件。同段の活動位置2,4だけへ注意する3件とは違う。スコアの個数から端末の時間へ換算するにはKV転送やバッチの詰め方も測る。

@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-loopback-updates
+kind: paper
+title: Loopback Transformerは履歴に全出力と差分のどちらを書くか
+description: ブロック入力を別経路で残し、更新の総強度と各更新への配分を切り離す。
+domains: [architectures, normalization]
+aliases: ["loopback-updates"]
+year: 2026
+originalTitle: "Loopback Transformer: Towards a Unified View of Residual Looped Transformers"
+authors: "Xuan Ouyang, Zefan Cai, Chenlong Zhang, Cheng Luo, Ke Wan, Junjie Hu"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2611.07226v1"}
+identifiers: ['arxiv:2611.07226']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-arloop-depth-window","reason":"重みを再利用する場所と深さ方向の情報の渡し方を比べる"}]
+sources: [{"title":"Loopback Transformer: Towards a Unified View of Residual Looped Transformers","url":"https://arxiv.org/pdf/2611.07226v1","locator":"§3–5、ClimbMixと実行深さを揃えた比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DepthMemory from '../../components/articles/DepthMemory.astro';
+
+## 同じ履歴を二度数えていないか
+
+最初の値2、更新が順に+3、−1とする。各ブロックの**出力**を保存した表には5と4が並ぶ。後の4に初期値と前の更新が既に含まれるので、二行を混ぜると前の更新の強度も暗黙に変わる。一方、変化量だけ保存すれば初期値を一回だけ通し、更新の配分を別に選べる。
+
+<DepthMemory />
+
+教育例で更新への総重量γ、古い更新への配分pとすれば、結果は 2+γ[3p−(1−p)]。γ=1、p=.5なら3。pを固定してγだけを0にすれば元の2に戻る。元値を残すこと、変更量の総和を決めること、どの変更を選ぶかを独立に追える。
+
+## 著者は何を等しくしたか
+
+Loopbackは幾何減衰による更新総量と近時性の事前傾向を持ち、Attentionで更新への配分を学習する。ClimbMixで学習Tokenと実行深さを合わせ、191M〜3Bの参照規模で通常Transformerより低い検証損失を報告した。比較した40–75%のパラメータ数は埋め込みと出力Headを除くTransformer部分の値であり、全ファイルの大きさの比ではない。

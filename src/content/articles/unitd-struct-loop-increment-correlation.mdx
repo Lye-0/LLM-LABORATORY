@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-loop-increment-correlation
+kind: technology
+title: ループ回数を増やしたときの残差の分散を計算する
+description: 共有ブロックの出力間相関を仮定して、独立な場合と同方向に寄る場合の間を追う。
+domains: [architectures, normalization]
+aliases: ["loop-increment-correlation"]
+status: published
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-loop-residual-scaling","reason":"深さを通る実際のモデルと原典の実験を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2606.18524","locator":"反復する層・深さ方向の履歴"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+4回の更新の分散がすべて1で、異なる回の相関がいずれもρなら、和の分散は4+12ρとなる。同じ4回でもρ=0で4、ρ=.5で10、ρ=1で16。標準偏差はそれぞれ2、約3.16、4である。
+
+<Formula tex={String.raw`\mathrm{Var}\left(N^{-1}\sum_{j=1}^N u_j\right)=\sigma^2\left(\rho+(1-\rho)/N\right)`} />
+
+各回を1/Nに縮めてもρ=.5なら4回平均の分散は.625であって.25ではない。実データでは相関は時刻ごとに違うので共分散行列の全要素を足して求める。訓練時の勾配や最適学習率は、この例の順伝播の分散だけでは決まらない。

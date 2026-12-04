@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-depth-history-double-count
+kind: technology
+title: 過去の出力を混ぜると、古い更新は何回含まれるか
+description: 全出力と差分の重みを展開し、履歴を読んだときの実効係数を計算する。
+domains: [architectures, normalization]
+aliases: ["depth-history-double-count"]
+status: published
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-loopback-updates","reason":"深さを通る実際のモデルと原典の実験を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2611.07226","locator":"反復する層・深さ方向の履歴"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DepthMemory from '../../components/articles/DepthMemory.astro';
+
+<DepthMemory />
+
+初期値x、2回の差分をu,vとする。履歴の全出力はx+uとx+u+v。これらをpと1−pで混ぜれば x+u+(1−p)v。古い更新uには両方の経路があり、その係数は1。一方、差分だけを混ぜて初期値に足すとx+pu+(1−p)vになる。
+
+<Formula tex={String.raw`\sum_{t=1}^T a_t h_t=\left(\sum_t a_t\right)x+\sum_{j=1}^T\left(\sum_{t\ge j}a_t\right)u_j,\quad h_t=x+\sum_{j\le t}u_j`} />
+
+図でp=.5なら全出力から4.5、差分から3となる。これが特定のモデルの実測値ということではない。比較する残差設計で何を履歴へ書き、どの重みを掛けているかを判断する検算である。

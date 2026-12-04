@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-denseformer-depth-average
+kind: paper
+title: DenseFormerは、どの深さの出力を次の層へ渡すか学ぶ
+description: Tokenどうしの参照と区別し、同じ位置の過去の層出力を学習した係数で足す。
+domains: [architectures, normalization]
+aliases: ["denseformer-depth-average"]
+year: 2024
+originalTitle: "DenseFormer: Enhancing Information Flow in Transformers via Depth Weighted Averaging"
+authors: "Matteo Pagliardini, Amirkeivan Mohtashami, Francois Fleuret, Martin Jaggi"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2402.02622v2"}
+identifiers: ['arxiv:2402.02622']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-arloop-depth-window","reason":"重みを再利用する場所と深さ方向の情報の渡し方を比べる"}]
+sources: [{"title":"DenseFormer: Enhancing Information Flow in Transformers via Depth Weighted Averaging","url":"https://arxiv.org/pdf/2402.02622v2","locator":"Depth Weighted Averaging、OpenWebText2、表1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DepthMemory from '../../components/articles/DepthMemory.astro';
+
+## 遠い層の出力を直接読めるようにする
+
+通常の残差接続では次の層は直前の残差ストリームを受け取る。DenseFormerのDWAは、そこに至るまでのブロック出力を残し、学んだスカラー係数で混合した結果を次へ渡す。混合する行列の横幅は隠れ次元、並べる方向は層番号である。過去のTokenを参照するSelf-Attentionとは軸が違う。
+
+<DepthMemory />
+
+二つの出力5と4に係数.25と.75を割り当てれば入力は4.25。各係数は訓練で決まり、すべてのTokenに共通に適用される。Softmaxで作った確率とみなす制約はない。すべての履歴を読むコストを抑えるため、参照する深さを間引いたり、DWAを入れる周期を変えたりする。
+
+## ブロック数を固定した場合と精度を揃えた場合
+
+OpenWebText2での比較では48ブロックのDenseFormerに、通常構成では72ブロックが同程度のperplexityに必要だった。追加の係数はわずかでも、過去出力の保存・読み出しは発生する。追加係数の個数だけから推論時の速度やメモリを決めず、同じ深さと同じ精度のどちらを揃えた比較かを確認する。
