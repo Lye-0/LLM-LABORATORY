@@ -1,0 +1,32 @@
+---
+uid: "paper:unitd-systems-fp8formats"
+kind: "paper"
+title: "FP8の8 bitを指数と仮数のどちらに配る？"
+description: "E4M3とE5M2の表現できる範囲と1付近の刻みを比べ、ForwardとBackwardで形式を使い分ける背景を読む。"
+domains: ["systems","optimization"]
+aliases: ["fp8formats","FP8 Formats for Deep Learning"]
+year: 2022
+originalTitle: "FP8 Formats for Deep Learning"
+authors: "Paulius Micikevicius, Dusan Stosic, Neil Burgess, Marius Cornea, Pradeep Dubey, Richard Grisenthwaite, Sangwon Ha, Alexander Heinecke, Patrick Judd, John Kamalu, Naveen Mellempudi, Stuart Oberman, Mohammad Shoeybi, Michael Siu, Hao Wu"
+version: "arXiv 2022年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2209.05433"}
+identifiers: ["arxiv:2209.05433"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FP8 Formats for Deep Learning","url":"https://arxiv.org/pdf/2209.05433","locator":"形式の定義表と各モデルでの訓練評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:train-mixed-precision","reason":"乗算・累積・更新値で精度を使い分ける基礎へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import FloatingGridSteps from '../../components/articles/FloatingGridSteps.astro';
+
+## 「8bitに入る」と「小さい差を読める」は違う
+
+浮動小数点の指数はおおまかな桁、仮数部はその桁内の刻みを決めます。どちらの形式も符号に1 bitを使いますが、残る7 bitの配分が異なります。原論文のE4M3は無限大の符号化を省くなど、IEEEと異なる特殊値の設計も含みます。
+
+<EvaluationMarks axes={["指数/仮数","1の次の正規数","最大有限値"]} rows={[{"label":"E4M3","cells":["4/3",{"text":"1.125","focus":true},"448"]},{"label":"E5M2","cells":["5/2","1.25",{"text":"57,344","focus":true}]}]} caption="比較は論文で指定された形式の値。バイアスやNaNの符号化が違う別のFP8変種まで同じ上限とは限らない。" />
+
+<FloatingGridSteps />
+
+1.13を近い数へ丸めるならE4M3は1.125、E5M2は1.25。ところが500という広い値はE4M3の最大値を超えます。論文はCNN・RNN・Transformer、最大175Bの言語モデルを含む訓練を検査しました。FP8の行列積を使うことは、損失やoptimizerの全てを同じ8bitで計算することと同義ではありません。

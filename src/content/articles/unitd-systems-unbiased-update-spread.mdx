@@ -1,0 +1,23 @@
+---
+uid: "technology:unitd-systems-unbiased-update-spread"
+kind: "technology"
+title: "平均が同じ低精度の更新を、二乗誤差でも比べる"
+description: "候補値と選択確率から一歩の勾配の期待値と分散を別々に求める。"
+domains: ["systems","optimization"]
+aliases: ["quantized gradient variance","unbiased estimator"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-quartet2","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation","url":"https://arxiv.org/pdf/2601.22813","locator":"unbiased gradient estimationの評価"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+真の勾配が−0.5の座標を考えます。ある推定器は0と−1を半分ずつ返し、別の推定器は0を75%、−2を25%の確率で返すとします。
+
+<EvaluationMarks axes={["平均","平均二乗誤差","1回の大きな揺れ"]} rows={[{"label":"0または−1","cells":["−0.50","0.25","0.50"]},{"label":"0または−2","cells":[{"text":"−0.50","focus":true},{"text":"0.75","focus":true},"1.50"]}]} caption="後者の誤差二乗は0.75×0.5²＋0.25×1.5²＝0.75。両者とも平均の偏りは0。" />
+
+学習率ηを掛ければ更新値の誤差分散はη²倍になります。独立なサンプルを平均して分散を抑える場合と、ブロックでscaleを共有するために複数座標の誤差が同時に動く場合では、多数の値を足した際の影響が異なります。元論文の大きな行列積を評価するときは、単一要素が無偏かだけでなく、推定した勾配の方向とばらつきを調べます。
+
+
+二座標の丸め誤差が各々±0.5で平均0でも、両方が同じ符号で揺れるなら和は±1、分散は1です。反対の符号で揺れるなら和は常に0、分散も0。独立なら和の分散は0.25＋0.25＝0.5です。同じ各要素のMSEでも、内積や勾配の和を推定する精度は共分散で変わります。

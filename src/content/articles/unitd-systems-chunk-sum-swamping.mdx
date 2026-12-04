@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-chunk-sum-swamping"
+kind: "technology"
+title: "長い内積で小さい項が累積から消えたかを調べる"
+description: "同じ積のリストを別の順序に分け、低精度で和を取った結果を高精度基準と比較する。"
+domains: ["systems","optimization"]
+aliases: ["swamping","chunk accumulation"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-fp8chunk","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Training Deep Neural Networks with 8-bit Floating Point Numbers","url":"https://arxiv.org/pdf/1812.08011","locator":"chunk-based accumulation"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+101.0と0.02を足して最近傍の小数第1位まで残す、説明用の固定精度を考えます。0.02が10個あるとき、基準の和は101.2です。一個ずつ101.0に足すと101.02→101.0を10回繰り返し、結果は101.0になります。
+
+<EvaluationMarks axes={["部分和の精度","小さい10項をどう扱うか","最後の値"]} rows={[{"label":"各加算で丸める","cells":["毎回小数第1位","大きい累積へ順に加算","101.0"]},{"label":"区間内を高めの精度に保つ","cells":["区間内は小数第2位","0.02×10＝0.20",{"text":"101.2","focus":true}]}]} caption="この玩具例では部分和を作る精度も指定した。固定小数点の同じ粗い丸めをすべての段に適用すれば、小項をまとめるだけで必ず回復するわけではない。" />
+
+浮動小数点なら部分和自体が小さいときほど絶対刻みも小さくなります。その性質を使うchunkと、全積を高精度で累積する方法の費用は違います。実装の検査では元の乗算で既に落ちた精度と、積は残っているのに足すと消えた分を、別々の高精度基準に照らします。

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-group-scale-outlier"
+kind: "technology"
+title: "大きい一要素が、同じブロックの小さい活性を消す条件"
+description: "共有scaleの選び方を二通りに変え、丸め前と復元後を全要素で比べる。"
+domains: ["systems","optimization"]
+aliases: ["block scale outlier","shared exponent"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-microscale","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Microscaling Data Formats for Deep Learning","url":"https://arxiv.org/pdf/2310.10537","locator":"per-block scalingと精度評価"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+説明用に局所表現値を0、1、2、3の整数とし、各ブロックの最大が3になるscaleを選びます。元の値(0.9,1.2,12)を一群で表すならscale＝4です。
+
+<EvaluationMarks axes={["ブロック","scale","丸めた整数","復元"]} rows={[{"label":"全員一組","cells":["0.9,1.2,12","4","0,0,3 → (0,0,12)"]},{"label":"小さい二つ","cells":["0.9,1.2","0.4","2,3 → (0.8,1.2)"]},{"label":"大きい値単独","cells":["12","4","3 → 12"]}]} caption="機構を見せる整数による教育例。MXFP4のコードブックには整数以外の値もある。" />
+
+群を分けると小さい1.2を表現できましたが、保存するscaleは一つ増えます。推論や訓練で最適な粒度は、外れ値の分布、転送コスト、どの軸でまとめるかに依存します。scaleが決まった後の丸め誤差と、極端に小さい値へ使える表現範囲そのものがなくなる場合を区別します。

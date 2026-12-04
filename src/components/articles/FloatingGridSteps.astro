@@ -1,0 +1,8 @@
+---
+const rows=[{name:'E4M3',ticks:8},{name:'E5M2',ticks:4}];
+---
+<figure><svg viewBox="0 0 410 160" role="img" aria-label="1から2まではE4M3で8区間、E5M2で4区間。1.13に最も近い値はそれぞれ1.125と1.25。">
+{rows.map(({name,ticks},i)=><g transform={`translate(0,${i*63})`}><text x="4" y="47">{name}</text><path d="M66 42H386" stroke="var(--line)" stroke-width="2"/>{Array.from({length:ticks+1},(_,j)=><g><path d={`M${66+320*j/ticks} 35v14`} stroke="var(--text)"/>{(j===0||j===1||j===ticks)&&<text x={66+320*j/ticks} y="65" text-anchor="middle">{1+j/ticks}</text>}</g>)}<circle cx={66+320/ticks} cy="42" r="4" fill="var(--accent)"/></g>)}
+<path d="M107.6 25v90" stroke="var(--accent)" stroke-dasharray="3 4"/><text x="110" y="18">同じ実数 1.13</text>
+</svg><figcaption>丸印は各形式で1.13を最も近い値へ丸めた結果。指数が変わる区間では目盛りの間隔も変わる。</figcaption></figure>
+<style>svg{width:min(100%,34rem);height:auto;display:block}text{fill:var(--text);font:13px system-ui}figcaption{color:var(--muted)}</style>

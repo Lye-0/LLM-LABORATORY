@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-quartet2"
+kind: "paper"
+title: "Quartet IIで、4bitの勾配推定の平均とばらつきを同時に考える"
+description: "無偏な二つの推定が同じ精度とは限らない理由から、NVFP4のブロックを扱うMS-EDENへ進む。"
+domains: ["systems","optimization"]
+aliases: ["quartet2","Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation"]
+year: 2026
+originalTitle: "Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation"
+authors: "Andrei Panferov, Erik Schultheis, Soroush Tabesh, Dan Alistarh"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2601.22813"}
+identifiers: ["arxiv:2601.22813"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Quartet II: Accurate LLM Pre-Training in NVFP4 by Improved Unbiased Gradient Estimation","url":"https://arxiv.org/pdf/2601.22813","locator":"MS-EDEN debiasing、NVFP4 linear layersと実行カーネル"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-fp4all","reason":"最近傍と確率丸めの使い分けへ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 推定した勾配の平均が正しければ、どれでも同じか
+
+真のスカラー勾配が1で、二つの推定器はどちらも平均1とします。0か2を半々で返す方式と、0.5か1.5を半々で返す方式では、単発のステップの揺れが違います。
+
+<EvaluationMarks axes={["返し得る値","期待値","平均二乗誤差"]} rows={[{"label":"推定器A","cells":["0 と 2","1","1"]},{"label":"推定器B","cells":["0.5 と 1.5","1",{"text":"0.25","focus":true}]}]} caption="教材の架空推定器。MS-EDENそのものの出力表ではなく、「無偏」の条件だけでは決まらない量を示す。" />
+
+著者のMS-EDENは回転・量子化したベクトルへの補正係数をmicro-scale形式に合わせ、表現可能な値を活用しながら勾配推定を無偏化します。Quartet IIで主要な行列積をNVFP4にし、1.9Bパラメータ・38B Tokenまでの学習を評価。Blackwell上の専用カーネルで最大4.2倍の対BF16速度を報告しました。学習全体の所要時間とカーネル単体の速度は同じではありません。

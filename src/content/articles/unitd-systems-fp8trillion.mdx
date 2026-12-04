@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-fp8trillion"
+kind: "paper"
+title: "長いFP8学習でSwiGLUの外れ値が遅れて現れるのはなぜか"
+description: "二つの分岐の積の増幅と、関数の出力を保ちながら中間の尺度を変えるSmooth-SwiGLUの狙いを追う。"
+domains: ["systems","optimization"]
+aliases: ["fp8trillion","Scaling FP8 training to trillion-token LLMs"]
+year: 2024
+originalTitle: "Scaling FP8 training to trillion-token LLMs"
+authors: "Maxim Fishman, Brian Chmiel, Ron Banner, Daniel Soudry"
+version: "ICLR 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/f48b5133e89854a9e97cc22a6db83f25-Abstract-Conference.html"}
+identifiers: ["arxiv:2409.12517"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Scaling FP8 training to trillion-token LLMs","url":"https://arxiv.org/pdf/2409.12517","locator":"SwiGLUのalignmentと長期訓練、Smooth-SwiGLU、Gaudi2実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-fp8formats","reason":"FP8の上限と局所の刻みを読み直す"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 初期の数千ステップが安定なら、最後まで大丈夫か
+
+SwiGLU型MLPでは活性化したゲートとup分岐を要素ごとに掛けます。同じチャネルで両方が大きいと、通過後に大きな値ができます。著者は長期間の訓練で一部の重みの向きが揃い、この現象が強まることを分析しました。
+
+<EvaluationMarks axes={["ゲート後の値","up分岐","積","後段の重みとの積"]} rows={[{"label":"元の表現","cells":["8","8","64","64×0.25＝16"]},{"label":"等価な尺度の教育例","cells":["8","2","16",{"text":"16×1＝16","focus":true}]}]} caption="線形なup分岐とdown側の対応する重みに逆向きの倍率を入れた教育例。SiLUの入力を自由に縮めてよいという意味ではない。" />
+
+論文はSmooth-SwiGLUとAdamの両モーメントのFP8化を組み合わせ、7Bモデルを256基のGaudi2で訓練。最大2兆Tokenに及ぶ長期条件を調べ、BF16並みの結果と最大約34%のthroughput改善を報告しました。短いrunでも後の外れ値が起きないと判断することはできません。

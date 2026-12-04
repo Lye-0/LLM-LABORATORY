@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-fp8chunk"
+kind: "paper"
+title: "8bitの積を足すとき、小さい加算項はどこで消える？"
+description: "内積の部分和を短い区間に分け、丸めに埋もれる更新を抑える方法を読む。"
+domains: ["systems","optimization"]
+aliases: ["fp8chunk","Training Deep Neural Networks with 8-bit Floating Point Numbers"]
+year: 2018
+originalTitle: "Training Deep Neural Networks with 8-bit Floating Point Numbers"
+authors: "Naigang Wang, Jungwook Choi, Daniel Brand, Chia-Yu Chen, Kailash Gopalakrishnan"
+version: "NeurIPS 2018掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2018/hash/335d3d1cd7ef05ec77714a215134914c-Abstract.html"}
+identifiers: ["arxiv:1812.08011"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Training Deep Neural Networks with 8-bit Floating Point Numbers","url":"https://arxiv.org/pdf/1812.08011","locator":"chunk-based accumulation・floating-point stochastic rounding"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:train-mixed-precision","reason":"累積精度が入力の精度と異なる理由を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一つずつ足す順番を変えると答えも変わる
+
+浮動小数点の刻みは絶対値とともに大きくなります。二進16bitの例で2048付近の刻みは2なので、丸めは最近偶数とし、2048に1を足すと2048に戻ります。1ずつ何度も加えると寄与が失われます。
+
+<EvaluationMarks axes={["入力","局所和","最後の表現値"]} rows={[{"label":"逐次加算","cells":["2048＋1＋1","2048＋1が2048",{"text":"2048","focus":true}]},{"label":"小さい項を先にまとめる","cells":["2048＋(1＋1)","小区間の和2",{"text":"2050","focus":true}]}]} caption="教育例はFP16の累積。著者の方式は実際の多数の積に対し短いchunkの部分和を作る。" />
+
+原論文は積の入力を8bitにし、累積と重み更新には16bitや確率丸めを組み合わせて、複数のDNN学習の精度を調べました。短い区間に切ると大きい累積へ小項を入れる回数を減らせますが、近接した巨大な正負値の差など全ての誤差が消えるわけではありません。報告された2–4倍は将来のプラットフォームのthroughputの可能性であり、全訓練の実測倍率と取り違えません。

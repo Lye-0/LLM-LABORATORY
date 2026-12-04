@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-microscale"
+kind: "paper"
+title: "Microscalingで、一つの指数を小さなブロック全体に共有する"
+description: "各要素の値と共通scaleの積を復元し、共有する範囲が狭すぎても広すぎても費用が生じることを示す。"
+domains: ["systems","optimization"]
+aliases: ["microscale","Microscaling Data Formats for Deep Learning"]
+year: 2023
+originalTitle: "Microscaling Data Formats for Deep Learning"
+authors: "Bita Darvish Rouhani, Ritchie Zhao, Ankit More, Mathew Hall, Alireza Khodamoradi, Summer Deng, Dhruv Choudhary, Marius Cornea, Eric Dellinger, Kristof Denolf, Stosic Dusan, Venmugil Elango, Maximilian Golub, Alexander Heinecke, Phil James-Roxby, Dharmesh Jani, Gaurav Kolhe, Martin Langhammer, Ada Li, Levi Melnick, Maral Mesmakhosroshahi, Andres Rodriguez, Michael Schulte, Rasoul Shafipour, Lei Shao, Michael Siu, Pradeep Dubey, Paulius Micikevicius, Maxim Naumov, Colin Verrilli, Ralph Wittig, Doug Burger, Eric Chung"
+version: "arXiv 2023年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2310.10537"}
+identifiers: ["arxiv:2310.10537"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Microscaling Data Formats for Deep Learning","url":"https://arxiv.org/pdf/2310.10537","locator":"MX形式の定義表とdot productの評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-fp8formats","reason":"一要素内の指数と仮数の分担へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 4bitでは表せない大きさをどこに持つか
+
+MX形式は低bitの各要素に加えて小さな群ごとのscaleを保持します。MXFP4の仕様例は32要素に8bitのE8M0 scaleを一つとし、要素はE2M1です。復元値は共有scale×各要素の値。グループ内の比率までは共有scaleだけでは表現できません。
+
+<EvaluationMarks axes={["要素の局所値","共通scale","復元される値"]} rows={[{"label":"一つのブロック","cells":["(1, 2, −0.5)","4",{"text":"(4, 8, −2)","focus":true}]},{"label":"同じ局所値を別の群で使う","cells":["(1, 2, −0.5)","0.5","(0.5, 1, −0.25)"]}]} caption="教育例は見やすい3要素に縮小。仕様の32要素なら4 bit×32＋8 bit＝136 bit、平均4.25 bit/要素。" />
+
+論文はさまざまなMXの個別形式、ブロックでの内積、モデルの訓練・推論での精度を評価しました。極端に大きい一要素を同じブロックに入れれば、他の小さい値が粗くなることがあります。グループごとの最大値収集とscaleの読取りも実装の費用です。

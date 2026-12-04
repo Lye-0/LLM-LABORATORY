@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-binade-ulp"
+kind: "technology"
+title: "浮動小数点の刻みは、2のべき乗をまたぐとどう変わるか"
+description: "正規数の隣接間隔を指数と仮数から計算し、「一定の小数点以下桁数」という読み違いを避ける。"
+domains: ["systems","optimization"]
+aliases: ["binade","ULP","floating point spacing"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-fp8formats","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"FP8 Formats for Deep Learning","url":"https://arxiv.org/pdf/2209.05433","locator":"FP8 binary interchange formats"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+仮数の小数部が3 bitなら、正規数は各区間で8段階に分かれます。1以上2未満では1/8刻み、2以上4未満では1/4刻みです。指数を使うことで大きな数も表せる代わりに、絶対誤差の細かさは一定ではありません。
+
+<EvaluationMarks axes={["区間","間隔","直前・数値・直後"]} rows={[{"label":"1以上2未満","cells":["1～2","0.125","1.75、1.875、2"]},{"label":"2以上4未満","cells":["2～4","0.25",{"text":"2、2.25、2.5","focus":true}]}]} caption="境界2の左右の幅は非対称。1.875と2.25の単純な中点を、2の丸め範囲の中心とはみなせない。" />
+
+2に小さな正の更新0.10を足しても2.10は2へ戻り、負の更新−0.10を足した1.90は1.875のほうへ丸められます。これは境界の両側の表現間隔の差です。ここでは正規数と最近傍丸めを扱い、ゼロ近傍のsubnormalでは異なる間隔規則を確かめます。

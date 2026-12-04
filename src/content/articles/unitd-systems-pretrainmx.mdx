@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-pretrainmx"
+kind: "paper"
+title: "MXFP4のどこで学習が崩れるかを、三つの行列積から切り分ける"
+description: "前向き、入力勾配、重み勾配の三経路を別々に低精度化し、どこに回転を入れるかで安定性が変わる実験を読む。"
+domains: ["systems","optimization"]
+aliases: ["pretrainmx","Pretraining large language models with MXFP4 on Native FP4 Hardware"]
+year: 2026
+originalTitle: "Pretraining large language models with MXFP4 on Native FP4 Hardware"
+authors: "Musa Cim, Sarthak Arora, Poovaiah Palangappa, Miro Hodak, Ravi Dwivedula, Meena Arunachalam, Mahmut Taylan Kandemir"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.09825"}
+identifiers: ["arxiv:2605.09825"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Pretraining large language models with MXFP4 on Native FP4 Hardware","url":"https://arxiv.org/pdf/2605.09825","locator":"Fprop/Dgrad/Wgradの比較・MI355XのLlama 3.1–8B/C4"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-fp4all","reason":"確率丸めの効果を別の形式・機材で検査した研究と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 行列積を一つずつ切り替えると何を特定できる？
+
+Y=XWならForwardとBackwardには三つの異なる積があります。ひとつの訓練損失だけでは、どの入力の量子化が原因かは見えません。著者らは他条件を固定して、FP4の適用範囲を段階的に増やし比較しました。
+
+<EvaluationMarks axes={["行列積","必要な入力","誤差が届く先"]} rows={[{"label":"Fprop","cells":["X と W","次の層の状態"]},{"label":"Dgrad","cells":["dY と Wᵀ","前の層へ渡す勾配"]},{"label":"Wgrad","cells":["Xᵀ と dY",{"text":"この重みの将来の更新","focus":true}]}]} caption="2行のスカラー例 X=(1,2), dY=(0.2,0.1)ならWgradは0.4。小さいdYが偏れば、複数行の誤差が同じ更新で足し合わされる。" />
+
+AMD MI355X上のLlama 3.1–8B・C4の研究では、FpropとDgradのみの場合と比べ、WgradをFP4化した場合に劣化が強く出ました。調べた設定では確率丸めやランダムHadamard回転だけでは安定せず、決定的Hadamard回転が回復に寄与しました。別形式や異なるoptimizerでの全FP4学習を否定する実験ではなく、比較で固定された数値経路を読む必要があります。

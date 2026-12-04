@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-mpadam"
+kind: "paper"
+title: "M+Adamで、足しても丸め落ちる重みと、掛けてもゼロから動けない重みを更新する"
+description: "大きな重みと符号反転で失敗する条件を、加法・乗法の両方の更新から調べる。"
+domains: ["systems","optimization"]
+aliases: ["mpadam","M+Adam: Low-Precision Training via Additive-Multiplicative Optimization"]
+year: 2026
+originalTitle: "M+Adam: Low-Precision Training via Additive-Multiplicative Optimization"
+authors: "Xiaoyuan Liang, Sebastian Loeschcke, Mads Toftrup, Anima Anandkumar"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2607.10611"}
+identifiers: ["arxiv:2607.10611"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"M+Adam: Low-Precision Training via Additive-Multiplicative Optimization","url":"https://arxiv.org/pdf/2607.10611","locator":"additive/multiplicative update、低精度master weightの実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:train-mixed-precision","reason":"高精度のmaster weightを残す対策と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 重みを低精度のまま保存する場合の二つの行き止まり
+
+仮に8付近で表現できる値が8と9なら、重み8に0.1を何度加えても毎回8へ戻ることがあります。相対的な倍率を使えば大きな値に見合う変化を作りやすくなりますが、正の倍率だけを掛けている限りゼロから抜け出せず、符号も変わりません。
+
+<EvaluationMarks axes={["初期値","加法・丸めの例","正の乗法の例"]} rows={[{"label":"大きい値8","cells":["8＋0.1 → 8","8×1.125 → 9"]},{"label":"ゼロ","cells":["0＋0.5 → 0.5",{"text":"0×1.125＝0","focus":true}]},{"label":"負から正へ","cells":["−0.5＋1＝0.5","正倍率では負のまま"]}]} caption="表現値の例は説明用。著者の実際の係数・丸めは論文の更新則と使用形式による。" />
+
+M+Adamは加法と乗法を組み合わせ、低精度のまま持つ重みがこの二つの極端な条件でも学習できるよう設計しました。LLaMA型60M–1Bの事前学習でBF16、FP8、FP4のmaster weightと複数の学習予算を比較しています。局所的にゼロ更新を避けることと、非凸モデルでどんな設定でも最適解へ達することは異なります。

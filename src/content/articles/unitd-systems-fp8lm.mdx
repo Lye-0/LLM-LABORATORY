@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-fp8lm"
+kind: "paper"
+title: "FP8-LMで、行列積の入力から勾配・状態・通信へ8bitを広げる"
+description: "訓練の各段階で何を常駐させ、いつ高精度に戻すかを分け、メモリの削減率を読む。"
+domains: ["systems","optimization"]
+aliases: ["fp8lm","FP8-LM: Training FP8 Large Language Models"]
+year: 2023
+originalTitle: "FP8-LM: Training FP8 Large Language Models"
+authors: "Houwen Peng, Kan Wu, Yixuan Wei, Guoshuai Zhao, Yuxiang Yang, Ze Liu, Yifan Xiong, Ziyue Yang, Bolin Ni, Jingcheng Hu, Ruihang Li, Miaosen Zhang, Chen Li, Jia Ning, Ruizhe Wang, Zheng Zhang, Shuguang Liu, Joe Chau, Han Hu, Peng Cheng"
+version: "arXiv 2023年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2310.18313"}
+identifiers: ["arxiv:2310.18313"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FP8-LM: Training FP8 Large Language Models","url":"https://arxiv.org/pdf/2310.18313","locator":"FP8利用の三段階・GPT-175BとH100比較"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:train-mixed-precision","reason":"高精度マスタ重みの役割を確かめる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 積が8bitでも、なぜ常駐メモリはまだ大きい？
+
+学習では重み以外に、勾配、Adamの過去情報、次のBackwardに必要な活性も保持します。FP8-LMは低精度化の範囲を段階的に広げて、このどこでメモリと通信を減らせるかを調べました。
+
+<EvaluationMarks axes={["Tensor","値を置く期間","数値面で検査すること"]} rows={[{"label":"行列積の入力","cells":["演算中","scale内の最大・最小"]},{"label":"勾配","cells":["Backwardから更新・同期まで","小さい値が失われるか"]},{"label":"optimizerの状態","cells":["複数ステップにまたがる",{"text":"丸め誤差が将来の更新へ残るか","focus":true}]}]} caption="同じ100万要素でも16bitと8bitでは2 MB対1 MB。実際はscaleや高精度コピーを必要とする場所もある。" />
+
+論文のH100上のGPT-175B比較で、採用したBF16 Megatron-LM構成より実メモリを39%削減、訓練を75%高速化したと報告しました。FP8化したTensorの総Byteと、カーネル・集団通信・ピークメモリまで含むシステムの実測値は区別して検証します。
