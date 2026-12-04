@@ -1,0 +1,43 @@
+---
+uid: technology:scalar-teacher-identifiability
+kind: technology
+title: TeacherのLogitsが一致したとき、追加した二つの倍率も特定できたか
+description: 教師と同じ出力を作る組を格子で探し、入力を増やすと一つに決まる場合と、同じ制約が繰り返される場合を比較する。
+domains: [foundations, interpretability, optimization]
+aliases: [identifiability, 同定可能性, Jacobian rank, 倍率の識別可能性]
+status: published
+prerequisites: ['lesson:multiple-parameters']
+related: [{id: 'technology:input-direction-derivative', reason: '一つの倍率を動かしたときの局所的な出力変化を測る'}, {id: 'lesson:scale-training', reason: '実モデルで教師のLogitsを用意する手順を読む'}]
+sources: [{title: 'PyTorch torch.linalg.matrix_rank', url: 'https://docs.pytorch.org/docs/stable/generated/torch.linalg.matrix_rank.html', locator: '行列の独立な方向数を調べる操作'}]
+---
+import ScaleSolutions from '../../components/articles/ScaleSolutions.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 損失がゼロになる別の組を実際に作る
+
+モデルを固定し、二つのMLPに倍率αとβだけを追加したとします。Teacherは (0.5,1.5)、Studentは (1,1) から開始します。教育用に入力Aで観測するLogitをα＋βとすると、どちらも最初から2です。目標はTeacherの出力数値なので、この入力でMSEを小さくする条件は「和が2」。どちらの層がどれだけ寄与したかを分ける手掛かりはありません。
+
+別の入力Bでは二番目の経路の寄与が逆向きになり、観測値がα−βになるとします。教師は−1、生徒は0です。二つの式を同時に満たすには、足して2α＝1、引いて2β＝3となります。
+
+<ScaleSolutions />
+
+## 質問を増やせば、それだけ手掛かりが増える？
+
+Aの言い換えで観測が2α＋2βになった場合には、二つ目の式を2で割ると元の式に戻ります。どの方向に倍率を動かすと観測が変わるかを、行列Jの一行ずつに書きます。二つの列はαとβの変化、行は「特定の入力・位置・語彙成分で観測した値」の変化です。
+
+<Formula tex={String.raw`J_{A,\,2A}=\begin{pmatrix}1&1\\2&2\end{pmatrix},\qquad J_{A,B}=\begin{pmatrix}1&1\\1&-1\end{pmatrix}`} />
+
+```python
+import torch
+
+for rows in ([[1., 1.], [2., 2.]], [[1., 1.], [1., -1.]]):
+    J = torch.tensor(rows)
+    print(torch.linalg.matrix_rank(J).item())
+# 同じ制約の繰り返しは1、独立な制約を加えると2
+```
+
+前者では (1,−1) の方向へ動いても観測が変わりません。後者ではどちらの倍率の変化も二つの観測から見分けられます。語彙全体を観測する実際の実験では、一つの入力でも独立した行が複数ありえます。質問数よりも、対象パラメータを区別できる変化が観測に含まれるかが重要です。
+
+## 非線形の実モデルで同じ結論をどこまで使えるか
+
+上の模型は線形なので全ての倍率で同じJを使えます。実モデルで勾配や小さな介入から作るJは、調べた倍率の近くの感度です。フルランクでも遠くに別解がある可能性があり、二つの方向がほぼ平行なら、丸め誤差や測定ノイズで倍率の推定が動きます。教師との損失、別入力での一致、学習した各倍率を別々に記録すれば、何を再現した実験かを説明できます。
