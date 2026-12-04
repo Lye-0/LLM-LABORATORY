@@ -1,5 +1,6 @@
 分類	形式	主分野	初出年	恒久ID	教材	URL	原典
 研究関係図	専用	systems	—	atlas:attention-kernels	FlashAttentionの研究系譜	/research/atlas/attention-kernels/	—
+研究関係図	専用	multimodal	—	atlas:audio-language-interfaces	音声の特徴から言語の応答へ、音響コードから次の音へ	/research/atlas/audio-language-interfaces/	—
 研究関係図	専用	data	—	atlas:challenging-negatives	難しい誤答を集め、出題の癖を見抜く	/research/atlas/challenging-negatives/	—
 研究関係図	専用	interpretability	—	atlas:circuit-discovery-testing	回路を探索した後で、どの振る舞いが残ったかを測る	/research/atlas/circuit-discovery-testing/	—
 研究関係図	専用	interpretability	—	atlas:context-head-functions	反復列の続きを読むHeadから、文脈内の課題実行へ	/research/atlas/context-head-functions/	—
@@ -19,6 +20,7 @@
 研究関係図	専用	posttraining	—	atlas:preference-pairs	選好ペアを学ぶとき、何を基準に勝ち負けを測るか	/research/atlas/preference-pairs/	—
 研究関係図	専用	compression	—	atlas:quantized-adapters	量子化と低ランク適応の関係	/research/atlas/quantized-adapters/	—
 研究関係図	専用	architectures	—	atlas:recurrent-depth-and-equilibrium	共有した層を何回動かし、どの状態を出力するか	/research/atlas/recurrent-depth-and-equilibrium/	—
+研究関係図	専用	architectures	—	atlas:recurrent-gate-dependencies	ゲートが前状態を待つ範囲と、学習時の並列化	/research/atlas/recurrent-gate-dependencies/	—
 研究関係図	専用	normalization	—	atlas:residual-branch-control	残差が合流する場所と、枝を開く条件	/research/atlas/residual-branch-control/	—
 研究関係図	専用	external	—	atlas:retrieval-generation	検索した文書はどこで回答に合流するか	/research/atlas/retrieval-generation/	—
 研究関係図	専用	external	—	atlas:retrieval-inputs	検索の成否は質問表現と文書のどちらで変わるか	/research/atlas/retrieval-inputs/	—
@@ -27,6 +29,7 @@
 研究関係図	専用	foundations	—	atlas:score-to-probability	スコアを確率に変える設計は、どこで何を決めるか	/research/atlas/score-to-probability/	—
 研究関係図	専用	foundations	—	atlas:signal-scale	信号の尺度を、初期化と実行時のどこで調整するか	/research/atlas/signal-scale/	—
 研究関係図	専用	attention	—	atlas:sparse-attention-patterns	疎な参照行列のどのマスを開けるか	/research/atlas/sparse-attention-patterns/	—
+研究関係図	専用	multimodal	—	atlas:visual-patch-teachers	画像パッチに与える教師が、画素・コード・局所関係へ分かれる	/research/atlas/visual-patch-teachers/	—
 研究関係図	専用	tokenization	—	atlas:vocabulary-read-write	語彙を読む計算と、次の語を書き出す計算	/research/atlas/vocabulary-read-write/	—
 技術横断比較	専用	attention	—	comparison:a33arch-memory-update-rules	加算・忘却・訂正で、同じ鍵の記憶はどう変わる？	/reference/compare/methods/a33arch-memory-update-rules/	—
 技術横断比較	専用	systems	—	comparison:a33arch-parallel-axes	GPipe・PipeDream・Tensor並列・ZeROは、何を分けるのか	/reference/compare/methods/a33arch-parallel-axes/	—
@@ -58,6 +61,7 @@
 技術横断比較	専用	mlp	—	comparison:unitb-struct-mlp-gates-and-sparsity	SiLUをReLUに替える、ゲート枝を変える、微小な活性を省く操作はどこが違うか	/reference/compare/methods/unitb-struct-mlp-gates-and-sparsity/	—
 技術横断比較	専用	architectures	—	comparison:unitb-struct-residual-controls	同じ残差ブロックで、Pre-LN・Peri-LN・ReZero・DeepNormは何を調整するか	/reference/compare/methods/unitb-struct-residual-controls/	—
 技術横断比較	専用	optimization	—	comparison:unitb-train-batch-budget-comparison	同じ256例を学ぶとき、勾配累積・小バッチ更新・データ並列は何を変えるか	/reference/compare/methods/unitb-train-batch-budget-comparison/	—
+技術横断比較	専用	reasoning	—	comparison:unitb-train-decoder-choice	復号で足す信号を、属性・層・完成回答の効用から選ぶ	/reference/compare/methods/unitb-train-decoder-choice/	—
 技術横断比較	専用	architectures	—	comparison:unitb-train-decoding-order	自己回帰・全列拡散・ブロック拡散で、決めた語は誰に見えるか	/reference/compare/methods/unitb-train-decoding-order/	—
 技術横断比較	専用	representations	—	comparison:unitb-train-latent-choice	Gaussian潜在・VQ辞書・FSQ格子で、何を保存して何を学ぶか	/reference/compare/methods/unitb-train-latent-choice/	—
 技術横断比較	専用	optimization	—	comparison:unitb-train-policy-anchors	TRPOのKL・PPOの確率比・RLHFの参照KLは、どこからのずれを測るか	/reference/compare/methods/unitb-train-policy-anchors/	—
@@ -66,6 +70,15 @@
 技術横断比較	専用	tokenization	—	comparison:unitb-vocab-byte-boundary-signals	Byte列のどこに大域計算を置くかを、固定幅・表記・予測の不確かさで比べる	/reference/compare/methods/unitb-vocab-byte-boundary-signals/	—
 技術横断比較	専用	tokenization	—	comparison:unitb-vocab-new-embedding-row-methods	新しい語彙の一行を、コピー・近傍混合・学習した写像でどう作るか	/reference/compare/methods/unitb-vocab-new-embedding-row-methods/	—
 技術横断比較	専用	tokenization	—	comparison:unitb-vocab-vocab-readout-choice	次の語の確率は、語彙行・希少語の枝・原文・文字列のどこから来るか	/reference/compare/methods/unitb-vocab-vocab-readout-choice/	—
+技術横断比較	専用	multimodal	—	comparison:unitc-struct-audio-language-interface	音声とLLMをつなぐとき、文字列・連続prefix・音響IDのどこを渡す？	/reference/compare/methods/unitc-struct-audio-language-interface/	—
+技術横断比較	専用	multimodal	—	comparison:unitc-struct-patch-target-choices	隠した画像パッチから、画素・コードID・Teacher分布・パッチ関係の何を学ぶか	/reference/compare/methods/unitc-struct-patch-target-choices/	—
+技術横断比較	専用	architectures	—	comparison:unitc-struct-recurrent-dependencies	再帰モデルは、時刻の何を待ってから次を計算するのか	/reference/compare/methods/unitc-struct-recurrent-dependencies/	—
+技術横断比較	専用	moe	—	comparison:unitc-struct-soft-routing-objects	Soft MoEの「混ぜる」は、Token、Expertの重み、選択のどこを指す？	/reference/compare/methods/unitc-struct-soft-routing-objects/	—
+技術横断比較	専用	systems	—	comparison:unitc-systems-activation-capacity-options	活性がGPUに載らないとき、残す・やり直す・少ないbitで残すを比べる	/reference/compare/methods/unitc-systems-activation-capacity-options/	—
+技術横断比較	専用	optimization	—	comparison:unitc-train-distillation-prefix-choice	参照解で学ぶか、自分の続きを教師に見せるか	/reference/compare/methods/unitc-train-distillation-prefix-choice/	—
+技術横断比較	専用	optimization	—	comparison:unitc-train-merge-choice	同じ初期重みから作った二つのモデルを、どう混ぜるか	/reference/compare/methods/unitc-train-merge-choice/	—
+技術横断比較	専用	tokenization	—	comparison:unitc-vocab-scoring-text-events	一つのToken列、全文字列、途中までの文字列をどう採点する？	/reference/compare/methods/unitc-vocab-scoring-text-events/	—
+技術横断比較	専用	tokenization	—	comparison:unitc-vocab-tokenizer-change-controls	語彙を残して切り方を替えるか、学習済みの語彙を組み替えるか	/reference/compare/methods/unitc-vocab-tokenizer-change-controls/	—
 技術横断比較	専用	tokenization	—	comparison:unitc-vocab-vocab-training-normalizers	語彙全体・負例との二択・候補集合で、何を正規化している？	/reference/compare/methods/unitc-vocab-vocab-training-normalizers/	—
 技術事典	既存教材参照	foundations	—	comparison:view-reshape	view と reshape	/reference/compare/view-reshape/	—
 技術事典	既存教材参照	attention	—	lesson:attention	Self-Attention	/learn/attention/	—
@@ -203,6 +216,7 @@
 論文	専用	reasoning	2022	paper:cot	途中の計算を書いた例題で、次の回答はどう変わるのか	/papers/cot/	https://arxiv.org/pdf/2201.11903v6
 論文	専用	architectures	2019	paper:deep-equilibrium-state	層を何枚通すかの代わりに、状態が満たす式で出力を決める	/papers/deep-equilibrium-state/	https://arxiv.org/pdf/1909.01377
 論文	専用	foundations	2013	paper:deep-linear-learning	二つのLinearを一つにまとめられても、学習の速さが変わる理由	/papers/deep-linear-learning/	https://arxiv.org/pdf/1312.6120v3
+論文	専用	normalization	2026	paper:depthwise-attention-residuals	残差を全部同じ重みで足す代わりに、以前のどの層を読むか選ぶ	/papers/depthwise-attention-residuals/	https://arxiv.org/pdf/2603.15031v1
 論文	専用	architectures	2022	paper:diagonal-state-initialization	S4Dは、混ざらない状態を並べてどう長いフィルタを作るか	/papers/diagonal-state-initialization/	https://proceedings.neurips.cc/paper_files/paper/2022/file/e9a32fade47b906de908431991440f7c-Paper-Conference.pdf
 論文	専用	compression	2015	paper:distill	蒸留では正解以外の候補から何を学べるのか	/papers/distill/	https://arxiv.org/pdf/1503.02531v1
 論文	専用	posttraining	2023	paper:dpo	DPOは二つの回答のどの差を学ぶのか	/papers/dpo/	https://arxiv.org/pdf/2305.18290v3
@@ -306,6 +320,7 @@
 論文	専用	attention	2025	paper:moba-block-routing	MoBAは平均Keyで段落を選び、選んだ場所で何を読み直すのか	/papers/moba-block-routing/	https://arxiv.org/pdf/2502.13189v1
 論文	専用	inference	2019	paper:mqa	MQAは生成のたびに何を読み直す量を減らすのか	/papers/mqa/	https://arxiv.org/pdf/1911.02150v1
 論文	専用	foundations	2013	paper:natural-gradient-geometry	自然勾配は、モデルの確率分布が変わる量をそろえて何を最適化するか	/papers/natural-gradient-geometry/	https://arxiv.org/pdf/1301.3584v7
+論文	専用	architectures	2000	paper:neural-probabilistic-language-model	見たことのない語の並びにも、次語の確率を割り当てる	/papers/neural-probabilistic-language-model/	https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf
 論文	専用	foundations	2018	paper:neural-tangent-kernel	一つの学習例で重みを更新すると、別の例の予測はどれだけ動くか	/papers/neural-tangent-kernel/	https://arxiv.org/pdf/1806.07572
 論文	専用	interpretability	2020	paper:norm-weighted-attention	Attention重みが大きいTokenから、実際に大きなベクトルを受け取るか	/papers/norm-weighted-attention/	https://aclanthology.org/2020.emnlp-main.574.pdf
 論文	専用	inference	2019	paper:nucleus	Top-pはなぜToken候補の個数を毎回変えるのか	/papers/nucleus/	https://arxiv.org/pdf/1904.09751v2
@@ -315,6 +330,7 @@
 論文	専用	external	2020	paper:rag	RAGは複数の検索文書を、どの時点で混ぜるのか	/papers/rag/	https://arxiv.org/pdf/2005.11401v4
 論文	専用	mlp	2015	paper:rectifier-initialization	ReLUが信号の半分を落とすと、初期重みをどう変えるか	/papers/rectifier-initialization/	https://arxiv.org/pdf/1502.01852
 論文	専用	interpretability	2021	paper:residual-norm-token-mixing	Attentionで足した情報は、残差とLayerNormを通った後も残るか	/papers/residual-norm-token-mixing/	https://aclanthology.org/2021.emnlp-main.373.pdf
+論文	専用	architectures	2017	paper:reversible-backprop	捨てた途中活性を出力から復元して、どう勾配を計算するか	/papers/reversible-backprop/	https://proceedings.neurips.cc/paper/2017/file/f9be311e65d81a9ad8150a60844bb94c-Paper.pdf
 論文	専用	normalization	2019	paper:rmsnorm	RMSNormは平均を引かずに何をそろえるのか	/papers/rmsnorm/	https://arxiv.org/pdf/1910.07467v1
 論文	専用	interpretability	2023	paper:sae	Sparse Autoencoderはニューロンをどんな辞書で読み替えるのか	/papers/sae/	https://arxiv.org/pdf/2309.08600v3
 論文	専用	interpretability	2025	paper:sae-benchmark	SAEBenchは、同じ活性を復元する二つの辞書をどう見分けるか	/papers/sae-benchmark/	https://proceedings.mlr.press/v267/karvonen25a.html
@@ -327,6 +343,7 @@
 論文	専用	foundations	2021	paper:stabilizing-equilibria	同じ固定点を表せても、そこにたどり着く時間が違う理由	/papers/stabilizing-equilibria/	https://proceedings.mlr.press/v139/bai21b/bai21b.pdf
 論文	専用	mlp	2020	paper:swiglu	SwiGLUはMLPのどちらの枝に活性化を掛けるのか	/papers/swiglu/	https://arxiv.org/pdf/2002.05202v1
 論文	専用	moe	2021	paper:switch	Switch TransformerはTokenをどの専門家へ送るのか	/papers/switch/	https://arxiv.org/pdf/2101.03961v3
+論文	専用	interpretability	2022	paper:toy-feature-superposition	二つのニューロンで三つの特徴を表すと、いつ読み違えるか	/papers/toy-feature-superposition/	https://transformer-circuits.pub/2022/toy_model/index.html
 論文	専用	optimization	2012	paper:train-adadelta	ADADELTAは過去の勾配と更新量をどう使い分けるか	/papers/train-adadelta/	https://arxiv.org/pdf/1212.5701v1
 論文	専用	optimization	2018	paper:train-adafactor	Adafactorは大きな重み行列の履歴を何個保存するか	/papers/train-adafactor/	https://arxiv.org/pdf/1804.04235v1
 論文	専用	posttraining	2023	paper:train-adalora	AdaLoRAは限られたrankをどの層へ配るか	/papers/train-adalora/	https://arxiv.org/pdf/2303.10512v2
@@ -617,6 +634,7 @@
 論文	専用	interpretability	2026	paper:unitb-struct-temporal-recall-lag	並びを見せてもう一度一語を置くと、次の項目が思い出されるか	/papers/unitb-struct-temporal-recall-lag/	https://arxiv.org/pdf/2604.01094v1
 論文	専用	evaluation	2023	paper:unitb-struct-trace-vs-edit	Causal Tracingで活動が見つかった層は、そのまま最善の編集層なのか	/papers/unitb-struct-trace-vs-edit/	https://arxiv.org/pdf/2301.04213v2
 論文	専用	attention	2025	paper:unitb-struct-xattention	XAttentionは小さなタイルの逆対角線から、なぜ参照先を推定できるか	/papers/unitb-struct-xattention/	https://arxiv.org/pdf/2503.16428v1
+論文	専用	reasoning	2026	paper:unitb-train-adaptiveinfer	復号の設定を、入力ごと・Tokenごとに学習して選ぶ	/papers/unitb-train-adaptiveinfer/	https://arxiv.org/pdf/2603.09065v2
 論文	専用	optimization	2019	paper:unitb-train-amsgrad	AMSGradは過去のどの最大値を保存してAdamの振る舞いを変えるか	/papers/unitb-train-amsgrad/	https://arxiv.org/pdf/1904.09237v1
 論文	専用	optimization	2017	paper:unitb-train-batchincrease	学習率を下げる代わりに、バッチを増やすと何が似るか	/papers/unitb-train-batchincrease/	https://arxiv.org/pdf/1711.00489v2
 論文	専用	optimization	2026	paper:unitb-train-batchoptim	バッチサイズを変えると、最良のOptimizerまで入れ替わるのか	/papers/unitb-train-batchoptim/	https://arxiv.org/pdf/2610.08975v2
@@ -624,23 +642,27 @@
 論文	専用	reasoning	2026	paper:unitb-train-budgetboundary	予算の途中で切れた解答を採点に使うかで、結果がどう変わるか	/papers/unitb-train-budgetboundary/	https://arxiv.org/pdf/2609.38699v1
 論文	専用	architectures	2015	paper:unitb-train-charlm	文字CNNで未知の語を読み、単語単位で次を予測する	/papers/unitb-train-charlm/	https://arxiv.org/pdf/1508.06615v4
 論文	専用	reasoning	2025	paper:unitb-train-codi	CODIで、明示的な途中式の知識をどの位置から潜在推論へ渡すか	/papers/unitb-train-codi/	https://arxiv.org/pdf/2502.21074v3
+論文	専用	reasoning	2022	paper:unitb-train-contrastdecode	Contrastive Decodingで、弱いモデルにも出やすい候補をどう扱うか	/papers/unitb-train-contrastdecode/	https://arxiv.org/pdf/2210.15097v2
 論文	専用	data	2017	paper:unitb-train-cove	翻訳を学んだEncoderから、単語ごとの文脈表現を取り出す	/papers/unitb-train-cove/	https://arxiv.org/pdf/1708.00107v2
 論文	専用	architectures	2021	paper:unitb-train-d3pm	D3PMで、ノイズを「どの記号へ移すか」決める	/papers/unitb-train-d3pm/	https://arxiv.org/pdf/2107.03006v3
 論文	専用	data	2025	paper:unitb-train-dataeffdiff	同じ文章を何周も読むとき、自己回帰と拡散の学習はどう違うか	/papers/unitb-train-dataeffdiff/	https://arxiv.org/pdf/2507.15857v7
 論文	専用	optimization	2018	paper:unitb-train-dataeffects	データ並列でバッチを増やしたとき、いつstep数は半分になるか	/papers/unitb-train-dataeffects/	https://arxiv.org/pdf/1811.03600v3
 論文	専用	reasoning	2022	paper:unitb-train-decomp	Decomposed Promptingで、部分問題を誰に任せるか決める	/papers/unitb-train-decomp/	https://arxiv.org/pdf/2210.02406v2
 論文	専用	reasoning	2025	paper:unitb-train-deepconf	DeepConfは思考列のどの確信度を見て、続行か停止かを選ぶか	/papers/unitb-train-deepconf/	https://arxiv.org/pdf/2508.15260v1
+論文	専用	posttraining	2021	paper:unitb-train-dexperts	DExpertsで基本分布へ「望む属性に寄せる」倍率を足す	/papers/unitb-train-dexperts/	https://arxiv.org/pdf/2105.03023v2
 論文	専用	architectures	2024	paper:unitb-train-diffullama	DiffuLLaMAは自己回帰のAttentionをどう双方向へ開くか	/papers/unitb-train-diffullama/	https://arxiv.org/pdf/2410.17891v3
 論文	専用	architectures	2022	paper:unitb-train-diffuseq	DiffuSeqで入力文を固定し、出力文だけを拡散する	/papers/unitb-train-diffuseq/	https://arxiv.org/pdf/2210.08933v3
 論文	専用	architectures	2022	paper:unitb-train-diffusionlm	Diffusion-LMは単語を確定する前のどこへ制御信号を入れるか	/papers/unitb-train-diffusionlm/	https://arxiv.org/pdf/2205.14217v1
 論文	専用	systems	2025	paper:unitb-train-dllmcache	dLLM-Cacheで、どの位置の以前の計算を捨てるか	/papers/unitb-train-dllmcache/	https://arxiv.org/pdf/2506.06295v3
 論文	専用	posttraining	2024	paper:unitb-train-dno	Direct Nash Optimizationで、対戦結果を次の方策へどう移すか	/papers/unitb-train-dno/	https://arxiv.org/pdf/2404.03715v1
 論文	専用	optimization	2023	paper:unitb-train-dog	DoGで、初期位置からの移動距離を歩幅へ戻す	/papers/unitb-train-dog/	https://arxiv.org/pdf/2302.12022v3
+論文	専用	interpretability	2023	paper:unitb-train-dola	DoLaで同じモデルの浅い層と深い層を比べると何が残るか	/papers/unitb-train-dola/	https://arxiv.org/pdf/2309.03883v2
 論文	専用	data	2018	paper:unitb-train-elmo	ELMoで、固定の言語モデルのどの層をタスクに渡すか	/papers/unitb-train-elmo/	https://arxiv.org/pdf/1802.05365v2
 論文	専用	systems	2025	paper:unitb-train-fastdllm	Fast-dLLMで、計算の使い回しと同時確定を組み合わせる	/papers/unitb-train-fastdllm/	https://arxiv.org/pdf/2505.22618v3
 論文	専用	data	2016	paper:unitb-train-fasttext	fastTextで未見の単語にもベクトルができる理由	/papers/unitb-train-fasttext/	https://arxiv.org/pdf/1607.04606v2
 論文	専用	optimization	2015	paper:unitb-train-flows	可逆変換で潜在分布を変えるとき、密度をどの倍率で割るか	/papers/unitb-train-flows/	https://arxiv.org/pdf/1505.05770v6
 論文	専用	compression	2023	paper:unitb-train-fsq	FSQは辞書表を持たずに、どう多数の離散コードを作るか	/papers/unitb-train-fsq/	https://arxiv.org/pdf/2309.15505v2
+論文	専用	posttraining	2021	paper:unitb-train-fudge	FUDGEで、まだ書いていない続きの属性を次の一語へ反映する	/papers/unitb-train-fudge/	https://arxiv.org/pdf/2104.05218v2
 論文	専用	optimization	2015	paper:unitb-train-gae	GAEが、今の価値予測のずれと将来のずれをどう混ぜるか	/papers/unitb-train-gae/	https://arxiv.org/pdf/1506.02438v6
 論文	専用	reasoning	2023	paper:unitb-train-got	Graph of Thoughtsで、別々の枝の結果を合流させる	/papers/unitb-train-got/	https://arxiv.org/pdf/2308.09687v4
 論文	専用	optimization	2018	paper:unitb-train-gradnoise	勾配ノイズの尺度から、バッチを増やす利得の頭打ちを考える	/papers/unitb-train-gradnoise/	https://arxiv.org/pdf/1812.06162v1
@@ -652,6 +674,8 @@
 論文	専用	reasoning	2023	paper:unitb-train-lats	LATSが実行結果を探索木へ戻すと、何が変わるか	/papers/unitb-train-lats/	https://arxiv.org/pdf/2310.04406v3
 論文	専用	architectures	2024	paper:unitb-train-llm2vec	LLM2VecでDecoderを文Encoderへ変える三つの工程	/papers/unitb-train-llm2vec/	https://arxiv.org/pdf/2404.05961v2
 論文	専用	architectures	2026	paper:unitb-train-llm2vecgen	LLM2Vec-Genでは、質問の表現に「返しそうな答え」をどう持たせるか	/papers/unitb-train-llm2vecgen/	https://arxiv.org/pdf/2603.10913v3
+論文	専用	reasoning	2021	paper:unitb-train-mbr	MBR復号は、最も出やすい訳と何を違う基準で選ぶか	/papers/unitb-train-mbr/	https://arxiv.org/pdf/2108.04718v2
+論文	専用	systems	2020	paper:unitb-train-mirostat	Mirostatは生成した語の驚きを測って、次の抽選をどう変えるか	/papers/unitb-train-mirostat/	https://arxiv.org/pdf/2007.14966v2
 論文	専用	posttraining	2023	paper:unitb-train-nashhf	選好が循環するとき、すべてに勝つ一つの回答は必要か	/papers/unitb-train-nashhf/	https://arxiv.org/pdf/2312.00886v4
 論文	専用	posttraining	2022	paper:unitb-train-overopt	報酬モデルをさらに最適化すると、本当に望む品質も上がるか	/papers/unitb-train-overopt/	https://arxiv.org/pdf/2210.10760v1
 論文	専用	optimization	2017	paper:unitb-train-ppo	PPOの一回の更新で、どのデータと古い確率が固定されるか	/papers/unitb-train-ppo/	https://arxiv.org/pdf/1707.06347v2
@@ -709,17 +733,99 @@
 論文	専用	tokenization	2024	paper:unitb-vocab-spacebyte	SpaceByteで深い大域ブロックを特定のByteの後だけ動かす	/papers/unitb-vocab-spacebyte/	https://arxiv.org/pdf/2404.14408v3
 論文	専用	tokenization	2025	paper:unitb-vocab-tokalign	TokAlignで異なる語彙のIDと行を対応付ける	/papers/unitb-vocab-tokalign/	https://aclanthology.org/2025.acl-long.207.pdf
 論文	専用	tokenization	2021	paper:unitb-vocab-wechsel	WECHSELで学習済みモデルの埋め込みを新しい言語へ移す	/papers/unitb-vocab-wechsel/	https://aclanthology.org/2022.naacl-main.293.pdf
+論文	専用	multimodal	2022	paper:unitc-struct-audiolm-hierarchy	音の続きを作るとき、長い流れと声の細部を別の列で予測する	/papers/unitc-struct-audiolm-hierarchy/	https://arxiv.org/pdf/2209.03143v2
+論文	専用	moe	2021	paper:unitc-struct-base-balanced	二つのTokenが同じExpertを希望したら、どちらを譲る？	/papers/unitc-struct-base-balanced/	https://arxiv.org/pdf/2103.16716v1
+論文	専用	multimodal	2021	paper:unitc-struct-beit-visual-tokens	同じ隠れパッチに対し、画素の代わりにvisual Tokenを当てる	/papers/unitc-struct-beit-visual-tokens/	https://arxiv.org/pdf/2106.08254v2
+論文	専用	moe	2024	paper:unitc-struct-bias-balancing	混んだExpertの次回の選ばれやすさだけを調整する	/papers/unitc-struct-bias-balancing/	https://arxiv.org/pdf/2408.15664v1
+論文	専用	multimodal	2023	paper:unitc-struct-blsp-behavior	音声と文字で、LLMに同じ「続き」を書かせて入力をつなぐ	/papers/unitc-struct-blsp-behavior/	https://arxiv.org/pdf/2309.00916v2
+論文	専用	multimodal	2021	paper:unitc-struct-dino-crops	同じ画像の別の切り抜きから、一致する表現を学ぶDINO	/papers/unitc-struct-dino-crops/	https://arxiv.org/pdf/2104.14294v2
+論文	専用	multimodal	2023	paper:unitc-struct-dino-v2-features	DINOv2は、凍結した画像特徴を多くの課題へどう流用する？	/papers/unitc-struct-dino-v2-features/	https://arxiv.org/pdf/2304.07193v2
+論文	専用	multimodal	2025	paper:unitc-struct-dino-v3-gram	画像分類が伸びても、細かな場所の表現が悪化するのをどう防ぐ？	/papers/unitc-struct-dino-v3-gram/	https://arxiv.org/pdf/2508.10104v1
+論文	専用	multimodal	2026	paper:unitc-struct-entanglecodec-conditioning	発話内容と同時に声色や環境音も、同じ離散列へ入れるには？	/papers/unitc-struct-entanglecodec-conditioning/	https://arxiv.org/pdf/2606.02739v2
+論文	専用	architectures	2024	paper:unitc-struct-griffin-gated-recurrence	最近のTokenは個別に、古い履歴は状態を介して読むGriffin	/papers/unitc-struct-griffin-gated-recurrence/	https://arxiv.org/pdf/2402.19427v1
+論文	専用	architectures	2014	paper:unitc-struct-gru-lstm-study	同じ系列を、ゲートのないRNN・GRU・LSTMで覚えたら	/papers/unitc-struct-gru-lstm-study/	https://arxiv.org/pdf/1412.3555v1
+論文	専用	moe	2021	paper:unitc-struct-hash-experts	学習したRouterを持たず、Token IDからExpertを引く	/papers/unitc-struct-hash-experts/	https://arxiv.org/pdf/2106.04426v3
+論文	専用	multimodal	2021	paper:unitc-struct-ibot-patch-teacher	固定Tokenizerを用意せず、Teacherがパッチの予測目標を作る	/papers/unitc-struct-ibot-patch-teacher/	https://arxiv.org/pdf/2111.07832v3
+論文	専用	architectures	2025	paper:unitc-struct-liger-weight-transfer	学習済みAttentionのKey投影を、再帰状態のゲートへ転用する	/papers/unitc-struct-liger-weight-transfer/	https://arxiv.org/pdf/2503.01496v2
+論文	専用	multimodal	2021	paper:unitc-struct-mae-visible-patches	画像の4分の3を隠しても、大きなEncoderを軽く訓練できる理由	/papers/unitc-struct-mae-visible-patches/	https://arxiv.org/pdf/2111.06377v3
+論文	専用	moe	2022	paper:unitc-struct-megablocks	Expertが混んだとき、Tokenを捨てずにGPUで計算する	/papers/unitc-struct-megablocks/	https://arxiv.org/pdf/2211.15841v1
+論文	専用	architectures	2024	paper:unitc-struct-minimal-gates	GRUのどの依存を外すと、全時刻の状態を並列に求められる？	/papers/unitc-struct-minimal-gates/	https://arxiv.org/pdf/2410.01201v3
+論文	専用	multimodal	2024	paper:unitc-struct-moshi-streams	相手が話し終わる前の相づちを、音声モデルはどこに出力する？	/papers/unitc-struct-moshi-streams/	https://arxiv.org/pdf/2410.00037v2
+論文	専用	multimodal	2023	paper:unitc-struct-native-resolution-vit	異なる縦横比の画像を、形をそろえず同じパッチ列へ詰める	/papers/unitc-struct-native-resolution-vit/	https://arxiv.org/pdf/2307.06304v1
+論文	専用	architectures	2016	paper:unitc-struct-qrnn-pooling	行列積を先に並列計算し、時刻をまたぐ処理を要素積に絞る	/papers/unitc-struct-qrnn-pooling/	https://arxiv.org/pdf/1611.01576v2
+論文	専用	architectures	2016	paper:unitc-struct-recurrent-highway	一つのTokenを読んで次へ進むまでに、何段の計算を入れるか	/papers/unitc-struct-recurrent-highway/	https://arxiv.org/pdf/1607.03474v5
+論文	専用	architectures	2025	paper:unitc-struct-rwkv7-state	RWKV-7は記憶を足す前に、どの向きの古い値を引く？	/papers/unitc-struct-rwkv7-state/	https://arxiv.org/pdf/2503.14456v2
+論文	専用	multimodal	2023	paper:unitc-struct-salmonn-audio-prefix	話し声と背景音を、言語モデルが読める短い列へまとめる	/papers/unitc-struct-salmonn-audio-prefix/	https://arxiv.org/pdf/2310.13289v2
+論文	専用	moe	2024	paper:unitc-struct-scattermoe	Tokenの並べ替えを、Expertの線形演算と一緒に行う	/papers/unitc-struct-scattermoe/	https://arxiv.org/pdf/2403.08245v2
+論文	専用	moe	2023	paper:unitc-struct-smear-merge	Expertの出力を混ぜる方法と、重みを先に混ぜて実行する方法	/papers/unitc-struct-smear-merge/	https://arxiv.org/pdf/2306.03745v2
+論文	専用	moe	2026	paper:unitc-struct-soft-causal-experts	層ごとに必要なExpert数を学び、文頭から順に処理する	/papers/unitc-struct-soft-causal-experts/	https://arxiv.org/pdf/2606.17952v1
+論文	専用	moe	2023	paper:unitc-struct-soft-expert-slots	Tokenを誰か一人へ送らず、複数TokenをまとめたスロットをExpertに渡す	/papers/unitc-struct-soft-expert-slots/	https://arxiv.org/pdf/2308.00951v2
+論文	専用	moe	2022	paper:unitc-struct-sparse-upcycling	学習済みの一つのFFNを、複数のExpertの初期値にする	/papers/unitc-struct-sparse-upcycling/	https://arxiv.org/pdf/2212.05055v2
+論文	専用	architectures	2017	paper:unitc-struct-sru-cell	隠れ状態の大きな行列積を外し、座標ごとにゲートを進める	/papers/unitc-struct-sru-cell/	https://arxiv.org/pdf/1709.02755v5
+論文	専用	moe	2022	paper:unitc-struct-stable-routing	訓練前半で行き先を学び、後半ではその行き先を固定する	/papers/unitc-struct-stable-routing/	https://arxiv.org/pdf/2204.08396v1
+論文	専用	multimodal	2021	paper:unitc-struct-swin-shifted-windows	固定窓を一段ずつずらすと、画像の境界を越えて何が届く？	/papers/unitc-struct-swin-shifted-windows/	https://arxiv.org/pdf/2103.14030v2
+論文	専用	multimodal	2020	paper:unitc-struct-vit-patch-projection	画像をTransformerの入力列にすると、1 Tokenには何が入る？	/papers/unitc-struct-vit-patch-projection/	https://arxiv.org/pdf/2010.11929v2
+論文	専用	multimodal	2023	paper:unitc-struct-vit-registers	空に見える背景パッチの大きな活性は、何に使われている？	/papers/unitc-struct-vit-registers/	https://arxiv.org/pdf/2309.16588v2
+論文	専用	multimodal	2022	paper:unitc-struct-whisper-seq2seq	音声を読んで、何語で何を出力するかをDecoderへ知らせる	/papers/unitc-struct-whisper-seq2seq/	https://arxiv.org/pdf/2212.04356v1
+論文	専用	interpretability	2026	paper:unitc-struct-writesae	再帰キャッシュへ書いた行列を、一つの特徴で置き換えて続きの予測を比べる	/papers/unitc-struct-writesae/	https://arxiv.org/pdf/2605.12770v4
+論文	専用	architectures	2024	paper:unitc-struct-xlstm-memory	LSTMの記憶を一つの数から行列に広げると、何を別々に読める？	/papers/unitc-struct-xlstm-memory/	https://arxiv.org/pdf/2405.04517v2
+論文	専用	systems	2021	paper:unitc-systems-actnn	ActNNで、逆伝播のために保存する活性だけを低ビット化する	/papers/unitc-systems-actnn/	https://arxiv.org/pdf/2104.14129
+論文	専用	systems	2022	paper:unitc-systems-alpa	Alpaはどの層をまとめ、どの軸をGPUに渡すかをどう選ぶ？	/papers/unitc-systems-alpa/	https://arxiv.org/pdf/2201.12023
+論文	専用	systems	2019	paper:unitc-systems-checkmate	Checkmateで、計算グラフのどの中間値を残すかを予算から決める	/papers/unitc-systems-checkmate/	https://arxiv.org/pdf/1910.02653
+論文	専用	systems	2021	paper:unitc-systems-chimera	Chimeraで、同じ装置列の両端から別々の訓練例を流す	/papers/unitc-systems-chimera/	https://arxiv.org/pdf/2107.06925
+論文	専用	systems	2023	paper:unitc-systems-fsdp	FSDPで、分けていた重みがForward直前だけ増える理由	/papers/unitc-systems-fsdp/	https://arxiv.org/pdf/2304.11277
+論文	専用	systems	2021	paper:unitc-systems-megatron3d	数千GPUで一つのモデルを学習するとき、何を三方向に分ける？	/papers/unitc-systems-megatron3d/	https://arxiv.org/pdf/2104.04473
+論文	専用	systems	2016	paper:unitc-systems-sublinearmem	学習中の層出力をすべて保存しなくても、逆伝播できる理由	/papers/unitc-systems-sublinearmem/	https://arxiv.org/pdf/1604.06174
+論文	専用	systems	2021	paper:unitc-systems-terapipe	TeraPipeで、同じ訓練文の後半を待たずに前半を次のGPUへ渡す	/papers/unitc-systems-terapipe/	https://arxiv.org/pdf/2102.07988
+論文	専用	systems	2020	paper:unitc-systems-twobw	PipeDream-2BWは、Forward時に使った重みをいつまで持つ？	/papers/unitc-systems-twobw/	https://arxiv.org/pdf/2006.09503
+論文	専用	systems	2021	paper:unitc-systems-zeroinfinity	ZeRO-Infinityで、次の層の重みをNVMeから間に合わせる	/papers/unitc-systems-zeroinfinity/	https://arxiv.org/pdf/2104.07857
+論文	専用	optimization	2026	paper:unitc-train-entropykd	EOPDは、先生も迷っている位置でどの信号を増やすか	/papers/unitc-train-entropykd/	https://arxiv.org/pdf/2603.07079v3
+論文	専用	optimization	2021	paper:unitc-train-fishmerge	Fisher Mergingは、なぜ重みごとに平均の比率を変えるか	/papers/unitc-train-fishmerge/	https://arxiv.org/pdf/2111.09832v2
+論文	専用	optimization	2026	paper:unitc-train-functionaltsv	F-TSVは、重みでは直交する二つの方向をなぜ入力上で測り直すか	/papers/unitc-train-functionaltsv/	https://arxiv.org/pdf/2611.35082v1
+論文	専用	optimization	2023	paper:unitc-train-gkd	GKDは、生徒が参照訳から外れた後に何を教師から学ぶか	/papers/unitc-train-gkd/	https://arxiv.org/pdf/2306.13649v3
+論文	専用	optimization	2025	paper:unitc-train-llmmergestudy	合成モデルの「成功」は、元モデルと最良の専門家のどちらを超えたことか	/papers/unitc-train-llmmergestudy/	https://arxiv.org/pdf/2511.21437v2
+論文	専用	optimization	2023	paper:unitc-train-minillm	MiniLLMは、生徒が高く見積もった悪い続きをどう罰するか	/papers/unitc-train-minillm/	https://arxiv.org/pdf/2306.08543v6
+論文	専用	optimization	2026	paper:unitc-train-offonobject	二人の教師をまねるとき、確率を平均するか対数を平均するか	/papers/unitc-train-offonobject/	https://arxiv.org/pdf/2609.38666v1
+論文	専用	architectures	2019	paper:unitc-train-otfusion	最適輸送でモデルを融合するとき、幅が違う層をどう対応させるか	/papers/unitc-train-otfusion/	https://arxiv.org/pdf/1910.05653v6
+論文	専用	architectures	2022	paper:unitc-train-rebasin	Git Re-Basinは、同じ働きをするニューロンをどう揃えるか	/papers/unitc-train-rebasin/	https://arxiv.org/pdf/2209.04836v6
+論文	専用	optimization	2026	paper:unitc-train-rklguarantees	教師の一語の確率と語彙全体を知ることは、いつ違うのか	/papers/unitc-train-rklguarantees/	https://arxiv.org/pdf/2610.30844v2
+論文	専用	optimization	2016	paper:unitc-train-seqkd	系列蒸留では、教師が選んだ「一文」をどうやって次語の教師に変えるか	/papers/unitc-train-seqkd/	https://arxiv.org/pdf/1606.07947v4
+論文	専用	optimization	2022	paper:unitc-train-soup	Model Soupsは、複数の予測器を一つの重みへどうまとめるか	/papers/unitc-train-soup/	https://arxiv.org/pdf/2203.05482v3
+論文	専用	optimization	2022	paper:unitc-train-taskarith	Task Arithmeticは、どの重みを引いてタスクの方向を作るか	/papers/unitc-train-taskarith/	https://arxiv.org/pdf/2212.04089v3
+論文	専用	optimization	2023	paper:unitc-train-tiesmerge	TIES-Mergingは、逆向きに学んだ重みをどう合成するか	/papers/unitc-train-tiesmerge/	https://arxiv.org/pdf/2306.01708v2
+論文	専用	optimization	2024	paper:unitc-train-tsvm	Task Singular Vectorsは、学習差分をどの入力方向と出力方向に分解するか	/papers/unitc-train-tsvm/	https://arxiv.org/pdf/2412.00081v3
+論文	専用	architectures	2023	paper:unitc-train-zipit	ZipIt!は、二つのモデルをどこまで一本のネットにできるか	/papers/unitc-train-zipit/	https://arxiv.org/pdf/2305.03053v3
+論文	専用	tokenization	2026	paper:unitc-vocab-adaptbpe	AdaptBPEで、語彙に使える枠を対象言語へ振り替える	/papers/unitc-vocab-adaptbpe/	https://aclanthology.org/2026.eacl-long.119.pdf
 論文	専用	foundations	2015	paper:unitc-vocab-blackout	BlackOutで正解語と抽出した負例を重み付きで競わせる	/papers/unitc-vocab-blackout/	https://arxiv.org/pdf/1511.06909
+論文	専用	tokenization	2024	paper:unitc-vocab-byteprobs	途中まで入力された語から、次のByteの確率を取り出す	/papers/unitc-vocab-byteprobs/	https://arxiv.org/pdf/2410.09303
+論文	専用	tokenization	2025	paper:unitc-vocab-canonicalbpe	モデルに、既定のBPEなら決して出ないToken列を割り当てさせない	/papers/unitc-vocab-canonicalbpe/	https://arxiv.org/pdf/2506.07956
 論文	専用	foundations	2010	paper:unitc-vocab-contrastiveest	NCEで正規化定数を全件で計算せず、データと既知のノイズを見分ける	/papers/unitc-vocab-contrastiveest/	https://proceedings.mlr.press/v9/gutmann10a/gutmann10a.pdf
 論文	専用	foundations	2018	paper:unitc-vocab-fenchel	予測分布と学習損失をFenchel–Youngの一組として作る	/papers/unitc-vocab-fenchel/	https://proceedings.mlr.press/v89/blondel19a/blondel19a.pdf
+論文	専用	tokenization	2023	paper:unitc-vocab-formalutility	BPEの「最も多い対を先に結ぶ」は、どの目的を近似するのか	/papers/unitc-vocab-formalutility/	https://aclanthology.org/2023.findings-acl.38.pdf
+論文	専用	tokenization	2026	paper:unitc-vocab-incrbpe	末尾に1 Byte届くたび、BPEはどこまで分割をやり直す？	/papers/unitc-vocab-incrbpe/	https://arxiv.org/pdf/2605.30813
+論文	専用	tokenization	2026	paper:unitc-vocab-jointlex	言語モデルと分割を一緒に学習すると、形態素の境界は現れる？	/papers/unitc-vocab-jointlex/	https://aclanthology.org/2026.findings-emnlp.2465.pdf
 論文	専用	foundations	2018	paper:unitc-vocab-kernelsample	Kernel Based Samplingで、文脈に合う負例を全語の指数計算なしに引く	/papers/unitc-vocab-kernelsample/	https://proceedings.mlr.press/v80/blanc18a/blanc18a.pdf
+論文	専用	tokenization	2026	paper:unitc-vocab-langmap	LangMAPで、同じ語彙表から言語ごとに別の切り方を選ぶ	/papers/unitc-vocab-langmap/	https://aclanthology.org/2026.emnlp-main.2170.pdf
+論文	専用	tokenization	2020	paper:unitc-vocab-linwordpiece	WordPieceの最長一致で、失敗した接頭辞を何度も読み直さない	/papers/unitc-vocab-linwordpiece/	https://aclanthology.org/2021.emnlp-main.160.pdf
 論文	専用	foundations	2012	paper:unitc-vocab-mnihnce	次の単語をNCEで学ぶとき、文脈ごとに正規化はどう変わるか	/papers/unitc-vocab-mnihnce/	https://arxiv.org/pdf/1206.6426
 論文	専用	foundations	2019	paper:unitc-vocab-monotoneout	語彙logitの後に学習可能な単調関数を置くと、どう分布が広がるか	/papers/unitc-vocab-monotoneout/	https://arxiv.org/pdf/1902.08077
+論文	専用	tokenization	2026	paper:unitc-vocab-nativeorth	文字体系をそろえるなら、事前学習から替えるか、微調整のときに替えるか	/papers/unitc-vocab-nativeorth/	https://aclanthology.org/2026.emnlp-main.1838.pdf
+論文	専用	representations	2023	paper:unitc-vocab-ofabase	OFAで、多言語の単語の近さを新しい部分語の座標へ写す	/papers/unitc-vocab-ofabase/	https://aclanthology.org/2024.findings-naacl.68.pdf
+論文	専用	tokenization	2025	paper:unitc-vocab-oldtoks	既存BPEに単語を足したのに、そのIDが一度も出ないのはなぜ？	/papers/unitc-vocab-oldtoks/	https://aclanthology.org/2026.findings-eacl.341.pdf
+論文	専用	tokenization	2025	paper:unitc-vocab-paritybpe	次のBPE結合をどの言語で選べば、分割長の偏りを抑えられる？	/papers/unitc-vocab-paritybpe/	https://aclanthology.org/2026.acl-long.342.pdf
+論文	専用	tokenization	2024	paper:unitc-vocab-psychtoks	読者が見た文字範囲の驚きを、Token境界と独立に測る	/papers/unitc-vocab-psychtoks/	https://aclanthology.org/2024.emnlp-main.1032.pdf
 論文	専用	foundations	2024	paper:unitc-vocab-randomout	連続値で次語を選ぶモデルで、ランダムな語ベクトルが役立つ条件	/papers/unitc-vocab-randomout/	https://aclanthology.org/2024.naacl-short.56.pdf
 論文	専用	foundations	2018	paper:unitc-vocab-sigsoft	Sigsoftmaxで順位を変えずに、文脈ごとの語の確率比を変える	/papers/unitc-vocab-sigsoft/	https://arxiv.org/pdf/1805.10829
 論文	専用	foundations	2021	paper:unitc-vocab-sparsesearch	疎な次語分布とラベル平滑化が系列探索の空の答えにどう効くか	/papers/unitc-vocab-sparsesearch/	https://aclanthology.org/2021.naacl-main.210.pdf
 論文	専用	foundations	2019	paper:unitc-vocab-sparseseq	α-entmaxで次に出さない語へ厳密なゼロを割り当てる	/papers/unitc-vocab-sparseseq/	https://aclanthology.org/P19-1146.pdf
+論文	専用	tokenization	2020	paper:unitc-vocab-suboptbpe	BPEとUnigramで、同じ単語のどの境界が残るか	/papers/unitc-vocab-suboptbpe/	https://aclanthology.org/2020.findings-emnlp.414.pdf
+論文	専用	tokenization	2024	paper:unitc-vocab-tokenfst	Tokenizerの規則を、入力を読みTokenを出す有限状態機械として見る	/papers/unitc-vocab-tokenfst/	https://aclanthology.org/2025.cl-4.2.pdf
+論文	専用	tokenization	2023	paper:unitc-vocab-tokmarg	同じ文章の確率を測るとき、別のToken列も足すべきか	/papers/unitc-vocab-tokmarg/	https://aclanthology.org/2023.acl-short.1.pdf
+論文	専用	tokenization	2024	paper:unitc-vocab-toksig	選択肢を文字列として採点すると、同じ答えの別分割が順位を変える	/papers/unitc-vocab-toksig/	https://aclanthology.org/2024.emnlp-main.230.pdf
+論文	専用	representations	2024	paper:unitc-vocab-unibridge	UniBridgeで、別表記でも互いに最も近い語へ重みを渡す	/papers/unitc-vocab-unibridge/	https://aclanthology.org/2024.acl-long.174.pdf
+論文	専用	representations	2021	paper:unitc-vocab-unktransfer	未知文字をまとめてUNKにしてしまう多言語モデルの入口を作り直す	/papers/unitc-vocab-unktransfer/	https://aclanthology.org/2021.emnlp-main.800.pdf
 論文	専用	foundations	2018	paper:unitc-vocab-vmfout	次語を語彙IDではなく単位球上の方向として予測する	/papers/unitc-vocab-vmfout/	https://arxiv.org/pdf/1812.04616
+論文	専用	tokenization	2024	paper:unitc-vocab-zett	ZeTTで、初めて渡すTokenizerの埋め込み表をその場で作る	/papers/unitc-vocab-zett/	https://arxiv.org/pdf/2405.07883
 論文	専用	foundations	2019	paper:wide-linearized-training	初期重みで接線を引くだけで、学習後の予測をどこまで追えるか	/papers/wide-linearized-training/	https://arxiv.org/pdf/1902.06720
 論文	専用	foundations	2021	paper:width-aware-transfer	小さいモデルで選んだ学習率を、幅の大きなモデルへどう移すか	/papers/width-aware-transfer/	https://arxiv.org/pdf/2203.03466v2
 論文	専用	position	2022	paper:xpos-length-extrapolation	xPosは回転したQとKの内積に、距離の減衰をどう作るか	/papers/xpos-length-extrapolation/	https://aclanthology.org/2023.acl-long.816.pdf
@@ -941,15 +1047,18 @@
 技術事典	専用	data	—	technology:unitb-train-data-exposure	同じ100万Tokenを再読するとき、累計Tokenと固有データを分ける	/reference/technologies/unitb-train-data-exposure/	—
 技術事典	専用	optimization	—	technology:unitb-train-elbo-gap	変分下界と真の対数尤度の間は、何の誤差か	/reference/technologies/unitb-train-elbo-gap/	—
 技術事典	専用	data	—	technology:unitb-train-embedding-direction-bias	単位ベクトルが狭い方向に固まると、コサインはどう変わるか	/reference/technologies/unitb-train-embedding-direction-bias/	—
+技術事典	専用	optimization	—	technology:unitb-train-entropy-feedback	Tokenの驚きに応じて候補の幅を戻すフィードバックを追う	/reference/technologies/unitb-train-entropy-feedback/	—
 技術事典	専用	optimization	—	technology:unitb-train-finite-population-batch	同じバッチ数でも、復元抽出と非復元抽出で勾配の分散が違う理由	/reference/technologies/unitb-train-finite-population-batch/	—
 技術事典	専用	optimization	—	technology:unitb-train-importance-ess	重要度サンプルが何個あっても、一個だけが重くなるのはなぜか	/reference/technologies/unitb-train-importance-ess/	—
 技術事典	専用	optimization	—	technology:unitb-train-jacobian-volume	行列式の符号と、密度が変わる倍率を分ける	/reference/technologies/unitb-train-jacobian-volume/	—
 技術事典	専用	data	—	technology:unitb-train-joint-token-choice	位置別に自信のある語を選ぶと、なぜ組み合わせで失敗するか	/reference/technologies/unitb-train-joint-token-choice/	—
+技術事典	専用	optimization	—	technology:unitb-train-js-layer-choice	二つの語彙分布のずれを、対称なJSで測る	/reference/technologies/unitb-train-js-layer-choice/	—
 技術事典	専用	data	—	technology:unitb-train-layer-mixture	層のSoftmax重みを変えると、どの表現が出力へ届くか	/reference/technologies/unitb-train-layer-mixture/	—
 技術事典	専用	optimization	—	technology:unitb-train-local-kl-curvature	確率の変化が同じでも、KLで見た一歩は同じ大きさか	/reference/technologies/unitb-train-local-kl-curvature/	—
 技術事典	専用	data	—	technology:unitb-train-mask-context-count	同じマスク率でも、隣の手掛かりはいくつ残るか	/reference/technologies/unitb-train-mask-context-count/	—
 技術事典	専用	optimization	—	technology:unitb-train-noise-scale-estimate	二つのバッチで測った勾配ノルムから、信号とノイズを分ける	/reference/technologies/unitb-train-noise-scale-estimate/	—
 技術事典	専用	data	—	technology:unitb-train-noise-word-distribution	負例の単語頻度を3/4乗すると、何が変わるか	/reference/technologies/unitb-train-noise-word-distribution/	—
+技術事典	専用	optimization	—	technology:unitb-train-odds-product	複数の語彙分布を積で組み合わせたとき、なぜ再正規化が要るか	/reference/technologies/unitb-train-odds-product/	—
 技術事典	専用	data	—	technology:unitb-train-pair-encoder-budget	ペアの数が増えたとき、再利用できるEncoder計算を数える	/reference/technologies/unitb-train-pair-encoder-budget/	—
 技術事典	専用	optimization	—	technology:unitb-train-pairwise-cycle-check	勝率表から、一列の得点では表せない循環を検出する	/reference/technologies/unitb-train-pairwise-cycle-check/	—
 技術事典	専用	optimization	—	technology:unitb-train-recurrent-depth-work	同じ層を繰り返す場合、パラメータ数と通った層の数をどう数えるか	/reference/technologies/unitb-train-recurrent-depth-work/	—
@@ -960,6 +1069,7 @@
 技術事典	専用	optimization	—	technology:unitb-train-straight-through	整数を返すroundのforwardに、なぜゼロ以外の勾配が流れるか	/reference/technologies/unitb-train-straight-through/	—
 技術事典	専用	optimization	—	technology:unitb-train-terminal-bootstrap	本当の終了と、記録の打ち切りで価値の教師が変わる	/reference/technologies/unitb-train-terminal-bootstrap/	—
 技術事典	専用	optimization	—	technology:unitb-train-topk-log-confidence	上位k語の負の対数確率を平均すると、どの分布が「自信あり」になるか	/reference/technologies/unitb-train-topk-log-confidence/	—
+技術事典	専用	optimization	—	technology:unitb-train-utility-decision	次の一語の確率と、完成した答えの期待効用を見分ける	/reference/technologies/unitb-train-utility-decision/	—
 技術事典	専用	tokenization	—	technology:unitb-vocab-adaptive-band-budget	頻度帯で埋め込みの幅を変えたとき、行と射影を両方数える	/reference/technologies/unitb-vocab-adaptive-band-budget/	—
 技術事典	専用	tokenization	—	technology:unitb-vocab-anchor-temperature	埋め込み行を移植するとき、温度が単一近傍への集中をどう変えるか	/reference/technologies/unitb-vocab-anchor-temperature/	—
 技術事典	専用	tokenization	—	technology:unitb-vocab-byte-vs-codepoint	UTF-8のByteとUnicodeコードポイントで、モデルの入力位置はどう違うか	/reference/technologies/unitb-vocab-byte-vs-codepoint/	—
@@ -977,9 +1087,48 @@
 技術事典	専用	tokenization	—	technology:unitb-vocab-tokenization-comparable-loss	違うTokenizerの予測損失を同じ原文量へ戻す	/reference/technologies/unitb-vocab-tokenization-comparable-loss/	—
 技術事典	専用	tokenization	—	technology:unitb-vocab-two-scale-score-budget	パッチ幅を広くすると局所・大域のAttentionはどう入れ替わるか	/reference/technologies/unitb-vocab-two-scale-score-budget/	—
 技術事典	専用	tokenization	—	technology:unitb-vocab-word-termination-probability	文字で次の単語を生成するとき、終了記号まで含めて確率を求める	/reference/technologies/unitb-vocab-word-termination-probability/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-audio-prefix-shapes	音声をLLMに渡すと、何フレームが何個の入力位置になる？	/reference/technologies/unitc-struct-audio-prefix-shapes/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-behavior-alignment-labels	音声の書き起こしと、書き起こしから作った続きを教師として分ける	/reference/technologies/unitc-struct-behavior-alignment-labels/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-codec-delay-budget	同じ80ミリ秒の枠に8個の音響コードがあると、遅延は8倍になる？	/reference/technologies/unitc-struct-codec-delay-budget/	—
+技術事典	専用	moe	—	technology:unitc-struct-expert-block-fragmentation	Expertごとの端数が、実行するブロック数をどう増やす？	/reference/technologies/unitc-struct-expert-block-fragmentation/	—
+技術事典	専用	moe	—	technology:unitc-struct-expert-regret	Expertの定員が足りないとき、第二候補へ移す損を計算する	/reference/technologies/unitc-struct-expert-regret/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-mask-reconstruction-budget	マスク率75%で、画素予測・EncoderのAttention・訓練費用はどう変わる？	/reference/technologies/unitc-struct-mask-reconstruction-budget/	—
+技術事典	専用	inference	—	technology:unitc-struct-matrix-cache-storage	固定長の状態でも、ベクトル・行列・局所KVの容量はいくら違う？	/reference/technologies/unitc-struct-matrix-cache-storage/	—
+技術事典	専用	architectures	—	technology:unitc-struct-memory-key-crosstalk	二つの値を行列に書いたとき、他のKeyの値がどれだけ混じる？	/reference/technologies/unitc-struct-memory-key-crosstalk/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-patch-convolution-equivalence	パッチを展開してLinearに通す操作を、stride付き畳み込みで読む	/reference/technologies/unitc-struct-patch-convolution-equivalence/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-patch-grid-resolution	ViTで解像度を変えたとき、位置表のどの行を補間する？	/reference/technologies/unitc-struct-patch-grid-resolution/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-position-locked-patch-loss	異なる切り抜きの同じ行番号は、同じ場所を指す？	/reference/technologies/unitc-struct-position-locked-patch-loss/	—
+技術事典	専用	multimodal	—	technology:unitc-struct-register-spatial-readout	registerを含む列を画像の地図へ戻すとき、どの行を残す？	/reference/technologies/unitc-struct-register-spatial-readout/	—
+技術事典	専用	moe	—	technology:unitc-struct-router-bias-margin	選択バイアスが何点動くと、Expertの順位が入れ替わる？	/reference/technologies/unitc-struct-router-bias-margin/	—
+技術事典	専用	moe	—	technology:unitc-struct-scatter-gradient-add	複数Expertから同じ入力行へ戻る勾配を、なぜ加算する？	/reference/technologies/unitc-struct-scatter-gradient-add/	—
+技術事典	専用	architectures	—	technology:unitc-struct-state-dependent-gate	保持ゲートをそのまま勾配と読める条件を調べる	/reference/technologies/unitc-struct-state-dependent-gate/	—
+技術事典	専用	interpretability	—	technology:unitc-struct-state-read-counterfactual	状態への書き込みを消す検査と、別の成分で置き換える検査を比べる	/reference/technologies/unitc-struct-state-read-counterfactual/	—
+技術事典	専用	architectures	—	technology:unitc-struct-state-write-removal	同じキーを書き直すとき、差分の加算と値そのものの加算を見分ける	/reference/technologies/unitc-struct-state-write-removal/	—
+技術事典	専用	moe	—	technology:unitc-struct-upcycle-parameter-count	密なFFNをExpertに複製したとき、保存する重みと使う重みを数える	/reference/technologies/unitc-struct-upcycle-parameter-count/	—
+技術事典	専用	systems	—	technology:unitc-systems-activation-rounding-variance	確率丸めの平均が正しくても勾配が揺れる量を計算する	/reference/technologies/unitc-systems-activation-rounding-variance/	—
+技術事典	専用	systems	—	technology:unitc-systems-causal-chunk-cost	同じ長さの二つのToken区間でも、後ろのほうが重い理由	/reference/technologies/unitc-systems-causal-chunk-cost/	—
+技術事典	専用	systems	—	technology:unitc-systems-checkpoint-rng	再計算でdropoutのマスクが変わると、同じForwardの勾配になるか	/reference/technologies/unitc-systems-checkpoint-rng/	—
+技術事典	専用	systems	—	technology:unitc-systems-offload-prefetch-window	先読みで転送を隠せる最低帯域を計算する	/reference/technologies/unitc-systems-offload-prefetch-window/	—
+技術事典	専用	systems	—	technology:unitc-systems-sharded-live-set	GPUに同時に載るバイト数を、Tensorの生存期間から計算する	/reference/technologies/unitc-systems-sharded-live-set/	—
+技術事典	専用	systems	—	technology:unitc-systems-weight-version-gradient	ForwardとBackwardの間で更新された重みを取り違えると、どの勾配が変わる？	/reference/technologies/unitc-systems-weight-version-gradient/	—
+技術事典	専用	optimization	—	technology:unitc-train-functional-update-energy	同じ大きさの重み差分でも、入力に対する変化が違うのはなぜか	/reference/technologies/unitc-train-functional-update-energy/	—
+技術事典	専用	optimization	—	technology:unitc-train-loss-interpolation-barrier	重みを結ぶ線の途中に損失の壁があるかを測る	/reference/technologies/unitc-train-loss-interpolation-barrier/	—
+技術事典	専用	optimization	—	technology:unitc-train-merge-coordinate-alignment	重み行列を交換するとき、どの軸を一緒に動かすか	/reference/technologies/unitc-train-merge-coordinate-alignment/	—
+技術事典	専用	optimization	—	technology:unitc-train-prefix-occupancy	正しい次語を教える接頭辞は、どの頻度で生徒に現れるか	/reference/technologies/unitc-train-prefix-occupancy/	—
+技術事典	専用	optimization	—	technology:unitc-train-sequence-kl-chain	系列KLを次語KLに分けると、どのモデルの履歴で平均するか	/reference/technologies/unitc-train-sequence-kl-chain/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-character-search-carry	ストリーミング分割で、最後に出たIDをすぐ確定してよいか	/reference/technologies/unitc-vocab-character-search-carry/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-conditional-normalizer	文脈ごとの正規化定数は、どこに消えるのか	/reference/technologies/unitc-vocab-conditional-normalizer/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-encoding-collision-floor	同じ入力列に潰れた二つの表記は、どこまで識別できる？	/reference/technologies/unitc-vocab-encoding-collision-floor/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-feature-sampling-tree	木の各枝に質量を持たせ、全語を並べずに負例を引く	/reference/technologies/unitc-vocab-feature-sampling-tree/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-merge-exchange-payoff	結合一つの入れ替えで、何Token減るかを実測する	/reference/technologies/unitc-vocab-merge-exchange-payoff/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-merge-leaf-count	BPEで、削除しても子の作り方を壊さない語を見つける	/reference/technologies/unitc-vocab-merge-leaf-count/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-multilingual-path-score	分割の候補列全体に、一つの言語のスコアを与える	/reference/technologies/unitc-vocab-multilingual-path-score/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-mutual-vocab-anchors	語彙の対応を片側と両側から照合する	/reference/technologies/unitc-vocab-mutual-vocab-anchors/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-noise-prior-correction	雑音を増やすと、同じ単語がデータ由来である確率はどう変わる？	/reference/technologies/unitc-vocab-noise-prior-correction/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-path-proposal-coverage	別分割の確率を見積もるとき、抽選に入れ損なった経路は戻せるか	/reference/technologies/unitc-vocab-path-proposal-coverage/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-prefix-mass-vs-eos	同じ「abを生成した確率」で、終了と続行を分ける	/reference/technologies/unitc-vocab-prefix-mass-vs-eos/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-regional-surprisal	同じ場所を見ても、焦点に含む1文字で驚きの量は変わる	/reference/technologies/unitc-vocab-regional-surprisal/	—
+技術事典	専用	tokenization	—	technology:unitc-vocab-roundtrip-canonicality	Token列の往復変換で、正準性を検査する	/reference/technologies/unitc-vocab-roundtrip-canonicality/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-sphere-density-vocab-mass	球面の方向密度から、どの語が選ばれるかまでの距離	/reference/technologies/unitc-vocab-sphere-density-vocab-mass/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-target-support-gradient	予測確率が0の正解語にも、学習信号は届く？	/reference/technologies/unitc-vocab-target-support-gradient/	—
 技術事典	専用	optimization	—	technology:warmup-schedule	ウォームアップと減衰を更新回数で読む	/reference/technologies/warmup-schedule/	—
