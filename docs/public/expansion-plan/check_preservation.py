@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 import sys
-from urllib.parse import unquote
+from urllib.parse import unquote, urljoin, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -22,9 +22,12 @@ class Anchors(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids = set()
+        self.links = []
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
+        if tag == "a" and attr.get("href"):
+            self.links.append(attr["href"])
         if attr.get("id"):
             self.ids.add(attr["id"])
 
@@ -55,12 +58,14 @@ for group in ["animation_files", "shell_files", "lessons", "public_examples"]:
         checked.add(entry["path"])
 
 built = {}
+links = {}
 for page in (ROOT / "dist").rglob("*.html"):
     rel = page.relative_to(ROOT / "dist").as_posix()
     url = "/" + (rel.removesuffix("index.html") if rel.endswith("index.html") else rel)
     parsed = Anchors()
     parsed.feed(page.read_text(encoding="utf-8"))
     built[url] = parsed.ids
+    links[url] = parsed.links
 original_urls = {p["current_url"] for p in pages}
 assert original_urls <= set(built), sorted(original_urls - set(built))
 if not phase2:
@@ -70,6 +75,17 @@ for page in pages:
 
 if phase2:
     entries = json.loads((ROOT / "dist/search-index.json").read_text(encoding="utf-8"))
+    base = "/LLM-LABORATORY" if entries[0]["url"].startswith("/LLM-LABORATORY/") else ""
+    for url, targets in links.items():
+        for href in targets:
+            target = urlsplit(urljoin("https://lye-0.github.io" + base + url, href))
+            if target.scheme not in ("http", "https") or target.netloc != "lye-0.github.io":
+                continue
+            path = unquote(target.path).removeprefix(base)
+            if path in built:
+                assert not target.fragment or unquote(target.fragment) in built[path], (url, href)
+            else:
+                assert (ROOT / "dist" / path.lstrip("/")).is_file(), (url, href)
     urls = {e["url"].removeprefix("/LLM-LABORATORY") for e in entries}
     assert len(entries) == len({e["id"] for e in entries})
     for item in data:
