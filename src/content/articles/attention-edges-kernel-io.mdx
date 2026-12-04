@@ -6,15 +6,17 @@ description: 4位置の同じ入力で、読む位置を減らす方法、特徴
 domains: [attention, systems, inference]
 aliases: [sparse attention, linear attention, flashattention]
 prerequisites: ['lesson:attention']
-related: [{id: 'paper:arch-sparse-transformer', reason: '疎な参照を層間でつなぐ'}, {id: 'paper:arch-linear-transformer', reason: '集約状態を更新する順序を詳しく読む'}]
+related: [{id: 'paper:arch-sparse-transformer', reason: '疎な参照を層間でつなぐ'}, {id: 'paper:arch-linear-transformer', reason: '集約状態を更新する順序を詳しく読む'}, {id: 'paper:sparsemax-projection', reason: '採点後に重みが0になる理由を射影で確かめる'}]
 status: published
 sources:
   - {title: 'Generating Long Sequences with Sparse Transformers', url: 'https://arxiv.org/abs/1904.10509', locator: 'Factorized Self-Attention'}
   - {title: 'Transformers are RNNs', url: 'https://proceedings.mlr.press/v119/katharopoulos20a.html', locator: 'Linearized Attention、Causal Masking'}
   - {title: 'FlashAttention', url: 'https://arxiv.org/abs/2205.14135v2', locator: 'Algorithm 1、IO Complexity'}
+  - {title: 'From Softmax to Sparsemax', url: 'https://proceedings.mlr.press/v48/martins16.html', locator: '§2、確率単体への射影'}
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
 
 ## 次のTokenを予測するとき、どこに費用がかかる？
 
@@ -32,6 +34,18 @@ import Formula from '../../components/articles/Formula.astro';
 | タイル分割した厳密なSoftmax | 各タイルの部分和と正規化の情報 | 分子8＋12、分母2＋4で10/3 |
 
 疎な例では、位置1のValueが窓の外にあるため、その寄与が消えます。深いモデルでは途中の層を経由して届く可能性があります。FlashAttentionの密な版は許可されたペアをすべて扱います。表では小さな数なので単純に部分和を足しましたが、実装ではタイルごとの最大値を使って指数を計算し、最大値が変わればそれまでの和も同じ基準に換算します。
+
+## はじめから読まない位置と、採点後に重みが0になる位置
+
+ここで「疎」を二つの意味に分けておくと、コードのどこを変えるかが分かります。同じ4個のKeyで、最後のQueryから各Valueへ届く確率を並べます。
+
+<EvaluationMarks axes={['位置1','位置2','位置3','位置4']} rows={[
+  {label:'全位置Softmax',cells:['1/6','1/6','1/6',{text:'1/2',focus:true}]},
+  {label:'幅2の窓',cells:['対象外','対象外','1/4',{text:'3/4',focus:true}]},
+  {label:'全位置をSparsemaxへ',cells:['0','0','0',{text:'1',focus:true}]}
+]} caption="中央の行はマスクが採点可能な位置を制限します。下の行は全位置にスコアを付けた後で、正規化により確率が0になります。" />
+
+Sparsemaxではスコアが (0,0,0,ln 3) のとき閾値は ln 3−1。これを引いて負の成分を0にすると最後だけ1が残り、出力は4です。これを通常の密な行列積で実装すれば、返る重みは疎でも、先に計算するスコア数は減りません。
 
 ## 線形Attentionはどうして履歴を捨てられる？
 
