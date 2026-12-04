@@ -1,0 +1,28 @@
+---
+uid: "technology:gradient-norm-clipping"
+kind: "technology"
+title: "勾配ノルムを切ると、更新方向はどうなる？"
+description: "各成分を個別に切る方法と、全体を同じ係数で縮める方法を2成分で比較する。"
+domains: ["optimization"]
+status: "published"
+aliases: ["gradient norm clipping"]
+prerequisites: ["lesson:autograd"]
+related: [{"id":"recipe:grad","reason":"実モデルで勾配の大きさを観察する"}]
+sources: [{"title":"PyTorch — clip_grad_norm_","url":"https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_norm_.html","locator":"全勾配のノルムとin-place更新"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 極端な1回の更新を抑える
+
+L2ノルムの上限を2とします。勾配g=(3,4)の長さは5なので、全体に2/5を掛けると (1.2,1.6) になります。長さは2ですが成分比3:4を保ちます。各成分を区間 [−2,2] に切れば (2,2) となり、向きも長さも違います。
+
+<Formula tex={String.raw`g'=g\,\min(1,c/(\|g\|_2+\epsilon))`} />
+
+全Parameterを対象にする場合、層ごとに上限を2とするのでなく、選んだ全勾配を連結したと見たノルムから係数を決めます。閾値より小さい勾配は通常そのままです。
+
+## どの時点で計算する？
+
+勾配蓄積を使うなら最後のBackwardの後で、対象Parameterのgradがそろったところを計ります。loss scalingではまず本来の尺度へ戻し、クリップした後でOptimizerを進めます。PyTorchのclip_grad_norm_はgradをその場で変え、原則として変更前の総ノルムを返すので、ログにどちらを記録したか明記します。
+
+SGDなら学習率0.1で上例の更新ノルムは0.2。AdamWでは履歴や重み減衰も効くため、同じ値が実際の重みの移動距離になるとは限りません。

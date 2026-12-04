@@ -1,0 +1,33 @@
+---
+uid: "technology:rotary-interpolation"
+kind: "technology"
+title: "RoPEの位置補間はTokenの何を縮めるのか"
+description: "同じ8位置を4位置相当の尺度に写し、近くの区別と長さ拡張の交換関係を読む。"
+domains: ["position"]
+status: "published"
+aliases: ["rotary interpolation"]
+prerequisites: ["lesson:position"]
+related: [{"id":"technology:rotary-position","reason":"回転差が内積に残る導出へ戻る"}]
+sources: [{"title":"Extending Context Window of Large Language Models via Positional Interpolation","url":"https://arxiv.org/pdf/2306.15595","locator":"§2、RoPE座標の補間と追加学習"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 文章を切らずに、回転角の進み方を変える
+
+RoPEでは位置pに応じた角度でQueryとKeyの成分対を回します。長い系列で訓練時より大きい位置を直接入れる方法に対し、位置補間では座標を一定の倍率で縮めます。Tokenを削除したり、隣り合うEmbeddingの平均を取ったりする操作ではありません。
+
+<Formula tex={String.raw`p'=p/s,\qquad \theta_{p,i}=(p/s)\omega_i`} />
+
+説明用に拡張倍率s=2、ある成分対の角速度を1ラジアン/位置とします。
+
+| 元の位置 | 0 | 1 | 2 | 6 |
+|---|---:|---:|---:|---:|
+| 元の角度 | 0 | 1 | 2 | 6 |
+| 補間後 | 0 | 0.5 | 1 | 3 |
+
+位置2と6の角度差は4から2へ縮みます。元の離散位置に整数で丸めれば隣り合う位置が重なるので、回転角の計算では小数の座標を使います。補間後も位置の個数とQ/Kのshape自体は元の系列に対応します。
+
+## 設定値だけを増やせば長文を理解できる？
+
+角度の急な外挿を抑える代わりに、近い位置どうしの角度差まで小さくなります。著者は補間を追加学習と組み合わせて調べました。設定上メモリに載る長さ、長文の平均Loss、離れた位置の事実を取り出す能力は別の検証です。比較では元の短文性能、大きな距離の情報検索、KV Cache容量を同時に確認します。

@@ -1,0 +1,32 @@
+---
+uid: "technology:affine-zero-point"
+kind: "technology"
+title: "量子化のゼロ点がPaddingの値に関係する理由"
+description: "非負の整数コードで負の実数も表し、どの整数が実数0に戻るかを確かめる。"
+domains: ["compression","foundations"]
+status: "published"
+aliases: ["affine zero point"]
+prerequisites: ["lesson:quantization"]
+related: [{"id":"technology:channel-scale","reason":"尺度を分ける単位と区別する"}]
+sources: [{"title":"PyTorch — Practical Quantization in PyTorch","url":"https://pytorch.org/blog/quantization-in-practice/","locator":"affine/symmetric、per-channel"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## コード0はいつも実数0なのか？
+
+アフィン量子化では刻みsとゼロ点zの二つで整数と実数を対応させます。zは「実数0を表す整数」です。
+
+<Formula tex={String.raw`q=\operatorname{clip}(\operatorname{round}(x/s)+z),\qquad \hat x=s(q-z)`} />
+
+説明用にコード範囲0〜3、s=0.5、z=1を選ぶと、表現できる実数は次の通りです。
+
+| 整数コード | 0 | 1 | 2 | 3 |
+|---|---:|---:|---:|---:|
+| 復元値 | −0.5 | 0 | 0.5 | 1.0 |
+
+入力0.8は0.8/0.5＝1.6を丸め、zを足して3、復元は1.0。2.0は範囲外のため同じ3へ飽和します。丸め誤差と表現範囲の外への切捨ては別の現象です。
+
+## ゼロ埋めするときはどの値を置く？
+
+量子化した活性化の実数値を0にしたいならコード1を置きます。コード0を埋めると負の値を加えたのと同じになります。TokenizerのPadding IDは語彙番号なので、ここでのゼロ点とは関係ありません。対称量子化なら通常は符号付きのゼロを基準にでき、演算は簡単になりますが、分布が片側に寄る場合には目盛りを使い切れないことがあります。

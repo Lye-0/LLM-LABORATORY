@@ -1,0 +1,27 @@
+---
+uid: "technology:structured-pruning"
+kind: "technology"
+title: "重みをゼロにすると行列積は本当に小さくなる？"
+description: "枝刈りの粒度を変え、消えた値の数と次層へ渡す幅を比べる。"
+domains: ["compression","architectures"]
+status: "published"
+aliases: ["structured pruning"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"project:compare-quantization","reason":"同じ条件で容量と速度を測る"}]
+sources: [{"title":"PyTorch — Pruning tutorial","url":"https://docs.pytorch.org/tutorials/intermediate/pruning_tutorial.html","locator":"structured pruning・mask"}]
+---
+
+## 4行3列のLinear層を軽くしたい
+
+12個の重みのうち3個をゼロにする場合、散らばった3要素を選ぶ方法と、同じ1行を丸ごと選ぶ方法があります。どちらも非ゼロ数は9ですが、後者では対応する出力チャネルを消す構造変更が可能です。
+
+| 操作 | 保存される形の例 | 入力1件の出力幅 |
+|---|---|---:|
+| 密な重みにマスクを掛ける | [4,3] とマスク | 4 |
+| 1行と対応するバイアスを削除 | [3,3] | 3 |
+
+通常の密なカーネルにゼロを含む4行を渡すだけなら、乗算を自動で省く保証はありません。構造を縮める場合は次のLinear層の入力列も対応させます。残差加算やHead結合が絡む場合は形が合うかを確認します。
+
+## ゼロ化の直後に何を測る？
+
+元モデルの同入力での出力を保存し、マスク適用直後、再学習後、構造を詰めた後を分けます。PyTorchのpruningは重みの再パラメータ化とマスクとして適用でき、removeでマスク済みの形のまま値を確定できます。removeを呼ぶだけで行列のshapeが縮むことはありません。実メモリと実時間は使用カーネル・バッチ条件と合わせて測ります。

@@ -1,0 +1,32 @@
+---
+uid: "technology:finite-difference"
+kind: "technology"
+title: "有限差分で自作層の勾配を照合する"
+description: "小さく動かした二つのForwardから、Backwardが返した傾きを確かめる。"
+domains: ["foundations","optimization"]
+status: "published"
+aliases: ["finite difference"]
+prerequisites: ["lesson:autograd"]
+related: [{"id":"recipe:custom-mlp","reason":"自作したforwardの検証に使う"}]
+sources: [{"title":"PyTorch — Gradcheck mechanics","url":"https://docs.pytorch.org/docs/stable/notes/gradcheck.html","locator":"中心差分による比較"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 正しそうな値がgradに入っても、式は合っているか？
+
+自作演算のBackwardを検証する一つの方法は、入力を少し変えて実際のLoss変化を測ることです。教育例の関数をf(w)=w³、w=2とします。微分の正解は3w²＝12です。
+
+<Formula tex={String.raw`g_{\rm num}=\frac{f(w+\delta)-f(w-\delta)}{2\delta}`} />
+
+δ=0.01なら2.01³=8.120601、1.99³=7.880599、差は0.240002。0.02で割ると12.0001です。片側だけでなく左右の差を取ることで、この滑らかな例では誤差が小さくなります。
+
+<CalculationPath steps={[{"label": "左のForward", "value": "f(1.99)＝7.880599"}, {"label": "右のForward", "value": "f(2.01)＝8.120601"}, {"label": "差を幅で割る", "value": "0.240002 ÷ 0.02＝12.0001"}]} caption="中心の傾き12を二つのForwardから独立に確かめます。" />
+
+## δをいくらでも小さくすればよい？
+
+小さすぎると丸めで二つの値が区別できず、差が消えます。大きすぎると局所の接線から外れます。倍精度・決定的な小入力を使い、解析的勾配との差を絶対・相対許容誤差で確認します。ReLUの折れ点など微分できない位置は、左右の平均とライブラリが採用する片側の規約が異なり得ます。
+
+入力が多次元なら一度に1成分を動かし、それ以外と乱数を固定します。全パラメータを個別に動かすとForwardが大量に必要なので、通常学習の更新方法ではなく、小さな部品の検算に向いています。

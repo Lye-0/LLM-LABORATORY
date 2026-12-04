@@ -1,0 +1,28 @@
+---
+uid: "technology:prefix-caching"
+kind: "technology"
+title: "接頭辞Cacheを別の要求で安全に使い回せる範囲"
+description: "同じ4 Tokenから分岐する2要求で、再利用できる計算と新規計算を数える。"
+domains: ["inference","systems"]
+status: "published"
+aliases: ["prefix caching"]
+prerequisites: ["lesson:kv-cache"]
+related: [{"id":"paper:paged","reason":"物理ブロックの共有とコピーを読む"}]
+sources: [{"title":"vLLM — Automatic Prefix Caching","url":"https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/","locator":"接頭辞の共有と利用条件"}]
+---
+
+## 質問の先頭に毎回同じ長い説明がある
+
+説明用の2要求を A B C D X と A B C D Y とします。同じモデル設定・位置であれば、因果モデルのA〜DのKey/Valueは未来のXやYに依存しません。先に計算した接頭辞のKVを再利用すると2件目のprefillの一部を省けます。
+
+| 位置 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| 先の要求 | A | B | C | D | X |
+| 次の要求 | A | B | C | D | Y |
+| 処理 | 再利用 | 再利用 | 再利用 | 再利用 | 新規 |
+
+先頭のAだけをZに変えた場合、後半に同じB C Dが現れても、それらが参照した過去は異なります。局所の文字列だけをキーにするのは不十分です。文字列をToken化した実際のID、モデルの版・Adapterなど、KVを変える条件も区別します。
+
+## ヒットしたら生成が全部速くなる？
+
+ブロック単位の実装では一致した完全なブロックの範囲と、まだ計算が要る末尾があります。共有できても新しく生成するTokenごとのAttentionとFFNは実行します。まず初回Tokenまでの時間、再利用できたToken数、占有容量を測り、その後のdecode速度と分けて報告します。独立した利用者間で共有する場合の分離条件もサービス設計に含まれます。

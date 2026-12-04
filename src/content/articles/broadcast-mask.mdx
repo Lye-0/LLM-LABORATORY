@@ -1,0 +1,29 @@
+---
+uid: "technology:broadcast-mask"
+kind: "technology"
+title: "Attention Maskの長さ1の軸はどこへ広がる？"
+description: "バッチ別・Head共通のマスクを作り、偶然shapeが一致する誤りを見分ける。"
+domains: ["foundations","attention"]
+status: "published"
+aliases: ["broadcast mask"]
+prerequisites: ["lesson:batch"]
+related: [{"id":"lesson:attention","reason":"Softmaxを取る前のスコアへ適用する"}]
+sources: [{"title":"PyTorch — Broadcasting semantics","url":"https://docs.pytorch.org/docs/stable/notes/broadcasting.html","locator":"末尾からの軸の対応"}]
+---
+
+## すべてのHeadへ同じPaddingを知らせる
+
+スコアの軸を [B,H,Q,K]、入力の有効位置の表を [B,K] とします。欲しいのはバッチごとに異なり、同じバッチ内のHeadとQuery位置で共通の表です。右端の次元をそろえるbroadcastの規則を考えます。
+
+| 表現 | B | H | Q | K |
+|---|---:|---:|---:|---:|
+| スコア | 2 | 4 | 3 | 5 |
+| 適用するマスク | 2 | 1 | 1 | 5 |
+
+長さ1の軸に沿って同じ値が使われます。実際に全Head分の表をコピーして用意する必要はありません。バッチ1のKey位置4が無効なら、そのバッチの全Head・全Queryでその列を除外します。
+
+## 二次元のまま足すとどこに対応する？
+
+[B,K] をそのまま右揃えにするとBがスコアのQ軸に当たります。BとQが異なればエラーになり、偶然同じなら誤った軸で動く可能性があります。値の一つだけを無効にして、どの行・列が変化したか確かめると検出できます。
+
+PyTorchなら有効位置の真偽値を mask[:, None, None, :] へ変形し、無効側のスコアをSoftmax前に除外します。MaskがTrueの意味はAPIごとに違うので、ここでは「有効」をTrueとして話している点も実装と照合します。

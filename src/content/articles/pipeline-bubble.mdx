@@ -1,0 +1,29 @@
+---
+uid: "technology:pipeline-bubble"
+kind: "technology"
+title: "パイプライン並列の空き時間を図で読む"
+description: "2段の処理を3つのマイクロバッチが通る時刻表で、単一要求の時間と処理量を区別する。"
+domains: ["systems","optimization"]
+status: "published"
+aliases: ["pipeline bubble"]
+prerequisites: ["lesson:batch"]
+related: [{"id":"technology:tensor-parallel","reason":"1層の中で分ける方式と比較する"}]
+sources: [{"title":"GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism","url":"https://arxiv.org/pdf/1811.06965","locator":"§2、micro-batchとbubble"}]
+---
+
+## 層を前半と後半へ分けて載せる
+
+層をひとまとまりずつ別のGPUに置き、前段の出力を次段へ送ります。1件だけならGPU 1は入力を待ち、その間は空きます。複数のマイクロバッチを流せば、GPU 1が先のバッチを処理中にGPU 0は次を進められます。
+
+| Forwardの時刻 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| GPU 0 | A | B | C | 空き |
+| GPU 1 | 空き | A | B | C |
+
+教育例では各段が同じ1単位時間、通信費0です。8枠のうち6枠が計算で利用率は75%。バッチAの通過には今も2単位時間が必要です。1個あたりの通過時間を半分にしたのではありません。
+
+## 段数・分割数を増やしたら？
+
+等時間P段にM個を流すForwardだけなら終了までM＋P−1単位、平均利用率は M/(M＋P−1)。端に残る待ち時間をbubbleと呼びます。実際の学習はBackwardの順序、活性化の保持、通信・再計算も関係し、上表だけで全step時間は求まりません。
+
+細かく分けすぎると一回の行列演算が小さくなるため、バッチの分割数とスループットは単調には対応しません。各段の時間が偏る場合は最遅の段と通信待ちを実測し、層の割当てを調整します。

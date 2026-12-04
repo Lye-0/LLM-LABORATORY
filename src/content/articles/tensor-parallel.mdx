@@ -1,0 +1,32 @@
+---
+uid: "technology:tensor-parallel"
+kind: "technology"
+title: "Linear層をGPU間で列・行に分けると何を通信する？"
+description: "二つの投影を分割して、結合が必要な出力と加算が必要な部分和を追う。"
+domains: ["systems","architectures"]
+status: "published"
+aliases: ["tensor parallel"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:transformer","reason":"FFNの二つの投影が置かれる場所を見る"}]
+sources: [{"title":"Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism","url":"https://arxiv.org/pdf/1909.08053","locator":"§3、列・行分割"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 計算を分けても1個の層と同じ答えにしたい
+
+ここでは入力を行ベクトルとして y=xW と書きます。Wを出力列ごとに分ければ、どのGPUも同じxを受けて異なる出力成分を計算します。反対に入力行ごとに分ければ、各GPUが作るのは同じ出力成分への部分和です。
+
+教育例は入力 (2,3)、最初の投影の列を (1,0) と (0,2)。GPU 0の出力は2、GPU 1は6です。ReLUは各成分で独立なので、ここでは結合する前にそのまま適用できます。次の投影を対応する入力行ごとに分け、重みを4と5とすると次のようになります。
+
+<Formula tex={String.raw`y=2\cdot4+6\cdot5=8+30=38`} />
+
+最後は各GPUの部分和8、30を足します。出力を横に並べるだけでは2要素になり、求める1成分になりません。
+
+<CalculationPath steps={[{"label": "入力を両GPUへ", "value": "x = (2,3)"}, {"label": "列分割で別の成分", "value": "GPU 0 → 2、GPU 1 → 6"}, {"label": "行分割の部分和を加算", "value": "8＋30＝38"}]} caption="最初の分割は出力を分担し、後の分割は同じ出力への寄与を分担します。" />
+
+## 分割の向きとライブラリの重みshape
+
+PyTorchのLinear.weightは [出力幅,入力幅] なので、数式のWの転置に当たります。「column parallel」の名称だけで配列の軸番号を決めず、出力の分割か入力の分割かを確認します。通信量・分割可能な幅・デバイス数の制約があり、小さい行列では計算の節約より通信待ちが目立つ場合もあります。

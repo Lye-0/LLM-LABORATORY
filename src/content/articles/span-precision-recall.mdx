@@ -1,0 +1,33 @@
+---
+uid: "technology:span-precision-recall"
+kind: "technology"
+title: "F1が同じでも偽陽性と見逃しは同じか"
+description: "混同行列の4マスを数え、判定しきい値を変えたときの得失を読む。"
+domains: ["evaluation"]
+status: "published"
+aliases: ["span precision recall"]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:bert","reason":"抽出QAのToken重なりF1との単位の違いを見る"}]
+sources: [{"title":"scikit-learn — Model evaluation","url":"https://scikit-learn.org/stable/modules/model_evaluation.html","locator":"precision・recall・F-measure"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 「正解率90%」では分からないこと
+
+100件中に検出したい陽性が10件しかなければ、全件を陰性とするだけで正解率は90%です。陽性を拾う目的に合わせて、陽性と予測した集合と本当に陽性の集合の重なりを数えます。
+
+|  | 正解が陽性 | 正解が陰性 |
+|---|---:|---:|
+| 陽性と判定 | TP=6 | FP=2 |
+| 陰性と判定 | FN=4 | TN=88 |
+
+検出した8件のうち正しい割合（precision）は6/8＝0.75。正解10件のうち拾えた割合（recall）は6/10＝0.6です。
+
+<Formula tex={String.raw`F_1=\frac{2TP}{2TP+FP+FN}=\frac{12}{18}\approx0.667`} />
+
+## しきい値を緩めると改善する？
+
+新たに正解2件と誤検出4件を追加したら、TP=8、FP=6、FN=2。recallは0.8に上がり、precisionは8/14へ下がります。F1は16/24で元と同じです。見逃しを減らしたいのか、誤検出の手直しを減らしたいのかで選ぶ条件は変わります。
+
+文章抽出のF1ではTokenの重なりを数える場合もあります。ここでは件単位の二値判定を扱いました。複数クラスに拡張するときは、全件をまとめて数えるmicro平均か、クラスを同じ重みで平均するmacro平均かも明示します。

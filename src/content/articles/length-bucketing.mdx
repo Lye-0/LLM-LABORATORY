@@ -1,0 +1,29 @@
+---
+uid: "technology:length-bucketing"
+kind: "technology"
+title: "長さの近い入力をまとめるとPaddingはどれだけ減る？"
+description: "4件の同じデータを組み替え、処理枠数と有効Token数を追う。"
+domains: ["data","systems"]
+status: "published"
+aliases: ["length bucketing"]
+prerequisites: ["lesson:batch"]
+related: [{"id":"topic:profiling","reason":"削減した枠数と実時間を別に計る"}]
+sources: [{"title":"Transformers — Data collator","url":"https://huggingface.co/docs/transformers/main_classes/data_collator","locator":"DataCollatorWithPadding"}]
+---
+
+## 4件を2件ずつ処理する
+
+入力長が2、3、8、9です。各バッチの最長列に合わせて右Paddingする教育例を考えます。
+
+| ペアの選び方 | 確保する位置数 | 有効位置 | 空き枠 |
+|---|---:|---:|---:|
+| (2,9) と (3,8) | 2×9＋2×8＝34 | 22 | 12 |
+| (2,3) と (8,9) | 2×3＋2×9＝24 | 22 | 2 |
+
+全サンプルを一度ずつ処理しても、長さの近いものをまとめると余分な枠が10減りました。length bucketingはペアを作る側、dynamic paddingはできたペアの幅を決める側の操作です。全バッチを固定幅に詰める設定なら、組み替えるだけでは節約になりません。
+
+## 速さ以外に何が変わる？
+
+計算量が長さの二乗に依存する密なAttentionでは、長い列を短い列と組ませる費用がさらに大きくなることがあります。一方、固定shape向けカーネルや特定の倍数へ丸める設定もあるので、表の比率をそのまま速度比にしません。実測では有効Token/sと最大メモリを記録します。
+
+長さがラベルやジャンルと相関するデータを完全に整列して学習すると更新順も偏ります。長さ帯の内外でシャッフルし、損失の平均を件単位とToken単位のどちらで取るかも固定します。

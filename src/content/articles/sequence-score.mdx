@@ -1,0 +1,28 @@
+---
+uid: "technology:sequence-score"
+kind: "technology"
+title: "回答の系列確率をTokenごとのスコアから求める"
+description: "Logitを足す場合と、正規化した対数確率を足す場合の意味を比較する。"
+domains: ["inference","evaluation"]
+status: "published"
+aliases: ["sequence score"]
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:dpo","reason":"選好対の系列対数確率へつなげる"}]
+sources: [{"title":"Transformers — Generation strategies and settings","url":"https://huggingface.co/docs/transformers/main_classes/text_generation","locator":"beam、長さ補正、繰り返し抑制"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 2 Tokenがこの順で続く確率
+
+質問に続く1個目の正解Tokenの確率が0.5、そのTokenを既知として2個目の正解確率が0.25なら、列全体は0.5×0.25＝0.125です。同じ位置で2候補を掛けているわけではありません。位置ごとに違う接頭辞を条件としています。
+
+<Formula tex={String.raw`\log p(y|x)=\sum_{t=1}^T\log p(y_t|x,y_{<t})`} />
+
+自然対数で −0.693＋(−1.386)＝−2.079。長い列の小さい確率を直接掛け続ける代わりに、位置ごとの対数確率を加算できます。実装ではLogitsへ語彙方向のlog-softmaxを適用し、各位置の正解IDで1列を選びます。生Logitには位置ごとの分母が入っていません。
+
+## 長さの違う回答を比較する
+
+候補Aは0.4で1 Token、候補Bは各0.7で2 Tokenとすると、終端の扱いをそろえたこの小例では系列確率は0.4と0.49です。Token平均の対数確率を取ればAは ln 0.4、Bは ln 0.7 で、列の確率とは指標が変わります。常に短い列が勝つわけではありませんが、各Tokenを追加するたびにその経路の確率は増えません。
+
+EOSを候補の一部として採点したか、質問やPaddingを除いたかを記録します。生成ライブラリのbeam scoreには長さ補正が入り得るため、モデルの元の系列対数確率と比較するときは設定を確認します。

@@ -1,0 +1,34 @@
+---
+uid: "technology:logsumexp"
+kind: "technology"
+title: "大きなLogitsから安定して対数確率を求める"
+description: "最大値を引いて足し戻す位置を追い、logsumexpとlog-softmaxの違いを確かめる。"
+domains: ["foundations","optimization"]
+status: "published"
+aliases: ["logsumexp"]
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:flash","reason":"ブロックごとに基準値が変わる例へ進む"}]
+sources: [{"title":"PyTorch — logsumexp","url":"https://docs.pytorch.org/docs/stable/generated/torch.logsumexp.html","locator":"数値安定な対数和"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 指数にする前に、計算できる範囲を確保する
+
+候補が2個でLogitsが (1000,999) なら、必要なのは相対的な差1です。そのまま指数にすると通常の浮動小数点で表現できなくても、両者の確率を求める計算はできます。
+
+<Formula tex={String.raw`\log\sum_j e^{z_j}=m+\log\sum_j e^{z_j-m},\qquad m=\max_j z_j`} />
+
+mは各行の語彙軸で選びます。和の外へ共通因子 exp(m) を取り出し、その対数を足し戻した式です。
+
+| 段階 | 値 |
+|---|---|
+| 最大を引く | 0、−1 |
+| 指数を足す | 1＋0.3679＝1.3679 |
+| 対数を取り最大を戻す | 1000＋0.3133＝1000.3133 |
+
+## どの値なら足し戻す必要がない？
+
+対数確率なら、各Logitから上の対数和を引きます。1個目は−0.3133、2個目は−1.3133です。正規化済み確率は約0.7311と0.2689。両Logitを同じだけずらしても変わりません。一方、対数和そのものを求めるときはmの足し戻しが必要です。
+
+[B,T,V] の入力から各位置の分母を作るなら、語彙軸だけを集約して [B,T,1] として残すと引き算で位置がそろいます。Maskですべての候補を除いた行には確率分布を定義できないので、最大値を引くだけでは解消しません。

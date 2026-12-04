@@ -1,0 +1,29 @@
+---
+uid: "technology:paired-bootstrap"
+kind: "technology"
+title: "同じ質問集合で得たモデル間の差に幅を付ける"
+description: "質問ごとの対応を保った復元抽出で、成績差の不確実性を調べる。"
+domains: ["evaluation","foundations"]
+status: "published"
+aliases: ["paired bootstrap"]
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"recipe:heldout","reason":"評価セットで測った値を解釈する"}]
+sources: [{"title":"Statistical Significance Tests for Machine Translation Evaluation","url":"https://aclanthology.org/W04-3250/","locator":"paired bootstrap resampling"}]
+---
+
+## 平均の差が「どの質問を引いたか」に左右される
+
+同じ4問に対する二つのモデルの正誤を並べます。教育例のモデルAは (1,1,0,1)、Bは (1,0,1,0)。差を質問ごとに取ると (0,1,−1,1) で、平均差は0.25です。片方だけ簡単な質問に当たる影響を避けるため、両モデルで同じ質問番号を引きます。
+
+| 復元抽出した質問番号（1始まり） | 対応する差 | 平均 |
+|---|---|---:|
+| 1,2,2,4 | 0,1,1,1 | 0.75 |
+| 1,3,3,4 | 0,−1,−1,1 | −0.25 |
+
+同じ問題を繰り返し引いてよく、1回の抽出件数は元の件数と同じ。これを多数回行い、差の分布の分位点を見るのがpaired bootstrapの基本です。表の2回は仕組みの例で、信頼区間を推定する回数としては使えません。
+
+## 一問ずつ平均できない指標では？
+
+Corpus BLEUのような集合全体の指標では、引いた文の集合でモデルごとに指標を計算し直してから差を取ります。文ごとのBLEU差を機械的に平均すると別の量になります。データが同じ資料からの複数質問でまとまっている場合は、独立とみなせる資料単位で再抽出することも検討します。
+
+この幅は固定した学習済みモデルと手元の評価標本に関するものです。訓練seedを変えたばらつきや評価データ漏洩を代わりに測ることはできません。
