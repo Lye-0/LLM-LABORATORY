@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-sparse-activation-error
+kind: technology
+title: 同じ活性疎率でもdown投影の誤差が違う理由を列の寄与で測る
+description: 閾値以下の2成分を落とし、値・重み列・符号が近似出力に与える影響を比較する。
+domains: [architectures, representations]
+aliases: ["activation pruning error","column norm bound","threshold sparsification"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-teal","reason":"活性しきい値で実際の重み読出しを省く方法へ進む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2408.14690","locator":"§3、magnitude pruning"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力4個のうち2個を消したら、誤差も50%？
+
+零にした成分の添字をDとすると、出力の差は消した値だけでなく、それと掛ける重み列で決まります。教育例でh₁＝.02、h₂＝−.01を消した場合を考えます。
+
+| 対応する重み1行 | 消えた寄与 | 誤差の絶対値 |
+|---|---:|---:|
+| (1,2) | .02−.02 | 0 |
+| (1,−2) | .02＋.02 | .04 |
+| (100,0) | 2＋0 | 2 |
+
+<Formula tex={String.raw`\Delta y=\sum_{j\in D}W_{:,j}h_j,\quad\|\Delta y\|_2\le\sum_{j\in D}\|W_{:,j}\|_2\,|h_j|`} />
+
+上界は列の寄与の向きによる相殺を無視するので、必ずしも実際の誤差に近くありません。値だけのしきい値は安く計算できますが、同じ値でも大きな重み列を持つ成分は重要になり得ます。さらに後続の残差・正規化・語彙Headによって、局所の誤差が最終回答へどう届くかも変わります。
+
+検査では同じ入力で密な出力と近似出力を計算し、疎率、層の出力差、最後のlogits差、実時間を別々に示します。元々厳密な0を落とした場合はこの局所誤差が0になるため、小さい非零値を0にする近似と同じ扱いにしません。

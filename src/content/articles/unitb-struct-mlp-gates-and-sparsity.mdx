@@ -1,0 +1,37 @@
+---
+uid: comparison:unitb-struct-mlp-gates-and-sparsity
+kind: comparison
+title: SiLUをReLUに替える、ゲート枝を変える、微小な活性を省く操作はどこが違うか
+description: 同じgate・up・downで、計算式を変える場合と、小さな値を推論時に近似する場合を比較する。
+domains: [architectures, systems]
+aliases: [SwiGLU, ReLU, activation sparsity, TEAL]
+prerequisites: ['lesson:model-editing']
+related: [{id: 'paper:swiglu', reason: 'ゲート型FFNの原論文を読む'}, {id: 'paper:unitb-struct-swish', reason: '一変数のSiLUの値を確かめる'}, {id: 'paper:unitb-struct-relu-strikes-back', reason: '交換後にモデル全体を訓練する例を見る'}, {id: 'paper:unitb-struct-teal', reason: '訓練せず低振幅の活性を省く方法を見る'}]
+status: published
+sources:
+  - {title: 'GLU Variants Improve Transformer', url: 'https://arxiv.org/abs/2002.05202', locator: '§2'}
+  - {title: 'ReLU Strikes Back', url: 'https://arxiv.org/abs/2310.04564', locator: 'Fig. 3'}
+  - {title: 'TEAL', url: 'https://arxiv.org/abs/2408.14690', locator: '§3'}
+---
+
+import ActivationCurves from '../../components/articles/ActivationCurves.astro';
+import MlpDownColumns from '../../components/articles/MlpDownColumns.astro';
+
+## まず同じTokenの二つの枝を固定する
+
+gateの一成分g＝−1、upの対応成分u＝4とします。元のSwiGLUの積はSiLU(−1)×4≈−1.076。ここで何を変更するかによって結果の意味が違います。
+
+<ActivationCurves />
+
+| 操作 | この位置の積 | 元モデルに対する意味 |
+|---|---:|---|
+| gateだけReLUに替える | 0×4＝0 | 計算式を変えた新しいForward |
+| 元の積へ固定scale .5を足し込む前に掛ける | 約−.538 | 全成分の寄与を一律に縮める |
+| 元の積の絶対値を閾値1で判定 | 約−1.076のまま | 小さい成分のみ0にする推論近似 |
+| 元の積の絶対値を閾値1.1で判定 | 0 | 同じ入力でも予算で選択が変わる |
+
+ここで閾値を置いた位置は教育例の中間積です。TEALはモデル内の複数の行列入力を扱います。ReLUの0は変更後のモデルに対して厳密ですが、元のSiLUのモデルと同じ結果になることを意味しません。
+
+<MlpDownColumns />
+
+厳密な0を持つモデルで次の積の列を省略すれば、そのモデルについては計算を省いても値を保てます。一方、SiLUを保ったまま近似的に小さな列を飛ばせば、元モデルとの差を評価します。活性の疎率だけをそろえても、学習のやり直し、予測器の費用、CPU/GPUの配置、下流の精度は異なるので、同じ変更として一括りにはできません。

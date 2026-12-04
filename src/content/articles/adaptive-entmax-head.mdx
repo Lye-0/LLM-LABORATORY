@@ -1,0 +1,41 @@
+---
+uid: paper:adaptive-entmax-head
+kind: paper
+title: 全てのAttention Headに同じ数の参照先が必要か
+description: 同じ3スコアを固定し、エントロピーの形を変えるとValueに届く位置が変わることと、Headごとにその形を学ぶ仕組みを読む。
+domains: [attention, foundations, architectures]
+aliases: [adaptive sparsity, α-entmax, Tsallis entropy, 適応的な疎性]
+year: 2019
+originalTitle: Adaptively Sparse Transformers
+authors: Gonçalo M. Correia, Vlad Niculae, André F. T. Martins
+version: EMNLP-IJCNLP 2019採録版
+identifiers: ['acl:D19-1223']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://aclanthology.org/D19-1223/'}
+status: published
+experiment: not-run
+prerequisites: ['paper:sparsemax-projection']
+related: [{id: 'paper:transformer', reason: '重み付きのValueが複数のHeadから合流する箇所を読む'}]
+sources: [{title: 'Adaptively Sparse Transformers', url: 'https://aclanthology.org/D19-1223.pdf', locator: '§2–5、Headごとのαとその微分、翻訳品質とHeadの多様性'}]
+---
+import AttentionSupport from '../../components/articles/AttentionSupport.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 照応先を探すHeadと、広い文脈を混ぜるHead
+
+一つの単語を参照できれば役立つ処理も、複数の場所から少しずつ情報が必要な処理もあります。原論文ではTransformerのスコア行を確率に変換する箇所にentmaxを置き、その形を決めるαをHeadごとに学習させます。QueryやKeyの本数、参照可能な位置のマスクは別の設計です。
+
+<AttentionSupport />
+
+## 同じスコアのまま、確率が0になるしくみ
+
+スコアzに高い重みを掛けたいという項と、分布を多少広く保つエントロピー項を足し、確率単体上で最大化します。α＝1の極限ではShannonエントロピーを使うSoftmax、α＝2ではSparsemaxになります。途中のαでは、正の重みを持つ位置での曲がり方と、0になる境界が変わります。
+
+<Formula tex={String.raw`p_i=\big[ (\alpha-1)z_i-\tau \big]_+^{1/(\alpha-1)}\quad(\alpha>1)`} />
+
+τは合計を1にする値です。図のα＝1.5では「半分のスコアから閾値を引き、正の部分を二乗」。2番目の位置で二乗する前の値をaとすると、最初はa＋0.5、最後はa−0.5。最後が0なら (a＋0.5)²＋a²＝1、よって a＝(√7−1)/4≒0.411。最後は実際に閾値以下で、重みは約 (0.831,0.169,0) です。
+
+## αは「このHeadは常に2語を見る」という指定？
+
+αは同じHeadの各スコア行で共有しますが、τと残る位置はQueryごとに決まります。全スコアが等しければ対称性から一様分布です。学習ではタスク損失からαへの微分が必要で、著者は正の確率を持つ位置を使う微分を導きました。モデルは「必ず正解の語を二つ選べ」という教師信号を受け取る必要はありません。
+
+著者は機械翻訳でSoftmax Transformerと比較し、翻訳成績とともに、Headの参照密度や分布の違いも調べました。Headによって集中する度合いが異なることは観察できますが、可視化だけでそのHeadの言語的役割や速度向上を断定することはできません。

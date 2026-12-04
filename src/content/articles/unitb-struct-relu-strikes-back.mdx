@@ -1,0 +1,42 @@
+---
+uid: paper:unitb-struct-relu-strikes-back
+kind: paper
+title: ReLUへの交換でMLPに正確なゼロが現れると、どの行・列が不要になるか
+description: 学習済みモデルの活性を一層だけ変えた観察と、モデル全体を再調整して疎推論を成立させる研究を区別する。
+domains: [architectures, representations]
+aliases: ["relu-strikes-back"]
+year: 2023
+originalTitle: "ReLU Strikes Back: Exploiting Activation Sparsity in Large Language Models"
+authors: "Iman Mirzadeh, Keivan Alizadeh, Sachin Mehta, Carlo C Del Mundo, Oncel Tuzel, Golnoosh Samei, Mohammad Rastegari, Mehrdad Farajtabar"
+version: "ICLR 2024、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/file/6cf669c222ad13f60d503736fb2bd15b-Paper-Conference.pdf"}
+identifiers: ['arxiv:2310.04564']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-teal","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"ReLU Strikes Back: Exploiting Activation Sparsity in Large Language Models","url":"https://arxiv.org/pdf/2310.04564v1","locator":"§3–5、Fig. 3、二段階のreluficationと継続事前学習"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import MlpDownColumns from '../../components/articles/MlpDownColumns.astro';
+
+## 出力が0なら、掛ける重みを読まずに済む？
+
+<MlpDownColumns />
+
+SiLUは負の値でも多くの場合厳密な0になりません。ReLUなら負側は厳密に0です。これをFFN内部へ使えば、ある入力に対して活動しない中間成分から出力へ戻る重みを読まずに済む可能性があります。原論文は活性関数を変更した直後の一回答を比べるだけでなく、継続事前学習による性能回復、繰り返し活動するニューロンの分布、実際の計算・重み転送を調べました。
+
+| 教育例 | gate | gateをReLU | up | downへ送る積 |
+|---|---:|---:|---:|---:|
+| 中間1 | −1 | 0 | 5 | 0 |
+| 中間2 | 2 | 2 | 3 | 6 |
+| 中間3 | −2 | 0 | −4 | 0 |
+
+down投影の重みを列ベクトルw₁,w₂,w₃とすると出力は6w₂。ゼロ成分のw₁とw₃の寄与は厳密に0です。ただしgateの符号を判定するために行った積は既に計算済みです。すべての重みを密行列として読んだあとで出力をマスクするだけでは、期待するメモリ節約にはなりません。
+
+<Formula tex={String.raw`y=\sum_{j:g_j>0}W_{\rm down}[:,j]\,(g_j u_j)`} />
+
+原論文Fig. 3では、OPTの既存ReLUの維持・FalconのGELUやLlamaのSiLUの置換を扱う段階と、正規化後にもReLUを挿入する段階を分けています。既存Qwen教材で単一層のact_fnを交換する実験は特定の演算の効果を観察する入口です。全層へ置換しても重みをそのままに同じ能力を保てるとはその実験から結論できません。
+
+著者はReLU系モデルで活性の再利用を調べ、推論計算を最大約3分の1まで減らし得る方策を示しました。どの工程が疎演算を使えるかと、文生成全体が何倍速いかを分けて読みます。

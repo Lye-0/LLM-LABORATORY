@@ -19,3 +19,9 @@
 論文10件。Pre/Post-LN、Admin、DeepNorm、ReZero、Fixup、NormFormer、DyT、Peri-LN、BHyT、BranchNorm。5技術は残差の共分散、ゼロゲートで初回に届く勾配、残差ヤコビアン、tanhの飽和、Headの出力倍率とスコア温度の違い。既存のscale学習教材に接続し、新Atlasは素通し経路と変更枝の接続に焦点を当てた。横断比較は既存のLayerNorm対RMSNormの不変性比較と分けて配置した。
 
 図はPre/Post/Periの分岐と合流、tanhの値と傾き。別担当が出力の0、入力微分の0、枝パラメータの勾配0が別であることを確かめ、0ゲート・分散の交差項・QK温度と出力倍率を再計算した。MDX 16件・数式15個を検査した。
+
+## 第4組　MLPのゲートと実際の疎演算
+
+論文10件。GLU、GELU、Swish、Maxout、Highway、Primer、ReLU Strikes Back、Deja Vu、PowerInfer、TEAL。5技術はゲートとupに戻る微分、中間ニューロンの重み行・列、しきい値による出力誤差、非線形演算の順、hot/coldの配置と予測。比較と新Atlasは既存SwiGLUとモデル改造の教材から、活性変更、厳密な0、近似的な0を使った実行へ接続した。
+
+別担当はSiLUの負側、3成分からdownの第2列を取り出して(12,18)へ戻す図、g＝0とu＝0で異なる積の微分、GPU常駐率と予測再現率を再計算した。実測の最大速度には比較先と機器を付けた。MDX 16件・数式16個を検査した。

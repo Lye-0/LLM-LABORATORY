@@ -1,0 +1,5 @@
+---
+const cols=[{j:1,z:0,w:[1,5]},{j:2,z:6,w:[2,3]},{j:3,z:0,w:[7,-1]}];
+---
+<figure><div class="cols">{cols.map(c=><section class:list={[{live:c.z!==0}]}><strong>中間{c.j}・{c.z}</strong><p>重み列 ({c.w.join(', ')})</p><b>寄与 ({c.w.map(x=>x*c.z||0).join(', ')})</b></section>)}</div><figcaption>中間活性が (0,6,0) の教育例。2成分のモデル幅へ戻すdown投影で、必要な重みは第2列、出力は (12,18)。他の列が学習済みの非零パラメータでも、この入力への寄与は厳密に0。</figcaption></figure>
+<style>.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.4rem}section{padding:.45rem;border:1px dashed var(--muted)}.live{border:2px solid var(--accent)}p{margin:.25rem 0}</style>

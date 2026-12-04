@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-teal
+kind: paper
+title: TEALは滑らかな活性でも、再学習せず何を0にするか
+description: 小さい活性をしきい値で消すとき、消した入力数と残差に返る出力誤差を分けて計算する。
+domains: [architectures, representations]
+aliases: ["teal"]
+year: 2024
+originalTitle: "Training-Free Activation Sparsity in Large Language Models"
+authors: "James Liu, Pragaash Ponnusamy, Tianle Cai, Han Guo, Yoon Kim, Ben Athiwaratkun"
+version: "ICLR 2025、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2408.14690v3"}
+identifiers: ['arxiv:2408.14690']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-relu-strikes-back","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Training-Free Activation Sparsity in Large Language Models","url":"https://arxiv.org/pdf/2408.14690v3","locator":"§3–5、activation magnitude pruning、kernelとモデル全体の疎率"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## SiLUの負の値が厳密な0でなければ、疎演算は不可能？
+
+ReLUで自然に生じた0は正確に省けます。TEALは、滑らかな活性を持つ学習済みLLMでも多くの中間値の絶対値が小さいことを利用し、推論時にそれらを意図的に0にして重みの読出しを省きます。元の活性関数をReLUへ置き換えて訓練し直す必要はありませんが、値を捨てる近似である点は変わりません。
+
+<Formula tex={String.raw`\tilde h_j=h_j\mathbf1[|h_j|\ge\tau],\qquad Wh-W\tilde h=\sum_{|h_j|<\tau}W_{:,j}h_j`} />
+
+教育例でh＝(.02,−.01,2,−1)、τ＝.1なら前半の2成分が消えます。重み1行が(1,1,3,4)なら出力は2.01から2へ変わり、誤差は.01。同じ疎率50%でも、最初の重みが100なら約2の差に広がります。閾値だけから出力誤差が小さいとは保証できません。
+
+| ケース | 残す判断 | 省略の性質 |
+|---|---|---|
+| ReLUの厳密な0 | 出力が0か | その成分の次の積は正確に0 |
+| TEAL | 絶対値と較正した閾値 | 近似誤差を許して読出しを省く |
+
+層や行列ごとの感度を測って疎化量を調整し、選んだチャネルの重みを実際に省くカーネルを用いることで速度へつなげます。著者はLlama-2・Llama-3・Mistralの7B〜70Bを評価し、モデル全体の40%/50%疎率で最大1.53倍/1.8倍のdecode速度を報告しました。これは特定の実装条件での最大値です。平均のタスク得点が維持されても、外れた特徴が特定の例で大きく影響する可能性は残ります。

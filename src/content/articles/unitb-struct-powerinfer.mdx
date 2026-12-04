@@ -1,0 +1,39 @@
+---
+uid: paper:unitb-struct-powerinfer
+kind: paper
+title: PowerInferはよく働くニューロンだけGPUへ置き、残りをどう計算するか
+description: 活性頻度と入力ごとの必要性を分け、CPUとGPUの部分出力が合流する位置を確認する。
+domains: [architectures, representations]
+aliases: ["powerinfer"]
+year: 2023
+originalTitle: "PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU"
+authors: "Yixin Song, Zeyu Mi, Haotong Xie, Haibo Chen"
+version: "SOSP 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3694715.3695964"}
+identifiers: ['arxiv:2312.12456']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-dejavu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU","url":"https://arxiv.org/pdf/2312.12456v2","locator":"§3–6、hot/cold split、予測器、consumer GPU評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## モデルすべてがGPUに載らないとき、どの重みを優先する？
+
+大きい層を丸ごとCPUへ置く方式では、その層へ達するたびに長い処理が必要です。PowerInferは同じ層内でもよく活動するニューロンが偏ることに着目します。頻度が高い「hot」なニューロンをGPUへ置き、入力によってのみ必要になる「cold」なものをCPUで計算します。coldは「一度も使わない」という意味ではありません。
+
+| 4ニューロンの教育例 | 保存場所 | Token Aで寄与 | Token Bで寄与 |
+|---|---|---:|---:|
+| 1・2（よく使う） | GPU | 3＋2 | 1＋3 |
+| 3・4（まれに使う） | CPU | 0＋0 | 0＋5 |
+| 合計 | 両側を合成 | 5 | 9 |
+
+Token Bでcoldの寄与を無条件に捨てれば、正解の中間出力9を4と取り違えます。入力依存の予測器で必要なニューロンを選び、担当デバイスで計算し、部分結果を合わせます。各デバイスへ行列のどの行・列を置くかは、hotさ・容量・処理速度の条件で変わります。
+
+<Formula tex={String.raw`W h=W_{:,H}h_H+W_{:,C}h_C,\qquad H\cap C=\varnothing`} />
+
+二つの和への分割は代数的には同じ結果ですが、実装では未選択ニューロンを省く予測の誤差が別にあり得ます。重み全体の転送を避けても、CPUの待ち時間や部分結果の転送が遅ければ利点が減ります。
+
+原論文は単一RTX 4090の条件を調べ、llama.cppとの比較で最大11.69倍、OPT-30Bでは高性能サーバGPU A100に対し82%の生成速度に達した例を報告しました。別のモデルや量子化設定で常に同じ速度になる結果ではありません。

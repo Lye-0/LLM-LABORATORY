@@ -1,0 +1,42 @@
+---
+uid: paper:unitb-struct-gelu
+kind: paper
+title: GELUでは負の入力を全部0にせず、どのくらい残すか
+description: 標準正規分布の累積確率をゲートに使い、入力・出力・勾配の三つを数値で追う。
+domains: [architectures, representations]
+aliases: ["gelu"]
+year: 2016
+originalTitle: "Gaussian Error Linear Units (GELUs)"
+authors: "Dan Hendrycks, Kevin Gimpel"
+version: "arXiv、参照版 arXiv v5"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1606.08415v5"}
+identifiers: ['arxiv:1606.08415']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-swish","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Gaussian Error Linear Units (GELUs)","url":"https://arxiv.org/pdf/1606.08415v5","locator":"§2、Fig. 1、近似式、画像・言語・音声での活性化比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import ActivationCurves from '../../components/articles/ActivationCurves.astro';
+
+## 負なら捨てる二択を、滑らかな重みにする
+
+<ActivationCurves />
+
+ReLUはxが正ならすべて通し、負なら0にします。GELUは、値xに対して標準正規分布の累積確率Φ(x)を掛けます。Φは単に係数を作る関数なので、実際のバッチの入力が必ず標準正規分布である必要はありません。一般にMLPの最初のLinearと、モデル幅へ戻す2番目のLinearの間に適用します。
+
+<Formula tex={String.raw`g(x)=x\Phi(x),\qquad g'(x)=\Phi(x)+x\phi(x)`} />
+
+| 入力 | Φ(x) | GELU | ReLU |
+|---|---:|---:|---:|
+| −1 | .1587 | −.1587 | 0 |
+| 0 | .5 | 0 | 0 |
+| 1 | .8413 | .8413 | 1 |
+
+φは標準正規の密度なのでφ(−1)≈.242。GELUの傾きは−1で約−.083です。従って「負側でもいつも正の小さい勾配が通る」という説明は正しくありません。0における傾きは.5で、ReLUのように左右で異なる微分を選ぶ必要はありません。
+
+<Formula tex={String.raw`\mathbb E[xB\mid x]=x\Phi(x),\quad B\sim\mathrm{Bernoulli}(\Phi(x))`} />
+
+原論文は値に応じて通す確率を変える確率的なゲートという動機を説明します。通常のGELUはこの期待値を直接計算する決定的な活性で、ForwardごとにBを引く方式ではありません。著者はReLU・ELUに対し画像分類、言語、音声課題で比較し、近似計算の形も示しました。多くの現代の実装にはtanh近似もあるので、微差を検証する際は正規累積関数を使う厳密式か近似式かを揃えます。

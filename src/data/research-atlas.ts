@@ -21,6 +21,14 @@ export const researchMaps: ResearchMap[] = [
   ...trainingAtlas,
   ...evaluationAtlas,
   {
+    slug: 'score-to-probability', domain: 'foundations', title: 'スコアを確率に変える設計は、どこで何を決めるか',
+    question: '次の語の確率を作る場合と、Valueを集める重みを作る場合で、混合・正規化・参照可能な位置はどう異なるか。',
+    edges: [
+      {from:'softmax-output-rank',to:'sparsemax-projection',relation:'比較',explanation:'MoSは複数の語彙分布を混ぜ、文脈に応じて作れる確率の幅を広げる。Sparsemaxは一行のスコアを確率単体に射影し、一部に厳密な0を作る。スコアを確率に変える点は共通だが、後者を入れれば元の高ランク問題が解けるという関係ではない。',evidence:'https://arxiv.org/pdf/1711.03953v4'},
+      {from:'sparsemax-projection',to:'adaptive-entmax-head',relation:'改良',explanation:'Sparsemaxをα＝2の特別な場合に含むentmaxを用い、後続の翻訳研究ではαに対する微分を導出し、Headごとに分布の形を学習した。αを共有しても、各Queryで残るKeyの数は異なり得る。',evidence:'https://aclanthology.org/D19-1223.pdf'},
+    ],
+  },
+  {
     slug: 'signal-scale', domain: 'foundations', title: '信号の尺度を、初期化と実行時のどこで調整するか',
     question: '重みを一度だけ決める場合と、現在のTokenの統計を使う場合で、何のばらつきを扱うか。',
     edges: [

@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-highway
+kind: paper
+title: Highway Networkは変換と素通しをどう配分して深いネットを始動させるか
+description: 入力依存のゲートで両経路の比を変え、残差への一律加算やReZeroとの違いを追う。
+domains: [architectures, representations]
+aliases: ["highway"]
+year: 2015
+originalTitle: "Highway Networks"
+authors: "Rupesh Kumar Srivastava, Klaus Greff, Jürgen Schmidhuber"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1505.00387v2"}
+identifiers: ['arxiv:1505.00387']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-gated-conv","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Highway Networks","url":"https://arxiv.org/pdf/1505.00387v2","locator":"§2–3、transform/carry gates、深い全結合モデルの最適化"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 深くしても、まず元の入力を通す道を開けておきたい
+
+Highway Networkでは、層の変換H(x)と素通しのxにゲートを付け、入力ごと・成分ごとに通す経路を学びます。論文で使われる結合形ではcarryゲートを1−T、transformゲートをTとするため、二つの係数は合計1です。負のバイアスから始めてTを小さくすれば、初期には多くの成分を素通ししやすくなります。
+
+<Formula tex={String.raw`y=H(x)\odot T(x)+x\odot(1-T(x))=x+T(x)\odot(H(x)-x)`} />
+
+| 一成分の教育例、x＝2、H＝6 | T＝.1 | T＝.5 | T＝.9 |
+|---|---:|---:|---:|
+| 変換から | .6 | 3 | 5.4 |
+| 素通しから | 1.8 | 1 | .2 |
+| 出力 | 2.4 | 4 | 5.6 |
+
+ここで残差形式に書き直したときゲートが掛かるのはHそのものではなくH−xです。QwenのMLP出力に倍率を掛けてxへ足す場合や、層ごとに一つの学習スカラーを持つReZeroとは、ゲートの入力依存性・素通し側の倍率が異なります。Tを0に近づけることと、シグモイドで有限のバイアスから厳密な0を作ることも違います。
+
+著者はさまざまな活性と数百層のネットでSGD訓練を調べ、素通し経路を持つことで深いネットの最適化を助けられることを示しました。Tの平均が小さくても少数の成分だけ強く開く場合があり、平均値だけでどの入力にどの変換が使われたかを判定することはできません。

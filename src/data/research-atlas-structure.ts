@@ -2,6 +2,19 @@ import type { ResearchMap } from './research-atlas';
 
 export const structureAtlas: ResearchMap[] = [
   {
+    slug: 'mlp-gates-and-sparse-execution', domain: 'architectures',
+    title: 'MLPのゲートを変える研究と、発火しない成分を省く研究',
+    question: 'ゼロは活性関数の定義で生じたか、推論時にしきい値で作ったか。その後に省ける重みはどれか。',
+    edges: [
+      { from: 'unitb-struct-gated-conv', to: 'swiglu', relation: '改良',
+        explanation: 'GLUの内容とゲートの積をTransformerの位置ごとのFFNへ取り入れ、ゲート側の活性関数をSwishなどに置き換えて比較する。元の因果畳み込みによる隣接語の混合は、位置ごとのFFN自体には入らない。', evidence: 'https://arxiv.org/pdf/2002.05202' },
+      { from: 'swiglu', to: 'unitb-struct-relu-strikes-back', relation: '比較',
+        explanation: '滑らかなSiLUを用いたゲートでは、負側も一般に非零。ReLUへ置換し再調整したモデルでは、負側が厳密な0になり、続く投影の重み列を省く余地ができる。', evidence: 'https://arxiv.org/pdf/2310.04564' },
+      { from: 'unitb-struct-relu-strikes-back', to: 'unitb-struct-teal', relation: '代替',
+        explanation: '小さい値の処理を省く目的に対し、TEALはReLUへの置換と継続事前学習をせず、学習済みモデルの小さい非零活性をしきい値で省略する。元モデルに対する近似誤差を区別する。', evidence: 'https://arxiv.org/pdf/2408.14690' },
+    ],
+  },
+  {
     slug: 'residual-branch-control', domain: 'normalization',
     title: '残差が合流する場所と、枝を開く条件',
     question: '更新を抑えるのは初期値か、訓練時刻か、各Tokenの特徴尺度か。何が恒等経路を通るかを追う。',

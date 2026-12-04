@@ -1,0 +1,29 @@
+---
+uid: technology:unitb-struct-activation-order
+kind: technology
+title: ReLU・二乗・線形投影の順序を入れ替えてもよいかを小さな入力で検査する
+description: 負の値と符号の異なる二成分を使い、二乗版ReLUを実装するときの二つの取り違えを見分ける。
+domains: [architectures, representations]
+aliases: ["squared ReLU","operator order","noncommutativity"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-primer","reason":"Squared ReLUをFFNのどこで評価するかを見る"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2109.08668","locator":"§3–4、Primer-EZ"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## squared ReLUと「二乗した値にReLU」は同じ？
+
+負の特徴を一つ入力すると、どこで符号が失われるかが分かります。
+
+| x | ReLU(x)² | ReLU(x²) |
+|---:|---:|---:|
+| −2 | 0 | 4 |
+| 1 | 1 | 1 |
+
+次にx＝(−2,1)、投影W＝(1,1)とすると、各成分へReLUをかけて足す場合は1、先に足した後のReLUは0です。行列の形が合っていても、線形演算と非線形演算の順が変わればモデルの機能も変わります。
+
+<Formula tex={String.raw`W\,\mathrm{ReLU}(x)=1,\qquad \mathrm{ReLU}(Wx)=\mathrm{ReLU}(-1)=0`} />
+
+MLPの改造でactivationを置き換えるときは、gate_proj(x)、活性化後、upとの積、down_proj後の各Tensorを一度分けて検算します。すべて正の入力だけでテストするとこの二乗の取り違えを見逃します。ゼロ点での導関数の慣例も実装によって効くので、勾配まで比べるなら負・正・境界を分けます。

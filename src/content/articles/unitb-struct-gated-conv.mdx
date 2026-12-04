@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-gated-conv
+kind: paper
+title: GLUはなぜ隣接語を読む畳み込みを二つ用意して掛け合わせるか
+description: 内容と通過率を別の投影から作り、因果畳み込みの参照範囲と、SwiGLUの位置ごとの演算を区別する。
+domains: [architectures, representations]
+aliases: ["gated-conv"]
+year: 2016
+originalTitle: "Language Modeling with Gated Convolutional Networks"
+authors: "Yann N. Dauphin, Angela Fan, Michael Auli, David Grangier"
+version: "ICML 2017、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v70/dauphin17a.html"}
+identifiers: ['arxiv:1612.08083']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-swish","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Language Modeling with Gated Convolutional Networks","url":"https://arxiv.org/pdf/1612.08083v3","locator":"§3、gating mechanisms、WikiText-103・Google Billion Word"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 直前の単語から運ぶ特徴を、文脈ごとに通したい
+
+元のGated Convolutional Networkは言語モデルの系列処理に因果畳み込みを使います。各位置で過去の局所窓から二つの値を作り、一つを情報の内容、もう一つをその内容を通すゲートとします。畳み込み層を重ねると有限の範囲内でより遠い過去が届きます。一文の全位置を学習時に並列に処理できますが、自己回帰生成で次の語が未定という条件は変わりません。
+
+<Formula tex={String.raw`h(X)=(X*W+b)\odot\sigma(X*V+c)`} />
+
+| 教育例・二つの特徴 | 内容の枝 | ゲートlogit | σ後 | 積 |
+|---|---:|---:|---:|---:|
+| 成分1 | 4 | ln 3 | .75 | 3 |
+| 成分2 | −2 | 0 | .5 | −1 |
+
+ゲートは0と1の間ですが、出力は内容が負なら負です。内容の枝はtanhなどで一度押しつぶされないので、ゲートが開いていれば内容への偏微分はそのまま通ります。ゲートの入力は別に学習するため、単一のxにxσ(x)を適用するSwishとも異なります。
+
+原論文は異なるゲートや層構成を言語モデリングで比較し、WikiText-103とGoogle Billion Wordで評価しました。一文のスコア計算の遅延が再帰型の比較対象より約一桁短いと報告しました。後のTransformerのゲート型FFNは同じ積の着想を各位置のLinearへ適用しますが、隣の語を読む役割は主にAttentionなどの系列混合層が担います。
