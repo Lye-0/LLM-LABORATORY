@@ -24,6 +24,8 @@ export const researchMaps: ResearchMap[] = [
     slug: 'long-history', domain: 'position', title: '区間をまたぐ記憶と、過去を選ぶ仕組み',
     question: '一つ前の区間の情報をどこに残すか。Queryが初めて決まった後でも、昔の一位置を取り出せるか。',
     edges: [
+      {from:'arch-compressive-transformer',to:'arch-s4',relation:'比較',explanation:'圧縮した過去区間をAttentionの照合候補に残す場合と、現在の有限幅の状態へ順に混ぜる場合を比べる。S4の状態には別々の入力の寄与が重なり、あとから個別位置を指定して読み出すためのアドレスは保存しない。',evidence:'https://arxiv.org/pdf/2111.00396v3'},
+      {from:'arch-s4',to:'mamba',relation:'改良',explanation:'固定した状態遷移を時間方向に展開できるS4から、入力ごとに書き込み・読み出し・時間刻みを選ぶ選択的SSMへ。Mambaでは同じ距離にある過去でも、途中の入力に応じて残る量が変わる。',evidence:'https://arxiv.org/html/2312.00752v2'},
       {from:'arch-transformer-xl',to:'arch-compressive-transformer',relation:'改良',explanation:'Transformer-XLの区間再帰は過去区間の隠れ状態を次の区間から参照する。Compressive Transformerでは、直近の記憶から押し出された状態を圧縮記憶に移し、さらに古い区間にも限られた枠を割く。',evidence:'https://arxiv.org/abs/1911.05507'},
       {from:'arch-compressive-transformer',to:'memorizing-transformers',relation:'比較',explanation:'古い状態を要約する場合、圧縮後に元の二つの値を分離できないことがある。外部メモリに個別K/Vを残す方法では、今回の近傍候補から漏れた位置は次回の別のQueryで返る可能性がある。保存量と検索時間を別々に比べる。',evidence:'https://arxiv.org/pdf/2203.08913v1'},
       {from:'memorizing-transformers',to:'moba-block-routing',relation:'比較',explanation:'外部メモリの近傍検索では個々のKeyが候補となる。MoBAは入力列をブロックへ分けて遠方ブロックを選び、選んだ内部の位置には個々のAttentionスコアを計算する。どちらも内容に応じて参照先を選ぶが、索引と候補の粒度が違う。',evidence:'https://arxiv.org/pdf/2502.13189v1'},

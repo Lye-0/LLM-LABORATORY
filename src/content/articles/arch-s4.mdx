@@ -12,7 +12,7 @@ version: "arXiv v3（初出年で分類）"
 identifiers: ["arxiv:2111.00396"]
 status: "published"
 experiment: "not-run"
-prerequisites: ["lesson:linear","lesson:decoder-stack"]
+prerequisites: ["technology:continuous-to-discrete-state","lesson:linear","lesson:decoder-stack"]
 related: [{"id":"paper:mamba","reason":"入力に応じて状態更新を変える後続研究へ進む"}]
 sources: [{"title":"Efficiently Modeling Long Sequences with Structured State Spaces","url":"https://arxiv.org/pdf/2111.00396v3","locator":"§2–4、HiPPO・DPLR表現、Long Range Arenaとsequential CIFAR-10"}]
 ---
@@ -37,7 +37,7 @@ S4は、連続時間の状態空間モデルを離散化し、入力列を少数
 
 ## 状態を増やすと何を表せる？
 
-一つの入力チャネルにN個の状態を持たせると、遷移行列はN×N、書き込みはN×1、読み出しは1×Nです。例えば遷移の対角成分を0.5と0.9にし、両方に同じ入力を書くと、単発の入力1は2ステップ後に0.25と0.81だけ残ります。読み出しは両者を重み付きで混ぜられます。これは長短の記憶を作る教育例で、実際のS4では構造化した行列を用います。
+一つの入力チャネルにN個の状態を持たせると、遷移行列はN×N、書き込みはN×1、読み出しは1×Nです。例えば遷移を対角行列 diag(0.5, 0.9) にし、両方に同じ入力を書くと、単発の入力1は2ステップ後に0.25と0.81だけ残ります。読み出しは両者を重み付きで混ぜられます。これは長短の記憶を作る教育例で、実際のS4では構造化した行列を用います。
 
 連続時間のSSMから始めると、観測間隔を決めて離散化した行列が上式のバー付きの係数になります。原論文の一般式には入力をそのまま出力に加える経路もあり、ここでは状態を通る寄与に注目してその倍率を0にしました。固定した係数なら、何番目の入力でも「2ステップ前」の係数は同じです。全時刻でこの性質を使うと、一度作ったカーネルを訓練系列全体に適用できます。
 
