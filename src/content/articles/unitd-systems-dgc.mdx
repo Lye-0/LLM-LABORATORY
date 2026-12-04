@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-dgc"
+kind: "paper"
+title: "Deep Gradient Compressionで、小さな更新を手元に蓄えてからまとめて送る"
+description: "値と座標の送信、勾配の累積、すでに送った成分とmomentumの扱いを分ける。"
+domains: ["systems","optimization"]
+aliases: ["dgc","Deep Gradient Compression: Reducing the Communication Bandwidth for Distributed Training"]
+year: 2017
+originalTitle: "Deep Gradient Compression: Reducing the Communication Bandwidth for Distributed Training"
+authors: "Yujun Lin, Song Han, Huizi Mao, Yu Wang, William J. Dally"
+version: "ICLR 2018掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf/41772454cc4bd99cc9865acd9eb52dadf67ccb50.pdf"}
+identifiers: ["arxiv:1712.01887"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Deep Gradient Compression: Reducing the Communication Bandwidth for Distributed Training","url":"https://arxiv.org/pdf/1712.01887","locator":"momentum correction・masking・clipping・warm-up"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-errorfeedback","reason":"送らなかった情報の保持を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 大きい一座標だけ送ると、他の座標は学べる？
+
+Gradient sparsificationでは選ぶ座標を決めて値と位置を送ります。DGCは単に毎回小さい勾配を消さず、それを手元にため、momentum付き更新に合わせた補正、送った成分のmask、局所clipping、初期のwarm-upを組み合わせました。
+
+<EvaluationMarks axes={["前回未送信","新勾配","累計から送る一成分","残り"]} rows={[{"label":"1回目","cells":["(0,0)","(3,1)","(3,0)","(0,1)"]},{"label":"2回目","cells":["(0,1)","(1,2)",{"text":"(0,3)","focus":true},"(1,0)"]}]} caption="教材はmomentumなし。小さい第二成分は二回目の送信で前の1も取り込む。実装では添字やmaskのByteも必要。" />
+
+原論文は画像・音声などの分散訓練で大部分の勾配交換を省ける条件を示しました。送信値が全座標の0.1%でも、GPUごとに選ぶ座標は異なるため、受信側のマージや疎な通信の効率まで1000倍になるとは言えません。濃い勾配に戻す操作と、未送信分をどの時刻で適用するかを別々に点検します。

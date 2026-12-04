@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-powersgd"
+kind: "paper"
+title: "PowerSGDで、巨大な勾配行列を二つの細い行列として集約する"
+description: "データ並列で各GPUが計算した行列を、全成分の代わりに低ランクの射影を通じて通信する。"
+domains: ["systems","optimization"]
+aliases: ["powersgd","PowerSGD: Practical Low-Rank Gradient Compression for Distributed Optimization"]
+year: 2019
+originalTitle: "PowerSGD: Practical Low-Rank Gradient Compression for Distributed Optimization"
+authors: "Thijs Vogels, Sai Praneeth Karimireddy, Martin Jaggi"
+version: "NeurIPS 2019掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2019/hash/d9fbed9da256e344c1fa46bb46c34c5f-Abstract.html"}
+identifiers: ["arxiv:1905.13727"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"PowerSGD: Practical Low-Rank Gradient Compression for Distributed Optimization","url":"https://arxiv.org/pdf/1905.13727","locator":"Algorithm 1–2、Power iterationとall-reduce"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-zeropp","reason":"重みと勾配の通信範囲を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 異なるGPUが別々の因子を出しても、足してよいのか
+
+各GPUで別々に勾配を分解し因子を単純に平均すると、一般には全GPUの勾配平均の因子になりません。PowerSGDは全員で共有する初期方向Qを使い、局所勾配Gを掛けたGQを先に集約します。その結果から共通の直交方向Pを作り、今度はGᵀPを集約します。
+
+<EvaluationMarks axes={["次元の例","送りたい要素数","小さいrankでの代用"]} rows={[{"label":"元のG","cells":["64×128","8192","—"]},{"label":"PとQ、rank2","cells":["64×2と128×2",{"text":"384","focus":true},"元の約4.7%"]}]} caption="各因子の要素数の概算。2段の集団通信の起動、残差メモリや再直交化の演算は別にかかる。" />
+
+低ランク近似で送り切れない差分は次のステップへ持ち越し、前回の近似方向を開始点に使う工夫も含まれます。著者はCNNとLSTMを用い、通常SGDと同程度のテスト成績と壁時計時間の短縮が両立する条件を比較しました。小さい行列や多数の独立な方向を持つ勾配では、通信削減と追加演算が釣り合うとは限りません。

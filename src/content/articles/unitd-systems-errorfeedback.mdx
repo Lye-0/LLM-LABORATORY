@@ -1,0 +1,32 @@
+---
+uid: "paper:unitd-systems-errorfeedback"
+kind: "paper"
+title: "捨てた勾配をError Feedbackで次の通信に戻す"
+description: "圧縮しなかった残差を手元に保存し、数ステップの累計が最後に残る誤差だけずれる仕組みを導く。"
+domains: ["systems","optimization"]
+aliases: ["errorfeedback","Error Feedback Fixes SignSGD and other Gradient Compression Schemes"]
+year: 2019
+originalTitle: "Error Feedback Fixes SignSGD and other Gradient Compression Schemes"
+authors: "Sai Praneeth Karimireddy, Quentin Rebjock, Sebastian U. Stich, Martin Jaggi"
+version: "ICML 2019掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v97/karimireddy19a.html"}
+identifiers: ["arxiv:1901.09847"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Error Feedback Fixes SignSGD and other Gradient Compression Schemes","url":"https://arxiv.org/pdf/1901.09847","locator":"error-feedback recursion・counterexamples・収束"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-signvote","reason":"符号の通信で何が捨てられるかを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import GradientCarry from '../../components/articles/GradientCarry.astro';
+
+## 同じ小さな勾配が毎回切り捨てられたら？
+
+ステップの更新量uに前回の残差eを足し、圧縮器Cへ渡します。送った値cを引いた残りを新たなeにして次へ渡します。Cが0.5を境に0または1を返す単純な説明例で、毎回0.3の入力を与えます。
+
+<EvaluationMarks axes={["前の残差＋新入力","送信","新しい残差"]} rows={[{"label":"第1回","cells":["0＋0.3＝0.3","0","0.3"]},{"label":"第2回","cells":["0.3＋0.3＝0.6","1","−0.4"]},{"label":"第3回","cells":["−0.4＋0.3＝−0.1","0",{"text":"−0.1","focus":true}]}]} caption="3回の元入力は0.9、送った合計は1。差0.9−1＝−0.1が保存された。玩具の圧縮器は論文の定理を満たすと仮定しない。" />
+
+<GradientCarry />
+
+一般に cₜ＝uₜ＋eₜ−eₜ₊₁ を時間で足すと中間の残差が消えます。ただし実際は送った値でモデルが更新され、次に計算する勾配も変わるので、密なSGDと完全に同じ重みには戻りません。原論文は符号法の失敗例と、条件を満たす圧縮で残差を利用した際の理論・実験を扱います。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-bitadam"
+kind: "paper"
+title: "1-bit Adamで、最初の学習期間と圧縮する期間を分ける"
+description: "Adamの二次モーメントが落ち着いた後に固定し、非線形な分母と通信残差が干渉する問題を避ける。"
+domains: ["systems","optimization"]
+aliases: ["bitadam","1-bit Adam: Communication Efficient Large-Scale Training with Adam's Convergence Speed"]
+year: 2021
+originalTitle: "1-bit Adam: Communication Efficient Large-Scale Training with Adam's Convergence Speed"
+authors: "Hanlin Tang, Shaoduo Gan, Ammar Ahmad Awan, Samyam Rajbhandari, Conglong Li, Xiangru Lian, Ji Liu, Ce Zhang, Yuxiong He"
+version: "ICML 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v139/tang21a.html"}
+identifiers: ["arxiv:2102.02888"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"1-bit Adam: Communication Efficient Large-Scale Training with Adam's Convergence Speed","url":"https://arxiv.org/pdf/2102.02888","locator":"warmup/compression stage・BERTの分散訓練"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-errorfeedback","reason":"圧縮残差を足す恒等式を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## SGDで使えた残差を、Adamの更新にそのまま足せる？
+
+Adamは勾配の二乗から分母を作ります。従って二つの数を足して一回二乗するか、一つずつ二乗して足すかで結果が変わります。符号などに丸めた勾配を後で補っても、二次モーメントが同じにはなりません。
+
+<EvaluationMarks rowHeading="段階" axes={["二次モーメント","通信の扱い"]} rows={[{"label":"初期のwarm-up","cells":["通常のAdamで推定を進める","既存の分散Adam"]},{"label":"圧縮段階","cells":["安定してきた値を固定",{"text":"スケーリングと補償を使いmomentumを圧縮","focus":true}]}]} caption="教育例で1と−1の和は0、その二乗も0。一つずつの二乗の和は2。非線形な履歴の扱いを分ける理由。" />
+
+著者はBERT-Large等で通信量最大5分の1、特定のネットワーク条件で最大3.3倍のthroughputを報告しました。二次モーメントが落ち着く時期に依存する設計で、全てのモデルの初回ステップから符号だけを送ればよいという結果ではありません。

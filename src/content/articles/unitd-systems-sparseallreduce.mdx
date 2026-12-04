@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-sparseallreduce"
+kind: "paper"
+title: "各GPUが異なるtop-kを選ぶと、疎な通信量はどう膨らむ？"
+description: "局所の上位成分と全体の和で残る座標数を区別し、Oₖ-Topₖの通信設計を読む。"
+domains: ["systems","optimization"]
+aliases: ["sparseallreduce","Near-Optimal Sparse Allreduce for Distributed Deep Learning"]
+year: 2022
+originalTitle: "Near-Optimal Sparse Allreduce for Distributed Deep Learning"
+authors: "Shigang Li, Torsten Hoefler"
+version: "2022年ACM掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3503221.3508399"}
+identifiers: ["doi:10.1145/3503221.3508399","arxiv:2201.07598"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Near-Optimal Sparse Allreduce for Distributed Deep Learning","url":"https://arxiv.org/pdf/2201.07598","locator":"推定閾値と疎allreduce、Piz Daintでの実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-dgc","reason":"局所で大きい更新を選ぶ方法を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 各GPUが一成分だけ送れば、全体でも一つか
+
+GPU0が座標1、GPU1が座標7を選べば、両者の和には二つの非ゼロが残ります。全員のtop-kを全員に送る方法では、互いに重ならない場合、workerを増やすほど受け取る添字と値が増えます。
+
+<EvaluationMarks axes={["局所の第一候補","もう一台の第一候補","合計の非ゼロ"]} rows={[{"label":"同じ座標","cells":["index 1に3","index 1に4","1に7"]},{"label":"異なる座標","cells":["index 1に3","index 7に4",{"text":"1に3、7に4","focus":true}]}]} caption="各GPUのkはどちらも1。局所のkと和の非ゼロ数は異なる。" />
+
+著者は局所選定の閾値を推定して全ソートの費用を抑え、選ばれた座標を分散して合計し、全体で必要なものを配る疎allreduceを統合しました。論文のモデルで通信量6k未満を示し、Piz Daintで複数モデルを評価。勾配の座標分布と通信帯域は実時間にも効きます。

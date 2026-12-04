@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-rank-communication-budget"
+kind: "technology"
+title: "勾配を低ランク因子へ変えると、どのrankまで通信量が減る？"
+description: "元の行列と二つの因子の要素数を揃えて比較し、低ランクという名前だけで圧縮と判断できない条件を計算する。"
+domains: ["systems","optimization"]
+aliases: ["low-rank communication budget","two collectives"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-powersgd","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"PowerSGD: Practical Low-Rank Gradient Compression for Distributed Optimization","url":"https://arxiv.org/pdf/1905.13727","locator":"PowerSGDの圧縮対象とrank"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+行列のShapeが12×8なら元の96個に対し、rank rで作る二つの因子には12r＋8r＝20r個が必要です。
+
+<EvaluationMarks axes={["rank","通信する因子の要素数","密な96との比較"]} rows={[{"label":"小さいrank","cells":["2","40","56少ない"]},{"label":"境界の直前","cells":["4","80","16少ない"]},{"label":"大きいrank","cells":["5","100",{"text":"元より4多い","focus":true}]}]} caption="同じdtypeで値だけを数える。実際には二度のcollective、直交化、近似誤差の費用も生じる。" />
+
+一般にr＜mn/(m＋n)なら要素数が減ります。12×8の場合の閾値は4.8です。1×nのバイアスに同じ因子化を適用しても、rank1で既にn＋1個です。層によって密なまま送る判断は、圧縮器が対応するShapeだけでなく保存できる構造と通信時間に依存します。

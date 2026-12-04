@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-terngrad"
+kind: "paper"
+title: "TernGradで、各勾配をマイナス・ゼロ・プラスの三値に写す"
+description: "最大絶対値によるスケールと外れ値が、小さい成分の分散に与える影響を計算する。"
+domains: ["systems","optimization"]
+aliases: ["terngrad","TernGrad: Ternary Gradients to Reduce Communication in Distributed Deep Learning"]
+year: 2017
+originalTitle: "TernGrad: Ternary Gradients to Reduce Communication in Distributed Deep Learning"
+authors: "Wei Wen, Cong Xu, Feng Yan, Chunpeng Wu, Yandan Wang, Yiran Chen, Hai Li"
+version: "NeurIPS 2017掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2017/file/89fcd07f20b6785b92134bd6c1d0fa42-Paper.pdf"}
+identifiers: ["arxiv:1705.07878"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TernGrad: Ternary Gradients to Reduce Communication in Distributed Deep Learning","url":"https://arxiv.org/pdf/1705.07878","locator":"三値化・layer-wise scaling・clipping"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-qsgd","reason":"共有ノルムを使う量子化との違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 大きな成分一つが、他の成分の送信にも影響する？
+
+最大絶対値sを共有し、各成分を0か符号付きsで送ります。絶対値をsで割った確率で非ゼロにすれば、送信値の期待値は元の勾配です。一方、外れ値がsを大きくすると小さい値はめったに送られず、一度届く時の値が大きくなります。
+
+<EvaluationMarks axes={["元の値","共有scale","非ゼロ確率 → 期待値"]} rows={[{"label":"第1成分","cells":["2","2","1 → 平均2"]},{"label":"第2成分","cells":["−0.5","2","1/4 → 平均−0.5"]},{"label":"外れ値の群","cells":["−0.5","10",{"text":"1/20 → 平均−0.5","focus":true}]}]} caption="後二行の分散は0.75と4.75。平均が同じでも各ステップの揺れは違う。" />
+
+原論文は層ごとに尺度を分け、clippingも組み合わせて分散訓練を検査しました。clipping後の量子化が無偏でも、回復する平均はクリップした値です。三値化のばらつきと、その前に外れ値を変えた影響を分けて比較します。

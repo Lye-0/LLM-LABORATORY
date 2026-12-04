@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-signvote"
+kind: "paper"
+title: "signSGDで、三台の符号の多数決と勾配平均が逆を向く場合"
+description: "1座標を通じて通信の1 bit化が失う大きさ、複数workerのvoteの成り立つ条件を読む。"
+domains: ["systems","optimization"]
+aliases: ["signvote","signSGD with Majority Vote is Communication Efficient And Fault Tolerant"]
+year: 2018
+originalTitle: "signSGD with Majority Vote is Communication Efficient And Fault Tolerant"
+authors: "Jeremy Bernstein, Jiawei Zhao, Kamyar Azizzadenesheli, Anima Anandkumar"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1810.05291"}
+identifiers: ["arxiv:1810.05291"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"signSGD with Majority Vote is Communication Efficient And Fault Tolerant","url":"https://arxiv.org/pdf/1810.05291","locator":"多数決のアルゴリズムと条件付きの収束・耐障害分析"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-qsgd","reason":"ノルムを別に送る方式と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 方向だけで全員の意見をまとめればよい？
+
+各workerが勾配の符号を送り、サーバーが座標ごとの多数決で更新方向を決めます。32bit値の代わりに1 bitの符号を送れる一方、非常に大きな観測に他と同じ1票しか与えません。
+
+<EvaluationMarks axes={["各workerの勾配","算術平均","多数決の符号"]} rows={[{"label":"典型が揃う","cells":["+2,+3,−1","+4/3","+"]},{"label":"大きさだけ違う","cells":["+1,+1,−100","−98/3",{"text":"+","focus":true}]}]} caption="教育例。実際の更新は採用した勾配符号の反対方向へ学習率ぶん進む。" />
+
+多数のworkerが独立に正しい符号を返しやすいときは意見の集約が効きます。逆にデータが偏る場合や、重い値を正しく反映すべき場合には、合計を保ちません。原論文の耐障害性・収束の結果は勾配ノイズやworkerに関する条件付きです。1 bitの生データと集団通信の実時間も区別します。
