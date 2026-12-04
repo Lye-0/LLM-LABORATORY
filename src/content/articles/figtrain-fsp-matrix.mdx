@@ -1,0 +1,36 @@
+---
+uid: "technology:figtrain-fsp-matrix"
+kind: "technology"
+title: "FSP行列は二つの特徴マップのどの軸を掛け合わせるか"
+description: "一枚の画像内の位置を共有する二層のチャネル応答から、同じ場所で起きた反応の強さを積和で読む。"
+domains: ["representations","compression"]
+aliases: ["flow of solution procedure","FSP matrix","cross layer gram matrix"]
+status: "published"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:figtrain-attention-transfer","reason":"位置を残す蒸留との軸の違いを確かめる"}]
+sources: [{"title":"A Gift from Knowledge Distillation: Fast Optimization, Network Minimization and Transfer Learning","url":"https://openaccess.thecvf.com/content_cvpr_2017/papers/Yim_A_Gift_From_CVPR_2017_paper.pdf","locator":"§3、FSP matrixの定義、二つの層のpairと初期化"}]
+---
+
+
+import Arch33Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一層で何が発火したかと、二層で同じ場所が発火したか
+
+画像内の同じ位置で、浅い特徴と深い特徴が同時に強いかを測りたいとします。FSP（Flow of Solution Procedure）行列は、対応する二層からチャネルを一つずつ取り、空間位置ごとに積を取って平均します。層内だけの特徴分布とも、画像どうしの距離の行列とも異なり、縦横に並ぶのは**異なる層のチャネル**です。
+
+## 空間2位置の値を手で掛ける
+
+<Arch33Matrix corner="値の出所" columns={['画像の左','画像の右']} rows={['浅層 a₁','浅層 a₂','深層 b₁','深層 b₂','深層 b₃']} cells={[['2','0'],['0','1'],['1','0'],['0','3'],['1','1']]} emphasis={[[0],[1],[0],[1],[0,1]]} caption="各行は1チャネルの特徴マップ。積を取るときは左同士、右同士を組み合わせます。" />
+
+位置数P=2を共通軸として、浅層の行列Aは2×2、深層のBは3×2です。FSP行列の形は2×3。左上は(2×1＋0×0)/2=1。右下は(0×1＋1×1)/2=0.5になります。
+
+<Formula tex={String.raw`G=\tfrac1P AB^\top=\begin{pmatrix}1&0&1\\0&1.5&0.5\end{pmatrix}`} />
+
+左上の1は、b₁が強い位置がa₁と重なる結果です。この数字はAttentionの確率ではなく、行を足して1になる制約もありません。中心化や分散による正規化をしていないので、通常の相関係数のように−1と1の間に収まる保証もありません。
+
+## 学習信号にすると、何を再現できなくなる？
+
+同じ画像を通したTeacherとStudentでGを作り、対応する行列間の差を小さくすることで、二層間の応答関係を初期化に使えます。比較するチャネル対の形と意味が対応し、掛ける空間解像度も合うよう、原論文では層の組とプーリングを定めます。実際には平らにした位置が同じ画像領域に対応するかを確認します。
+
+教育例の左と右を両層で同時に交換しても、積を足した結果は同じです。FSPが等しいだけでは「元画像の左側を見た」とは言えません。位置分布自体を保持したい課題なら位置別マップを比べ、二層のどの組が連動するかを重視するならFSPを調べる、という使い分けができます。

@@ -1,0 +1,12 @@
+---
+import TrainingPlot from './TrainingPlot.astro';
+---
+<TrainingPlot label="RKDが保てる例間の距離比と角度" caption="左は教育用Teacherの3点。右のStudentは平行移動と一様な拡大・回転後の形です。各パネルは独立の表示縮尺。数字は表現空間での距離です。">
+  <svg viewBox="0 0 540 220" role="img" aria-label="Teacherの3、4、5の直角三角形とStudentの6、8、10の直角三角形。両者の直角と辺の比は一致する。">
+   <text x="120" y="24" text-anchor="middle">Teacher</text><text x="396" y="24" text-anchor="middle">Student</text>
+   <path class="active" d="M46 165h135l-135 -101z"/><path class="other" d="M431 165V44l-91 121z"/>
+   <path class="axis" d="M46 155h10v10 M421 165v-10h10"/>
+   <text x="30" y="181">A</text><text x="184" y="178">C</text><text x="29" y="62">B</text><text x="26" y="119">3</text><text x="111" y="188">4</text><text x="119" y="103">5</text>
+   <text x="435" y="185">A′</text><text x="434" y="46">C′</text><text x="321" y="181">B′</text><text x="378" y="185">6</text><text x="440" y="109">8</text><text x="354" y="105">10</text>
+  </svg>
+</TrainingPlot>

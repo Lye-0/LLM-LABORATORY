@@ -1,0 +1,43 @@
+---
+uid: "paper:figtrain-rkd"
+kind: "paper"
+title: "RKDで距離と角度を渡すと、違う幅の埋め込みをどう比べられるか"
+description: "個々の特徴値をコピーする代わりに、同じバッチの例が作る三角形を学習信号にする。"
+domains: ["representations","compression"]
+aliases: ["rkd","Relational Knowledge Distillation"]
+year: 2019
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content_CVPR_2019/html/Park_Relational_Knowledge_Distillation_CVPR_2019_paper.html"}
+originalTitle: "Relational Knowledge Distillation"
+authors: "Wonpyo Park, Dongju Kim, Yan Lu, Minsu Cho"
+version: "arXiv v2。CVPR 2019掲載、初投稿年で分類"
+identifiers: ["arxiv:1904.05068"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:linear"]
+related: [{"id":"technology:cosine-retrieval","reason":"検索に使うベクトルの角度を復習する"}]
+sources: [{"title":"Relational Knowledge Distillation","url":"https://arxiv.org/pdf/1904.05068v2","locator":"§3、式6–11、Table 1a、CUB-200-2011のRecall@1"}]
+---
+
+
+import RelationTriangles from '../../components/articles/RelationTriangles.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ座標値まで再現したいのか
+
+画像をベクトルへ写し、近いベクトルの画像を検索するモデルを考えます。TeacherとStudentが同じ画像を別の座標へ写しても、どの画像どうしが近いかが保たれていれば検索に役立ちます。RKDは**一つの例の出力**から**複数例の間の関係**へ蒸留対象を変えます。同じミニバッチを二つのモデルへ通し、画像IDを対応させてから関係を比較します。
+
+<RelationTriangles />
+
+## 距離を直接合わせると、何を余計に要求する？
+
+教師でAB=3、AC=4、BC=5とし、学生でそれぞれ6、8、10とします。生の距離は合いません。教師側の全ペア平均は4、学生側は8。それぞれの距離を自分の平均で割ると、両方とも(0.75,1,1.25)です。教師と学生の特徴幅が違っても、同じ例ペアに対応するスカラー同士をHuber損失で比較できます。
+
+<Formula tex={String.raw`\psi_D(i,j)=\frac{\|z_i-z_j\|_2}{\mu_D},\qquad \psi_A(i,j,k)=\frac{(z_i-z_j)^\top(z_k-z_j)}{\|z_i-z_j\|_2\|z_k-z_j\|_2}`} />
+
+角度側では三つの異なる例から、中央の点jを頂点とする二方向の内積を取ります。図のAの角は直角なので教師と学生はどちらも0。Bを頂点にすれば隣辺と斜辺の比から3/5＝0.6になり、どの位置を頂点に選んだかが効きます。点が完全に重なると方向を定義できないので、実装はゼロ距離の組を考慮します。
+
+## 検索成績にどうつながる？
+
+これらの関係を合わせれば、ある例の近傍で他の例がどの方角・距離にあるかが保たれます。ラベルの正しさを関係だけで決められるわけではないため、原論文では課題に応じて元の目的と組み合わせ、分類、距離学習、few-shot等を評価しました。
+
+CUB-200-2011でResNet50・幅512の教師からResNet18・幅128の学生へ教えたTable 1aでは、出力埋め込みにL2正規化を入れる条件で、triplet基準のRecall@1が53.92%、距離と角度を使うRKD-DAが59.69%でした。両者を合わせても、バッチにない例への検索順位は直接は拘束していません。ペアはバッチ数の二乗、三つ組は三乗の候補があり、バッチ構成・サンプル方法も実験条件です。

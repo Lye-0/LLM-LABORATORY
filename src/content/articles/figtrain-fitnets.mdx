@@ -1,0 +1,43 @@
+---
+uid: "paper:figtrain-fitnets"
+kind: "paper"
+title: "FitNetsは、教師より深く細い学生をどこから学習させるか"
+description: "異なるチャネル数を結ぶ回帰器を計算し、ヒントによる初期化と最終出力の蒸留を区別する。"
+domains: ["compression","optimization"]
+aliases: ["fitnets","FitNets: Hints for Thin Deep Nets"]
+year: 2014
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.iclr.cc/archive/www/2015.html"}
+originalTitle: "FitNets: Hints for Thin Deep Nets"
+authors: "Adriana Romero, Nicolas Ballas, Samira Ebrahimi Kahou, Antoine Chassang, Carlo Gatta, Yoshua Bengio"
+version: "arXiv v4。ICLR 2015掲載、初投稿年で分類"
+identifiers: ["arxiv:1412.6550"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:linear"]
+related: [{"id":"paper:train-distilbert","reason":"教師からの初期化と、継続的な損失を分けて読む"}]
+sources: [{"title":"FitNets: Hints for Thin Deep Nets","url":"https://arxiv.org/pdf/1412.6550v4","locator":"§2、Algorithm 1、CIFAR-10の結果とTable 5深さ別比較"}]
+---
+
+
+import HintChannels from '../../components/articles/HintChannels.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 軽いモデルは、浅くするしかない？
+
+各層を細くしてパラメータ数を減らせば、同じ予算で層を増やせます。ところが深いStudentの最初の層にとって、最後に誤分類したという信号だけでは、途中まで何を組み立てればよいか分かりにくいことがあります。FitNetsは、学習済みの固定Teacherの中間応答を「ヒント」として使い、Studentの途中の層までを先に学習させます。
+
+## 幅2の層を、幅3の教師とどう比べる？
+
+<HintChannels />
+
+画像の同じ空間位置にあるStudentのチャネル値を列s=(1,2)、Teacherのヒントをt=(1,3,3)とします。Studentの途中に補助回帰器Rを付け、対応する形に写します。教育用に、バイアスと非線形性を省いた次の投影を使います。
+
+<Formula tex={String.raw`R=\begin{pmatrix}1&0\\0&1\\1&1\end{pmatrix},\quad Rs=(1,2,3)^\top,\quad \tfrac12\|Rs-t\|_2^2=\tfrac12`} />
+
+この1位置でsへ戻る勾配は Rᵀ(Rs−t)=(0,−1)。Teacherを動かさず、回帰器とStudentのガイド層までの重みを調整できます。実際の畳み込みでは空間の大きさ・受容野にも合わせて回帰器を選び、画像の複数位置とバッチで誤差を集約します。
+
+## 次に何を外し、どこを動かす？
+
+最初の段階でヒントを予測するのは、Studentを初期化するためです。次の段階では、その初期値からStudent全体を、正解ラベルおよびTeacherの温度付き予測分布で学習します。推論時にはTeacherも補助回帰器も必要ありません。Teacherの各層を一対一にStudentへコピーする条件はなく、ヒントを後段に置き過ぎるとStudentに強い制約を課す可能性もあります。
+
+CIFAR-10では約9MパラメータのTeacherが90.18%、約2.5MのFitNetが91.61%の正答率でした。約10.4倍小さい別構成の成績は91.06%です。圧縮率と最高得点を一つのモデルの成績として足し合わせず、深さ・幅・演算回数を同時に確認します。この画像分類の結果は、そのまま任意の言語モデルの適切なガイド層を決めるものではありません。

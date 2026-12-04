@@ -1,0 +1,48 @@
+---
+uid: "technology:figtrain-temperature-gradient"
+kind: "technology"
+title: "蒸留で温度を上げると、なぜ損失をT²倍するのか"
+description: "確率がなだらかになる効果と、Logitまでの微分に現れるもう一つの1/Tを、二分類で別々に計算する。"
+domains: ["compression","optimization"]
+aliases: ["distillation temperature","temperature squared","KL gradient scaling"]
+status: "published"
+prerequisites: ["lesson:loss","lesson:logits"]
+related: [{"id":"paper:distill","reason":"教師の候補間の情報を学ぶ原典へ進む"},{"id":"paper:figtrain-dkd","reason":"非正解候補への学習信号の重みを分ける"}]
+sources: [{"title":"Distilling the Knowledge in a Neural Network","url":"https://arxiv.org/pdf/1503.02531v1","locator":"§2、temperature、logit gradientsと温度の二乗補正"}]
+---
+
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 温度を変えると、教師信号の強さも変わる
+
+教師と学生を同じ温度TでSoftmaxすると、Tが大きいほど小さな候補にも確率が配られます。一方、蒸留損失と正解IDからの損失を一緒に最小化するとき、Tだけを変えると、蒸留側から戻る勾配の大きさまで動きます。係数T²は、この影響で二つの損失のバランスが意図せず変わるのを抑える工夫です。
+
+## 1/Tが現れる二つの場所
+
+学生の生のLogitをz、温度で割った後の分布をq、同じ温度の教師分布をpとします。教師を固定したクロスエントロピーでも、教師から学生へのKLでも、学生Logitへの微分は同じです。
+
+<Formula tex={String.raw`\frac{\partial L}{\partial (z_i/T)}=q_i-p_i,\qquad \frac{\partial L}{\partial z_i}=\frac{q_i-p_i}{T}`} />
+
+最後の1/Tは連鎖律で正確に現れます。さらに大きなTではどちらの分布も一様に近づき、差q−p自体が概ね1/Tの割合で縮みます。両方を合わせると勾配は概ね1/T²。そこで損失をT²倍すれば、同じデータに対する勾配の尺度を近づけられます。
+
+## AのLogitに届く量を一つずつ追う
+
+モデルは2クラスA,Bだけ。教師のLogitsを(ln 4,0)、学生のLogitsを(0,0)とします。学生のA確率はどの温度でも1/2です。
+
+| T | 教師A確率 | qₐ−pₐ | 生の学生Logitへの勾配 | 損失をT²倍した場合 |
+|---:|---:|---:|---:|---:|
+| 1 | 4/(4＋1)＝0.80 | −0.30 | −0.30 | −0.30 |
+| 2 | 2/(2＋1)＝2/3 | −1/6 | −1/12 ≈ −0.083 | −1/3 ≈ −0.333 |
+
+<figure aria-label="温度によるAのLogitの勾配の絶対値の比較">
+  <svg viewBox="0 0 370 135" role="img" aria-label="未補正の絶対値は温度1で0.30、温度2で0.083。温度2で損失を4倍すると0.333。全て同じ縮尺。">
+    <g fill="var(--text)" font-size="13"><text x="8" y="27">T=1</text><text x="8" y="61">T=2</text><text x="8" y="95">T=2 · 4倍</text></g>
+    <path d="M94 9v96" stroke="var(--faint)" />
+    <g fill="var(--accent)"><rect x="95" y="14" width="180" height="18"/><rect x="95" y="48" width="50" height="18"/></g><rect x="95" y="82" width="200" height="18" fill="var(--teal)"/>
+    <g fill="var(--text)" font-size="13"><text x="281" y="28">0.300</text><text x="151" y="62">0.083</text><text x="301" y="96">0.333</text><text x="95" y="124">横幅は勾配の絶対値</text></g>
+  </svg>
+  <figcaption>同じ教師と学生の架空例。勾配の符号は全て負なので、SGDはAのLogitを上げる側へ動きます。</figcaption>
+</figure>
+
+補正後の−0.333は−0.30に近いものの同じ値ではありません。有限の温度で勾配を正確に元通りにする恒等式ではなく、温度が十分高い領域の尺度を考慮した補正です。実装では、正解ラベルから作る通常の損失までT²倍してしまうと、蒸留と正解の重み付けを保つ目的が変わります。ログでは温度、蒸留の係数、各損失の平均を取る軸を一緒に記録します。

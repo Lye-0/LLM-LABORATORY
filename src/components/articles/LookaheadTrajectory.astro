@@ -12,7 +12,8 @@ const path = (values: number[]) => values.map((v,i)=>[xs[i], y(v)].join(',')).jo
     <path class="other" d="M318 18h32"/><text x="357" y="23">slow φ</text>
     {[0,.25,.5,.75,1].map(v=><g><line class="grid" x1="58" x2="485" y1={y(v)} y2={y(v)}/><text class="note" x="48" y={y(v)+4} text-anchor="end">{v}</text></g>)}
     <rect x="422" y="38" width="62" height="167" fill="var(--amber)" opacity=".1"/>
-    <polyline class="active" points={path(fast)}/><polyline class="other" points={path(slow)}/>
+    <polyline class="active" points={path(fast)}/>
+    <path class="other" d={`M${xs[0]} ${y(slow[0])}H${xs[3]}V${y(slow[3])}`}/>
     {slow.map((v,i)=><rect x={xs[i]-5} y={y(v)-5} width="10" height="10" fill="var(--surface)" stroke="var(--teal)" stroke-width="2"/>)}
     {fast.map((v,i)=><circle cx={xs[i]} cy={y(v)} r="3.8" fill="var(--accent)"/>)}
     <text x="200" y={y(.4)+19}>0.4</text><text x="312" y={y(.8)+22}>0.8</text><text x="464" y={y(.9)+1}>0.9</text>
