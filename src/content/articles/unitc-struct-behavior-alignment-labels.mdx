@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-behavior-alignment-labels
+kind: technology
+title: 音声の書き起こしと、書き起こしから作った続きを教師として分ける
+description: 音声Adapterの勾配とLLMの重み更新を区別し、教師Tokenの位置を確かめる。
+domains: [multimodal, architectures, inference]
+aliases: ["speech behavior alignment","continuation supervision"]
+status: published
+prerequisites: ['lesson:tensor', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-blsp-behavior","reason":"文字から教師を作るBLSPへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2309.00916","locator":"behavior alignment"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 正解を用意するための文と、予測させたい文が異なる
+
+録音「雨が降ると」の書き起こしをLLMへ入れたら「道がぬれる」という続きが返ったとします。Adapterの訓練では録音を入力にし、モデルが返すべき正解には「道がぬれる」のToken列を使います。発話をそのまま復唱する認識訓練とは目標が違います。
+
+入力音声prefixが4行、続きの教師IDが3個なら、因果Decoderに4＋3行を与え、prefix末尾の位置3が最初の続きIDを予測、次の位置4が二つ目を予測します。0始まりなら損失を取るLogit行は3,4,5。prefixの架空の「正解ID」を作る必要はありません。
+
+<Formula tex={String.raw`\frac{\partial L}{\partial \theta_A}=\frac{\partial L}{\partial z}\frac{\partial z}{\partial A}\frac{\partial A}{\partial\theta_A}`} />
+
+AはAdapterの出力、zは凍結LLMが返すLogitです。凍結によりLLMの重みをOptimizerに登録しなくても、zからAへの微分は学習に必要です。教師の続きを作る別の生成処理は勾配を必要としません。

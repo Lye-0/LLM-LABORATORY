@@ -1,0 +1,37 @@
+---
+uid: paper:unitc-struct-blsp-behavior
+kind: paper
+title: 音声と文字で、LLMに同じ「続き」を書かせて入力をつなぐ
+description: BLSPが凍結した音声EncoderとLLMの間で、文字起こし自体とは違う教師を作る手順。
+domains: [multimodal, architectures, representations]
+aliases: ["blsp-behavior"]
+year: 2023
+originalTitle: "BLSP: Bootstrapping Language-Speech Pre-training via Behavior Alignment of Continuation Writing"
+authors: "Chen Wang, Minpeng Liao, Zhongqiang Huang, Jinliang Lu, Junhong Wu, Yuchen Liu, Chengqing Zong, Jiajun Zhang"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2309.00916v2"}
+identifiers: ['arxiv:2309.00916']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-salmonn-audio-prefix","reason":"音声から作る条件と、Decoderが予測する対象を比較する"}]
+sources: [{"title":"BLSP: Bootstrapping Language-Speech Pre-training via Behavior Alignment of Continuation Writing","url":"https://arxiv.org/pdf/2309.00916v2","locator":"Fig. 1、§2、continuation writing とspeech instruction following"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 音声とテキストのEmbeddingを同じ値にすればよい？
+
+同じ発話でも音声は多数フレーム、文字は数Tokenです。BLSPは一対一に表現値を一致させる代わりに、同じLLMが後に生成する振る舞いをそろえます。音声と書き起こしの組があれば、文字を先に凍結LLMへ渡して続きを生成し、その続きを今度は音声条件での教師として使えます。
+
+|教育用の対|入力に与えるもの|教師として予測するもの|
+|---|---|---|
+|元データ|録音「窓を開けると」|対応する書き起こしが利用可能|
+|教師を作る|文字「窓を開けると」|LLMが生成した「風が入った」|
+|Adapterを学ぶ|録音から作る特徴列|同じ「風が入った」の各Token|
+
+<Formula tex={String.raw`L=-\sum_j\log p_{\rm LM}(c_j\mid A(E_{\rm audio}(x)),c_{<j})`} />
+
+Eは凍結音声Encoder、Aは学習するAdapter、cは続きを示します。損失をAdapterまで戻す際、凍結したLLMにも入力に関する微分は必要です。言語モデルの全Forwardをno_gradで囲うとAdapterまで学習信号が届きません。
+
+原論文はASR用データから作ったこの信号を使って、音声による生成・指示理解などへの転移を評価しました。文字から作った教師には話者の感情や背景音が明示されない場合があり、文字と同じ続きを出せても音響情報を十分保存したことにはなりません。

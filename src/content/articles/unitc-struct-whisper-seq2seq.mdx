@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-whisper-seq2seq
+kind: paper
+title: 音声を読んで、何語で何を出力するかをDecoderへ知らせる
+description: Whisperで音声特徴の時間軸、タスクを指示するToken、文字起こしの予測列を分ける。
+domains: [multimodal, architectures, representations]
+aliases: ["whisper-seq2seq"]
+year: 2022
+originalTitle: "Robust Speech Recognition via Large-Scale Weak Supervision"
+authors: "Alec Radford, Jong Wook Kim, Tao Xu, Greg Brockman, Christine McLeavey, Ilya Sutskever"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2212.04356v1"}
+identifiers: ['arxiv:2212.04356']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-salmonn-audio-prefix","reason":"音声から作る条件と、Decoderが予測する対象を比較する"}]
+sources: [{"title":"Robust Speech Recognition via Large-Scale Weak Supervision","url":"https://arxiv.org/pdf/2212.04356v1","locator":"Fig. 1、§2–3、30秒区間・多言語弱教師とzero-shot評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「きょうは雨です」という録音に、何を返す？
+
+日本語の文字起こしと英語への翻訳では、同じ音声から異なる文字列が正解になります。Whisperは音声を時間×周波数のlog-Mel特徴へ変換してEncoderに通し、言語やタスクを表す特殊TokenをText Decoderへ与えます。Decoderは過去のテキストTokenに加えて音声Encoderの列をcross-attentionで参照し、次のTokenを選びます。
+
+| 経路 | 例 | 長さの単位 |
+|---|---|---|
+|入力|同じ30秒以内の音声|フレーム|
+|タスクの条件|日本語の認識／英語への翻訳|特殊Token|
+|生成|文字起こし本文または訳文|テキストToken|
+
+元論文の音声入力では80チャネルのlog-Mel特徴を使い、10 ms刻みなら30秒で約3,000位置。時間方向の畳み込みで縮めた後の位置数と、日本語の出力Token数は一致する必要がありません。各フレームに1文字ずつ教師ラベルを置く方式とは異なります。
+
+著者はウェブの音声と書き起こしなどから約68万時間の多言語・多タスク弱教師データを構成し、データセットごとに微調整しない評価で既存の認識モデルと比較しました。誤認識を減らす能力と、音声中の質問に自ら答えを推論する能力は別です。「駅はどこ？」を正しく文字にしても、駅の場所を回答したことにはなりません。

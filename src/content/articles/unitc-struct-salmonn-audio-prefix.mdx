@@ -1,0 +1,34 @@
+---
+uid: paper:unitc-struct-salmonn-audio-prefix
+kind: paper
+title: 話し声と背景音を、言語モデルが読める短い列へまとめる
+description: SALMONNで音声・一般音の二つのEncoderから窓ごとのQueryへ、さらにLLMへの経路をたどる。
+domains: [multimodal, architectures, representations]
+aliases: ["salmonn-audio-prefix"]
+year: 2023
+originalTitle: "SALMONN: Towards Generic Hearing Abilities for Large Language Models"
+authors: "Changli Tang, Wenyi Yu, Guangzhi Sun, Xianzhao Chen, Tian Tan, Wei Li, Lu Lu, Zejun Ma, Chao Zhang"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2310.13289v2"}
+identifiers: ['arxiv:2310.13289']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-blsp-behavior","reason":"音声から作る条件と、Decoderが予測する対象を比較する"}]
+sources: [{"title":"SALMONN: Towards Generic Hearing Abilities for Large Language Models","url":"https://arxiv.org/pdf/2310.13289v2","locator":"Fig. 1、window-level Q-Former、Table 3のactivation tuning"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import AudioWindows from '../../components/articles/AudioWindows.astro';
+
+## 「何と言った？」と「後ろで何が鳴った？」を同じ録音に尋ねる
+
+<AudioWindows />
+
+発話の文字だけ残すと、後ろで扉が閉まった音まで表現できるとは限りません。SALMONNはWhisperの音声EncoderとBEATsの音響Encoderで違う手掛かりを取り、時間方向をそろえた特徴を結合します。窓ごとのQ-Formerが複数フレームから少数の表現を読み、言語モデルに渡します。
+
+<Formula tex={String.raw`H_t=[h^{\rm speech}_t;h^{\rm audio}_t],\qquad Z_j=\mathrm{QFormer}(Q,H_{\rm window\,j})`} />
+
+教育例で8フレーム、窓幅4、各窓1 Queryなら、言語側は2行の音響情報を受けます。時間方向が8から2へ短くなることと、二つのEncoderを結合して各フレームの特徴幅が増えることは異なる軸の操作です。窓ごとに情報をまとめても、全音声を一つの平均に潰す場合と違い、どの窓が先かを保持できます。
+
+著者は事前の整合、指示調整、activation tuningを用い、音声認識、翻訳、音響質問応答などを調べました。Table 3では調整なしでも既知の課題は解ける一方、未学習の指示形式での追従が難しい例を示します。モデルが音を認識していても質問を無視して書き起こせば、その質問応答には失敗します。

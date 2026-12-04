@@ -84,6 +84,17 @@ export const structureAtlas: ResearchMap[] = [
     ],
   },
   {
+    slug: 'audio-language-interfaces',
+    domain: 'multimodal',
+    title: '音声の特徴から言語の応答へ、音響コードから次の音へ',
+    question: '同じ録音の文字、話し方、背景音のうち、後段に残る条件は何か。',
+    edges: [
+      {from:'unitc-struct-whisper-seq2seq',to:'unitc-struct-salmonn-audio-prefix',relation:'併用',explanation:'SALMONNはWhisperの発話特徴とBEATsの一般音の特徴を同じ窓でまとめ、文字起こしだけを経由せず言語モデルへ渡す。Encoderの再利用と、元のWhisper Decoderをそのまま最終回答にする処理を区別する。',evidence:'https://arxiv.org/abs/2310.13289'},
+      {from:'unitc-struct-blsp-behavior',to:'unitc-struct-salmonn-audio-prefix',relation:'比較',explanation:'BLSPは文字からLLMに生成させた続きに音声条件の振る舞いを合わせる。SALMONNは環境音の特徴も窓Queryでまとめ、テキストの指示に応じた応答を調整する。どちらも単なる音声Tokenの転記を目的としない。',evidence:'https://arxiv.org/abs/2309.00916'},
+      {from:'unitc-struct-audiolm-hierarchy',to:'unitc-struct-moshi-streams',relation:'比較',explanation:'AudioLMは音の長期構造と音響詳細を分けて録音の続きを作る。Moshiはそれに加え話者ごとの並行ストリームとフレーム内の深さを扱い、相づちや同時発話を表現できる。',evidence:'https://arxiv.org/abs/2410.00037'},
+    ],
+  },
+  {
     slug: 'visual-patch-teachers',
     domain: 'multimodal',
     title: '画像パッチに与える教師が、画素・コード・局所関係へ分かれる',

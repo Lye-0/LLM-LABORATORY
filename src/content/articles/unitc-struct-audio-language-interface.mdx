@@ -1,0 +1,30 @@
+---
+uid: comparison:unitc-struct-audio-language-interface
+kind: comparison
+title: 音声とLLMをつなぐとき、文字列・連続prefix・音響IDのどこを渡す？
+description: 同じ「はい」という録音から、書き起こし、背景音の質問、話者を保った応答に必要な経路を比較する。
+domains: [multimodal, architectures, representations]
+aliases: [speech-language interface, audio prefix, audio tokenizer, multi-stream]
+status: published
+prerequisites: ['lesson:embedding', 'lesson:logits']
+related: [{id: 'paper:unitc-struct-whisper-seq2seq', reason: '音から文字を生成するDecoder'}, {id: 'paper:unitc-struct-salmonn-audio-prefix', reason: '音と声を連続prefixへ'}, {id: 'paper:unitc-struct-blsp-behavior', reason: '文字を経由して教師を作る'}, {id: 'paper:unitc-struct-moshi-streams', reason: '音響IDを話者別に生成する'}]
+sources: [{title: 'Whisper', url: 'https://arxiv.org/abs/2212.04356', locator: '§2'}, {title: 'SALMONN', url: 'https://arxiv.org/abs/2310.13289', locator: 'Fig.1'}, {title: 'BLSP', url: 'https://arxiv.org/abs/2309.00916', locator: '§2'}, {title: 'Moshi', url: 'https://arxiv.org/abs/2410.00037', locator: 'Fig. 1–2'}]
+---
+import AudioWindows from '../../components/articles/AudioWindows.astro';
+import DuplexStreams from '../../components/articles/DuplexStreams.astro';
+
+## 同じ「はい」でも、次の処理が必要とする情報は違う
+
+二人が「はい」と発話し、一方では雨音が入っていたとします。文字起こしを後段のLLMに渡すなら、二つとも同じ文字列にできます。その文字列しか使わずに背景の雨を区別することはできません。どこまで音を保つかは、何を質問するかで決まります。
+
+| 経路 | LLM側・Decoder側で使える条件 | 出力の単位 |
+|---|---|---|
+|Whisperで認識して文字を後段へ|後段に渡るのは認識文字や指定メタデータ。Whisper内部のDecoderは音響特徴を参照|文字Token|
+|SALMONN|二種類のEncoderと窓Queryが作る連続prefix＋テキスト指示|回答の文字Token|
+|BLSP|音声から作ったprefix。訓練時は対応する文字で作った続きを教師にする|続き・応答の文字Token|
+|Moshi|別ストリームの入力音声・モデル自身のこれまでの音声とテキストの時間関係|フレーム内の音響コードとテキスト|
+
+<AudioWindows />
+<DuplexStreams />
+
+一つ目の図は8フレームをLLMに渡す2行へ要約した例です。二つ目は時間を残したまま、同じフレームに二人の発話が重なる場合です。前者の行数を減らすことと、後者で最初の音を返す遅延を短くすることは違います。録音を書き取れるか、背景音を根拠に質問へ答えられるか、相手の発話に重なったときも対話を保てるかを別々に試すと、どの境界で情報が落ちたかを見つけやすくなります。

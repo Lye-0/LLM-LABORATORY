@@ -1,0 +1,7 @@
+<figure><svg viewBox="0 0 382 188" role="img" aria-label="8時刻に音声特徴と環境音特徴が揃う。各時刻の両特徴を連結し、4時刻ずつ2つの窓で別々に読み、LLMには2行を渡す。">
+ <text x="1" y="43">発話特徴</text><text x="1" y="75">音響特徴</text>
+ {Array.from({length:8},(_,i)=><g><text x={85+i*36} y="18" text-anchor="middle">{i}</text><rect x={71+i*36} y="26" width="28" height="22" fill="var(--surface)" stroke="var(--accent)"/><rect x={71+i*36} y="57" width="28" height="22" fill="var(--surface)" stroke="var(--amber)"/></g>)}
+ <g stroke="var(--text)" fill="none"><path d="M70 87v8h139v-8m-70 8v24m-4-5 4 5 4-5"/><path d="M214 87v8h139v-8m-70 8v24m-4-5 4 5 4-5"/></g>
+ <text x="93" y="141">LLMへ 第1窓の行</text><text x="235" y="141">第2窓の行</text><text x="8" y="172">横は時刻、縦は特徴の種類。窓の順序は残る。</text>
+</svg><figcaption>各4フレームへ一つのQueryを割り当てる教育例。異なる音声Encoderの時間刻みをそろえた後の計算を表します。</figcaption></figure>
+<style>svg{width:min(100%,37rem);display:block}text{font:12px system-ui;fill:var(--text)}</style>
