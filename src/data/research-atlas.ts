@@ -21,6 +21,21 @@ export const researchMaps: ResearchMap[] = [
   ...trainingAtlas,
   ...evaluationAtlas,
   {
+    slug: 'normalization-axes-and-time', domain: 'normalization',
+    title: '正規化の物差しは、重み・Token・過去のバッチのどこにあるか',
+    question: '同じTokenを別の文と一緒に計算すると何が変わるか。学習する倍率と、観測して保存する統計を区別できるか。',
+    edges: [
+      { from: 'layernorm', to: 'powernorm-running-moments', relation: '比較',
+        explanation: 'LayerNormは今の例の特徴軸を見て平均と分散を求める。PowerNormは特徴ごとに以前のバッチまでの二乗平均を保存し、今の入力の分母にする。翻訳モデルでの同条件比較を表1で読める。', evidence: 'https://proceedings.mlr.press/v119/shen20e/shen20e.pdf' },
+      { from: 'rmsnorm', to: 'scalenorm-radius', relation: '比較',
+        explanation: 'どちらも各Tokenの向きから大きさを切り離す。安定化項を省き、RMSNormの全倍率をg/√dにそろえるとScaleNormになる。原論文の表7は特徴別・共有・固定の倍率を比べている。', evidence: 'https://aclanthology.org/2019.iwslt-1.17.pdf' },
+      { from: 'weight-direction-reparameterization', to: 'scalenorm-radius', relation: '比較',
+        explanation: '同じ「単位方向×倍率」でも、Weight Normalizationは学習する重みの行、ScaleNormは入力ごとに変化する状態を正規化する。入力を差し替えたときに単位方向を再計算する対象が違う。', evidence: 'https://papers.nips.cc/paper/6114-weight-normalization-a-simple-reparameterization-to-accelerate-training-of-deep-neural-networks.pdf' },
+      { from: 'layernorm', to: 'rmsnorm', relation: '改良',
+        explanation: 'RMSNormは各Token内でスケールを整えながら、LayerNormの中心化を省く。入力へ一定の値を加えると結果が同じかを比べると、取り除く変動の違いが分かる。', evidence: 'https://arxiv.org/pdf/1910.07467' },
+    ],
+  },
+  {
     slug: 'compare-hidden-representations', domain: 'interpretability',
     title: '異なるモデルの隠れ状態は、どんな意味で似ているか',
     question: '共通する変動方向、入力例同士の幾何、接続した後半の予測性能は、それぞれ何を測っているか。',
