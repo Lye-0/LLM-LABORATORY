@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-encoding-collision-floor"
+kind: "technology"
+title: "同じ入力列に潰れた二つの表記は、どこまで識別できる？"
+description: "二つの元表記が完全に同じID列へ写る場合に、後段の分類器が到達できる正解率を数える。"
+domains: ["tokenization"]
+aliases: ["表記変換の衝突","noninjective input mapping"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-nativeorth","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"One Form to Transfer Them All: Pretraining Multilingual Language Models Beyond Native Orthography","url":"https://aclanthology.org/2026.emnlp-main.1838.pdf","locator":"§4、入力表現の違いと表記の曖昧さ"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 辞書と後ろの文脈のどちらを直せばよい？
+
+二つの元表記を「なみ」と同じID列に変換する架空の正規化を考えます。正解は表記に応じて別々で、前後の文も完全に一致するとします。
+
+<EvaluationMarks axes={["モデルへ渡る列","正解","件数"]} rows={[{"label":"元表記1","cells":["[27,9]","A","7"]},{"label":"元表記2","cells":["[27,9]","B","3"]},{"label":"最頻のAを出す","cells":["両方同じ入力","Aのみ",{"text":"7/10正解","focus":true}]}]} caption="同じ入力と同じ文脈に限った教育用上限。ラベルをランダムに選ぶだけでは期待正解数を7より増やせない。" />
+
+Aを確率pで選ぶと期待正解数は7p＋3(1−p)＝3＋4pです。最大はp＝1で7。追加学習で重みを増やしても、元表記の違いを示す観測が入っていない限り個別に見分ける材料は増えません。元表記の識別子を別途渡す、前後の文で意味が区別できるデータに変える、といった場合は前提が変わります。実際の多言語表記の共有では、こうして失う区別と、新しい言語にも再利用できる共通の手掛かりの両方を調べます。

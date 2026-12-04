@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-multilingual-path-score"
+kind: "technology"
+title: "分割の候補列全体に、一つの言語のスコアを与える"
+description: "同じ文字列の二つの分割候補を採点し、語ごとに別の言語の高い確率を採用するとできる架空のスコアを見分ける。"
+domains: ["tokenization"]
+aliases: ["言語別語彙分布","MAP segmentation"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-langmap","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"LangMAP: A Language-Adaptive Approach to Tokenization","url":"https://aclanthology.org/2026.emnlp-main.2170.pdf","locator":"§3、言語別Viterbi探索"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## どの言語にもない分割を作ってしまう集計
+
+文字列xyを「x｜y」と「xy」のどちらにするか考えます。語彙はこの3種類だけとし、各言語で確率の和を1にします。
+
+<EvaluationMarks axes={["P(x)","P(y)","P(xy)","二語 x｜y の積"]} rows={[{"label":"A","cells":["0.70","0.10","0.20","0.07"]},{"label":"B","cells":["0.10","0.70","0.20","0.07"]},{"label":"各語で最大を拾う","cells":["0.70","0.70","0.20",{"text":"0.49","focus":true}]}]} caption="最後の行の数値を横に足すと1にならない。どちらか一言語の条件のもとで出た候補ではない。" />
+
+各言語の中で二語列は0.07、一語列は0.20なので、言語事前が等しいときは単一Token xyが選ばれます。ところが最大値の寄せ集めでは0.49が0.20を超え、分割まで変わります。実装では各言語内で経路に沿って対数確率を足し、そこで選んだ経路同士を比較します。文の途中で言語を切り替えるモデルを意図するなら、切り替えの確率も含めた別のモデルを定めます。

@@ -1,0 +1,36 @@
+---
+uid: "paper:unitc-vocab-ofabase"
+kind: "paper"
+title: "OFAで、多言語の単語の近さを新しい部分語の座標へ写す"
+description: "外部の意味空間を近傍探索に使い、モデル固有の低次元座標を混ぜて埋め込み行を作る。巨大な語彙でも幅を共有できる理由を計算する。"
+domains: ["representations","tokenization"]
+aliases: ["ofabase","OFA: A Framework of Initializing Unseen Subword Embeddings for Efficient Large-scale Multilingual Continued Pretraining"]
+year: 2023
+originalTitle: "OFA: A Framework of Initializing Unseen Subword Embeddings for Efficient Large-scale Multilingual Continued Pretraining"
+authors: "Yihong Liu, Peiqin Lin, Mingyang Wang, Hinrich Schütze"
+version: "Findings of the Association for Computational Linguistics: NAACL 2024 2024 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.findings-naacl.68/"}
+identifiers: ["doi:10.18653/v1/2024.findings-naacl.68","acl:2024.findings-naacl.68","arxiv:2311.08849"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"OFA: A Framework of Initializing Unseen Subword Embeddings for Efficient Large-scale Multilingual Continued Pretraining","url":"https://aclanthology.org/2024.findings-naacl.68.pdf","locator":"手法Step 1–4、Tables 1–2"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-hyperofa","reason":"座標の生成をハイパーネットへ移す後続研究を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 単語ベクトルの座標を、そのままTransformerへ入れられる？
+
+外部辞書が多言語の似た語を近くへ置いていても、その軸と学習済みモデルのEmbedding軸は別々に学ばれています。OFAは外部の単語から部分語ベクトルを作り、誰を隣人として選ぶかに使います。実際にモデルへ渡すのは、その隣人に対応する**モデル側の座標**の組み合わせです。
+
+<EvaluationMarks axes={["検索での重み","モデルの座標","寄与"]} rows={[{"label":"旧語A","cells":["0.75","(2,0)","(1.5,0)"]},{"label":"旧語B","cells":["0.25","(0,4)","(0,1)"]},{"label":"新語の座標","cells":["合計1","—",{"text":"(1.5,1)","focus":true}]}]} caption="教育用。原論文は既定で近隣10語、温度0.1で類似度から重みを作る。表記を共有する行はコピーする。" />
+
+<Formula tex={String.raw`F_t\in\mathbb R^{V_t\times r},\quad P\in\mathbb R^{r\times d},\quad E_t=F_tP,\quad (1.5,1)\begin{pmatrix}1&0&1\\0&2&1\end{pmatrix}=(1.5,2,2.5)`} />
+
+旧Embeddingを分解して得た共有基底Pを使うので、新語ごとにd個の新しい座標を用意する必要が減ります。ランクrを下げると、基底で表せない成分は復元できません。外部表で有用な近傍が得られない語には別の初期値が必要です。
+
+## 語彙を増やしたあとの費用
+
+原論文Table 1の設定で、幅768の表のEmbeddingパラメータは309M、潜在幅100の構成で40Mです。全モデルでは395M対126M。検査したのは表の数だけでなく、多言語の追加事前学習とその後の転移課題です。表が約8分の1になったことは、Transformer全体の実行時間も約8分の1になるという意味にはなりません。

@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-vocab-unibridge"
+kind: "paper"
+title: "UniBridgeで、別表記でも互いに最も近い語へ重みを渡す"
+description: "新しい言語の語彙サイズを選び、表記の一致、双方向の近傍、残った語への重み付き初期化の順に埋め込みを準備する。"
+domains: ["representations","tokenization"]
+aliases: ["unibridge","UniBridge: A Unified Approach to Cross-Lingual Transfer Learning for Low-Resource Languages"]
+year: 2024
+originalTitle: "UniBridge: A Unified Approach to Cross-Lingual Transfer Learning for Low-Resource Languages"
+authors: "Trinh Pham, Khoi Le, Luu Anh Tuan"
+version: "Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2024 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.acl-long.174/"}
+identifiers: ["doi:10.18653/v1/2024.acl-long.174","acl:2024.acl-long.174","arxiv:2406.09717"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"UniBridge: A Unified Approach to Cross-Lingual Transfer Learning for Low-Resource Languages","url":"https://aclanthology.org/2024.acl-long.174.pdf","locator":"§2、式1–4、Table 1（WikiANN）"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-focus","reason":"共通する表記を足場とする初期化を比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 新しい文字体系では、同じ綴りがそもそも少ない
+
+旧語彙と新語彙を比べ、同じTokenの行をコピーすると初期値を移せます。しかし文字体系が異なると共有できる記号は句読点や数字だけかもしれません。著者らは文字列の一致で対応した語に加え、両Tokenizerで対象言語のコーパスを分割し、静的な埋め込みから意味の近い組を探しました。
+
+<EvaluationMarks axes={["旧語 i","旧語 j","新語からの最近傍"]} rows={[{"label":"新語α","cells":[{"text":"0.90","focus":true},"0.70","i"]},{"label":"新語β","cells":["0.85","0.80","i"]}]} caption="教育用の類似度行列。各行からはどちらもiへ向かう。列iの最大はαなので、相互に選ばれた一組は(α,i)。" />
+
+相互最近傍なら対応する旧モデルの行をコピーします。残ったβにはすでに対応のついた新語の行を重み付きで組み合わせます。表の0.90は近さを評価する空間での値で、Transformerに入れる行の数値そのものではありません。頻度が疎なら互いに近いという判断にも誤りが残ります。
+
+## 語彙表の大きさも調整するのはなぜ？
+
+表を大きくすればコーパスで長い語をまとめやすくなる一方、学習の必要な行が増えます。著者らは候補サイズを一定幅で大きくして、単語内の部分語の対数確率を合計・平均するALPの改善が閾値を下回るところを探します。これは下流課題の全候補を訓練して最高点を選ぶ方法とは異なる近似的な停止条件です。
+
+原論文Table 1のWikiANN・14言語の平均F1はXLM-Rが43.14、UniBridgeが45.95でした。言語別にはangで52.71から43.24へ下がっています。語彙サイズと初期化を合わせた結果を、特定の一つの相互近傍が正しいという証明には使えません。

@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-vocab-langmap"
+kind: "paper"
+title: "LangMAPで、同じ語彙表から言語ごとに別の切り方を選ぶ"
+description: "候補列のスコアを言語ごとに計算し、入力時に言語ラベルを渡さず、どの列とIDをモデルに送るかを決める。"
+domains: ["tokenization","representations"]
+aliases: ["langmap","LangMAP: A Language-Adaptive Approach to Tokenization"]
+year: 2026
+originalTitle: "LangMAP: A Language-Adaptive Approach to Tokenization"
+authors: "Clara Meister, Suchir Salhan, Andrzej Szablewski, Pietro Lesci, Paula Buttery, Tiago Pimentel"
+version: "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.emnlp-main.2170/"}
+identifiers: ["doi:10.18653/2026.emnlp-main.2170","acl:2026.emnlp-main.2170","arxiv:2606.23566"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"LangMAP: A Language-Adaptive Approach to Tokenization","url":"https://aclanthology.org/2026.emnlp-main.2170.pdf","locator":"§3–5、Table 1、追加学習比較"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-vocab-paritybpe","reason":"語彙選択に言語を使う場合と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文字列に出会うたび、同じ切り方が最善とは限らない
+
+語彙表に a、b、ab があれば、「ab」を1語とみなす道も2語とみなす道もあります。UnigramLM型の分割器は各語の確率を掛け合わせて、文字列全体を覆う候補のスコアを計算します。LangMAPは同じIDに言語別の確率を持たせます。変更するのは埋め込み表に入る前の分割です。
+
+<EvaluationMarks axes={["P(a)、P(b)、P(ab)","1語 ab","2語 a｜b"]} rows={[{"label":"言語A","cells":["0.50, 0.40, 0.10","0.10",{"text":"0.20","focus":true}]},{"label":"言語B","cells":["0.10, 0.15, 0.75",{"text":"0.75","focus":true},"0.015"]}]} caption="教育用の3語彙。等しい言語事前分布として、各言語の最良経路を比べるとBのabが選ばれる。" />
+
+言語別の確率はラベル付きデータから推定し、推論では各言語の最良経路を動的計画法で探して比較できます。Aからa、Bからbというように各Tokenの最大値を勝手に混ぜると、別の目的関数になります。語彙表を保持しても、モデルに並ぶ行と位置は変わります。
+
+## よく切れると、モデルの答えも良くなる？
+
+Qwen2.5-0.5Bのトルコ語では、Table 1のMorphScoreで境界recallの差が＋0.2108、micro-F1の差が＋0.0688でした。いずれも元Tokenizerとの差です。コードでは構文木の葉との境界整合も調べています。一方、言語モデルを微調整した実験では、多くの言語と課題の組で性能の有意差が出ませんでした。切れ目の精度は入力処理の性質を測るもので、文章理解の正しさを直接測る尺度とは異なります。

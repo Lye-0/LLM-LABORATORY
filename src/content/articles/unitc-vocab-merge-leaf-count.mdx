@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-merge-leaf-count"
+kind: "technology"
+title: "BPEで、削除しても子の作り方を壊さない語を見つける"
+description: "結合の依存を数え、語の頻度が低くても、別の語を作る部品を先に外せない場合を確認する。"
+domains: ["tokenization"]
+aliases: ["leaf pruning","merge dependency count"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-oldtoks","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Teaching Old Tokenizers New Words: Efficient Tokenizer Adaptation for Pretrained Models","url":"https://aclanthology.org/2026.findings-eacl.341.pdf","locator":"Algorithm 1、leaf-based pruning"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 頻度が0でも、そのTokenは本当に不要か
+
+いま観測した完成語がすべてabcとabdで、ab単独は一度も出ていないとします。分割の途中でa+b→ab、ab+c→abc、ab+d→abdと作っていれば、abは二つの子への部品です。
+
+<EvaluationMarks axes={["abcを作る規則","abdを作る規則","残る参照数"]} rows={[{"label":"最初のab","cells":["使う","使う",{"text":"2","focus":true}]},{"label":"abcを削った後のab","cells":["消えた","使う",{"text":"1","focus":true}]},{"label":"abdも削った後のab","cells":["消えた","消えた",{"text":"0","focus":true}]}]} caption="各複合語に結合経路が一つの教育例。語の生成頻度ではなく、残す規則からの参照数を数える。" />
+
+参照数0になった非原子Tokenを候補にすると、残存語の依存を保存できます。一度に全候補を決めると、葉を削ったために新しく葉になった語を拾い損ねます。基礎文字やByteも参照0になる場合がありますが、任意入力の符号化に必要な基礎単位は残します。複数の結合経路がある方式や仮想結合を許す方式では、最終語を生成できる条件をその規則系に合わせて検査します。

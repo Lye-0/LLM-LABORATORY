@@ -1,0 +1,26 @@
+---
+uid: "comparison:unitc-vocab-tokenizer-change-controls"
+kind: "comparison"
+title: "語彙を残して切り方を替えるか、学習済みの語彙を組み替えるか"
+description: "同じ文字列を短くする案を、使えるID・処理中の境界・語彙行の学習という三つの制約から比較する。"
+domains: ["tokenization"]
+aliases: ["Tokenizer adaptation","語彙表と分割規則"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-langmap","reason":"言語別のスコアと固定語彙"},{"id":"paper:unitc-vocab-adaptbpe","reason":"元に存在する規則の予算内での入れ替え"},{"id":"paper:unitc-vocab-oldtoks","reason":"継続して学ぶ結合と新しいIDの追加"},{"id":"paper:unitc-vocab-zett","reason":"新規Tokenizer用の埋め込み生成"}]
+sources: [{"title":"LangMAP: A Language-Adaptive Approach to Tokenization","url":"https://aclanthology.org/2026.emnlp-main.2170.pdf","locator":"言語別のスコアと固定語彙"},{"title":"AdaptBPE: From General Purpose to Specialized Tokenizers","url":"https://aclanthology.org/2026.eacl-long.119.pdf","locator":"元に存在する規則の予算内での入れ替え"},{"title":"Teaching Old Tokenizers New Words: Efficient Tokenizer Adaptation for Pretrained Models","url":"https://aclanthology.org/2026.findings-eacl.341.pdf","locator":"継続して学ぶ結合と新しいIDの追加"},{"title":"Zero-Shot Tokenizer Transfer","url":"https://arxiv.org/pdf/2405.07883","locator":"新規Tokenizer用の埋め込み生成"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文字列 xy を1 Tokenにしたい
+
+表記を1 Tokenにできるかは、「xyという行がすでにあるか」と「分割の規則がその行を選べるか」の両方で決まります。どちらが詰まっているかで手を入れる場所が変わります。
+
+<EvaluationMarks axes={["xyの行","規則・分布","計算するもの"]} rows={[{"label":"LangMAP","cells":["既存語彙に必要","言語別に候補列を再採点",{"text":"1語と2語の経路スコア","focus":true}]},{"label":"AdaptBPE","cells":["元の全語彙に必要","制限した予算内で結合を交換",{"text":"対象での短縮量","focus":true}]},{"label":"継続BPE","cells":["新しい行を作れる","旧規則で分けてから新結合を学ぶ",{"text":"現在の隣接対頻度","focus":true}]},{"label":"ZeTT","cells":["新しい表全体を生成できる","新Tokenizerの切り方を受け取る",{"text":"固定本体用の入力・出力行","focus":true}]}]} caption="教育例。上の二方式だけでは、元の全語彙に一度もないxyのIDを新設できない。" />
+
+たとえば旧表にxyの行があっても、文章が常にx｜yになるなら、その行を参照する確率や結合の順位を点検します。候補にxyの行がない場合は行自体が必要です。新たなIDを末尾へ付けても、古い結合が必ず先に消してしまう境界を必要とするなら目的は達成できません。分割の例を1文ずつ復号し、実際に得たIDがどのモデル行を読んだかまで検査します。
+
+## 比べる実験で何をそろえる？
+
+同一の未使用文書でToken数を測り、分割を変えたぶん文脈窓に入る原文量を記録します。モデルの質を比べるなら、共通の文字列や下流の正答で採点します。予測単位の異なるper-token損失の差には、単位の変更まで含まれます。モデルを追加訓練した方法と、分割だけを交換した方法を比べるときは、訓練量・語彙行の保存量・推論時の分割費用を明示して読む必要があります。

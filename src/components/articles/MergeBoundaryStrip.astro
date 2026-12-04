@@ -1,0 +1,19 @@
+---
+const stages = [
+  {name: '入力', groups: ['a','b','c'], note: '候補 a+b、b+c が重なる'},
+  {name: '旧規則', groups: ['ab','c'], note: '先に結合され、b の左の境界が消える'},
+  {name: '新規則 b+c', groups: ['ab','c'], note: 'b のみを開始点に選べない'},
+  {name: '継続学習 ab+c', groups: ['abc'], note: '残った境界を使い、1 Token にできる'},
+];
+---
+<figure class="merge-strip"><figcaption>どの隣接対が、次の結合候補に残るか</figcaption>
+{stages.map(({name, groups, note}) => <div class="stage"><strong>{name}</strong><div class="cells">{groups.map(token => <span style={`grid-column:span ${token.length}`}>{token}</span>)}</div><small>{note}</small></div>)}
+</figure>
+<style>
+.merge-strip{margin:1.4rem 0;padding:1rem;border:1px solid var(--line);border-radius:.4rem}
+figcaption{font-weight:700;margin-bottom:1rem}
+.stage{display:grid;grid-template-columns:minmax(7rem,auto) minmax(8rem,12rem) 1fr;align-items:center;gap:.6rem;margin-block:.5rem}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.cells span{border:1px solid var(--accent);border-radius:.25rem;text-align:center;font-family:monospace;padding:.3rem;color:var(--text);background:var(--surface)}
+@media(max-width:40rem){.stage{grid-template-columns:1fr 1fr}.stage small{grid-column:1/-1}}
+</style>

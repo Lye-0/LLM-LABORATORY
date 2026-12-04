@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-vocab-paritybpe"
+kind: "paper"
+title: "次のBPE結合をどの言語で選べば、分割長の偏りを抑えられる？"
+description: "候補の頻度を数える言語と、実際に規則を適用する言語を分け、Parity-Aware BPEの配分を確かめる。"
+domains: ["tokenization","data"]
+aliases: ["paritybpe","Parity-Aware Byte-Pair Encoding: Improving Cross-lingual Fairness in Tokenization"]
+year: 2025
+originalTitle: "Parity-Aware Byte-Pair Encoding: Improving Cross-lingual Fairness in Tokenization"
+authors: "Negar Foroutan, Clara Meister, Debjit Paul, Joel Niklaus, Sina Ahmadi, Antoine Bosselut, Rico Sennrich"
+version: "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.acl-long.342/"}
+identifiers: ["doi:10.18653/v1/2026.acl-long.342","acl:2026.acl-long.342","arxiv:2508.04796"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Parity-Aware Byte-Pair Encoding: Improving Cross-lingual Fairness in Tokenization","url":"https://aclanthology.org/2026.acl-long.342.pdf","locator":"§4、Algorithm 2、Table 1"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitc-vocab-adaptbpe","reason":"一つの適応先で規則を交換する場合と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文書の多い言語が、語彙の席を取り続ける
+
+標準的なBPEは訓練文書をまとめ、いま最も多い隣接対を選びます。言語Aの文章が10倍あるなら、言語Bでどの文にも出る言い回しより、Aの少数の文に出る対のほうが多くなります。長い分割は、限られた文脈窓に入る内容の量にも関わります。
+
+<EvaluationMarks axes={["対象内容の長さ","候補 xy","候補 ab"]} rows={[{"label":"言語A","cells":["10 Token/対応文","5回","100回"]},{"label":"言語B","cells":["20 Token/対応文","12回","1回"]},{"label":"通算の頻度","cells":["全体で順位付け","17回",{"text":"101回","focus":true}]},{"label":"Bでの頻度","cells":["Bを今回の重点言語にする",{"text":"12回","focus":true},"1回"]}]} caption="教育用。意味の対応する文でBの圧縮が遅れており、他の候補は少ないと仮定。" />
+
+原論文の基本形は、現在の分割で最も圧縮が進んでいない言語を選び、その言語のデータで頻度の高い結合を決めます。その結合は全言語の文章へ適用します。例のxyはBの12回だけでなくAの5回も短くします。再分割後には重点言語が変わることがあります。比較に同じ意味の対訳文を使えば、1字に必要なUTF-8のByte数が文字体系で違う影響を抑えられます。重点を最近選んだ言語に偏らせないwindowなども検討されました。
+
+## 偏りの改善と、平均で見た長さ
+
+Table 1では不均衡な30言語で学習した128k語彙を対応するFLORES+の対訳で評価。通常BPEから基本形PA-BPEにするとGiniが0.064から0.007、語彙利用率が67.0%から70.4%になりました。同じ表でfertilityは3.990から4.080です。どの言語にも短い列を与えられるかと、語単位の平均分割数は別々に測ります。開発対訳が小さい場合や分野が変わる場合、どの言語が最も不利かという判定自体が揺れます。

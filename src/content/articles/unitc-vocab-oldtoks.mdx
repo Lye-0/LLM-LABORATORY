@@ -1,0 +1,38 @@
+---
+uid: "paper:unitc-vocab-oldtoks"
+kind: "paper"
+title: "既存BPEに単語を足したのに、そのIDが一度も出ないのはなぜ？"
+description: "既存の語境界から結合学習を続ける方法と、他の規則を壊さず葉から語彙を刈る操作を同じ文字列で追う。"
+domains: ["tokenization"]
+aliases: ["oldtoks","Teaching Old Tokenizers New Words: Efficient Tokenizer Adaptation for Pretrained Models"]
+year: 2025
+originalTitle: "Teaching Old Tokenizers New Words: Efficient Tokenizer Adaptation for Pretrained Models"
+authors: "Taido Purason, Pavel Chizhov, Ivan P. Yamshchikov, Mark Fishel"
+version: "Findings of the Association for Computational Linguistics: EACL 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-eacl.341/"}
+identifiers: ["doi:10.18653/v1/2026.findings-eacl.341","acl:2026.findings-eacl.341","arxiv:2512.03989"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Teaching Old Tokenizers New Words: Efficient Tokenizer Adaptation for Pretrained Models","url":"https://aclanthology.org/2026.findings-eacl.341.pdf","locator":"Figure 3、Algorithm 1、Tables 1–4"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitc-vocab-adaptbpe","reason":"規則を増やす場合と予算内の交換を区別する"}]
+---
+
+import MergeBoundaryStrip from '../../components/articles/MergeBoundaryStrip.astro';
+import EvaluationRange from '../../components/articles/EvaluationRange.astro';
+
+## 辞書に載っている文字列と、分割器から出る文字列
+
+既存の分割器では a+b が先に ab になるとします。別に学習した分割器では b+c を先にまとめました。後者の bc を前者の規則の末尾に足しても、入力 abc の中にはもう結合できる b と c の隣接対が残っていません。この方式を続けると、語彙表に行を増やした割に入力が短くなりません。
+
+<MergeBoundaryStrip />
+
+継続学習では元のTokenizerで一度対象文書を分け、そこで**実際に隣接するもの**を数えて次の結合を作ります。すでに使える旧IDは保持し、新しいIDに対応する行を埋め込み表や出力ヘッドに用意します。分割の効率を確認したあと、それらの行をモデルが読めるかも確かめる必要があります。
+
+## 減らすとき、何を先に消せる？
+
+規則 ab+c→abc を残したまま a+b→ab を単純に削ると、子のabcが消えます。この例でabcはほかの規則の材料になっていない「葉」です。著者らは保持する原子的な単位を守り、他の規則に使われない葉を頻度等から選びます。葉が消えれば次に親も葉になり得るため、選び直します。
+
+<EvaluationRange rows={[{"label":"単純な移植","value":12.6,"note":"追加行のうち未出現"},{"label":"既存BPEから継続","value":0.4,"note":"追加行のうち未出現"}]} max={15} unit="%" caption="Table 3の実測。Qwen-2.5に8,000語を追加し、FineWeb2テスト1万文書、対象70言語で平均した未使用率。" />
+
+語彙にあって評価文で未出現だったことには、本当に稀だった場合も含まれます。構造上どんな入力でも到達できない語と区別して読むと、この表で検証した範囲が分かります。

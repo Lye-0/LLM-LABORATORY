@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-unktransfer"
+kind: "paper"
+title: "未知文字をまとめてUNKにしてしまう多言語モデルの入口を作り直す"
+description: "新文字の識別を回復するために、言語ごとの小さな埋め込み表と、既存モデルの幅に戻す射影を組み合わせる。"
+domains: ["representations","tokenization"]
+aliases: ["unktransfer","UNKs Everywhere: Adapting Multilingual Language Models to New Scripts"]
+year: 2021
+originalTitle: "UNKs Everywhere: Adapting Multilingual Language Models to New Scripts"
+authors: "Jonas Pfeiffer, Ivan Vulić, Iryna Gurevych, Sebastian Ruder"
+version: "Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.emnlp-main.800/"}
+identifiers: ["doi:10.18653/v1/2021.emnlp-main.800","acl:2021.emnlp-main.800"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"UNKs Everywhere: Adapting Multilingual Language Models to New Scripts","url":"https://aclanthology.org/2021.emnlp-main.800.pdf","locator":"§3、Table 2–3（NER・dependency parsing）"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitc-vocab-ofabase","reason":"単一基底と外部の意味近傍を使う方法へ進む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 入口で失った区別を、最後の層だけで取り戻せる？
+
+仮に未知表記の人名「甲」「乙」がともに1個のUNKに変換されたとします。同じ文脈では、最初のEmbeddingも後続の層への入力も同じです。出力の分類器を変えるだけでは、どちらの表記だったかを見分けられません。そこで新文字を区別できる対象言語用TokenizerとEmbeddingを学びます。
+
+<EvaluationMarks axes={["新しいID","学習する座標","既存幅への入力"]} rows={[{"label":"甲","cells":["18","(1,0)",{"text":"(2,0,1)","focus":true}]},{"label":"乙","cells":["19","(0,1)",{"text":"(0,3,1)","focus":true}]},{"label":"既知の数字","cells":["4","旧座標をコピー","対応する旧入力を足場にする"]}]} caption="教育用。共有射影の二つの行を (2,0,1)、(0,3,1) として、2成分からモデルの3成分へ戻した。" />
+
+原論文の行列分解法は、もとのモデルの埋め込み空間への写像を旧語彙から学び、対象語彙側の低次元の表を学習します。一つの射影を共有する方式に加え、語をクラスタに分けて複数の射影を使う方式も比較しました。語の分割を変えるだけでは、意味の通る新しい行は手に入りません。新語の対象言語での学習と、共有表記の初期化には別々の役割があります。
+
+原論文Table 3(a)のNERでは、新文字体系群の平均F1でmBERTは6.6、フル幅に相当する新EmbeddingのEL-LEXは52.5、クラスタを使うMF10-KMEANS-LEXは50.5でした。著者は対象言語・文字体系を分け、複数の転移元からの平均を報告しました。句読点などの共有行、対象言語の学習文書、言語用アダプタも関わるため、未知文字に新IDを付ける操作だけでこの差が出るとは判断できません。
