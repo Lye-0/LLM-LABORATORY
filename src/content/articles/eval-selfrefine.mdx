@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-selfrefine"
+kind: "paper"
+title: "Self-Refineでは何を直すかの文章もモデルが生成する"
+description: "初稿・批評・改稿を分け、追加訓練をしない品質改善と自己採点の限界を読む。"
+domains: ["reasoning", "inference", "evaluation"]
+aliases: ["selfrefine"]
+year: 2023
+originalTitle: "Self-Refine: Iterative Refinement with Self-Feedback"
+authors: "Aman Madaan, Niket Tandon, Prakhar Gupta, Skyler Hallinan, Luyu Gao, Sarah Wiegreffe, Uri Alon, Nouha Dziri, Shrimai Prabhumoye, Yiming Yang, Shashank Gupta, Bodhisattwa Prasad Majumder, Katherine Hermann, Sean Welleck, Amir Yazdanbakhsh, Peter Clark"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2303.17651"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:first-generation", "lesson:evaluation"]
+related: [{"id": "paper:eval-reflexion", "reason": "試行間の記憶を残す方式と区別する"}]
+sources: [{"title": "Self-Refine: Iterative Refinement with Self-Feedback", "url": "https://arxiv.org/pdf/2303.17651v2", "locator": "feedback and refinement loop、7 tasks・human/automatic evaluation"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 初稿を出す能力と、欠点を見つけて直す能力
+
+Self-Refineは同じ言語モデルを、初稿の生成、具体的なフィードバック作成、フィードバックを読んだ改稿という異なる役に使います。重みを再学習せず、推論時の文脈と回数を増やす方法です。単に「もう一度答えて」と独立サンプルを引く場合は、最初の答えのどこを修正するかが引き継がれません。
+
+<CalculationPath steps={[{"label": "初稿", "value": "手順は正しいが数量の単位がない"}, {"label": "批評", "value": "第2行の「3」は冊か箱か不明"}, {"label": "改稿", "value": "「3箱」にし、合計を単位つきで再計算"}]} caption="教育例。出力と具体的な指摘を次の生成コンテキストに渡します。" />
+
+## 何をもって改稿がよくなったとする？
+
+仮に10問で初稿は6問正解、改稿で2問を直したが1問を壊したなら最終は7問正解です。修正した件数だけなら2件の改善に見えても、差し引きは1件です。評価は最初と最後を同じ基準で行い、反復回数や停止ルールを記録します。モデル自身による批評は新しい外部証拠を増やさないため、誤った前提を強化することもあります。
+
+## 原論文での観察
+
+著者は対話、文章書き換え、数理課題など7種類で、GPT系のモデルを使った通常の1回生成と比較しました。人の選好や各課題の自動指標で改稿が好まれ、論文の集計では平均約20ポイント相当の改善を報告しています。課題によって評価方法が違うので、一つの共通テストのaccuracyが20ポイント上がったと解釈しません。

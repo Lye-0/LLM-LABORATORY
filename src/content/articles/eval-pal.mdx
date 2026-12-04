@@ -1,0 +1,37 @@
+---
+uid: "paper:eval-pal"
+kind: "paper"
+title: "PALは文章題のどこまでを言語モデルに任せるか"
+description: "物語を変数と式に変換する段階と、生成したプログラムの算術実行を分ける。"
+domains: ["reasoning", "external"]
+aliases: ["pal"]
+year: 2022
+originalTitle: "PAL: Program-aided Language Models"
+authors: "Luyu Gao, Aman Madaan, Shuyan Zhou, Uri Alon, Pengfei Liu, Yiming Yang, Jamie Callan, Graham Neubig"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2211.10435"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:first-generation"]
+related: [{"id": "paper:eval-pot", "reason": "数値推論を計算機へ渡す別のPrompt設計へ進む"}]
+sources: [{"title": "PAL: Program-aided Language Models", "url": "https://arxiv.org/pdf/2211.10435v2", "locator": "Program-aided Language Models、GSM8K・symbolic reasoning実験"}]
+---
+
+## 式が合っていても暗算で失敗する
+
+「12個入りを7箱買い、9個使った」なら必要な式は12×7−9です。PALは言語モデルに自然言語問題から実行可能なプログラムを生成させ、その評価をインタプリタへ渡します。計算器に任せられるのは、モデルが問題の意味を正しくコードにした後の部分です。
+
+```python
+items_per_box = 12
+boxes = 7
+used = 9
+answer = items_per_box * boxes - used  # 75
+```
+
+変数名は文章中の数量と式の対応を残します。「9個使った」を9箱使ったと読み違えれば、プログラムは正常終了しても答えは間違います。コードが実行可能か、意味に合うか、返り値を正しく取り出せるかの三つを分けて評価できます。
+
+## 自然言語の途中式との比較
+
+CoTの文章中に「12×7＝84」と書く場合、その84自体をモデルが生成します。PALでは掛け算と引き算を実行系に委ねます。訓練済みモデルへ入出力の例をPromptで見せる方式で、課題ごとに新たな計算回路を訓練する必要はありません。日付・リスト・文字列なども対応するライブラリで扱えます。
+
+原論文では数学・記号・アルゴリズム課題を比較し、GSM8Kのfew-shot top-1でCodexを使うPALがPaLM-540BのCoTより約15ポイント上回りました。モデルも実行環境も異なる条件の比較なので、全差分を外部計算だけに帰せません。入力仕様が曖昧な場合は、実行の正確さと問題解釈の正確さを別に点検します。

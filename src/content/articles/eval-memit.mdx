@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-memit"
+kind: "paper"
+title: "MEMITは何千件もの事実をどう一度に編集するか"
+description: "複数のキーと目標値を行列に束ね、編集を複数のMLPへ分配する仕組みを追う。"
+domains: ["interpretability", "mlp"]
+aliases: ["memit"]
+year: 2022
+originalTitle: "Mass-Editing Memory in a Transformer"
+authors: "Kevin Meng, Arnab Sen Sharma, Alex Andonian, Yonatan Belinkov, David Bau"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2210.07229"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:model-editing", "lesson:linear"]
+related: [{"id": "paper:eval-rome", "reason": "1件の連想を変更するROMEから比較する"}]
+sources: [{"title": "Mass-Editing Memory in a Transformer", "url": "https://arxiv.org/pdf/2210.07229v2", "locator": "§4、Table 1、Figure 5"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 1件ずつ直すと、先に直した答えはどうなるか
+
+文の穴埋めで「人物→所属組織」の対応を更新したいとします。各事実に同じ重み行列が関わるので、後の編集が前の答えも動かします。MEMITは多くの連想を同時に扱います。目的語の文字列をそのまま重みに保存するわけではありません。まず目標語を予測しやすくする内部表現を最適化し、次にその表現へ到達するために複数層のMLPを変更します。
+
+## 目標までの差をどの重みに渡すか
+
+各列に1件の入力キーを並べた行列をK、各列に現状から目標までの残差を並べた行列をRとします。キーの次元がd、出力次元がh、件数がnならKはd×n、Rはh×nです。過去に使われたキーを守るための二次統計をCとした重み補正は次の形です。
+
+<Formula tex={String.raw`\Delta W=RK^\top(C+KK^\top)^{-1}\in\mathbb R^{h\times d}`} />
+
+教育例でKとCがともに2次元の単位行列なら、括弧内は2Iなので補正はRの半分です。すべてを一層で満たすよう強制すると、別の連想も変えてしまいます。実際の手法では、未処理の層数に応じて残差を分配し、途中の重みを直すたびに後続層のキーを取り直します。
+
+## 書き換えた文章を言えれば十分か
+
+著者はGPT-J 6BにzsREの1万件を編集し、指定質問への成功、言い換えでの再現、無関係な質問での保持を別々に評価しました。Table 1では比較手法中でMEMITの総合値が最も高くなりました。CounterFact系列では周辺の事実への影響も調べます。似たキーに矛盾する出力を指定すると、同じ行列で両方を独立に満たせる保証はありません。

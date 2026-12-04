@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-rome"
+kind: "paper"
+title: "ROMEは事実の連想をどこで調べ、どう1件を書き換えるか"
+description: "因果トレースとrank-1更新を分け、言い換えへの一般化と別事実への副作用を読む。"
+domains: ["interpretability", "mlp"]
+aliases: ["rome"]
+year: 2022
+originalTitle: "Locating and Editing Factual Associations in GPT"
+authors: "Kevin Meng, David Bau, Alex Andonian, Yonatan Belinkov"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:2202.05262"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:model-editing", "lesson:linear"]
+related: [{"id": "paper:eval-memit", "reason": "複数事実と複数層に拡張する編集へ進む"}]
+sources: [{"title": "Locating and Editing Factual Associations in GPT", "url": "https://arxiv.org/pdf/2202.05262v5", "locator": "causal tracing、rank-one editing、CounterFactによる評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 「ここが反応した」と「ここを直せば出力が変わる」は違う
+
+ROMEは対象の主語に関する事実連想に着目します。まず通常入力を走らせ、次に主語の入力表現へノイズを入れて予測を崩し、特定位置・層の状態だけを通常時の値に戻します。正しい目的語の確率がどれだけ回復するかを調べるのが因果トレースです。学習済みGPTの中間層MLPなどに重要な位置が現れました。
+
+## 同じ場所を調べることと書き換えること
+
+著者はMLPの線形重みをキーから値への連想として扱い、特定キーの出力を望む値へ移すrank-1更新を求めます。単純化した教育例でWが2次元単位行列、対象キーが (1,0)、新しい値が (1,2) のとき、
+
+<Formula tex={String.raw`\Delta W=\begin{pmatrix}0&0\\2&0\end{pmatrix},\qquad(W+\Delta W)(1,0)^\top=(1,2)^\top`} />
+
+直交するキー (0,1) の出力はここでは変わりません。実際のキーは互いに直交せず、他の入力への作用を減らすため他キーの統計も使います。目標値は人が直接隠れベクトルに設定するのでなく、所望の語を出しやすくするよう最適化します。
+
+## 書き換えは1個のPromptで成功すればよい？
+
+著者はCounterFact等で編集対象のPrompt、同じ事実を問う言い換え、近い別事実への影響を分けて比較しました。目標の語が出ること、異なる文脈にも編集が一般化すること、無関係な知識が維持されることは別の条件です。一つの層で効果的に編集できても、その事実が脳の住所のようにただ一箇所だけへ保存されていたという証明にはなりません。

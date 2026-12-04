@@ -1,0 +1,35 @@
+---
+uid: "paper:eval-reflexion"
+kind: "paper"
+title: "Reflexionは失敗した試行から次の試行へ何を残すか"
+description: "環境の観測と失敗理由を短い言語記憶にし、重み更新との違いを確かめる。"
+domains: ["reasoning", "external"]
+aliases: ["reflexion"]
+year: 2023
+originalTitle: "Reflexion: Language Agents with Verbal Reinforcement Learning"
+authors: "Noah Shinn, Federico Cassano, Edward Berman, Ashwin Gopinath, Karthik Narasimhan, Shunyu Yao"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2303.11366"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:sampling"]
+related: [{"id": "paper:eval-selfrefine", "reason": "同じ出力を改稿する方式との違いを読む"}]
+sources: [{"title": "Reflexion: Language Agents with Verbal Reinforcement Learning", "url": "https://arxiv.org/pdf/2303.11366v4", "locator": "actor・evaluator・self-reflection、ALFWorld・HumanEval実験"}]
+---
+
+## 次の試行で同じ間違いをしないために
+
+Reflexionは行動するActor、成功や失敗を返す評価、失敗を言語で振り返る処理を分けます。試行履歴全体をただ繰り返すより、次に変えるべき戦略を短いepisodic memoryとして次回の入力に加えます。名称に強化学習とあっても、各失敗の直後にOptimizerでモデル重みを書き換える方式ではありません。
+
+| 教育例：リストの末尾を返す課題 | 記録する内容 |
+|---|---|
+| 最初の試行 | 先頭要素を返して内部テストに失敗 |
+| 観測 | [4,7] の期待7に対し出力4 |
+| 振り返り | 先頭を選ぶ式と末尾を選ぶ式を取り違えた |
+| 次の試行 | 修正して別入力でもテスト |
+
+評価器の観測が正しければ具体的な修正につながります。モデルが自分で作ったテストに誤った期待値があれば、その反省は次の試行を間違った方向へ導きます。評価に使う隠しテストを途中のフィードバックに流すと、未知入力に対する測定が壊れます。
+
+## 論文のpass@1に含まれる推論量
+
+著者は行動環境、言語推論、コード生成で異なる種類のフィードバックを使い、HumanEvalで最終候補のpass@1が91%に達する条件を報告しました。最終候補が1個という採点と、形成までに使った内部テスト・複数試行を区別します。一回のGPT-4呼出しの成績が91%という意味ではありません。試行数、記憶の長さ、フィードバックの出所を固定すると方式の寄与を比較しやすくなります。

@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-tot"
+kind: "paper"
+title: "Tree of Thoughtsは何を一つの枝として探索するのか"
+description: "Tokenごとのgreedy生成と、部分解を評価して複数経路を残す探索を区別する。"
+domains: ["reasoning", "inference"]
+aliases: ["tot"]
+year: 2023
+originalTitle: "Tree of Thoughts: Deliberate Problem Solving with Large Language Models"
+authors: "Shunyu Yao, Dian Yu, Jeffrey Zhao, Izhak Shafran, Thomas L. Griffiths, Yuan Cao, Karthik Narasimhan"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2305.10601"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:sampling", "lesson:evaluation"]
+related: [{"id": "paper:consistency", "reason": "独立経路の投票と探索途中の枝刈りを比べる"}]
+sources: [{"title": "Tree of Thoughts: Deliberate Problem Solving with Large Language Models", "url": "https://arxiv.org/pdf/2305.10601v2", "locator": "thought generation・evaluation・search、Table 2 Game of 24"}]
+---
+
+## 一手目を選んだ後でしか、その失敗が見えない
+
+Tree of Thoughtsは言語モデルの一回の連続生成を、意味のある途中状態の探索へ組み直します。何を「thought」と数えるかは課題で変えます。24を作る算術ゲームなら一回の演算と残った数、クロスワードなら途中まで埋めた盤面が状態です。モデルで次の候補を提案し、その先が有望かを評価して幅優先・深さ優先などで探索します。
+
+| 教育例：2、3、4、5から24を作る | 新しい状態 |
+|---|---|
+| 5−3を先に選ぶ | 2、2、4 |
+| 5＋3を先に選ぶ | 8、2、4 |
+| 5×4を先に選ぶ | 20、2、3 |
+
+この表は枝の候補であり、どの枝も必ず解けるわけではありません。たとえば別の経路なら、(5＋4＋3)×2＝24です。各段で一枝に固定すれば、後で評価が悪くても他の途中状態へ戻れません。反対に幅を増やすと生成・採点の呼出し数が増えます。
+
+## 何を対照にして改善を測った？
+
+著者のTable 2ではGPT-4でのGame of 24の成功率が、CoT単一生成4%、ToT探索幅1で45%、幅5で74%でした。最終結果には演算が条件を守って24を作るかという外部採点があります。創作やMini Crosswordsでも評価していますが、有望さの採点器が誤れば、正しい枝を早期に捨てることもあります。多数の呼出しを許す手法と一回だけの生成を比べる際には、成功率に加え探索予算を示します。

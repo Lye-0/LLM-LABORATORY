@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-toolbench"
+kind: "paper"
+title: "ToolLLMは外部ツールの使い方をどう教えるか"
+description: "APIを探す段階と呼び出す段階を分け、分岐を含む教師軌跡と評価を読む。"
+domains: ["external", "reasoning", "evaluation"]
+aliases: ["toolbench"]
+year: 2023
+originalTitle: "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs"
+authors: "Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Lauren Hong, Runchu Tian, Ruobing Xie, Jie Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu, Maosong Sun"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2307.16789"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:first-generation", "lesson:evaluation"]
+related: [{"id": "paper:eval-toolformer", "reason": "ツール呼び出しを学習データにする別の方法と比べる"}]
+sources: [{"title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs", "url": "https://arxiv.org/pdf/2307.16789v2", "locator": "§3–5、ToolBench・DFSDT・ToolEval"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 一つの質問が、複数の呼び出しを必要とするとき
+
+「明日の天候に合う屋外イベントを探して」と頼まれたとします。天気を調べるAPIとイベントを検索するAPIでは必要な引数も返答も違います。ToolLLMは利用可能なAPIの説明を選ぶ検索器と、説明を読んで引数・次の行動を決める言語モデルを分けて扱います。
+
+<CalculationPath steps={[{"label": "検索", "value": "依頼に合うAPI説明を候補にする"}, {"label": "実行", "value": "都市・日付を指定し返答を受け取る"}, {"label": "続行", "value": "観測を次の呼び出しの引数に使う"}]} caption="教育例では日付を誤ると呼び出しが成功しても依頼には正答できません。" />
+
+## 成功する呼び出し列をどう教師にするか
+
+著者はRapidAPIから16,464個のREST APIを集め、単一・複数ツールを必要とする指示を生成しました。ChatGPTで呼び出しと観測を繰り返して解法を収集します。一方向に進む方式では、間違ったツールで行き止まりになります。深さ優先の決定木探索DFSDTでは、途中の選択肢に戻って別の経路を試し、成功した軌跡を教師にできます。仮に最初の選択が2通り、その次が3通りなら全組合せは6通りですが、有望な枝で成功すれば残りを展開する必要はありません。
+
+## 未知のAPIにも通用するとはどういうことか
+
+収集データでLLaMAを調整したToolLLaMAを、未知の指示やツールなどに条件を分けて評価しました。ToolEvalは課題を完了できた割合と、二つの解答の優劣を区別します。著者は評価条件によってChatGPTに匹敵する結果と、異なるAPIBenchでのゼロショット一般化を報告しています。正しい説明が検索候補から漏れた場合と、説明を見たのに引数を誤った場合とでは改善すべき場所が違います。また、APIの停止・仕様変更や自動判定の揺れはモデル以外の要因として評価に入ります。

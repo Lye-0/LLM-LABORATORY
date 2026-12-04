@@ -1,0 +1,32 @@
+---
+uid: "paper:eval-leasttomost"
+kind: "paper"
+title: "Least-to-Mostは難しい問題を何回の問いに変えるのか"
+description: "分解と逐次解決を区別し、前の部分解を次の入力として使う手順を追う。"
+domains: ["reasoning", "inference"]
+aliases: ["leasttomost"]
+year: 2022
+originalTitle: "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models"
+authors: "Denny Zhou, Nathanael Schärli, Le Hou, Jason Wei, Nathan Scales, Xuezhi Wang, Dale Schuurmans, Claire Cui, Olivier Bousquet, Quoc Le, Ed Chi"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2205.10625"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:chat-template", "lesson:sampling"]
+related: [{"id": "paper:cot", "reason": "一続きの推論例示と比較する"}]
+sources: [{"title": "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models", "url": "https://arxiv.org/pdf/2205.10625v3", "locator": "decomposition and subproblem solving、SCAN length split、算術課題"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 例題より長い組合せをどう解くか
+
+「赤を2回、その後に青を3回」という命令を記号列にすることを考えます。一気に全文を変換する代わりに、簡単な部分問題を抜き出し、そこまでの答えを使って元の問題を解けます。Least-to-Most promptingはまず分解を促し、次に部分問題を易しい順に別のPromptで解かせます。
+
+<CalculationPath steps={[{"label": "分解", "value": "「赤を2回」と、その後の完全な命令"}, {"label": "部分解", "value": "RR"}, {"label": "元の命令へ拡張", "value": "RR＋BBB → RRBBB"}]} caption="教育例。前の答えを次の質問に明示して渡すので、途中での間違いも持ち越します。" />
+
+Chain-of-Thoughtが一般に一つの応答内で途中過程を続けるのに対し、こちらは「何に分けるか」と「与えた小問題を解く」を呼出しとして区別します。分解が正しくても部分解が誤れば失敗します。分解だけを人が与える条件を作れば、どちらが律速かを切り分けられます。
+
+## SCANの数字を他の推論へ移せるか
+
+著者は記号命令の組合せ一般化を調べるSCANで、14例を与えた設定がlength splitを含む各splitで少なくとも99%に達し、対応するCoT比較では約16%だったと報告しました。長さ以外の算術課題などでも評価しています。SCANには再利用できる部分構造があります。小問題への自然な分解が定まらない質問や、一部の判断が後の証拠で覆る問題では、同じ数値を期待できません。呼出し回数とPromptに蓄積する文字数も費用に含めます。
