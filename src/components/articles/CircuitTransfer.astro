@@ -1,0 +1,14 @@
+---
+const edges=[1,2,3,4];
+---
+<figure>
+  <div class="membership"><b>辺</b>{edges.map(e=><b>{e}</b>)}
+    {['A','B'].map((task,i)=><><strong>回路 {task}</strong>{edges.map(e=><span class:list={[{on:i===0?e!==4:e!==1}]}>{(i===0?e!==4:e!==1)?'含む':'—'}</span>)}</>)}
+  </div>
+  <div class="transfer"><span>Aの回路 → 課題B</span><div><i style="width:20%"></i></div><b>20%</b>
+    <span>Bの回路 → 課題A</span><div><i style="width:60%"></i></div><b>60%</b></div>
+  <figcaption>共有する辺2・3は上下で同じです。下段の棒は、評価先のclean基準と対照基準の差を100%とした機能の保持率。向きを逆にすると分母も変わります。</figcaption>
+</figure>
+<style>
+  .membership{display:grid;grid-template-columns:minmax(3rem,1fr) repeat(4,1fr);gap:.2rem;max-width:35rem;text-align:center}.on{border:2px solid var(--accent)}.membership>*{padding:.2rem}.transfer{margin-top:.8rem;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.35rem;max-width:35rem;font-size:.85rem}.transfer div{background:var(--surface);border-inline:1px solid var(--muted)}.transfer i{display:block;background:var(--accent);height:.7rem}
+</style>

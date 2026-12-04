@@ -22,11 +22,11 @@ try {
         }, theme);
         const result = await page.evaluate(() => {
           const issues = [];
-          const figures = document.querySelectorAll('article figure');
+          const figures = document.querySelectorAll('main figure');
           if (!figures.length) issues.push('missing article figure');
           if (document.documentElement.scrollWidth > innerWidth + 1) issues.push('page overflow');
-          if (document.querySelector('article merror')) issues.push('math error');
-          for (const svg of document.querySelectorAll('article figure svg[viewBox]')) {
+          if (document.querySelector('main merror')) issues.push('math error');
+          for (const svg of document.querySelectorAll('main figure svg[viewBox]')) {
             const bounds = svg.getBoundingClientRect();
             if (!bounds.width || !bounds.height) continue;
             const labels = Array.from(svg.querySelectorAll('text'))

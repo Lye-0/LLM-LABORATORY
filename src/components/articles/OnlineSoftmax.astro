@@ -1,0 +1,9 @@
+<figure>
+  <div class="stats"><div></div><b>旧項の寄与</b><b>新項の寄与</b><b>合計</b>
+    <strong>分母 ℓ</strong><span>1 × ½</span><span>1</span><b>1.5</b>
+    <strong>分子 u</strong><span>2 × ½</span><span>8</span><b>9</b>
+  </div>
+  <p>共通の基準 m′＝ln 2　→　出力 u / ℓ ＝ 9 / 1.5 ＝ 6</p>
+  <figcaption>新しいスコアが最大値を更新した瞬間を切り取った図。旧項では指数の基準を0からln 2に移すので、持ち越した分母ℓと分子uをともに半分にします。元のValue列を再読せず、この二つの和から正規化できます。</figcaption>
+</figure>
+<style>.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.18rem;text-align:center;max-width:38rem}.stats>*{padding:.35rem .1rem;font-size:.88rem}.stats span{border:1px solid var(--line)}.stats span:nth-child(4n+2){outline:2px solid var(--accent);outline-offset:-2px}p{font-variant-numeric:tabular-nums}</style>

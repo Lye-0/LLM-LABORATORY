@@ -1,3 +1,7 @@
+import { evaluationAtlas } from './research-atlas-evaluation';
+import { structureAtlas } from './research-atlas-structure';
+import { trainingAtlas } from './research-atlas-training';
+
 export interface ResearchRelation {
   from: string;
   to: string;
@@ -5,7 +9,7 @@ export interface ResearchRelation {
   explanation: string;
   evidence: string;
 }
-interface ResearchMap {
+export interface ResearchMap {
   slug: string;
   title: string;
   question: string;
@@ -13,6 +17,9 @@ interface ResearchMap {
   edges: ResearchRelation[];
 }
 export const researchMaps: ResearchMap[] = [
+  ...structureAtlas,
+  ...trainingAtlas,
+  ...evaluationAtlas,
   {
     slug: 'long-history', domain: 'position', title: '区間をまたぐ記憶と、過去を選ぶ仕組み',
     question: '一つ前の区間の情報をどこに残すか。Queryが初めて決まった後でも、昔の一位置を取り出せるか。',

@@ -1,0 +1,78 @@
+import type { ResearchMap } from './research-atlas';
+
+export const structureAtlas: ResearchMap[] = [
+  {
+    slug: 'position-extrapolation',
+    domain: 'position',
+    title: '訓練より長い列で、位置を表すどの値を変えるか',
+    question: '遠い二つのTokenを照合するとき、回転の角度、内積への寄与の大きさ、スコアに足すバイアスのどこが変わるか。',
+    edges: [
+      {
+        from: 'arch-roformer', to: 'xpos-length-extrapolation', relation: '改良',
+        explanation: 'RoFormerではQ・Kの回転が内積に位置差を伝える。xPosは回転を残し、QueryとKeyに逆向きの倍率を掛ける。ある成分対で、1位置あたりの減衰倍率をaとする。Query位置からKey位置を引いた距離が3なら、二つの倍率の積はa³となり、たとえばa＝0.8で寄与の振幅は0.512倍になる。LEXの推論時にはブロックマスクの効果も加わる。',
+        evidence: 'https://aclanthology.org/2023.acl-long.816.pdf',
+      },
+      {
+        from: 'arch-roformer', to: 'longrope2-mixed-window', relation: '改良',
+        explanation: 'LongRoPE2が既存のRoPEモデルで操作するのは、成分対ごとの回転周波数。遠くの情報を取り出すTokenのPPLで係数を探索し、長文では新しい位置設定、短文では元の設定を使って同じ重みを追加学習する。xPosで振幅を変える場合と、同じ距離の見え方を比較できる。',
+        evidence: 'https://arxiv.org/html/2502.20082v1',
+      },
+      {
+        from: 'alibi', to: 'fire-relative-bias', relation: '比較',
+        explanation: 'どちらもSoftmaxの直前のスコアに距離由来の値を足す。ALiBiはHeadごとの傾きで距離を点数に変える。FIREは距離を対数変換し、Query位置に応じて正規化した座標から学習関数が点数を出す。FIRE原論文は両者をSCROLLSで比較した。',
+        evidence: 'https://proceedings.iclr.cc/paper_files/paper/2024/file/2f55a8b7b1c2c6312eb86557bb9a2bd5-Paper-Conference.pdf',
+      },
+      {
+        from: 'xpos-length-extrapolation', to: 'fire-relative-bias', relation: '比較',
+        explanation: 'この地図では、距離が同じ二組を文書中で後ろへずらして考える。内容も同じならxPosの成分対の倍率は位置差だけで決まる。FIREは正規化の分母がQuery位置と閾値に依存し、同じ距離でも関数へ渡る座標が変わり得る。',
+        evidence: 'https://arxiv.org/abs/2310.04418',
+      },
+    ],
+  },
+  {
+    slug: 'sparse-attention-patterns',
+    domain: 'attention',
+    title: '疎な参照行列のどのマスを開けるか',
+    question: '1行のQueryについて、位置から決まる候補、内容に応じて選ぶ候補、選択外の寄与を追う。',
+    edges: [
+      {
+        from: 'arch-longformer', to: 'arch-bigbird', relation: '比較',
+        explanation: '局所窓とGlobal位置を使うLongformerに対し、BigBirdではランダムな遠方への辺も設ける。選ばれた遠方の位置からは1層で情報が届く。別の位置からGlobal経由で届く場合は、Global位置が集めてから次の層が読む。BigBird原論文はLongformerを比較対象にも含めた。',
+        evidence: 'https://arxiv.org/pdf/2007.14062v2',
+      },
+      {
+        from: 'arch-bigbird', to: 'moba-block-routing', relation: '比較',
+        explanation: 'BigBirdの図では、設計した接続により参照できるマスが決まり、その中で内容に応じたAttention重みが決まる。MoBAは候補を選ぶ段階にもQueryと平均Keyの照合を使い、選んだ過去ブロックのTokenを個別に採点する。Encoderの双方向の図と、Decoderの未来を隠した候補を区別して読む。',
+        evidence: 'https://arxiv.org/pdf/2502.13189v1',
+      },
+      {
+        from: 'moba-block-routing', to: 'spla-residual-attention', relation: '引用',
+        explanation: 'SPLAは関連研究で、元のAttention統計から候補を近似する手法の一つとしてMoBAを挙げる。SPLAで選ばれなかったブロックは線形近似の残差経路へ入る。ある位置が疎なSoftmaxの候補から外れたとき、最終出力へ至る別の経路があるかを比べられる。',
+        evidence: 'https://arxiv.org/html/2601.22379v1',
+      },
+    ],
+  },
+  {
+    slug: 'circuit-discovery-testing',
+    domain: 'interpretability',
+    title: '回路を探索した後で、どの振る舞いが残ったかを測る',
+    question: '人名を予測するHeadの観察から、辺ごとの介入とその近似、回路全体を動かす検査へ進む。',
+    edges: [
+      {
+        from: 'eval-ioi', to: 'acdc-circuit-discovery', relation: '引用',
+        explanation: 'IOIでは人名を予測する文型で活性や経路を置換し、GPT-2 smallのHeadの役割を調べた。ACDCはこの手作業の研究を参照し、課題と指標を与えたときに出力側から順に辺の置換を試す手順を自動化した。既知回路との照合と、未使用入力での予測保持は別々に検査する。',
+        evidence: 'https://arxiv.org/pdf/2304.14997v3',
+      },
+      {
+        from: 'acdc-circuit-discovery', to: 'eap-integrated-gradients', relation: '比較',
+        explanation: 'ACDCではそれまで残した回路から次の辺を実際に置換し、性能差を測る。EAP-IGでは、対照入力と元入力のEmbeddingの中間点で計った勾配と上流の活性差から、辺の重要度を見積もる。前者は検査順、後者は勾配近似と採用する辺数の影響を受ける。',
+        evidence: 'https://arxiv.org/html/2403.17806v2',
+      },
+      {
+        from: 'eval-ioi', to: 'eap-integrated-gradients', relation: '引用',
+        explanation: 'EAP-IGはIOIをGPT-2 smallでの6評価課題の一つに採用した。同じHeadが選ばれても、つながり方が違えば、回路の外を対照入力の値へ置換した後の人名Logit差は変わり得る。既知ノードとの重なりと、保持した予測性能を分ける理由がここにある。',
+        evidence: 'https://arxiv.org/html/2403.17806v2',
+      },
+    ],
+  },
+];

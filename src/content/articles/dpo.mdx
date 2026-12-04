@@ -17,7 +17,7 @@ related: [{"id":"paper:distill","reason":"教師の確率分布を使う学習�
 sources: [{"title":"Direct Preference Optimization: Your Language Model is Secretly a Reward Model","url":"https://arxiv.org/pdf/2305.18290v3","locator":"§3–4、式7、§6の感情制御・要約・対話比較"}]
 ---
 
-import CalculationPath from '../../components/articles/CalculationPath.astro';
+import PreferenceOdds from '../../components/articles/PreferenceOdds.astro';
 
 import Formula from "../../components/articles/Formula.astro";
 
@@ -43,7 +43,7 @@ xは質問、wは選ばれた回答、lはもう一方です。各回答の対�
 
 2回答の現在確率は同じでも、倍率の比は2です。差は ln 2、Aが選ばれる予測確率は2/3、損失は −ln(2/3)≈0.405。開始時に方策と参照が同じなら差0で損失は ln 2≈0.693 です。更新はこの相対差を広げるので、Aの絶対確率が必ず上がるという読み方はできません。
 
-<CalculationPath steps={[{"label":"同じ質問の選好対","value":"Aが選択、Bが非選択"},{"label":"参照からの相対変化","value":"倍率は A:1.5、B:0.75"},{"label":"選好の損失","value":"倍率比2 → 予測2/3 → 損失0.405"}]} caption="長さの異なる回答でも各回答内のToken対数確率を足してから、方策と参照の差を取ります。" />
+<PreferenceOdds />
 
 ## 報酬モデルなしで何を確かめた？
 

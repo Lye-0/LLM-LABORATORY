@@ -17,7 +17,7 @@ related: [{"id":"paper:paged","reason":"Attention計算中の転送と生成時�
 sources: [{"title":"FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness","url":"https://arxiv.org/pdf/2205.14135v2","locator":"§2–4、Algorithm 1、IO complexityと実時間比較"}]
 ---
 
-import CalculationPath from '../../components/articles/CalculationPath.astro';
+import OnlineSoftmax from '../../components/articles/OnlineSoftmax.astro';
 
 import Formula from "../../components/articles/Formula.astro";
 
@@ -39,7 +39,7 @@ import Formula from "../../components/articles/Formula.astro";
 
 ここでm′は旧最大値と新ブロック最大値の大きい方。uも旧項に同じ係数を掛け、新項では指数にVを掛けて足します。最後は9/1.5＝6です。ブロックごとに出力を正規化して単純平均すると5になるので、分母の持ち越しが必要です。実際にはQueryの各行にこの状態を持ち、uだけがHead幅のベクトルになります。
 
-<CalculationPath steps={[{"label":"旧ブロック","value":"m=0, ℓ=1, u=2"},{"label":"最大値を更新","value":"m′=ln 2 → 旧項を半分に"},{"label":"新ブロックを加算","value":"ℓ′=1.5, u′=9 → 出力6"}]} caption="過去のValueを再読せず、古い分母と加重和の尺度をそろえてから合計します。" />
+<OnlineSoftmax />
 
 ## 学習のBackwardはどうする？
 

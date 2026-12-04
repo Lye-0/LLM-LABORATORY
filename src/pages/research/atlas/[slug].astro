@@ -1,8 +1,7 @@
 ---
 import '../../../styles/reading-layout.css';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
-import HistoryResolution from '../../../components/articles/HistoryResolution.astro';
-import QueryPivot from '../../../components/articles/QueryPivot.astro';
+import ResearchMapFigure from '../../../components/ResearchMapFigure.astro';
 import { researchMaps } from '../../../data/research-atlas';
 import { registry } from '../../../lib/article-registry';
 import { withBase } from '../../../lib/paths';
@@ -21,8 +20,7 @@ function node(slug:string) {
   <div class="reading-frame">
     <a class="text-link" href={withBase('/research/atlas/')}>Research Atlasへ</a>
     <header class="page-header"><h1>{map.title}</h1><p>{map.question}</p></header>
-    {map.slug==='long-history' && <HistoryResolution />}
-    {map.slug==='retrieval-inputs' && <section><h2>HyDEで変わるのは質問側の検索キー</h2><QueryPivot /></section>}
+    <ResearchMapFigure slug={map.slug} />
     {map.edges.map(edge=><section>
       <div class="edge" aria-label={'論文間の関係：'+edge.relation}>
         <a href={withBase(node(edge.from).url)}>{node(edge.from).title}</a>

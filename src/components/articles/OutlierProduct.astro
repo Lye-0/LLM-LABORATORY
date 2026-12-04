@@ -1,0 +1,15 @@
+---
+const features = [
+  {x:'0.1',w:'2',product:'0.2'}, {x:'100',w:'3',product:'300'}, {x:'0.2',w:'4',product:'0.8'},
+];
+---
+<figure>
+  <div class="grid"><b>特徴次元</b>{features.map((_,i)=><strong>{i}</strong>)}
+    <b>入力 X</b>{features.map((f,i)=><span class:list={[{special:i===1}]}>{f.x}</span>)}
+    <b>重み W</b>{features.map((f,i)=><span class:list={[{special:i===1}]}>{f.w}</span>)}
+    <b>寄与</b>{features.map((f,i)=><span class:list={[{special:i===1}]}>{f.product}</span>)}
+  </div>
+  <p>通常の次元 0・2 → 約1　＋　高精度の次元 1 → 300</p>
+  <figcaption>丸める前の値を列で揃えた教育例。入力の大きな特徴次元だけ、対応する重みも一緒に分けます。通常側は二つの積をINT8経路で計算し、尺度を戻して高精度側に加えます。</figcaption>
+</figure>
+<style>.grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:.22rem;max-width:34rem;text-align:center}.grid>*{padding:.25rem}.grid b{text-align:left}.grid span{background:var(--surface);border:1px solid var(--line)}.grid .special{outline:2px solid var(--accent);outline-offset:-2px}p{font-variant-numeric:tabular-nums}</style>

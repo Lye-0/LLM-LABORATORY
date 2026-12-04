@@ -1,0 +1,60 @@
+---
+import { withBase } from '../lib/paths';
+import HistoryResolution from './articles/HistoryResolution.astro';
+import QueryPivot from './articles/QueryPivot.astro';
+import ProbeCoordinates from './articles/ProbeCoordinates.astro';
+import Eval33DualMatrix from './articles/Eval33DualMatrix.astro';
+import LanguageConfidenceDots from './articles/LanguageConfidenceDots.astro';
+import FusionMemory from './articles/FusionMemory.astro';
+import PreferenceOdds from './articles/PreferenceOdds.astro';
+import MixtralRouter from './articles/MixtralRouter.astro';
+import OutlierProduct from './articles/OutlierProduct.astro';
+import OnlineSoftmax from './articles/OnlineSoftmax.astro';
+import LoraPaths from './articles/LoraPaths.astro';
+import XposEnvelope from './articles/XposEnvelope.astro';
+import BigBirdMasks from './articles/BigBirdMasks.astro';
+import AcdcEdgeSelection from './articles/AcdcEdgeSelection.astro';
+import DistillationAxes from './articles/DistillationAxes.astro';
+import PolyakTangent from './articles/PolyakTangent.astro';
+import ResidualSurvivalRows from './articles/ResidualSurvivalRows.astro';
+import ContrastRows from './articles/ContrastRows.astro';
+import HellaSwagEndings from './articles/HellaSwagEndings.astro';
+import AbstentionGrid from './articles/AbstentionGrid.astro';
+
+const illustrations = {
+  'long-history': [HistoryResolution,'過去のどの位置を個別に読めるか','/reference/compare/methods/history-readout-resolution/'],
+  'retrieval-inputs': [QueryPivot,'HyDEで変わるのは質問側の検索キー','/papers/hypothetical-document-retrieval/'],
+  'sae-measurement': [ProbeCoordinates,'復元できても一つの特徴で読めるとは限らない','/papers/sae-benchmark/'],
+  'image-text-embeddings': [Eval33DualMatrix,'CLIPで画像から文、文から画像を選ぶ','/papers/a33eval-clip/'],
+  'data-selection': [LanguageConfidenceDots,'FineWeb2で言語ごとに残す文書を決める','/papers/a33eval-fineweb2/'],
+  'retrieval-generation': [FusionMemory,'FiDで段落をまたいで参照できる位置','/papers/eval-fid/'],
+  'preference-pairs': [PreferenceOdds,'DPOが比較する二つの回答の相対変化','/papers/dpo/'],
+  'expert-routing': [MixtralRouter,'TokenがExpertを選ぶ場合の入力と合成','/papers/arch-mixtral/'],
+  'outliers-in-quantization': [OutlierProduct,'大きな活性に対応する重みの次元を分ける','/papers/train-llm-int8/'],
+  'attention-kernels': [OnlineSoftmax,'次のブロックへ持ち越す和の尺度を変える','/papers/flash/'],
+  'quantized-adapters': [LoraPaths,'固定した重みと低ランク差分が合流する位置','/papers/lora-update/'],
+  'position-extrapolation': [XposEnvelope,'xPosで回転する成分に距離別の倍率が掛かる','/papers/xpos-length-extrapolation/'],
+  'sparse-attention-patterns': [BigBirdMasks,'BigBirdで一つのQueryが参照できるKey','/papers/arch-bigbird/'],
+  'circuit-discovery-testing': [AcdcEdgeSelection,'候補の辺を置き換えて保存する経路を決める','/papers/acdc-circuit-discovery/'],
+  'distillation-signals': [DistillationAxes,'同じ特徴を位置・チャネル・例の軸で読む','/reference/compare/methods/distillation-axes/'],
+  'sam-neighborhood-step': [PolyakTangent,'摂動点の情報から元の重みの歩幅を決める','/papers/a33train-polyak-sam/'],
+  'depth-training-deployment': [ResidualSurvivalRows,'LayerDropで学習時と配備時に通る層','/papers/figtrain-layerdrop/'],
+  'contrast-construction': [ContrastRows,'同じ正答数でも組を完答した割合が変わる','/reference/technologies/fig33-contrast-consistency/'],
+  'challenging-negatives': [HellaSwagEndings,'もっともらしい四つの続きから手順に合うものを選ぶ','/papers/eval-hellaswag/'],
+  'evidence-and-abstention': [AbstentionGrid,'保留判断と、答えた場合の正確さを分ける','/papers/fig33-abstentionbench/'],
+} as const;
+interface Props { slug: string }
+const { slug } = Astro.props;
+const illustration = illustrations[slug as keyof typeof illustrations];
+---
+{illustration && (() => {
+  const [Diagram,title,url] = illustration;
+  const options = slug==='sam-neighborhood-step' ? {perturbed:true} : slug==='depth-training-deployment' ? {transformer:true} : {};
+  return <section class="visual"><h2>{title}</h2><Diagram {...options} /><a class="text-link" href={withBase(url)}>この図の計算と前提を読む →</a></section>
+})()}
+<style>
+  .visual {max-width:65rem;padding-block:1.25rem;border-bottom:1px solid var(--line)}
+  .visual :global(figure){margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;min-width:0}
+  .visual :global(figcaption){margin-top:.7rem;color:var(--muted)}
+  .visual :global(svg){max-width:100%}
+</style>

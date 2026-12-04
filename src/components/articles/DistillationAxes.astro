@@ -1,0 +1,16 @@
+---
+const sides=[
+  {name:'Teacher', samples:[[[2,0],[0,1]],[[0,1],[2,0]]]},
+  {name:'Student', samples:[[[0,1],[2,0]],[[2,0],[0,1]]]},
+];
+---
+<figure>
+  {sides.map(side=><section>
+    <strong>{side.name}</strong>
+    <div class="planes">{side.samples.map((sample,i)=><table><caption>例 {i===0?'A':'B'}</caption><thead><tr><th></th><th scope="col">位置1</th><th scope="col">位置2</th></tr></thead><tbody>
+      {sample.map((row,c)=><tr><th scope="row">ch {c+1}</th>{row.map(n=><td class:list={[{large:n===2}]}>{n}</td>)}</tr>)}
+    </tbody></table>)}</div>
+  </section>)}
+  <figcaption>入力例と位置を固定し、Studentのチャネル番号だけを交換した教育例。太枠は値2です。Aの位置1の列を縦に二乗和すると、TeacherもStudentも4。一方、ch 1の位置1どうしは2と0で一致しません。</figcaption>
+</figure>
+<style>.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.4rem 1rem}section+section{margin-top:.6rem}table{border-spacing:.1rem;width:100%;font-variant-numeric:tabular-nums}caption{text-align:left}td,th{text-align:center;padding:.2rem;font-size:.86rem}td{border:1px solid var(--line)}.large{outline:2px solid var(--accent);outline-offset:-2px}</style>

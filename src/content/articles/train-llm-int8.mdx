@@ -18,7 +18,7 @@ sources: [{"title":"LLM.int8(): 8-bit Matrix Multiplication for Transformers at 
 ---
 
 import Formula from "../../components/articles/Formula.astro";
-import CalculationPath from "../../components/articles/CalculationPath.astro";
+import OutlierProduct from '../../components/articles/OutlierProduct.astro';
 
 ## 一つの大きな値が小さな値の刻みを決める
 
@@ -32,7 +32,7 @@ import CalculationPath from "../../components/articles/CalculationPath.astro";
 
 Iは通常次元、Oは外れ値次元の添字です。通常側では入力の行と重みの列ごとに倍率を求め、整数内積に倍率を戻します。外れ値側は16-bitで計算します。
 
-<CalculationPath steps={[{"label":"観察","value":"大きな活性の次元を特定"},{"label":"計算","value":"通常部分をINT8、外れ値部分を高精度に"},{"label":"出力","value":"部分積を同じ位置に加算"}]} caption="重み全体を一律に8-bitへ丸める場合と異なる点。" />
+<OutlierProduct />
 
 ## 著者の比較範囲
 
