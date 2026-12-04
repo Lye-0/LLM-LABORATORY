@@ -1,0 +1,40 @@
+---
+uid: paper:rectifier-initialization
+kind: paper
+title: ReLUが信号の半分を落とすと、初期重みをどう変えるか
+description: ReLUとPReLUの負側を変え、活性の二乗平均が層をまたいで残る条件と、学習可能な傾きの役割を分ける。
+domains: [mlp, foundations, optimization]
+year: 2015
+originalTitle: 'Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification'
+authors: Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun
+version: ICCV 2015採録版
+identifiers: ['arxiv:1502.01852']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://openaccess.thecvf.com/content_iccv_2015/html/He_Delving_Deep_into_ICCV_2015_paper.html'}
+aliases: [He initialization, Kaiming initialization, PReLU, rectifier]
+status: published
+experiment: not-run
+prerequisites: ['paper:glorot-initialization']
+sources: [{title: 'Delving Deep into Rectifiers', url: 'https://arxiv.org/pdf/1502.01852', locator: '§2.1–2.2、PReLU、初期化の導出、Fig. 3の30層比較'}]
+---
+import SignalScale from '../../components/articles/SignalScale.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 幅が同じでも、Linearの後にReLUを挟むと？
+
+ReLUは負の成分を0にします。初期の入力が−2と＋2を等確率で取るなら、二乗平均は4。通した後は0と2となり、二乗平均は2、平均は1、分散は1です。**半分になるのはこの例の二乗平均**です。ReLUの出力は平均0ではないため、分散をそのまま半分と扱えません。
+
+<SignalScale rectified />
+
+入力幅n、独立で平均0の重みの分散v、前の活性の二乗平均qとします。バイアス0ならLinearの出力の二乗平均は nvq。活性化前の分布が原点対称なら、正側と負側は二乗平均を等しく負担するので、ReLU後は nvq/2 です。v＝1/nでは毎層半減し、3層後に1/8。v＝2/nならこの近似で1を保ちます。実装で渡す標準偏差は分散の平方根です。
+
+## 負の入力にも学習可能な通り道を作る
+
+PReLUは負の入力に係数aを掛け、そのaも勾配で学習します。負側の出力の二乗にはa²が掛かります。対称性を同じように仮定すると、二乗平均の倍率は次のようになります。
+
+<Formula tex={String.raw`q_{\rm out}=\frac{1+a^2}{2}\,n v q_{\rm in}`} />
+
+例えばa＝0.5、n＝4なら必要な初期分散は2/(4×1.25)＝0.4。a＝0ならReLUの0.5に戻ります。aへの勾配は負側の入力と上流からの勾配の積から来ます。**初期化は学習前の信号の尺度を決め、傾きの学習は負側をどれだけ通すかを後で変えます。**
+
+## 学習可能な深さと、分類精度は別々に確かめる
+
+著者はReLUを使う30層の小型画像分類モデルで、従来の初期化では勾配が小さく学習が停滞し、提案初期化では収束したと報告しました。一方、その深いモデルの分類誤差は比較した14層モデルを上回りました。信号の尺度を保つことは最適化を助けても、深くしたモデルの汎化を保証しません。SwiGLUのように二つの枝を掛けるMLPへこの係数を移すには、積の二乗平均を別に調べる必要があります。

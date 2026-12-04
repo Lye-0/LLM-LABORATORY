@@ -1,0 +1,20 @@
+---
+interface Props { rectified?: boolean }
+const { rectified = false } = Astro.props;
+const tracks = rectified ? [
+  { name: '重み分散 1/n', values: [1,.5,.25,.125] },
+  { name: '重み分散 2/n', values: [1,1,1,1] },
+] : [
+  { name: '順伝播 · fan-in 4', values: [1,2/3] },
+  { name: '逆伝播 · fan-out 8', values: [1,4/3] },
+];
+const limit = rectified ? 1 : 4/3;
+---
+<figure>
+  {tracks.map(t=><section><b>{t.name}</b><div class="samples">{t.values.map((v,i)=><div>
+    <span class="bar" style={{height:(3*v/limit)+'rem'}}></span>
+    <strong>{Number(v.toFixed(3))}</strong><small>{i===0?'開始':i+'層後'}</small>
+  </div>)}</div></section>)}
+  <figcaption>{rectified?'同じ幅のLinearとReLUを繰り返したとき、活性の二乗平均に期待される変化。両段の縦方向の尺度は共通です。':'幅4→8の線形層を一度通るときの期待値。順伝播では入力、逆伝播では出力から開始し、どちらの出発側も分散1とした別々の計算です。'}</figcaption>
+</figure>
+<style>section{border-top:1px solid var(--line);padding:.45rem 0}.samples{display:flex;gap:.6rem;margin-top:.4rem}.samples div{display:flex;flex:1;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}.bar{display:block;width:min(85%,5rem);background:var(--accent)}section+section .bar{background:var(--amber)}small{color:var(--muted)}</style>

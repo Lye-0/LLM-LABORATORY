@@ -1,0 +1,11 @@
+<figure>
+  <svg viewBox="0 0 312 205" role="img" aria-label="横軸は語A対C、縦軸は語B対Cの対数確率比。幅1の出力例は右下がりの直線に限られる。確率を平均した星印は両座標が正になり直線を外れる。">
+    <path d="M23 102H284 M151 174V17" fill="none" stroke="var(--muted)"/>
+    <path d="M79 30L223 174" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <g fill="var(--accent)"><circle cx="101" cy="52" r="4"/><circle cx="201" cy="152" r="4"/></g>
+    <path d="M167 79l2 5 6 1-5 4 1 6-4-3-5 3 1-6-4-4 6-1z" fill="var(--amber)"/>
+    <g fill="var(--text)" font-size="12"><text x="32" y="58">Bを優先</text><text x="209" y="153">Aを優先</text><text x="179" y="79">確率の平均</text><text x="155" y="16">log(B/C)</text><text x="236" y="120">log(A/C)</text><text x="58" y="193">直線上では二つの対数比の和は0</text></g>
+  </svg>
+  <figcaption>教育例の出力重みを固定して、隠れ値だけを動かした図。二つの丸の確率を半々で混ぜると星へ移ります。対数比を平均した点は原点です。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:33rem;margin:auto}</style>

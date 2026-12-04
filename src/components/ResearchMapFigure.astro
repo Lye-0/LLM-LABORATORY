@@ -22,7 +22,10 @@ import ContrastRows from './articles/ContrastRows.astro';
 import HellaSwagEndings from './articles/HellaSwagEndings.astro';
 import AbstentionGrid from './articles/AbstentionGrid.astro';
 
+import SignalScale from './articles/SignalScale.astro';
+
 const illustrations = {
+  'signal-scale': [SignalScale,'同じ重みを順方向と逆方向から読む','/papers/glorot-initialization/'],
   'long-history': [HistoryResolution,'過去のどの位置を個別に読めるか','/reference/compare/methods/history-readout-resolution/'],
   'retrieval-inputs': [QueryPivot,'HyDEで変わるのは質問側の検索キー','/papers/hypothetical-document-retrieval/'],
   'sae-measurement': [ProbeCoordinates,'復元できても一つの特徴で読めるとは限らない','/papers/sae-benchmark/'],

@@ -1,0 +1,47 @@
+---
+uid: paper:softmax-output-rank
+kind: paper
+title: 語彙が多いとき、幅の小さい出力層はどんな分布を作れないか
+description: 3語の対数オッズを座標に置き、隠れ値を混ぜる場合とSoftmaxの後で確率を混ぜる場合を比較する。
+domains: [foundations, representations]
+year: 2017
+originalTitle: 'Breaking the Softmax Bottleneck: A High-Rank RNN Language Model'
+authors: Zhilin Yang, Zihang Dai, Ruslan Salakhutdinov, William W. Cohen
+version: arXiv v4（ICLR 2018採録版）
+identifiers: ['arxiv:1711.03953']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://arxiv.org/pdf/1711.03953v4'}
+aliases: [Softmax Bottleneck, Mixture of Softmaxes, MoS, ソフトマックスの表現力]
+status: published
+experiment: not-run
+prerequisites: ['lesson:logits', 'lesson:linear']
+related: [{id: 'technology:embedding-weight-sharing', reason: '入力と出力で語彙行列を共有する場合を読む'}]
+sources: [{title: 'Breaking the Softmax Bottleneck', url: 'https://arxiv.org/pdf/1711.03953v4', locator: '§2、行定数の自由度・MoSとMoC、§3の言語モデル実験'}]
+---
+import VocabularyOdds from '../../components/articles/VocabularyOdds.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 文脈を読む能力を上げても、最後の一層で何が制限される？
+
+次に来る語がA・B・Cの3種類だとします。文脈からスカラーの隠れ値 h を一つ取り出し、各語に対する出力重みを順に 1、−1、0 に固定します。バイアスは0。語彙のスコアは (h, −h, 0) です。hをどんなに複雑なモデルで求めても、Aのスコアを上げればBは下がります。
+
+<VocabularyOdds />
+
+Softmaxでは全語を同じ分母で割ります。二つの語の確率の比を取ればこの分母が消え、対数を取れば元のスコアの差に戻ります。図の横座標は h、縦座標は −h。この条件で「AとBを同じだけ、どちらもCより出やすくする」点には届きません。
+
+## 語彙全体に広げると、どの行列のランクが効く？
+
+N個の文脈それぞれの最後の隠れ状態を並べたHは N×d、語彙数Vの出力重みWは V×d。バイアスを省くとスコア表は次の形です。
+
+<Formula tex={String.raw`Z=HW^\top,\qquad \operatorname{rank}(Z)\le d`} />
+
+Softmaxは行全体に同じ定数を足しても変化しません。従って、目標の対数確率表に文脈ごとの定数を足す自由を使ってもなおランクがdを超えるなら、どんなHとWを選んでも単一の出力層ではその分布を厳密に表せません。語彙が大きいだけで必ず失敗するという条件ではなく、文脈ごとに必要になる語同士の相対的な動き方が鍵です。
+
+## 混ぜる場所を変えると、直線の外へ出られる
+
+h＝ln 2 なら指数化した値は (2, 1/2, 1)。確率は (4,1,2)/7 です。逆符号の隠れ値なら (1,4,2)/7。この二つの**確率**を半々にすると (5,5,4)/14 となり、AとBが同時にCより出やすくなります。図の星の両座標は ln(5/4) です。先に二つの**隠れ値**を平均すれば h＝0 となり、確率は全て1/3です。
+
+原論文のMoSでは文脈から複数の隠れ表現と混合比を作り、各表現を共有の出力行列で語彙分布に変えてから混ぜます。上の教育例では混合比を固定しました。実モデルでは混合比も文脈に依存します。語彙上の正規化を複数回行うため、成分数を増やすと計算・中間値の費用も増えます。
+
+## 著者が比べたもの
+
+1B Wordの実験では語を小文字化し、頻度上位10万語を使いました。パラメータ数を近づけた2層LSTMの通常出力とMoSを比較し、テストのperplexityで5.6ポイントを超える改善を報告しています。この結果は次の語をどれだけ予測できたかを測ったものです。教育例の到達可能領域だけでは、別の語彙・モデルや、現代のLLMに載せた場合の速度・精度は決まりません。

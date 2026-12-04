@@ -1,0 +1,41 @@
+---
+uid: paper:glorot-initialization
+kind: paper
+title: 深いLinear層に、どのくらいの大きさの初期重みを入れるか
+description: 幅4から8への一層を両方向にたどり、入力のスケールと勾配のスケールを同時に考える理由を計算する。
+domains: [foundations, optimization, mlp]
+aliases: [Xavier initialization, Glorot initialization, fan-in, fan-out]
+year: 2010
+originalTitle: Understanding the difficulty of training deep feedforward neural networks
+authors: Xavier Glorot, Yoshua Bengio
+version: AISTATS 2010採録版
+identifiers: ['pmlr:v9/glorot10a']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.mlr.press/v9/glorot10a.html'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear']
+related: [{id: 'paper:rectifier-initialization', reason: 'ReLUで負側を落とすと必要な係数が変わる理由を計算する'}]
+sources: [{title: 'Understanding the difficulty of training deep feedforward neural networks', url: 'https://proceedings.mlr.press/v9/glorot10a/glorot10a.pdf', locator: '§3–4、活性・勾配の分布とnormalized initialization'}]
+---
+import SignalScale from '../../components/articles/SignalScale.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 学習を始める前に信号が変わってしまう
+
+入力を一つの重みに掛けた値が小さくても、何千個も足せば次の層の値は大きくなり得ます。逆に極端に小さい値を何層も掛ければ、出力から入力側へ戻る勾配が弱まります。論文は、活性と勾配がどの層で変わるかを実際に調べ、初期の重みの分布を層の幅に合わせました。
+
+## 順方向と逆方向で「足す個数」が変わる
+
+重み行列の形は出力幅×入力幅。各重みは独立、平均0、分散vとし、入力成分の平均を0、分散を1、バイアスを0とします。教育例では活性化を線形として近似します。出力1個が入力4個を読むなら、重みと入力の積4個を足すので、出力分散の期待値は4vです。勾配の計算では同じ行列を転置し、入力1個へ出力8個から勾配が届きます。対応する独立性近似の下では、出力側の平均0・分散1の勾配が入力側で8vになります。
+
+<SignalScale />
+
+順方向を保つには v＝1/4、逆方向なら v＝1/8。Xavier初期化は入出力幅の平均を使う折衷です。
+
+<Formula tex={String.raw`v=\frac{2}{n_{\rm in}+n_{\rm out}}=\frac16`} />
+
+一様分布を使うとき、区間 [−a,a] の分散は a²/3。従って a＝√(6/(4＋8))＝√0.5。図の2/3と4/3はこの幅から得た期待値です。個々のミニバッチや1回の初期化が必ずこの数値になるわけではありません。
+
+## 分散が揃えば、何層でも学習できる？
+
+原論文は深い順伝播ネットワークで、ロジスティックシグモイドの平均が上層を飽和へ押しやること、飽和を脱するのに時間がかかり得ることを観察しました。活性化関数と初期化の組み合わせを比較し、提案した尺度で収束を速めた条件を示しています。分散は方向を平均した量なので、特定方向の情報や勾配だけが小さくなることまでは排除できません。正規化・残差・ゲートを含む現代のモデルでは、それぞれの経路を加味して考えます。

@@ -21,6 +21,14 @@ export const researchMaps: ResearchMap[] = [
   ...trainingAtlas,
   ...evaluationAtlas,
   {
+    slug: 'signal-scale', domain: 'foundations', title: '信号の尺度を、初期化と実行時のどこで調整するか',
+    question: '重みを一度だけ決める場合と、現在のTokenの統計を使う場合で、何のばらつきを扱うか。',
+    edges: [
+      {from:'glorot-initialization',to:'rectifier-initialization',relation:'改良',explanation:'幅に応じた初期重みの分散を選ぶ導出に、負側の入力に掛かる倍率を入れる。ReLUの後には平均が0でなくなるため二乗平均を追う。',evidence:'https://arxiv.org/pdf/1502.01852'},
+      {from:'glorot-initialization',to:'layernorm',relation:'比較',explanation:'初期化は層に入る本数と出る本数から重みを一度生成する。LayerNormは学習・推論の各forwardで、その例の特徴にわたる平均と分散を使う。適用時点が異なるので同じモデルに組み合わせられる。',evidence:'https://arxiv.org/pdf/1607.06450v1'},
+    ],
+  },
+  {
     slug: 'long-history', domain: 'position', title: '区間をまたぐ記憶と、過去を選ぶ仕組み',
     question: '一つ前の区間の情報をどこに残すか。Queryが初めて決まった後でも、昔の一位置を取り出せるか。',
     edges: [
