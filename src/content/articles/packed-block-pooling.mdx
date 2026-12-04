@@ -17,7 +17,11 @@ sources: [{title: 'LongT5 掲載版', url: 'https://aclanthology.org/2022.findin
 
 ## どの段階で二つの文書が混ざる？
 
+import PoolingBoundary from '../../components/articles/PoolingBoundary.astro';
+
 教育例で文書Aが3位置、文書Bも3位置。合計6位置を物理的な幅2のブロックに分け、正規化前の一成分だけを見ます。
+
+<PoolingBoundary />
 
 | 物理位置 | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---:|---:|---:|---:|---:|---:|

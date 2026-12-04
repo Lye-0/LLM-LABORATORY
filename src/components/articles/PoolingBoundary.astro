@@ -1,0 +1,14 @@
+---
+const variants = [
+  {title:'物理位置を2個ずつ集約',blocks:[['A₀+A₁',4,2],['A₂+B₀',16,2],['B₁+B₂',30,2]]},
+  {title:'文書内で2個ずつ集約',blocks:[['A₀+A₁',4,2],['A₂',5,1],['B₀+B₁',24,2],['B₂',17,1]]},
+] as const;
+---
+<figure>
+  <div class="tokens">{['A₀','A₁','A₂','B₀','B₁','B₂'].map((s,i)=><span>{s}<b>{[1,3,5,11,13,17][i]}</b></span>)}</div>
+  {variants.map(v=><section><strong>{v.title}</strong><div class="blocks">
+    {v.blocks.map(([s,n,width])=><span class:list={[{mixed:s==='A₂+B₀'}]} style={'grid-column:span '+width}>{s}<b>{n}</b></span>)}
+  </div></section>)}
+  <figcaption>左右の3位置ずつが別文書。物理分割では中央だけが文書境界をまたぐため、B₀を変えるとA₂を含む代表も変わります。各枠の横幅はまとめた位置数です。</figcaption>
+</figure>
+<style>.tokens,.blocks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.18rem}span{text-align:center;border:1px solid var(--line);font-size:.83rem;padding:.25rem 0}b{display:block}.tokens span:nth-child(4){border-inline-start:3px double var(--text)}.mixed{border:2px dashed var(--accent)}section{margin-top:.6rem}</style>

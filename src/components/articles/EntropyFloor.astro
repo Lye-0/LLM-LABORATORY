@@ -1,0 +1,24 @@
+---
+const eps=.04;
+const x=(h:number)=>50+73*h;
+const y=(v:number)=>147-2200*v;
+const level=(h:number)=>Math.min(eps,Math.sqrt(eps)*Math.exp(-h));
+const points=Array.from({length:71},(_,i)=>[x(i/20),y(level(i/20))].join(',')).join(' ');
+---
+<figure>
+  <svg viewBox="0 0 332 197" role="img" aria-label="ηの確率閾値。教育設定ではエントロピーがln 5以下で0.04、そこから右では指数的に下がる。">
+    <path d="M42 148H308 M50 152V22" stroke="var(--muted)" fill="none"/>
+    <polyline points={points} stroke="var(--accent)" stroke-width="3" fill="none"/>
+    <path d={`M${x(Math.log(5))} ${y(eps)}V148`} stroke="var(--muted)" stroke-dasharray="3 4"/>
+    <path d={`M50 ${y(.03)}H306`} stroke="var(--muted)" stroke-dasharray="2 3"/>
+    <circle cx={x(.5)} cy={y(.03)} r="3.5" stroke="var(--text)" fill="var(--bg)"/>
+    <circle cx={x(2.5)} cy={y(.03)} r="3.5" fill="var(--text)"/>
+    <text x={x(.5)-16} y={y(.03)+19}>棄却</text><text x={x(2.5)-13} y={y(.03)-9}>採用</text>
+    <text x="4" y={y(.03)+4}>.03</text>
+    <text x="4" y={y(.04)+4}>.04</text><text x="49" y="17">採用する最低確率</text>
+    {[0,1,2,3].map(h=><text x={x(h)} y="169" text-anchor="middle">{h}</text>)}
+    <text x="92" y="190">元の分布のエントロピー H</text>
+  </svg>
+  <figcaption>ε＝0.04の教育例。同じ高さの0.03の候補でも、左の低エントロピー領域では落ち、H＝2.5では曲線より上にあるため残ります。各分布で計算する閾値を図示しています。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:35rem;margin:auto}text{fill:var(--text);font:12px system-ui,sans-serif}</style>

@@ -17,6 +17,8 @@ sources: [{title: 'Memorizing Transformers', url: 'https://arxiv.org/pdf/2203.08
 
 ## 同じ1件正解でも、捨てる重みは違う
 
+import RetrievedMass from '../../components/articles/RetrievedMass.astro';
+
 一つのQueryに対し、全記憶のスコアから得たSoftmax確率と、ある一成分のValueを次のように仮定します。厳密な上位2個はAとBです。
 
 | 記憶 | A | B | C | D |
@@ -25,6 +27,8 @@ sources: [{title: 'Memorizing Transformers', url: 'https://arxiv.org/pdf/2203.08
 | Value | 10 | 0 | 0 | 0 |
 | 検索①が返す | ✓ |  | ✓ |  |
 | 検索②が返す |  | ✓ | ✓ |  |
+
+<RetrievedMass />
 
 全件Attentionの出力は6。検索①も②も正しい上位2件のうち1件が一致するためRecall@2は0.5です。①に残る確率質量は0.75、②は0.35。候補内では同じスコアをもう一度正規化するため、①はAに0.6/0.75＝0.8を付けて出力8、②はAを含まないので出力0です。全件との差の絶対値は2と6。同じ候補数と同じRecallで、誤差は3倍違いました。
 
