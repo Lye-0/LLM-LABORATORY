@@ -1,0 +1,48 @@
+---
+uid: paper:memorizing-transformers
+kind: paper
+title: Memorizing Transformersは文書のどの記憶を検索し、通常のAttentionへ戻すのか
+description: 過去の隠れ状態から作ったK/Vを保存し、Queryごとに少数の近傍を取得する。局所出力との合成と、重み更新後に古いKeyが残る意味を追う。
+domains: [position, attention, external]
+year: 2022
+originalTitle: 'Memorizing Transformers'
+authors: 'Yuhuai Wu, Markus N. Rabe, DeLesley Hutchins, Christian Szegedy'
+version: 'arXiv v1、2022年3月16日。ICLR 2022掲載を別途確認。'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://research.google/pubs/memorizing-transformers/'}
+identifiers: ['arxiv:2203.08913']
+aliases: [Memorizing Transformers, approximate kNN, external memory]
+prerequisites: ['lesson:kv-cache', 'lesson:attention']
+related: [{id: 'paper:arch-compressive-transformer', reason: '古い記憶の中から選ぶ方式と、圧縮して保存する方式を比べる'}]
+status: published
+experiment: not-run
+sources: [{title: 'Memorizing Transformers 初版', url: 'https://arxiv.org/pdf/2203.08913v1', locator: '§3.1–3.2、式1–2、§4.2–4.4のメモリ量・計算時間・評価'}]
+---
+
+import MemoryHeadRead from '../../components/articles/MemoryHeadRead.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 長い本の冒頭にしか出てこない名前を、後半でどう使う？
+
+有限の文脈窓からその箇所が外れると、通常の局所Attentionでは名前が現れた位置を直接読めません。文脈窓そのものを延ばせば、長い入力全体を照合する費用が増えます。Memorizing Transformersは特定のAttention層に、前の区間で計算したKeyとValueの記憶を持たせます。入力済みの同じ文書を対象に、今のQueryに近いKeyだけを検索してValueを読みます。モデル重みへその場で勾配を書き込む操作は含みません。
+
+## 一つのHeadに二つの読み出し口を作る
+
+入力の一区間を処理している間、その区間内の因果Attentionが通常どおり一つ目の出力を作ります。二つ目の読み出し口では、区間の各Queryで近似k近傍検索を行い、返されたk個のKeyで改めてスコアを取り、その候補内でSoftmaxを計算します。あるQueryが取った候補が次のQueryにも使えるとは限りません。
+
+<MemoryHeadRead />
+
+図の例では外部から8、局所から4を読みました。Headごとに学ぶスカラーのバイアスをシグモイドに通して、両者を配合します。原論文の設定では、このゲートの値は同じHeadのToken間で共有され、内容に応じて変わるのは検索先とAttentionの重みです。
+
+<Formula tex={String.raw`g=\sigma(b_g),\quad y=g\,y_{\rm memory}+(1-g)y_{\rm local},\quad 0.25\cdot8+0.75\cdot4=5`} />
+
+局所のスコアと外部のスコアに別々のSoftmaxを掛けるので、全候補を連結して1回だけ正規化した結果とは一般に一致しません。図では最終出力へ外部が2、局所が3だけ寄与しています。同じg＝0.25を保ったまま外部Valueがすべてゼロなら、外部側の寄与もゼロになります。
+
+## いつ書くか、いつ消すか
+
+一区間を処理し終えた後で、その区間のK/Vを外部記憶へ追加します。過去M位置より古い記録を押し出し、新しい文書の開始時には記憶をクリアします。たとえば過去4枠がa,b,c,dで、次の区間からe,fを書けば、残るのはc,d,e,fです。次区間を先に索引に入れると、未来の情報が以前の予測へ入ってしまいます。
+
+この記憶は重みの更新とは独立です。学習中にKeyを作った重みが更新されても、以前書いたKeyは古い座標系のまま残ります。著者はQueryとKeyを正規化して大きさのずれを抑えますが、方向のずれもすべて解消できるわけではありません。外部記憶に戻る検索経路を通じて、以前の区間の計算グラフまで逆伝播する必要がないことが、長い履歴を使う一方での制約でもあります。
+
+## 記憶量の利点はどの指標に現れたか
+
+著者はPG-19の書籍、4,096 Token以上に限定したC4、数式やコードを含む文書などで次Token予測を評価しました。PG-19では局所文脈512、Transformer-XLキャッシュなしのPerplexityが、外部記憶なしで13.71、8,192枠の記憶ありで12.29です。別の測定では、約200MパラメータのモデルをTPUv3で学習する1ステップが、記憶なしの0.20秒、8K枠の0.25秒、65K枠の0.60秒でした。履歴を増やしたときは、正答の確率がどう変わるかと、候補を検索する時間を別々に測る必要があります。

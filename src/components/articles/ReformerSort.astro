@@ -1,0 +1,29 @@
+---
+const buckets = ['A','B','B','A','B','A','A','B'];
+const sorted = [0,3,5,6,1,2,4,7];
+const x = (i: number) => 27 + i*42;
+---
+<figure>
+  <div class="scroll" tabindex="0" role="region" aria-label="8位置をハッシュ順に並べ替えた対応図">
+    <svg viewBox="0 0 350 195" role="img" aria-label="元の0から7の位置は、バケットAの0・3・5・6とBの1・2・4・7に並ぶ。線は同じ位置を結ぶ。">
+      <text x="5" y="15">元の位置とハッシュの結果</text>
+      {buckets.map((b,i)=><g>
+        <path class:list={['line',b]} d={`M ${x(i)} 53 C ${x(i)} 77 ${x(sorted.indexOf(i))} 95 ${x(sorted.indexOf(i))} 118`}/>
+        <rect class={b} x={x(i)-16} y="27" width="32" height="26" rx="4"/>
+        <text class="center" x={x(i)} y="45">{i}{b}</text>
+      </g>)}
+      {sorted.map((n,j)=><g><rect class={buckets[n]} x={x(j)-16} y="118" width="32" height="26" rx="4"/><text class="center" x={x(j)} y="136">{n}</text></g>)}
+      <path class="bracket A" d="M11 150v5h158v-5"/><path class="bracket B" d="M179 150v5h158v-5"/>
+      <text class="center" x="90" y="177">Aの候補 4位置</text><text class="center" x="258" y="177">Bの候補 4位置</text>
+    </svg>
+  </div>
+  <figcaption>ハッシュの結果を仮定した教育例。上段の位置3を線に沿って追うと、隣の位置2・4は別の群、離れた位置0・5・6は同じ群に入ります。群内で計算した出力は逆の並べ替えで元のToken順へ戻します。</figcaption>
+</figure>
+<style>
+  .scroll{overflow-x:auto}
+  svg{width:100%;min-width:18rem;max-width:33rem;display:block;margin:auto}
+  text{fill:var(--text);font-size:12px}.center{text-anchor:middle}
+  .A{stroke:var(--accent)}.B{stroke:var(--amber)}
+  rect{fill:var(--surface);stroke-width:1.8}.line,.bracket{fill:none;stroke-width:2}
+  .line.B{stroke-dasharray:5 3}
+</style>

@@ -18,6 +18,7 @@ sources: [{"title":"Synthesizer: Rethinking Self-Attention in Transformer Models
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import SynthesizerContributions from "../../components/articles/SynthesizerContributions.astro";
 
 ## 混合の重みは必ず内容同士の一致から作るのか
 Self-Attentionには、位置間の割合を決める処理と、Valueをその割合で混ぜる処理があります。Synthesizerは前者を取り替え、内積が果たす役割を実験します。Dense版は現在位置の表現からMLPで全位置向けLogitsを出し、Random版は位置対ごとの表を使います。学習する表と固定する対照設定も区別されます。
@@ -26,6 +27,8 @@ Self-Attentionには、位置間の割合を決める処理と、Valueをその�
 ある位置のLogits行を(ln 3,0)とすれば割合は(0.75,0.25)。Valueが(2,6)なら出力3、同じ重みでもValueが(6,2)なら5です。
 
 <Formula tex={String.raw`Y=\operatorname{softmax}(R)\,V`} />
+
+<SynthesizerContributions />
 
 Rは長さTならT×Tで、VはT×d。固定行でも情報の内容はValueから届きます。一方、この行は「今回だけ遠い固有名詞を探す」ような内容依存の照合を単独では作れません。Dense版でも各KeyとQueryの組をその場で比較する計算とは違います。著者は因数分解や元の内積Attentionとの混合も試しています。
 

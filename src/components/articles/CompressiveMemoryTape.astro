@@ -1,0 +1,38 @@
+---
+// Each row is the state visible before attending to a new two-token segment.
+const snapshots = [
+  { t: 1, compressed: [], recent: [], current: ['2','6'] },
+  { t: 2, compressed: [], recent: ['2','6'], current: ['10','0'] },
+  { t: 3, compressed: [['1–2','4']], recent: ['10','0'], current: ['3','7'] },
+  { t: 4, compressed: [['1–2','4'],['3–4','5']], recent: ['3','7'], current: ['8','4'] },
+  { t: 5, compressed: [['3–4','5'],['5–6','5']], recent: ['8','4'], current: ['…','…'] },
+];
+---
+<figure>
+  <div class="scroll" role="region" tabindex="0" aria-label="5区間での記憶の移動">
+    <table>
+      <thead><tr><th>区間</th><th>圧縮FIFO<br/><small>2位置 → 1枠</small></th><th>直近FIFO<br/><small>1位置 → 1枠</small></th><th>現在の入力<br/><small>新しい2位置</small></th></tr></thead>
+      <tbody>{snapshots.map(s=><tr>
+        <th scope="row">{s.t}</th>
+        <td><div class="slots">{Array.from({length:2},(_,i)=>{
+          const pair=s.compressed[i];
+          return <span class:list={['slot', pair && 'coarse']}>{pair?.[1] ?? '—'}<small>{pair ? '位置'+pair[0] : '空き'}</small></span>;
+        })}</div></td>
+        <td><div class="slots">{[0,1].map(i=><span class:list={['slot',s.recent.length && 'fine']}>{s.recent[i] ?? '—'}<small>{s.recent.length ? '位置'+((s.t-2)*2+i+1) : '空き'}</small></span>)}</div></td>
+        <td><div class="slots">{s.current.map((v,i)=><span class="slot now">{v}<small>位置{(s.t-1)*2+i+1}</small></span>)}</div></td>
+      </tr>)}</tbody>
+    </table>
+  </div>
+  <figcaption>各行は同じ層がその区間を読む直前。右の2位置は次行で直近枠に移り、直近枠から押し出された2位置の平均が圧縮枠に入ります。区間5では、位置1–2の圧縮値4も容量上限で外れます。同じ値5の枠を位置番号で区別できます。</figcaption>
+</figure>
+<style>
+  .scroll{overflow-x:auto;max-width:100%}
+  table{width:100%;min-width:28rem;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+  th,td{padding:.4rem .2rem;border-bottom:1px solid var(--line)}
+  th small{color:var(--muted);font-weight:400}
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:.2rem}
+  .slot{display:grid;align-content:center;min-height:3rem;border:1px dashed var(--line);border-radius:.25rem;color:var(--muted)}
+  .slot small{font-size:.73rem}
+  .coarse,.fine,.now{font-weight:600;border:1px solid currentColor;background:var(--surface)}
+  .coarse{color:var(--amber)}.fine{color:var(--teal)}.now{color:var(--accent)}
+</style>

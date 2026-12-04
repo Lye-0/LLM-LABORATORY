@@ -1,0 +1,43 @@
+---
+const positions = Array.from({ length: 12 }, (_, i) => i);
+// One fixed example of a random long-range key per row, outside the local window.
+const randomKeys = [5, 8, 6, 9, 10, 2, 11, 3, 1, 4, 6, 2];
+const panels = [
+  ['full', '全結合'], ['local', '局所窓'], ['far', 'ランダム'],
+  ['global', 'Global位置0'], ['union', 'BigBirdの和集合'],
+];
+function cell(mode: string, q: number, k: number) {
+  if (mode === 'full') return 'full';
+  if ((mode === 'global' || mode === 'union') && (q === 0 || k === 0)) return 'global';
+  if ((mode === 'local' || mode === 'union') && Math.abs(q-k) <= 1) return 'local';
+  if ((mode === 'far' || mode === 'union') && randomKeys[q] === k) return 'far';
+  return 'empty';
+}
+---
+<figure>
+  <div class="matrices">
+    {panels.map(([mode, label]) => <div>
+      <strong>{label}</strong>
+      <svg viewBox="0 0 164 162" role="img" aria-label={label+'の12行12列の参照マスク。破線はQuery 3。'}>
+        {positions.map(q => positions.map(k =>
+          <rect x={25+k*10} y={12+q*10} width="9" height="9" rx="1" class={cell(mode,q,k)} />
+        ))}
+        <rect x="24" y="41.4" width="121" height="10.6" class="row-marker" />
+        <text x="21" y="50" text-anchor="end">3</text>
+        <text x="21" y="20" text-anchor="end">0</text>
+        <text x="21" y="130" text-anchor="end">11</text>
+        <text x="29" y="145" text-anchor="middle">0</text><text x="139" y="145" text-anchor="middle">11</text>
+        <text x="82" y="158" text-anchor="middle">Key位置 →</text>
+      </svg>
+    </div>)}
+  </div>
+  <figcaption>双方向Encoderの教育例。各行がQuery、各列がKeyです。塗ったマスにだけスコアを割り当て、行内で正規化します。破線の行では全結合の12候補が、和集合で0・2・3・4・9の5候補になります。色が重なるGlobal行・列にはGlobalの色を優先しています。</figcaption>
+</figure>
+<style>
+  .matrices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:1rem}
+  .matrices>div{min-width:0;text-align:center}
+  svg{display:block;width:100%;max-width:13rem;margin:.3rem auto 0}
+  svg text{fill:var(--text);font-size:10px}
+  .empty{fill:var(--line)}.full,.local{fill:#789ad1}.far{fill:#d4a05b}.global{fill:#51a99f}
+  .row-marker{fill:none;stroke:var(--text);stroke-width:1.6;stroke-dasharray:4 2}
+</style>

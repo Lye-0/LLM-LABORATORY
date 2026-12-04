@@ -19,10 +19,21 @@ sources: [{"title":"Mixtral of Experts","url":"https://arxiv.org/pdf/2401.04088v
 
 
 
-import CalculationPath from "../../components/articles/CalculationPath.astro";
+import MixtralRouter from "../../components/articles/MixtralRouter.astro";
+import Formula from "../../components/articles/Formula.astro";
 
 ## 8台のモデルを走らせて多数決するのか
 Mixtralの各Decoder層には共有のAttentionがあり、その後のFFN位置に8個の専門家がある。ルータはその層に届いた各Tokenの隠れ状態を見て上位2専門家を選ぶ。次の層では更新後の隠れ状態で選び直す。
+
+<MixtralRouter />
+
+図の番号は1から8。教育例でRouterの8スコアのうちE2が ln 3、E6が0、残りがすべて負なら、選んだ2個の間でSoftmaxを取ると 3/(3+1)＝0.75 と 1/(3+1)＝0.25 になる。Routerが決めるのは「送る先と係数」で、専門家に入る値はどちらも同じ隠れベクトルxである。
+
+幅を2に縮め、E2の出力が (4, 0)、E6が (0, 8) なら、二つを元の隠れ幅のまま足し合わせる。
+
+<Formula tex={String.raw`m=0.75\binom40+0.25\binom08=\binom32,\qquad h_{\mathrm{out}}=u+m`} />
+
+残差側のuが (1, −1) なら、次の層へ渡る値は (4, 1)。実モデルではxとmはともに幅4,096、ゲート行列を右から掛ける表記でそのShapeは4,096×8である。
 
 ## 総数と使用数を分けて数える
 共有部分を仮に3単位、各専門家系列を2単位とする。保存量は3＋8×2＝19、1 Tokenが触る重みは3＋2×2＝7になる。これは比率を読む教育例である。
@@ -34,7 +45,6 @@ Mixtralの各Decoder層には共有のAttentionがあり、その後のFFN位置
 
 同じバッチでもTokenごとに選ぶ専門家が違えば、全体でアクセスする重みは増える。各専門家の結果はルータの重みで合成され、残差経路に戻る。
 
-<CalculationPath steps={[{"label":"Tokenの隠れ状態","value":"共有Attentionを通過"},{"label":"ルータ","value":"8専門家のうち上位2つを選ぶ"},{"label":"合流","value":"2つのFFN出力をゲート重みで合成"}]} caption="各Decoder層でこの選択を繰り返す。" />
 
 ## 同じ言葉なら同じ専門家が動くか
 同じToken IDでも、それまでの文章が変わると隠れ状態が変わる。さらに各層には別のゲートと専門家がある。したがって特定の単語と一人の専門家を表で固定しているわけではない。原論文は分野ごとの割当てと連続したTokenの割当ても調べた。
