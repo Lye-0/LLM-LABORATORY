@@ -1,0 +1,41 @@
+---
+uid: "paper:train-sophia"
+kind: "paper"
+title: "Sophiaは損失面の曲がり具合をどう更新幅に使うか"
+description: "対角曲率の推定・頻度を下げた再計算・更新クリップの三つを結び付ける。"
+domains: ["optimization","systems"]
+aliases: ["sophia"]
+year: 2023
+originalTitle: "Sophia: A Scalable Stochastic Second-order Optimizer for Language Model Pre-training"
+authors: "Hong Liu, Zhiyuan Li, David Hall, Percy Liang, Tengyu Ma"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2305.14342"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:loss"]
+related: [{"id":"paper:adam","reason":"二乗勾配で尺度を推定する方法と比べる"}]
+sources: [{"title":"Sophia: A Scalable Stochastic Second-order Optimizer for Language Model Pre-training","url":"https://arxiv.org/pdf/2305.14342v4","locator":"Algorithm 1–3、GPT言語モデリングの検証損失曲線"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 同じ傾きでも、谷が急に曲がる場所では大きく動けない
+
+勾配はその場の傾き、曲率は少し動いたときに傾きがどれほど変わるかです。全重み間の二階微分を行列として保存するのは高価です。Sophiaは対角成分の推定値だけを保持し、数ステップごとに更新します。他のステップでは前回の推定を再利用します。
+
+<Formula tex={String.raw`\Delta w_i=-\eta\,\operatorname{clip}\big(m_i/\max(h_i,\epsilon),-\rho,\rho\big)`} />
+
+係数を外側の学習率へまとめた表記です。mは勾配の移動平均、hは曲率の推定。曲率が小さく見積もられたときにも、比が無制限に大きくならないよう上限ρを使います。
+
+## 曲率リストの2成分を読む
+
+| 教育用の座標 | m | h | 比 | 閾値0.3での更新方向 |
+|---|---:|---:|---:|---:|
+| 平たい方向 | 1 | 1 | 1 | 0.3 |
+| 急な方向 | 1 | 10 | 0.1 | 0.1 |
+
+η=0.1なら引く値は0.03と0.01。強い曲率で抑えた量と、クリップで抑えた量を分けて読めます。著者はランダムベクトルを用いたHutchinson推定と、モデルからラベルを生成するGauss–Newton系推定を検討しました。単なる過去の勾配二乗平均とも異なります。
+
+## 追加計算を払っても得になるか？
+
+GPTの125M〜1.5B規模の事前学習で、著者はAdam系の比較条件に対し同程度のPerplexityへの到達ステップと実時間がおおむね半分になる結果を報告しました。対角近似では座標間の曲率を表せず、曲率更新間隔やクリップ閾値も必要です。ステップ数だけを比較すると推定の追加費用を見落とします。

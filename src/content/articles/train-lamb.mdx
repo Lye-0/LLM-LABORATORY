@@ -1,0 +1,36 @@
+---
+uid: "paper:train-lamb"
+kind: "paper"
+title: "LAMBは大きなバッチで層ごとの歩幅をどう合わせるか"
+description: "適応的な更新方向に層のノルム比を掛け、なぜ並列化と組み合わせるかを読む。"
+domains: ["optimization","systems"]
+aliases: ["lamb"]
+year: 2019
+originalTitle: "Large Batch Optimization for Deep Learning: Training BERT in 76 minutes"
+authors: "Yang You, Jing Li, Sashank Reddi, Jonathan Hseu, Sanjiv Kumar, Srinadh Bhojanapalli, Xiaodan Song, James Demmel, Kurt Keutzer, Cho-Jui Hsieh"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:1904.00962"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:batch"]
+related: [{"id":"paper:adamw","reason":"適応更新と重み減衰の扱いを照合する"}]
+sources: [{"title":"Large Batch Optimization for Deep Learning: Training BERT in 76 minutes","url":"https://arxiv.org/pdf/1904.00962v5","locator":"Algorithm 2、Table 1、BERT事前学習"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## バッチを増やすと通信回数は減るが、更新も減る
+
+同じ訓練例数なら、バッチを32倍にすると更新回数は約1/32になります。一回の歩幅を大きくすると、層によって重みに対する変化が過大になり得ます。LAMBはAdam型の座標別前処理をした方向に、層全体の大きさを使う係数を掛けます。
+
+<Formula tex={String.raw`u=\hat m/(\sqrt{\hat v}+\epsilon)+\lambda w,\qquad w'=w-\eta\,\frac{\phi(\|w\|)}{\|u\|}u`} />
+
+式の除算・平方根は前半では要素別、後半の二つのノルムは一つの層をまとめたスカラーです。φを恒等写像とする例では、1ステップの更新ノルムが層の重みノルムのη倍になります。
+
+## 方向を保ったまま相対量をそろえる
+
+教育例でw=(3,4)、更新方向u=(0,2)、η=0.1。重みの長さ5、方向の長さ2なので比は2.5です。動く量は (0,0.5)、次の重みは (3,3.5)。同じuを持つ長さ1の別層なら動く長さは0.1です。同一の絶対量を全層に課す方式とは異なります。ノルムがゼロの層でこの式をそのまま割れないため、実装の例外処理も確認します。
+
+## 76分とは何を比較した時間か？
+
+著者はBERTの事前学習でバッチを大幅に拡大し、TPUv3 Podを使って76分で訓練した設定を報告しました。品質指標とともにTable 1のハードウェアとバッチ条件を読みます。1台のGPUでOptimizerだけを替えた速度比ではありません。固定したToken予算では更新回数、通信、ウォームアップが一緒に変わるためです。

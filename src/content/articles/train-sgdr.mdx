@@ -1,0 +1,36 @@
+---
+uid: "paper:train-sgdr"
+kind: "paper"
+title: "SGDRの再スタートで戻すのは学習率か、モデルか"
+description: "余弦曲線で歩幅を下げて再び上げる周期を、同じ重みの時系列で見る。"
+domains: ["optimization","foundations"]
+aliases: ["sgdr"]
+year: 2016
+originalTitle: "SGDR: Stochastic Gradient Descent with Warm Restarts"
+authors: "Ilya Loshchilov, Frank Hutter"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:1608.03983"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:scale-training"]
+related: [{"id":"paper:train-cyclical","reason":"三角形の周期と比較する"}]
+sources: [{"title":"SGDR: Stochastic Gradient Descent with Warm Restarts","url":"https://arxiv.org/pdf/1608.03983v5","locator":"§3、cosine annealing、CIFAR-10/100実験"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## ずっと学習率を下げる以外の選択
+
+小さな学習率で到達点を細かく詰めた後、再び歩幅を広げて別の地点を探索できます。SGDRは一定区間で余弦に沿って上限から下限へ下げ、サイクルの境界で学習率を上げます。「warm restart」は重みをランダムに初期化し直すことではありません。
+
+<Formula tex={String.raw`\eta(t)=\eta_{\min}+\tfrac12(\eta_{\max}-\eta_{\min})(1+\cos(\pi t/T))`} />
+
+| 教育例：周期の進み | 0 | T/2 | 終端に近づく | 次の周期の開始 |
+|---|---:|---:|---:|---:|
+| 下限0・上限0.1 | 0.1 | 0.05 | 0に近づく | 0.1 |
+
+同じ正の勾配2でもSGDで引く量は0.2から0.1へ変わります。次の開始では直前の重みから再び大きく動きます。周期長を倍にしていく設定なら、後の探索と収束により長い時間を割きます。epoch単位かstep単位かを決めないと同じTでも再現できません。
+
+## 最終値だけで良し悪しを決められる？
+
+著者は訓練途中で止めても良いモデルが得られるanytime性能に注目し、CIFAR-10/100等で比較しました。Table 2のWRN-28-10では、単一run・最終1モデル（16 runの中央値）のテスト誤りは4.03%・19.57%。16 runそれぞれの3スナップショットを合わせたensembleが3.14%・16.21%です。周期末の複数モデルの予測を合わせる評価と、最後の単一モデルを使う評価は切り分けます。短い予算で周期を完走しなければ、小さい歩幅を使った仕上げの効果も比べられません。

@@ -1,0 +1,39 @@
+---
+uid: "paper:train-gradient-clipping"
+kind: "paper"
+title: "勾配の長さを切ると、どの方向に更新が進むのか"
+description: "時間方向のヤコビアンの積から、勾配爆発と消失で対処が異なる理由を追う。"
+domains: ["optimization","foundations"]
+aliases: ["gradient-clipping"]
+year: 2012
+originalTitle: "On the difficulty of training Recurrent Neural Networks"
+authors: "Razvan Pascanu, Tomas Mikolov, Yoshua Bengio"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1211.5063"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:loss"]
+related: [{"id":"paper:train-mixed-precision","reason":"loss scalingとクリップの順番を考える"}]
+sources: [{"title":"On the difficulty of training Recurrent Neural Networks","url":"https://arxiv.org/pdf/1211.5063v2","locator":"§2–4、Algorithm 1、Tables 1–2"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 同じ重みを時刻ごとに使うと何が掛け合わされる？
+
+RNNの遠い過去へ損失を伝えると、各時刻の状態に関する微分が連鎖します。説明用に1成分で倍率1.5が10回続けば約57.7倍、0.5なら約0.001倍です。論文はこの積の性質を幾何・動力学の両面から調べ、大きい勾配が崖のような領域で更新を飛ばす問題を扱いました。
+
+## 成分を個別に切る操作とは違う
+
+<Formula tex={String.raw`g'=g\min(1,\tau/\|g\|_2)`} />
+
+| 勾配 | 元の長さ | 閾値2での結果 |
+|---|---:|---|
+| (3,4) | 5 | (1.2,1.6) |
+| (0.3,0.4) | 0.5 | (0.3,0.4) |
+
+大きい方だけ全成分に同じ0.4を掛けるので、方向は残ります。成分ごとに±2に収めるなら (2,2) になり傾きが変わります。位置はBackwardの後、Optimizer更新の前です。Adamを使う場合、その後の適応変換まで含めた実際の重み更新ノルムがτになる保証はありません。
+
+## 小さすぎる勾配にも効く？
+
+この式は小さい値を大きくしません。著者は消失側には、逆伝播する信号の大きさを保つ方向のソフト制約も検討しました。Nottingham音楽予測のTable 1で、テストの1時刻あたり負対数尤度はSGD 3.80、クリップ追加3.48、クリップと正則化3.46でした。異なるモデルの結果を一つの閾値に結び付けず、生の勾配ノルムと切られた頻度を一緒に記録します。

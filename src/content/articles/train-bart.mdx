@@ -1,0 +1,36 @@
+---
+uid: "paper:train-bart"
+kind: "paper"
+title: "BARTは壊した文章をどこからどこまで生成し直すのか"
+description: "語句を一個のMASKへ潰し、EncoderとDecoderが異なる長さを扱う仕組みを追う。"
+domains: ["architectures","data"]
+aliases: ["bart"]
+year: 2019
+originalTitle: "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension"
+authors: "Mike Lewis, Yinhan Liu, Naman Goyal, Marjan Ghazvininejad, Abdelrahman Mohamed, Omer Levy, Ves Stoyanov, Luke Zettlemoyer"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1910.13461"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:loss"]
+related: [{"id":"paper:bert","reason":"穴の位置だけを分類する学習と比較する"}]
+sources: [{"title":"BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension","url":"https://arxiv.org/pdf/1910.13461v1","locator":"§2–4、Fig. 1、Table 1、生成課題の評価"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 両側を見て理解し、左から順に文章を書きたい
+
+BERTの双方向Encoderは穴埋めに使えますが、Decoderのような自己回帰生成とは目的が異なります。BARTは入力を壊す関数と元の列を復元するSeq2Seqモデルを組み合わせます。Encoderは壊れた入力全体を見て、Decoderは復元先の過去だけとEncoder出力を参照します。
+
+<CalculationPath steps={[{"label":"原文","value":"A B C D E"},{"label":"Encoder入力","value":"A MASK D E"},{"label":"Decoderの正解","value":"A B C D E と終了記号"}]} caption="MASKはBとCの二つを表します。入力と正解の位置数は一致しなくても構いません。" />
+
+## 隠れた二語の長さも予測する？
+
+Text infillingでは任意の長さの範囲を一つのMASKへ置換します。Decoderは正解の接頭辞から次Tokenを選ぶので、Bを出した後Cを出す段階、さらにDへ進む段階も学びます。MLMのように入力のMASK位置で答えIDを一つ分類するだけでは、欠落区間の長さを表現できません。訓練では元の列をずらしてDecoderへ与え、全正解位置の対数尤度を合計します。
+
+語順を学ぶために文単位の並べ替えなど別のノイズも試せます。Table 1では同程度のモデルを同じBooks/Wikipediaの1Mステップ条件で訓練し、どの壊し方がタスクに有利かを比較しています。著者の最終構成は文並べ替えとtext infillingを併用しました。
+
+## 要約では入力を再び壊すのか？
+
+事前学習後の要約では、Encoderへ元の記事、Decoderの正解へ短い要約を与えます。復元で学んだ読解と生成の経路を使いつつ、出力内容は新しい課題で変わります。著者は対話・要約などの生成評価で改善を示しました。復元できることは、生成内容の事実性や原文への忠実さの保証にはならないため、ROUGE等とは別に照合します。

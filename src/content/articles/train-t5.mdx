@@ -1,0 +1,39 @@
+---
+uid: "paper:train-t5"
+kind: "paper"
+title: "T5は分類と翻訳をどのように同じ学習手順へ載せたか"
+description: "課題の入出力を文字列にそろえ、欠落したspanだけを生成する事前学習を追う。"
+domains: ["architectures","data"]
+aliases: ["t5"]
+year: 2019
+originalTitle: "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer"
+authors: "Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, Peter J. Liu"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:1910.10683"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:chat-template"]
+related: [{"id":"paper:train-bart","reason":"全文復元と欠落区間の復元を比べる"}]
+sources: [{"title":"Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer","url":"https://arxiv.org/pdf/1910.10683v4","locator":"§2–3、Table 1–2、span-corruption例とC4"}]
+---
+
+
+## ラベルごとに分類ヘッドを作らず、答えを文章にする
+
+T5の研究は、様々なNLP課題の入出力をテキストに統一し、同じEncoder–Decoderで転移学習の条件を比較しました。分類なら出力をクラス名、翻訳なら訳文とし、入力の接頭辞で課題を示します。形式の統一だけでなく、前処理した大規模コーパスC4、目的関数、モデル構造、学習規模を系統的に比較したことが中心です。
+
+## 消した二つの区間に別の目印を付ける
+
+| 教育例 | Token列 |
+|---|---|
+| 元 | A B C D E F |
+| Encoderが読む | A 〈X〉 D 〈Y〉 F |
+| Decoderの復元列 | 〈X〉 B C 〈Y〉 E 〈Z〉 |
+
+目印〈X〉〈Y〉は異なるsentinelです。〈Z〉は最後の境界を示す説明用記号で、実際のEOS処理とは区別します。全文を復元する場合と比べ、見えているAやDをDecoderで再出力する必要がありません。語彙軸のスコアを正解IDの交差エントロピーで評価する点は、分類名を生成するときとも共通です。
+
+例として二値分類の正解名が2 Tokenに分割され、その条件付き確率が0.8と0.5なら、列の確率は0.4です。名前を変えれば分割や確率も変わるので、生成文字列をラベルへ戻す規則を固定します。
+
+## 比較を一つの設定にまとめた意義
+
+原論文はベースラインのデータ、訓練量、評価法を定め、Encoder–Decoder、言語モデル型、ノイズ除去目的などを比較しました。Table 2の検討ではノイズ除去型Encoder–Decoderが複数タスクで良好でした。大規模化した最終成績には構造だけでなく、データ・計算量・マルチタスク訓練も寄与し得ます。新課題に転用する際は、出力形式の誤りと知識の誤りを別に数えます。

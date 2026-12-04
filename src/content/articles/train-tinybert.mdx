@@ -1,0 +1,36 @@
+---
+uid: "paper:train-tinybert"
+kind: "paper"
+title: "TinyBERTはどの層を教師に選び、何を二段階で蒸留するのか"
+description: "層対応・幅合わせ・Attentionの照合を、一般コーパスとタスクデータで使い分ける。"
+domains: ["compression","posttraining"]
+aliases: ["tinybert"]
+year: 2019
+originalTitle: "TinyBERT: Distilling BERT for Natural Language Understanding"
+authors: "Xiaoqi Jiao, Yichun Yin, Lifeng Shang, Xin Jiang, Xiao Chen, Linlin Li, Fang Wang, Qun Liu"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:1909.10351"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:decoder-stack"]
+related: [{"id":"paper:train-distilbert","reason":"事前学習時の蒸留との違いを比べる"}]
+sources: [{"title":"TinyBERT: Distilling BERT for Natural Language Understanding","url":"https://arxiv.org/pdf/1909.10351v5","locator":"§2–3、general/task-specific distillation、Tables 1–3"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 最後の分類結果だけで4層を教えられる？
+
+TinyBERTは小さいTransformerのEmbedding、Attention、隠れ状態、出力をTeacherへ近づけます。まず一般コーパスでTeacherの内部の処理を移し、次に特定タスクへFine-tuningしたTeacherから、拡張したタスクデータでもう一度学びます。後段にはタスク固有の判断が入ります。
+
+## 小さい行列を大きい行列と比較する
+
+教育例で4層のStudentと12層のTeacherを等間隔に対応させるなら、Studentの1、2、3、4層目にTeacherの3、6、9、12層目を割り当てます。2 Token、Student幅2、Teacher幅3では隠れ状態は[2,2]と[2,3]。そのまま引けないので学習用の投影Wを[2,3]にします。
+
+<Formula tex={String.raw`L_{\rm hid}=\operatorname{MSE}(H_sW,H_t)`} />
+
+Attentionの位置対はToken数が同じなら2×2で比較できます。原論文はSoftmax前のAttentionスコアも蒸留対象にしました。幅を合わせるための学習用投影まで、タスク推論で毎回必要になるわけではありません。
+
+## どの段階が効いたか
+
+著者は一般蒸留、タスク蒸留、データ拡張を取り除く比較を行いました。GLUEテストの4層TinyBERTは教師BERT-baseの集約成績の96.8%以上を保持し、報告条件では7.5倍小さく9.4倍速いモデルでした。6層版の結果とは別です。Teacherより浅いモデルでどの層を対応させるか、一般文とタスク文の分布がどう違うかによって再現条件が変わります。

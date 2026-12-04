@@ -1,0 +1,38 @@
+---
+uid: "paper:train-cyclical"
+kind: "paper"
+title: "Cyclical Learning Ratesは上限と下限をどう探索するか"
+description: "短いrange testと、本訓練中の三角形スケジュールの役割を分ける。"
+domains: ["optimization","evaluation"]
+aliases: ["cyclical"]
+year: 2015
+originalTitle: "Cyclical Learning Rates for Training Neural Networks"
+authors: "Leslie N. Smith"
+version: "arXiv v6（初出年で分類）"
+identifiers: ["arxiv:1506.01186"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:scale-training","lesson:evaluation"]
+related: [{"id":"paper:train-sgdr","reason":"余弦型の再スタートとの違いを確認する"}]
+sources: [{"title":"Cyclical Learning Rates for Training Neural Networks","url":"https://arxiv.org/pdf/1506.01186v6","locator":"§3、LR range test、Table 1と画像分類の比較"}]
+---
+
+
+## たった一つの最適な学習率を選ぶ必要がある？
+
+大きすぎれば損失が発散し、小さすぎれば進みません。Smithは一つの値に固定せず、実用的な下限と上限の間を往復させる方法を検討しました。大きな歩幅で移動できる段階と、小さな歩幅で落ち着く段階を一つの周期に含めます。
+
+## 上限を探す試走と、本番の更新を区別する
+
+最初に小さな値から学習率を徐々に上げ、どの範囲で損失が下がり、どこで不安定になるかを短い試走で調べます。このrange testそのものが本番で繰り返す波形ではありません。選んだ範囲を使って訓練を始めます。
+
+| 教育例のstep | 0 | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|---:|
+| 三角形の学習率 | .01 | .03 | .05 | .03 | .01 |
+| 勾配2で引く量 | .02 | .06 | .10 | .06 | .02 |
+
+上昇に2 step、下降に2 stepを割いた例です。triangular2では周期ごとに最大振幅を半分へ減らすなど、複数の変種があります。学習率が周期的でも勾配が同じでなければ重みの軌跡は周期的にはなりません。
+
+## 実測の読み方
+
+著者はCIFARとImageNetの分類で、固定あるいは段階的に変更する学習率と比べ、少ない反復でも同程度か高い精度に達する設定を報告しました。上限はOptimizer、バッチ、ネットワークに依存します。試走で一度下がった訓練Lossが未知データでも最良という意味ではないので、候補範囲と本訓練の検証曲線を分けて残します。

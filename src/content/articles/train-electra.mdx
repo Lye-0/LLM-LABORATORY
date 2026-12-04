@@ -1,0 +1,38 @@
+---
+uid: "paper:train-electra"
+kind: "paper"
+title: "ELECTRAは隠した語を埋めた後、何を全位置で予測するか"
+description: "小さな生成器が作る置換文を、識別器が元の文と照合する事前学習。"
+domains: ["representations","data"]
+aliases: ["electra"]
+year: 2020
+originalTitle: "ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators"
+authors: "Kevin Clark, Minh-Thang Luong, Quoc V. Le, Christopher D. Manning"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2003.10555"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:loss"]
+related: [{"id":"paper:bert","reason":"一部の位置だけを語彙分類するMLMと比べる"}]
+sources: [{"title":"ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators","url":"https://arxiv.org/pdf/2003.10555v1","locator":"§2–4、Fig. 1、Tables 1–2"}]
+---
+
+
+## 穴だけに損失を掛けるのはもったいない？
+
+BERTのMLMは選んだ位置の元Tokenを語彙から当てます。ELECTRAはまず小さな生成器で穴を埋め、より大きい識別器に「この位置のTokenは元の文と一致するか」を全位置で予測させます。下流の分類などへ渡すのは基本的に識別器です。
+
+| 位置 | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| 元の教育例 | 犬 | が | 庭 | へ |
+| 生成器への入力 | MASK | が | MASK | へ |
+| 識別器への入力 | 猫 | が | 庭 | へ |
+| 元と一致するラベル | 0 | 1 | 1 | 1 |
+
+位置2は生成対象に選んだものの、たまたま元と同じ語を生成したので一致です。位置0で一致確率を0.2としたら、正解は不一致なので損失は −ln(1−0.2)≈0.223。長さ4の全位置から二値分類の信号が得られます。
+
+## 生成器も識別器をだますよう学ぶ？
+
+生成器は通常のMLM損失で元のTokenを学習します。サンプルした離散Tokenを通じて識別損失を逆伝播するGAN訓練ではありません。識別器が単なる誤字を見つけるだけにならないよう、文脈に合いそうな誤答を小さな言語モデルから得る点が重要です。大きすぎる生成器は計算費と課題の難しさを変えます。
+
+著者はモデルサイズ・訓練データ・計算量を考慮してGLUEなどで評価し、小さなモデルで特に効率の利点を確認しました。1 GPU・4日で訓練した構成が、より多くの事前学習計算を使ったGPTのGLUE成績を上回ったという比較です。識別器は次Tokenを出すための語彙生成器ではないため、この結果をそのまま生成能力の優劣とは読めません。

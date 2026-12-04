@@ -1,0 +1,36 @@
+---
+uid: "paper:train-radam"
+kind: "paper"
+title: "RAdamは最初の数回だけ更新式を変える理由をどう説明したか"
+description: "二乗勾配の見積もりの不確かさから、初期の適応更新とwarmupを比較する。"
+domains: ["optimization","foundations"]
+aliases: ["radam"]
+year: 2019
+originalTitle: "On the Variance of the Adaptive Learning Rate and Beyond"
+authors: "Liyuan Liu, Haoming Jiang, Pengcheng He, Weizhu Chen, Xiaodong Liu, Jianfeng Gao, Jiawei Han"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:1908.03265"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:scale-training"]
+related: [{"id":"paper:adam","reason":"バイアス補正との役割の違いを確かめる"}]
+sources: [{"title":"On the Variance of the Adaptive Learning Rate and Beyond","url":"https://arxiv.org/pdf/1908.03265v4","locator":"§3–4、Algorithm 2、Table 1"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 平均を補正しても、観測が1個しかない
+
+Adamはゼロ初期化の影響を補正します。しかし勾配を一回見ただけで、その座標の典型的な大きさが判明するとは限りません。RAdamの研究は、特に初期の適応的な逆RMSの分散に注目しました。学習率を少しずつ上げるwarmupが効く理由の一つを、分母の推定の不安定さに求めています。
+
+## バイアスと分散の違いを小さく見る
+
+ある座標の勾配の絶対値が1または3だとします。二乗の期待値は5でも、最初の1件だけで作る逆RMSは1か1/3です。どちらもゼロからの平均補正をした後の値です。勾配の大きさの観測が増えるほど典型的な分母を推定しやすくなります。
+
+<Formula tex={String.raw`\rho_\infty=2/(1-\beta_2)-1,\quad \rho_t=\rho_\infty-\frac{2t\beta_2^t}{1-\beta_2^t}`} />
+
+これは移動平均が持つ情報量に対応する量です。β₂=0.9ならρ∞=19、t=1ではρ₁=1。初期は適応分母の使用を見送り、補正した一次モーメントで進みます。十分な長さになったら分散に応じた係数を掛けて適応更新へ移ります。単に学習率を固定の直線で上げる方式とは切替の根拠が異なります。
+
+## 全ての比較でSGDを上回ったか？
+
+原論文Table 1のCIFAR-10分類精度はAdam 90.54%、RAdam 91.38%、SGD 91.51%です。初期の安定化が同じ実験のすべてのベースラインを抜くとは限りません。著者は言語モデリング・翻訳でも検討しました。実際のLLMのwarmupには活性やバッチの変化なども関わり得るため、この仮説だけであらゆる不安定さを説明することはできません。
