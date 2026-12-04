@@ -51,14 +51,14 @@ with (HERE / 'PHASE3_3_CATALOG.tsv').open('w', encoding='utf-8', newline='') as 
         domain = (entry.get('domains') or ['foundations'])[0]
         year = entry.get('year', '—')
         source = '—'
-        original_title = ''
+        original_title = '—'
         if kind == '論文':
             parser = Bibliography()
             parser.feed((DIST / urlsplit(url).path.strip('/') / 'index.html').read_text('utf-8'))
             original_title = ' '.join(parser.title.split())
             assert parser.source and original_title, url
             source = parser.source
-        secondary = ', '.join(entry.get('domains', [])[1:])
+        secondary = ', '.join(entry.get('domains', [])[1:]) or '—'
         table.writerow([kind, mode, domain, year, entry['id'], entry['title'], url, source,
                         original_title, secondary])
         groups[(kind, mode)] += 1
