@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-unilmv2"
+kind: "paper"
+title: "UniLMv2の擬似マスクは、何を見せて何を隠すか"
+description: "複数の欠損を同時に当てる学習と、一部の答えに条件づける学習を同じ例で比べる。"
+domains: ["architectures","data"]
+aliases: ["unilmv2","UniLMv2: Pseudo-Masked Language Models for Unified Language Model Pre-Training"]
+year: 2020
+originalTitle: "UniLMv2: Pseudo-Masked Language Models for Unified Language Model Pre-Training"
+authors: "Hangbo Bao, Li Dong, Furu Wei, Wenhui Wang, Nan Yang, Xiaodong Liu, Yu Wang, Songhao Piao, Jianfeng Gao, Ming Zhou, Hsiao-Wuen Hon"
+version: "arXiv v1を参照。ICML 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2002.12804"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v119/bao20a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-unilm"]
+related: [{"id":"paper:train-spanbert","reason":"連続区間をまとめて隠す別目的を確認する"}]
+sources: [{"title":"UniLMv2: Pseudo-Masked Language Models for Unified Language Model Pre-Training","url":"https://arxiv.org/pdf/2002.12804v1","locator":"§3、Tables 1–2、Figure 4、pseudo-masked LM"},{"title":"ICML 2020 掲載記録","url":"https://proceedings.mlr.press/v119/bao20a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「赤い」と「花」の両方を隠したあと、先に当てた語を利用できるか？
+
+通常のmasked LMは、見えている文脈から複数の穴の各語を当てます。互いに強い関係があっても、同じForwardで一つの予測が他の予測の正解語そのものに条件づけられるわけではありません。UniLMv2は、一部の予測では先に回復するターゲット集合を文脈に入れ、部分的に自己回帰的な目的も学びます。
+
+<Matrix corner="教育例・穴の順序を指定" columns={["共通の文脈","赤い の語の正体","花 の語の正体"]} rows={["独立予測で花","まず赤いを予測","次に花を予測"]} cells={[["読む","隠す","隠す"],["読む","隠す","隠す"],["読む","読む","隠す"]]} emphasis={[[0],[0],[0,1]]} caption="最後の行だけ、先の集合の正解内容に条件づける。因数分解の順序は文中の左から右に固定する必要はなく、同じ段の複数位置は一緒に予測できる。" />
+
+擬似マスクはターゲット位置を示す予測用の位置で、正解語とは異なる表現です。論文は通常のマスクに加え擬似マスクを用意し、Attentionの許可範囲で目的ごとの条件を分け、一つのForwardで計算を共有します。位置を知ることと、その位置の語の正体を知ることを区別するのが核心です。学習で正解語を使って条件を揃えても、推論で未知の正解を入力することはできません。
+
+## 何を比較した？
+
+原論文Table 2はBASEサイズの同条件区分でSQuADの予測などを比較し、位置表現や学習目的を外した変化も載せています。例えば同表のSQuAD 1.1 F1はUniLMv2 93.1、相対位置を除く条件93.0。全体の改善を擬似マスクだけに帰せないため、モデル規模とどの構成を除いた比較かを確かめます。

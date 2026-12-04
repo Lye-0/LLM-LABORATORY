@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-label-visibility"
+kind: "technology"
+title: "予測対象のうち、元のTokenが実際に見えている割合を数える"
+description: "マスクに選んだ数、入力が変わった数、Lossの教師数の三つを、80・10・10の内訳で分ける。"
+domains: ["data","architectures"]
+aliases: ["BERT masking policy","selected but unchanged","masked token corruption"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-maskrate","reason":"壊す割合と予測する割合を分ける実験へ進む"}]
+sources: [{"title":"BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding","url":"https://aclanthology.org/N19-1423/","locator":"§3.1、80/10/10のMLM訓練目的"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 1,000位置の15%を予測するなら、150か所にMASKが表示される？
+
+選択された150位置すべての元のToken IDを教師にするとします。BERTの条件付き抽選では、その中の80%をmask記号、10%をランダム語、10%は元のままにします。以下は期待される内訳で、各バッチに厳密に同じ数が出る規則ではありません。
+
+<Matrix corner="分類" columns={["期待位置数","入力で見えるもの","Lossの教師"]} rows={["mask","ランダム","選ぶがそのまま","未選択"]} cells={[["120","mask記号","元ID"],["15","ランダムID","元ID"],["15","元ID","元ID"],["850","元ID","対象外"]]} emphasis={[[0],[2],[1,2],[]]} caption="入力のmask記号は全体の約12%。元IDの予測対象は全体の15%。元IDのままの15位置もLossに含まれる。" />
+
+たとえば一様なランダム語への置換で元のIDと一致することを許せば、入力内容が実際に変わった数は120＋15よりさらに少なくなり得ます。語彙サイズをVとした理想化では、選ばれたランダム位置のうち平均15/Vか所が偶然一致します。元語を除外して抽選する実装ならこの項は0です。
+
+観測ログで「mask率」を比較する際には、mask IDを数えたのか、損失対象のラベルを数えたのか、破損前後のID差を数えたのかを明示します。この区別により、近い見かけの数値でも学習信号が異なる設定を再現できます。

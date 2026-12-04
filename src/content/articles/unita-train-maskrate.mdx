@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-maskrate"
+kind: "paper"
+title: "Masked LMで40%隠すと、難しさと教師の数が同時に変わる"
+description: "隠す位置数とLossで採点する位置数を別々に数え、15%が一律の最適値にならない理由を読む。"
+domains: ["data","optimization"]
+aliases: ["maskrate","Should You Mask 15% in Masked Language Modeling?"]
+year: 2022
+originalTitle: "Should You Mask 15% in Masked Language Modeling?"
+authors: "Alexander Wettig, Tianyu Gao, Zexuan Zhong, Danqi Chen"
+version: "arXiv v3を参照。EACL 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2202.08005"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.eacl-main.217/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-mass","reason":"一続きの欠損を復元する設計を見る"}]
+sources: [{"title":"Should You Mask 15% in Masked Language Modeling?","url":"https://arxiv.org/pdf/2202.08005v3","locator":"§3–5、corruption rateとprediction rateの切り分け"},{"title":"EACL 2023 掲載記録","url":"https://aclanthology.org/2023.eacl-main.217/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import CorruptionBudget from '../../components/articles/CorruptionBudget.astro';
+
+## マスクを増やすと、何が難しくなり、何が増える？
+
+推測に使える文脈が減ります。一方、一度のForwardで答え合わせするTokenは増えます。元来のBERTに使われた15%という値だけを40%へ変える比較では、この二つの変化が同時に起きます。そこで率を切り分けます。
+
+<CorruptionBudget />
+
+20位置で3個のみ隠して採点すれば、読む側に17位置、採点3位置。8個隠すが3個だけ採点なら、読む側12位置・採点数3。最後に同じ8個を隠し8個すべて採点すると、見える入力は同じでも教師が増えます。この設計ではどの二条件を引くかで、文脈不足と教師増加の効果を個別に診断できます。全条件で同じToken化・訓練予算を使うことも大切です。
+
+## 何が一律の推奨値を妨げるか
+
+原論文のBERT-large規模では40%が15%よりGLUE・SQuADで良好、80%という高い設定でも参照性能の約95%を保つ条件を報告しました。これは各位置で95%の正答率を出した意味ではありません。連続区間や関連語をまとめて隠すと、同じ比率でも残る手掛かりが異なります。80-10-10のように対象の一部に元の語を残すと、「採点対象」「実際に内容が壊れた位置」「特別なmask記号に替えた位置」がさらに一致しなくなる点にも注意します。

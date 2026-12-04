@@ -1,0 +1,38 @@
+---
+uid: "paper:unita-train-mass"
+kind: "paper"
+title: "MASSでは、隠した範囲がDecoderの宿題になる"
+description: "同じ文章の見えている部分をEncoderへ、欠けた連続区間だけを条件付き予測の対象へ振り分ける。"
+domains: ["data","architectures"]
+aliases: ["mass","MASS: Masked Sequence to Sequence Pre-training for Language Generation"]
+year: 2019
+originalTitle: "MASS: Masked Sequence to Sequence Pre-training for Language Generation"
+authors: "Kaitao Song, Xu Tan, Tao Qin, Jianfeng Lu, Tie-Yan Liu"
+version: "arXiv v5を参照。ICML 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1905.02450"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v97/song19d.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:train-bart","reason":"壊した入力から文全体を復元する目的と比べる"}]
+sources: [{"title":"MASS: Masked Sequence to Sequence Pre-training for Language Generation","url":"https://arxiv.org/pdf/1905.02450v5","locator":"§3、Figure 1、翻訳とmask lengthの実験"},{"title":"ICML 2019 掲載記録","url":"https://proceedings.mlr.press/v97/song19d.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 翻訳の対訳を使う前に、EncoderとDecoderの協力を学べるか？
+
+一つの文章から**連続した区間**を取り除きます。Encoderは区間の外側を読み、Decoderは取り除いたTokenを順に復元します。全Tokenをそのままコピーするだけでは解けず、元の文の文脈をEncoderから受け取る役割が生まれます。
+
+<Matrix corner="元の列" columns={["A","B","C","D","E"]} rows={["Encoderに与える","Decoderの予測対象","2番目の予測で分かるもの"]} cells={[["A","B","隠す","隠す","E"],["—","—","C","D","—"],["外側","外側","正解Cを入力済","まだ未知","外側"]]} emphasis={[[],[2,3],[2]]} caption="教育例の標的は中央2個。Dを当てる時点で正解Cを使うteacher forcing。Encoderの入力でC/Dの語の正体を見せない。" />
+
+## 二つの穴は独立に埋めない
+
+<Formula tex={String.raw`p(C,D\mid X)=p(C\mid X)\,p(D\mid X,C)`} />
+
+既知の外側をX=(A,B,E)とまとめました。Cに0.5、Cを正しく与えたときのDに0.8を割り当てれば、正解区間全体の確率は0.4。右側のEはEncoderの文脈として最初から読めます。翻訳推論で正解の訳文の未来を見てよいという意味ではありません。隠す区間がほぼ全文ならEncoderに手掛かりが少なく、極端に短いとDecoderが長い依存関係を練習しづらくなります。
+
+## 事前学習後に何を試したか
+
+著者は対訳のない条件を含む翻訳、要約、応答生成の3種8データセットで調べました。教師なし英仏翻訳の報告は37.5 BLEU。これはマスク区間の正解率ではなく、事前学習の後に訳文生成へ利用したシステムの値です。言語方向・データと他の訓練手順を合わせて比較します。

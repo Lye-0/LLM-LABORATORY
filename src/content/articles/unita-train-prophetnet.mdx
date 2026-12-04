@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-prophetnet"
+kind: "paper"
+title: "ProphetNetは一つ先と二つ先をどう同時に予測するか"
+description: "同じprefixから異なる未来位置を採点する訓練と、推論の一歩を分けて読む。"
+domains: ["architectures","data"]
+aliases: ["prophetnet","ProphetNet: Predicting Future N-gram for Sequence-to-Sequence Pre-training"]
+year: 2020
+originalTitle: "ProphetNet: Predicting Future N-gram for Sequence-to-Sequence Pre-training"
+authors: "Weizhen Qi, Yu Yan, Yeyun Gong, Dayiheng Liu, Nan Duan, Jiusheng Chen, Ruofei Zhang, Ming Zhou"
+version: "arXiv v3を参照。Findings of EMNLP 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2001.04063"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.findings-emnlp.217/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-mass","reason":"連続区間を予測するときの条件の違いを比べる"}]
+sources: [{"title":"ProphetNet: Predicting Future N-gram for Sequence-to-Sequence Pre-training","url":"https://arxiv.org/pdf/2001.04063v3","locator":"§2–3、Figure 1、Tables 1–2"},{"title":"Findings of EMNLP 2020 掲載記録","url":"https://aclanthology.org/2020.findings-emnlp.217/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 次の一語だけが分かりやすい文章では、何が抜ける？
+
+通常のDecoder学習では、各位置で直後の正解Tokenを予測します。近くの表現に強い相関があると、先の展開に使える情報まで持つ必要が弱くなるかもしれません。ProphetNetは同じprefixから直後だけでなく、さらに先のTokenも予測するfuture n-gramの目的を加えます。
+
+<Matrix corner="見えているprefix" columns={["予測stream 1","予測stream 2"]} rows={["A","A B","A B C"]} cells={[["B","C"],["C","D"],["D","E"]]} emphasis={[[0,1],[],[]]} caption="n=2の教育例。1行目の2番目の予測では正解Bをまだ見ていない。次行で初めてBが既知になる。各欄の語は入力内容でなくLossの教師。" />
+
+主streamが既知のToken列の情報を持ち、予測streamが未来の対象位置を識別する位置情報を使って、それぞれ語彙分布を出します。例えばprefix AでBの確率0.5、Cの確率0.2なら、両方の負の対数確率が訓練に寄与します。0.2はp(C|A)に相当し、Bを見せてから測るp(C|A,B)ではありません。先の語も監督することと、推論時に常にn語を並列に確定できることは別です。
+
+## どの比較が提案を支える？
+
+論文は16 GBと160 GBのコーパス設定を使い、要約・質問生成を比較しました。Gigaword要約のTable 2はProphetNetのROUGE-L 36.57、UniLM 35.75、MASS 35.96。ROUGE-Lは生成要約と参照の系列の重なりで、2番目の予測streamだけの訓練正答率ではありません。データ規模やマスク方式などが違う手法間の差は、未来予測だけの寄与と分けます。
