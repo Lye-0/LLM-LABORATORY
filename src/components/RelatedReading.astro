@@ -1,5 +1,6 @@
 ---
 import type { Entry, Registry } from '../lib/article-registry';
+import { domains } from '../data/article-types';
 import { withBase } from '../lib/paths';
 
 interface Props { record: Entry; catalog: Registry }
@@ -23,19 +24,25 @@ for (const id of catalog.related.get(record.id) ?? []) {
 }
 const sections = Object.entries(groups).filter(([, entries]) => entries.length);
 const initial = 3;
+function caption(entry: Entry) {
+  const reason = catalog.bylines.get(record.id + '|' + entry.id);
+  if (reason && !['前提教材', 'この教材から進む', 'この論文を含む研究関係図', '関連する' + entry.kind].includes(reason)) return reason;
+  const domain = entry.domains?.[0] as keyof typeof domains | undefined;
+  return [entry.kind, domain && domains[domain], entry.year].filter(Boolean).join(' · ');
+}
 ---
 {sections.length > 0 && <aside aria-label="関連資料" data-pagefind-ignore>
   {sections.map(([heading, entries]) => <section>
     <h2>{heading}</h2>
     <ul>{entries.slice(0, initial).map(entry => <li>
       <a href={withBase(entry.url)}>{entry.title}</a>
-      <small>{catalog.bylines.get(record.id + '|' + entry.id)}</small>
+      <small>{caption(entry)}</small>
     </li>)}</ul>
     {entries.length > initial && <details>
       <summary>{heading}をさらに見る（{entries.length - initial}件）</summary>
       <ul>{entries.slice(initial).map(entry => <li>
         <a href={withBase(entry.url)}>{entry.title}</a>
-        <small>{catalog.bylines.get(record.id + '|' + entry.id)}</small>
+        <small>{caption(entry)}</small>
       </li>)}</ul>
     </details>}
   </section>)}
