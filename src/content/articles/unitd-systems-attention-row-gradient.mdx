@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-attention-row-gradient"
+kind: "technology"
+title: "AttentionのBackwardで、各Valueと出力との差がスコアの勾配に現れる理由"
+description: "二候補のSoftmaxを通して、出力を一定にする共通シフトの勾配と、行の保存・再計算の関係を検算する。"
+domains: ["systems","optimization"]
+aliases: ["attention backward row sum","softmax Jacobian vector product"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-rabe","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Self-attention Does Not Need $O(n^2)$ Memory","url":"https://arxiv.org/pdf/2112.05682","locator":"Differentiationと数値安定なAttention行の復元"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+あるQueryの重みをp=(0.25,0.75)、Valueをv=(2,6)、出力をその加重和O＝5とします。損失をOそのものとするなら、確率に対する勾配はvです。logit sを一つ増やすと他の候補の確率も下がるので、logitに対する勾配はpⱼ(vⱼ−O)になります。
+
+<EvaluationMarks axes={["pⱼ","vⱼ−O","sⱼへの勾配"]} rows={[{"label":"候補0","cells":["0.25","2−5＝−3",{"text":"−0.75","focus":true}]},{"label":"候補1","cells":["0.75","6−5＝1",{"text":"＋0.75","focus":true}]}]} caption="勾配の和は0。全スコアに同じ定数を足す方向でSoftmaxの結果が変わらないことと対応する。" />
+
+ベクトルValueで上流勾配gを受ける場合は差をgとの内積へ変え、dL/dsⱼ＝pⱼ gᵀ(vⱼ−O)です。保存コストを減らす設計ではpⱼが必要な区間を再計算し、行ごとのOや正規化値を使えます。実際の自動微分が全スコアを一時保存してしまえばForwardのメモリ節約がBackwardに引き継がれないので、両方の実測が要ります。

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-attention-summary-rebase"
+kind: "technology"
+title: "Attentionの部分平均に、そのまま平均を掛けてよいか"
+description: "二つのブロックが別の最大logitを基準に持つとき、分子・分母を同じ指数基準へ移す。"
+domains: ["systems","optimization"]
+aliases: ["online attention merge","value numerator rescaling"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-rabe","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Self-attention Does Not Need $O(n^2)$ Memory","url":"https://arxiv.org/pdf/2112.05682","locator":"chunked summaryと数値安定化"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+ブロックAで最大スコア0、局所の指数和2、Valueの重み付き分子8、Bで最大スコアln2、局所の指数和1、分子10とします。各ブロックだけで見ると平均は4と10です。合成するとき、Aの質量はBの基準へ直します。
+
+<EvaluationMarks axes={["元の最大","再スケール係数","共通基準での分母","共通基準での分子"]} rows={[{"label":"A","cells":["0","exp(0−ln2)＝0.5","1","4"]},{"label":"B","cells":["ln2","1","1","10"]},{"label":"合成","cells":["ln2","—","2",{"text":"14","focus":true}]}]} caption="全体の値は14/2＝7。局所分母2と1をそのまま使う誤った重み付けだと(8＋10)/(2＋1)＝6。" />
+
+この例では偶然、二つの平均の単純平均も7ですが、Bの局所分母と分子を2倍にすると、局所平均10は同じでも全体は(4＋20)/(1＋2)＝8です。部分平均だけで全体を作るには、同じ尺度で比較した各ブロックの質量がさらに必要です。

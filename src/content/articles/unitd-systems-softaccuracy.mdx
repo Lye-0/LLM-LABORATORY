@@ -1,0 +1,32 @@
+---
+uid: "paper:unitd-systems-softaccuracy"
+kind: "paper"
+title: "実数では同じSoftmaxの式が、低精度で違う答えを返す理由"
+description: "最大値を引く式、分母を直接割る式、対数を経由する式を比較し、overflowと丸め誤差を区別する。"
+domains: ["systems","foundations"]
+aliases: ["softaccuracy","Accurate Computation of the Log-Sum-Exp and Softmax Functions"]
+year: 2019
+originalTitle: "Accurate Computation of the Log-Sum-Exp and Softmax Functions"
+authors: "Pierre Blanchard, Desmond J. Higham, Nicholas J. Higham"
+version: "2019年初稿、IMA Journal of Numerical Analysis 2021掲載研究の著者本文"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://academic.oup.com/imajna/article/41/4/2311/5893596"}
+identifiers: ["arxiv:1909.03469","doi:10.1093/imanum/draa038"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Accurate Computation of the Log-Sum-Exp and Softmax Functions","url":"https://arxiv.org/pdf/1909.03469","locator":"§2–5、conditioningとrounding error・数値実験"}]
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-systems-onlinesoft","reason":"メモリ走査回数を減らす別の問いへ進む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きいlogitから最大を引くと、小さい誤差まで消せる？
+
+二つのlogitが1000と999なら、exp(1000)を直接計算する必要はありません。最大1000を引けば指数は1とexp(−1)になり、同じ確率を安全な範囲の数から求められます。ところが実数上等しい表式同士でも、丸めや打消しは異なります。著者らは関数の入力自体に対する感度と、選んだ計算法の丸め誤差を分けて分析しました。
+
+<Formula tex={String.raw`m=\max_i x_i,\quad s=\sum_j e^{x_j-m},\quad \ell=m+\log s,\quad p_i=\frac{e^{x_i-m}}s=e^{x_i-\ell}`} />
+
+<EvaluationMarks rowHeading="計算" axes={["教育例","有限精度で気を付ける場所"]} rows={[{"label":"シフトして割る","cells":["1/(1+e⁻¹)≈0.73106","分子・分母は1付近"]},{"label":"LSEを作り引き直す","cells":["exp(1000−1000.31326…)",{"text":"1000付近で小さい端数を丸める","focus":true}]}]} caption="例えば教育用にLSEを1000.3へ丸めるとexp(−0.3)≈0.74082。本来の確率とずれる。" />
+
+原論文では誤差上界と複数の精度での数値実験から、最大を引く方法は無シフト式と似た精度でoverflowを防ぎやすく、シフト後に分母で割るSoftmaxのほうが、division-free版より通常正確であると論じました。どの入力でも必ず同じ差が出るわけではありません。また、入力が保存された時点で1000と999の区別を失っていれば、後段の安定な計算法だけで元の違いは回復できません。

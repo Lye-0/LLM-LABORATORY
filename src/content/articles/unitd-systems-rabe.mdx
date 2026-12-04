@@ -1,0 +1,31 @@
+---
+uid: "paper:unitd-systems-rabe"
+kind: "paper"
+title: "全位置を参照するAttentionで、全スコア行列を保存しない方法"
+description: "Query一つの重み付き平均をブロックごとの要約から復元し、時間と作業用メモリの違いを追う。"
+domains: ["systems","inference","attention"]
+aliases: ["rabe","Self-attention Does Not Need $O(n^2)$ Memory"]
+year: 2021
+originalTitle: "Self-attention Does Not Need $O(n^2)$ Memory"
+authors: "Markus N. Rabe, Charles Staats"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2112.05682"}
+identifiers: ["arxiv:2112.05682"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Self-attention Does Not Need $O(n^2)$ Memory","url":"https://arxiv.org/pdf/2112.05682","locator":"§2–4、chunked summary・stable differentiation・sequence 16,384"}]
+prerequisites: ["lesson:attention"]
+related: [{"id":"paper:unitd-systems-onlinesoft","reason":"指数の基準が変わるときの分母更新を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二次個のスコアを計算するのと、二次個を同時に保存するのは同じ？
+
+Query一つが全Keyを参照するとき、出力は分母Σexp(score)と分子Σexp(score)×Valueの比です。一部だけ計算しても、両方の和を保持すれば次のKey群と合わせられます。RabeとStaatsは数値安定なブロック合成と、逆伝播でも大きな中間行列を残さない方法を示しました。
+
+<EvaluationMarks axes={["指数質量","Value","分子","分母"]} rows={[{"label":"Key群A","cells":["2,1","1,4","2×1＋1×4＝6","3"]},{"label":"Key群B","cells":["1","3","1×3＝3","1"]},{"label":"全体","cells":["—","—",{"text":"9","focus":true},"4"]}]} caption="教育例の出力は9/4＝2.25。両群の平均2と3をそのまま平均すると2.5となり、各群の質量を失ったため元へ戻れない。" />
+
+一般には各群が異なる最大スコアを使います。大きいほうの最大にそろえるため、分子と分母の**両方**に同じ補正係数を掛けてから足します。全Queryに対してKeyを走査すれば参照の計算回数は依然として系列長の二乗です。入力・出力Tensorが占める量と、Attention固有の追加作業領域も分けて数えます。
+
+著者は理論的な低メモリ構成のほかにアクセラレータ向けの実用的なブロック版を検討し、系列長16,384でself-attentionの追加メモリを推論で59分の1、微分で32分の1と報告しました。全LLMのメモリや演算時間が同じ比率で減った数字ではありません。

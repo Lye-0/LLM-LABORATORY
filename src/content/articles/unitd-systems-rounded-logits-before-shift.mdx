@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-rounded-logits-before-shift"
+kind: "technology"
+title: "Softmaxの前にlogitを丸めると、あとから安定化しても何を失うか"
+description: "同じスコア差でも、入力を粗い精度へ保存する時点と最大値を引く時点の順序で確率が変わる例を追う。"
+domains: ["systems","optimization"]
+aliases: ["input rounding","softmax shift precision"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-softaccuracy","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Accurate Computation of the Log-Sum-Exp and Softmax Functions","url":"https://arxiv.org/pdf/1909.03469","locator":"入力摂動・condition numberとevaluation algorithm"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+元のlogitは(256,257)。実数では差1が残るため二番目の確率は約0.731です。BF16では[256,512)の区間で隣接間隔が2。最近偶数丸めでは257は256に落ちます。
+
+<EvaluationMarks axes={["最初の操作","次の操作","二番目の確率"]} rows={[{"label":"高精度で最大を引く","cells":["(−1,0)を得る","−1と0をBF16に保存",{"text":"約0.731","focus":true}]},{"label":"先に粗い型へ保存","cells":["(256,256)へ丸める","最大を引いて(0,0)",{"text":"0.5","focus":true}]}]} caption="標準のBF16・最近偶数の教育例。実装の演算dtype、蓄積dtype、Tensorを書き戻すdtypeは区別する。" />
+
+大きな正数を指数へ直接入れないことと、差分を最初から保存するための十分な仮数を持つことは別の問題です。結果が不自然な場合はSoftmax直前のTensorを調べ、入力ですでに二つの値が同じなのか、実装の正規化で差が消えたのかを分けます。

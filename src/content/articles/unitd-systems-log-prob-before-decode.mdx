@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-log-prob-before-decode"
+kind: "technology"
+title: "ほとんど0の確率でも、log-softmaxでは有限の損失を測れる理由"
+description: "確率を低精度へ保存してから対数を取る経路と、logitから直接log確率を作る経路を比較する。"
+domains: ["systems","optimization"]
+aliases: ["log-softmax vs log of softmax","underflow"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-softaccuracy","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Accurate Computation of the Log-Sum-Exp and Softmax Functions","url":"https://arxiv.org/pdf/1909.03469","locator":"underflow・shifted formulas・数値実験"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+logitを(0,−30)、正解を二番目とします。正解確率はおよそexp(−30)＝9.36×10⁻¹⁴。IEEE binary16の最小正のsubnormalの約5.96×10⁻⁸よりはるかに小さく、FP16の確率Tensorへ書けば0へ丸められます。
+
+<EvaluationMarks axes={["中間に保存する量","後の対数","正解の負の対数尤度"]} rows={[{"label":"確率を書き出す","cells":["FP16の0","log(0)","＋∞"]},{"label":"logitから直接計算","cells":["LSE(0,−30)≈0","−30−LSE≈−30",{"text":"約30","focus":true}]}]} caption="教育例。logitと計算精度に−30を保持できると仮定する。少数の指数項が0になっても、正解logit自体を失わずに損失を計算できる。" />
+
+正解率ならどちらも一番目を選ぶため、この問題を見つけられません。損失のログに無限大が出るときは、確率を一度書き出してからlogを取っていないかを調べます。記事の数値安定化は、どの候補を正解とするかや生成のsampling温度を変える操作とは別です。

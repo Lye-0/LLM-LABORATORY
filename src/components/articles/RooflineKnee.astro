@@ -1,0 +1,9 @@
+---
+const intensity = [5,10,20,40,80,160];
+const performance = [1.5,3,6,12];
+---
+<figure><svg viewBox="0 0 516 254" role="img" aria-label="横は演算密度、縦は毎秒演算数の上限で両対数軸。5 FLOP/Byteで1.5 TFLOP/s、40で12へ達し、その先は12の水平線。">
+<g stroke="var(--line)" fill="none">{performance.map((_,i)=><path d={`M72 ${194-46*i}H486`}/>)}<path d="M72 40V194H486"/></g>
+<path d="M72 194L300 56H452" fill="none" stroke="var(--accent)" stroke-width="4"/><path d="M300 58V194" fill="none" stroke="var(--muted)" stroke-dasharray="4 4"/>
+<g>{intensity.map((v,i)=><text x={72+76*i} y="213" text-anchor="middle">{v}</text>)}{performance.map((v,i)=><text x="60" y={198-46*i} text-anchor="end">{v}</text>)}<text x="72" y="22">TFLOP/s</text><text x="302" y="246" text-anchor="middle">演算密度 I（FLOP/Byte）</text><text x="133" y="118">帯域 × I</text><text x="325" y="43">演算上限 12</text></g></svg><figcaption>教育用GPU、帯域0.3 TB/s。密度20なら上限6 TFLOP/s。点が左右どちらにあるかで、帯域と演算器のどちらの上限が低いかが分かる。</figcaption></figure>
+<style>svg{width:min(100%,39rem);height:auto;display:block}text{font:14px system-ui;fill:var(--text)}figcaption{color:var(--muted)}</style>
