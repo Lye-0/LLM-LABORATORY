@@ -14,6 +14,15 @@ interface ResearchMap {
 }
 export const researchMaps: ResearchMap[] = [
   {
+    slug:'sae-measurement',domain:'interpretability',title:'疎な辞書を作る研究と、その辞書を測る研究',
+    question:'再構成が正確になったとき、少数の特徴で概念を読めるようになったか。評価値の差を測り直しても同じ判断ができるか。',
+    edges:[
+      {from:'sae',to:'jump-relu-sae',relation:'改良',explanation:'少数の辞書方向を足す構造を使い、Encoderでどの特徴を採るかを学習可能な境界で決める。採用した係数の大きさと、採用個数に掛ける罰則を区別する。',evidence:'https://arxiv.org/html/2407.14435v1'},
+      {from:'jump-relu-sae',to:'sae-benchmark',relation:'比較',explanation:'前者は疎性を揃えた再構成と特徴の解釈を調べる。後者は異なる方式の辞書に対して、概念の読み出しや介入など用途ごとの評価を行う。ここでの線は教材を読み比べる経路を示す。',evidence:'https://proceedings.mlr.press/v267/karvonen25a.html'},
+      {from:'sae-benchmark',to:'sae-evaluation-reliability',relation:'引用',explanation:'後続研究はSAEBenchの指標を直接対象に、同じ辞書を測り直す揺れ、正解方向を持つ人工辞書での相関、訓練中の識別力を調べた。条件ごとの制約を確認する監査であり、全評価項目を一括して否定する結果ではない。',evidence:'https://arxiv.org/html/2605.18229v1'},
+    ],
+  },
+  {
     slug:'image-text-embeddings',domain:'multimodal',title:'画像と文の照合から、画像内の位置を表す特徴へ',
     question:'一枚の画像に説明文を対応付ける損失は、複数の画像や文をどこで比較するのか。細部の位置を読みたいとき、他に何を学ぶか。',
     edges:[

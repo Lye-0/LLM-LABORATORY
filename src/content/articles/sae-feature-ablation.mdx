@@ -1,0 +1,34 @@
+---
+uid: technology:sae-feature-ablation
+kind: technology
+title: SAE特徴を一つ消すとき、再構成残差をどこに戻すか
+description: 同じ辞書方向を取り除いた二つの活性を座標平面で比べ、元モデルへの介入と再構成モデルへの介入を区別する。
+domains: [interpretability, representations]
+aliases: [SAE feature ablation, reconstruction residual, error node]
+prerequisites: ['paper:sae']
+related: [{id: 'technology:activation-patching', reason: '層の位置を固定した対照条件を確認する'}, {id: 'paper:sae-benchmark', reason: '介入に使う辞書をどう比べるか調べる'}]
+status: published
+sources: [{title: 'Sparse Feature Circuits', url: 'https://arxiv.org/html/2403.19647v1', locator: '§2、式1のSAE分解と誤差項'}]
+---
+import FeatureAblationPlane from '../../components/articles/FeatureAblationPlane.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの特徴を消したつもりが、別の情報も消える
+
+元の活性 x を辞書で再構成した値を x̂ とします。SAEが完全には復元できなかった差 e＝x−x̂ は、同じ隠れ幅を持つベクトルです。一つの特徴だけに介入したいとき、復号した値へ置き換える操作が、この差まで取り去ってしまうことがあります。
+
+## 何を引き、何を固定する？
+
+対象の特徴番号を j、活性の強さをスカラー fⱼ、辞書方向を幅 d のベクトル vⱼ とします。元の入力を一度だけEncoderに通し、ほかの特徴と誤差を固定して j だけ0にすると、次の層へ渡す値は次式です。
+
+<Formula tex={String.raw`x=\hat x+e,\qquad x'=\hat x-f_jv_j+e=x-f_jv_j`} />
+
+教育例で x＝(3,2)、x̂＝(2,1)、対象特徴の寄与を(1,0)とします。残差(1,1)を残して特徴だけを消した結果は(2,2)。復号値から引いただけなら(1,1)です。
+
+<FeatureAblationPlane />
+
+違いを数値で診断してみます。下流スコアを教育用に「成分1＋成分2」とすると、元の値は5、特徴だけを消した値は4です。再構成だけに置き換えた対照は3、そこから特徴を消すと2。5と2を直接比較すると、差3の中に元の再構成誤差の影響2まで入ります。実モデルでは下流が非線形なので、この例のように差をいつでも単純加算できるわけではありません。
+
+## 結果から何が言える？
+
+同じ層・Token位置で、置換なし、残差を戻すだけ、特徴も変える、という条件を実行します。ある入力でLogitが変われば、その入力・介入条件で下流計算に影響した証拠になります。一つの特徴が全状況で一つの意味に対応するかや、残差に同種の情報が残っているかは別に調べる必要があります。

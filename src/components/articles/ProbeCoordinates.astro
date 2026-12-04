@@ -1,0 +1,18 @@
+---
+const points = [{u:2,v:3},{u:2,v:8},{u:4,v:3},{u:4,v:8}];
+---
+<figure>
+  <div class="views">{['単一特徴 u','混ざった特徴 u＋v'].map((label,panel)=><section>
+    <strong>{label}</strong>
+    <svg viewBox="0 0 230 108" role="img" aria-label={panel ? '負5、正7、負10、正12。閾値1本ではすべてを分離できない。':'負の2点が2、正の2点が4。一つの閾値で分離できる。'}>
+      <path d="M10 80H218" stroke="var(--muted)" />
+      {points.map(({u,v},i)=>{
+        const value=panel ? u+v : u, x=panel ? 20+(value-4)*23 : 55+(u-2)*56, y=!panel && i%2 ? 31 : 56;
+        return <g>{u===4 ? <rect x={x-6} y={y-6} width="12" height="12" fill="var(--accent)"/> : <circle cx={x} cy={y} r="6" stroke="var(--text)" fill="none"/>}
+          {(panel||i%2===0)&&<text x={x} y="98">{value}</text>}</g>
+      })}
+      {!panel && <path d="M111 15V81" stroke="var(--muted)" stroke-dasharray="4 3"/>}
+    </svg></section>)}</div>
+  <figcaption>教育例。四角は u＝4 の正例、丸は u＝2 の負例。左では破線の左右で分類可能です。右では同じ4観測が交互に並びます。左で同じ値の点は重なりを避けるため縦にずらしています。</figcaption>
+</figure>
+<style>.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem}svg{display:block;width:100%}text{text-anchor:middle;font:12px system-ui;fill:var(--text)}</style>

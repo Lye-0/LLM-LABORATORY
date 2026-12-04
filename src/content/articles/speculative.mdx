@@ -18,6 +18,7 @@ sources: [{"title":"Fast Inference from Transformers via Speculative Decoding","
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import SpeculativeMass from "../../components/articles/SpeculativeMass.astro";
 
 ## 小さいモデルに下書きさせる
 
@@ -33,6 +34,8 @@ import Formula from "../../components/articles/Formula.astro";
 |---|---:|---:|---:|
 | A | 0.8 | 0.75 | 0.6 |
 | B | 0.2 | 1 | 0.2 |
+
+<SpeculativeMass />
 
 残り0.2はAを棄却した分。ここで大モデルpから無条件に引き直すとAまで増えてしまいます。足りない確率だけを補うため、正の差 max(p−q,0) を正規化します。この例は (0,0.2) なので必ずB。合計はA＝0.6、B＝0.4となり目標に一致します。
 

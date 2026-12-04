@@ -1,0 +1,20 @@
+---
+const x = (z:number) => 60 + z*130;
+const y = (f:number) => 158 - f*82;
+---
+<figure>
+  <svg viewBox="0 0 310 195" role="img" aria-label="閾値0.5のJumpReLU。境界の左側は0、右側では入力値そのものが出力される。">
+    <path d="M21 158H287 M60 170V22" fill="none" stroke="var(--muted)" />
+    <path d={`M${x(.5)} 26V158`} stroke="var(--muted)" stroke-dasharray="3 4" />
+    <path d={`M${x(0)} 158L${x(.5)} ${y(.5)}`} stroke="var(--muted)" stroke-dasharray="5 3" />
+    <path d={`M21 158H${x(.5)} M${x(.5)} ${y(.5)}L${x(1.5)} ${y(1.5)}`} fill="none" stroke="var(--accent)" stroke-width="4" />
+    <circle cx={x(.49)} cy="158" r="4" fill="var(--text)" />
+    <circle cx={x(.51)} cy={y(.51)} r="4" fill="var(--text)" />
+    <text x="5" y="17">特徴強度 f</text><text x="212" y="187">入力 z</text>
+    <text x="46" y="176">0</text><text x="99" y="187">θ＝0.5</text>
+    <text x="140" y="143">0.49 → 0</text><text x="139" y="115">0.51 → 0.51</text>
+    <text x="185" y="36">f＝z</text>
+  </svg>
+  <figcaption>実線がJumpReLU。点線の斜線は通常のReLUなら通していた範囲。閾値を超えると、超過分の0.01ではなく0.51全体がDecoderへ渡ります。教育例では境界値そのものを避けています。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:32rem;margin:auto}text{fill:var(--text);font:13px system-ui,sans-serif}</style>

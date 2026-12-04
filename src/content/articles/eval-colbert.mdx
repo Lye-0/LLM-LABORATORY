@@ -18,6 +18,7 @@ sources: [{"title": "ColBERT: Efficient and Effective Passage Search via Context
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import MaxSimComparison from "../../components/articles/MaxSimComparison.astro";
 
 ## 文書に似た話題があっても、質問の一語だけを落とす
 
@@ -29,10 +30,7 @@ import Formula from "../../components/articles/Formula.astro";
 
 教育例は質問2 Token、文書3 Token。各セルを内積とします。
 
-| | 文書0 | 文書1 | 文書2 | 行の最大 |
-|---|---:|---:|---:|---:|
-| 質問0 | 0.8 | 0.2 | 0.1 | 0.8 |
-| 質問1 | 0.0 | 0.3 | 0.9 | 0.9 |
+<MaxSimComparison />
 
 得点は0.8＋0.9＝1.7。各質問Tokenに対して、最も合う文書Tokenを一つ見つけます。同じ文書位置が二つの質問Tokenに選ばれても構いません。全セルをSoftmaxしてValueを集めるAttentionとは別の操作です。文書ベクトル群を保存する分、1文書1ベクトルより索引は大きくなります。
 

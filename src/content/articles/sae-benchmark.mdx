@@ -1,0 +1,43 @@
+---
+uid: paper:sae-benchmark
+kind: paper
+title: SAEBenchは、同じ活性を復元する二つの辞書をどう見分けるか
+description: 4点の座標を読み替え、一つの特徴で概念を取り出せることと、二つの特徴で活性を復元できることを分けて考える。
+domains: [interpretability, evaluation]
+aliases: [SAEBench, sparse probing, disentanglement]
+year: 2025
+originalTitle: 'SAEBench: A Comprehensive Benchmark for Sparse Autoencoders in Language Model Interpretability'
+authors: 'Adam Karvonen, Can Rager, Johnny Lin, Curt Tigges, Joseph Isaac Bloom, David Chanin, Yeu-Tong Lau, Eoin Farrell, Callum Stuart Mcdougall, Kola Ayonrinde, Demian Till, Matthew Wearden, Arthur Conmy, Samuel Marks, Neel Nanda'
+version: 'ICML 2025掲載版、PMLR 267'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://proceedings.mlr.press/v267/karvonen25a.html'}
+identifiers: ['arxiv:2503.09532']
+experiment: not-run
+status: published
+prerequisites: ['paper:sae']
+related: [{id: 'paper:jump-relu-sae', reason: '再構成と疎性を比較する側の実験を読む'}]
+sources: [{title: 'SAEBench（ICML掲載版）', url: 'https://proceedings.mlr.press/v267/karvonen25a.html', locator: '評価指標の定義、複数の辞書幅・方式での比較、付録の実験条件'}]
+---
+import ProbeCoordinates from '../../components/articles/ProbeCoordinates.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 何のために辞書を学んだのか
+
+言語モデルのある層の活性を、少数の辞書方向の和で説明したいとします。元の活性を正しく復元できれば、情報をあまり失わなかったことは分かります。しかし、探したい概念が一つの方向にまとまったのか、多数の特徴に分散したのかは、それだけでは分かりません。SAEBenchは学習済みSAEを評価する段階に置く一連の検査です。少数特徴から概念を読む検査、特徴を取り除いたときの変化、説明のしやすさなどを別々に測ります。
+
+## 同じ4点を二つの辞書で表す
+
+教育例の活性を (u,v)＝(2,3)、(2,8)、(4,3)、(4,8) とします。u＝4かどうかを調べたいとします。辞書Aはそのまま(u,v)を特徴にします。辞書Bは(u＋v,v)を記録します。どちらも各例で2特徴が非ゼロで、完全に復元できます。
+
+<Formula tex={String.raw`D_Bf_B=\begin{pmatrix}1&-1\\0&1\end{pmatrix}\binom{u+v}{v}=\binom uv`} />
+
+<ProbeCoordinates />
+
+辞書Aなら u の閾値3で4点すべて正解です。辞書Bの第1特徴の値は小さい順に5、7、10、12で、正解ラベルは負・正・負・正。第2特徴 v も、それだけでは u を区別できません。両方を使えば引き算で再び u が得られます。**使える特徴の数を制限する**ことで、単なる情報の有無よりも厳しい問いになります。この4点は原論文の得点を再現するデータではありません。
+
+## 実際の比較では何を固定する？
+
+元モデル、採取する層、データ、辞書幅、平均発火数を確かめます。少数特徴の分類器を使う場合、選ぶ特徴と分類器を訓練データで決め、別のデータで試します。ラベルに関係する情報が読めても、言語モデルが実際の予測にその特徴を使用したかは別の問いです。後者を調べるには、特徴を介入で変えたときに標的と他の振る舞いがどう変化するかも測ります。
+
+## 著者はどの違いを見つけたか
+
+ICML掲載版では7種類の構造・学習法の200以上のSAEを公開し、8種類の評価を扱っています。Matryoshka SAEは従来の代理指標でわずかに劣る一方、特徴の分離を調べる指標では高い値を示し、その優位がスケールとともに広がる傾向を報告しました。したがって、用途が特定の概念への介入であれば、再構成誤差だけで辞書を選ぶと目的と違う評価を最適化する恐れがあります。逆に、一つの分離指標が高くても他の概念や別の層で同じように働く保証はありません。

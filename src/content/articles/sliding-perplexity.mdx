@@ -12,15 +12,13 @@ sources: [{"title":"Transformers — Perplexity of fixed-length models","url":"h
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import WindowTargets from "../../components/articles/WindowTargets.astro";
 
 ## 最大入力長を超える文書はどう評価する？
 
 窓長4で a b c d e f を評価します。重ならない区間に切ると、2番目の区間の先頭では直前の文脈を失います。窓を重ねると文脈を取り戻せますが、同じ予測位置を2回採点する危険があります。
 
-| 窓 | 入力 | 損失を数える正解 |
-|---|---|---|
-| 1 | a b c d | b, c, d |
-| 2 | c d e f | e, f |
+<WindowTargets />
 
 2番目のdは入力に残してよい文脈です。もう一度dを予測した損失は集計から除きます。最初のaにはこの例では先行Tokenがないため採点しません。合計5個です。
 

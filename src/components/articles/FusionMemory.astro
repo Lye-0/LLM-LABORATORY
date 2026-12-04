@@ -1,0 +1,22 @@
+---
+const cells = Array.from({length:12},(_,i)=>i);
+const group = (i:number) => Math.floor(i/4);
+---
+<figure>
+  <svg viewBox="0 0 356 256" role="img" aria-label="12位置のEncoder参照行列は4×4の三つの対角ブロック。Decoderの1行は全12位置を参照する。">
+    <text x="96" y="17">Key位置 · 質問を含む段落入力</text>
+    {['A','B','C'].map((v,i)=><text x={126+i*64} y="40">{v}</text>)}
+    <text x="4" y="79">Encoder</text><text x="4" y="97">Query位置</text>
+    {['A','B','C'].map((v,i)=><text x="78" y={74+i*48}>{v}</text>)}
+    {cells.map(i=>cells.map(j=><rect x={96+j*16} y={45+i*12} width="15" height="11" class:list={[group(i)===group(j)?'present':'absent']} />))}
+    <text x="4" y="220">Decoder</text>
+    {cells.map(j=><rect x={96+j*16} y="207" width="15" height="15" class="present" />)}
+    <text x="96" y="246">1 Query × 12 Key</text>
+  </svg>
+  <figcaption>塗ったマスは照合可能な位置対。上の各段落は同じ重みのEncoderを使い、質問も段落ごとに入力します。白抜きの段落間96組は計算しません。下の1行ではDecoderが全段落の記憶を使えます。色の濃さはAttentionの大きさを表しません。</figcaption>
+</figure>
+<style>
+  svg{display:block;width:100%;max-width:36rem;margin:auto}
+  text{fill:var(--text);font:13px system-ui,sans-serif}
+  .present{fill:var(--accent)}.absent{fill:transparent;stroke:var(--line)}
+</style>

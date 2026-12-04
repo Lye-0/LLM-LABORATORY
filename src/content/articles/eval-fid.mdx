@@ -18,6 +18,7 @@ sources: [{"title": "Leveraging Passage Retrieval with Generative Models for Ope
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import FusionMemory from "../../components/articles/FusionMemory.astro";
 
 ## 100段落を先に一本の入力にすると？
 
@@ -26,6 +27,8 @@ import Formula from "../../components/articles/Formula.astro";
 ## 3段落・各4位置の計算を比べる
 
 各入力の長さが質問込み4とする教育例です。連結した12位置ならEncoderの位置対数は144。独立に3列処理すれば3×4²＝48です。段落の数が増えるほどこの差は大きくなります。
+
+<FusionMemory />
 
 <Formula tex={String.raw`H=\operatorname{concat}(H_1,H_2,H_3),\quad H_i\in\mathbb{R}^{4\times d},\quad H\in\mathbb{R}^{12\times d}`} />
 

@@ -1,0 +1,47 @@
+---
+uid: paper:sae-evaluation-reliability
+kind: paper
+title: SAEの得点が0.01上がったとき、辞書が改善したと言えるか
+description: 同じSAEを評価し直す、正解方向の分かる辞書を作る、学習経過を追う。三つの検査が異なる問題を見つける理由を読む。
+domains: [evaluation, interpretability]
+aliases: [SAEBench, reseed noise, sparse probing, TPP, SCR]
+year: 2026
+originalTitle: 'Are Sparse Autoencoder Benchmarks Reliable?'
+authors: 'David Chanin'
+version: 'arXiv v1、2026年5月18日'
+publication: {type: 'プレプリント', review: '査読状況未確認', evidence: 'https://arxiv.org/abs/2605.18229v1'}
+identifiers: ['arxiv:2605.18229']
+experiment: not-run
+status: published
+prerequisites: ['paper:sae-benchmark']
+related: [{id: 'paper:jump-relu-sae', reason: '固定する辞書がどう学習されたかを確認する'}]
+sources: [{title: 'Are Sparse Autoencoder Benchmarks Reliable?（初稿）', url: 'https://arxiv.org/html/2605.18229v1', locator: '§3–5、Table 1、付録Dの単一seed比較の前提'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import ReseedResolution from '../../components/articles/ReseedResolution.astro';
+
+## 辞書を変える前に、物差しだけを動かす
+
+あるSAEの特徴から職業を予測する分類器を学び、その正答率で辞書を選ぶとします。サンプルや分類器の学習に乱数を使えば、同じ辞書でも得点は動きます。この研究が検査するのは、SAEを使う言語モデル本体より一段外側にある**評価手順**です。SAEBenchのすべてを一つの正解に照らせるわけではないので、別々の失敗を三つの実験で探しました。
+
+| 固定するもの | 変えるもの | 何を発見できるか |
+|---|---|---|
+| 学習済みの同じSAE | 評価の乱数seed | 同じ物を測り直しただけで生じる振れ |
+| 人工的に用意した正解の特徴方向 | 辞書と正解の対応の良さ | 分離が良くなった方向に指標が動くか |
+| 一つの学習設定 | 保存した訓練途中の辞書 | 学習経過や似た方式の差を識別できるか |
+
+## 0.01差が大きいか、実際の設定で考える
+
+著者はGemma 2 2Bの残差ストリーム第12層のJumpReLU SAEを固定し、評価seedを5回変えました。2回の単独評価が独立で同じ分散を持つと仮定すると、差の分散は一回分の2倍です。著者が報告する両側95%の目安は、5回から求めた標準偏差 s に対して次式になります。
+
+<Formula tex={String.raw`|\Delta|^*\approx t_{0.975,4}\sqrt2\,s\approx3.93s`} />
+
+<ReseedResolution />
+
+たとえばsae-probesのk＝5で仮に差が0.01なら、表の目安0.008を上回ります。TPPで同じ数値差が出ても、上位50特徴を使う条件の目安0.083には届きません。棒は元モデルの性能差でも、全SAEに共通の有意差の境界でもありません。二つの辞書で分散が異なる場合や、対応付けたseedで差を取る場合は、使う誤差の見積もりも変わります。
+
+## 毎回同じ値なら、よい評価指標か
+
+毎回0.8を返す物差しは揺れませんが、辞書を変えても改善を識別できません。そこで著者は、seedの振れに加えて、正解が分かる人工的な設定との相関、実際の学習途中のチェックポイントへの反応も調べました。TPPは対象クラスを読むProbeと他クラスのProbeへの介入効果の差を見る指標です。SCRは交絡した概念への依存を、対応特徴の除去でどれだけ取り除けたかを見ます。
+
+原稿では標準設定のTPPが学習の進行に逆行する例、SCRが多くの特徴を除去した設定で人工的な正解と逆向きに相関する例を報告しました。少数特徴から分類するsae-probesはこの監査で相対的に安定していましたが、同じ方式の微妙な変種の識別はなお難しいとしています。人工辞書の「正解」と実際の言語モデルの概念も同一ではありません。研究で指標を採用するなら、何を測る指標か、固定した辞書でどの程度揺れるか、目的の介入で使えるかを別々に確かめます。
