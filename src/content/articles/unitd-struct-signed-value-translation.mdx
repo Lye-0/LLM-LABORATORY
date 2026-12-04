@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-signed-value-translation
+kind: technology
+title: すべてのValueに同じ値を足すとどうなるか
+description: 符号付きAttentionの係数の総和を、共通成分に対する利得として読む。
+domains: [attention, interpretability]
+aliases: ["signed-value-translation"]
+status: published
+prerequisites: ['lesson:attention-sink']
+related: [{"id":"paper:unitd-struct-differential-attention","reason":"原論文のモデルと実験条件を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2410.05258","locator":"Attentionの計算・解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+通常の注意出力はValueの加重平均である。すべてのValueを同じ量だけ動かせば、平均も同じだけ動く。二つの注意の差を使うHeadではどうなるだろう。
+
+<Formula tex={String.raw`y=\sum_j(a_j-\lambda b_j)v_j,\qquad y(v+c)-y(v)=(1-\lambda)c`} />
+
+二行ともSoftmaxなので、それぞれの係数和は1である。λ=.75、共通移動量8なら、出力の移動は2。λ=1なら共通の移動は完全に打ち消されるが、各位置の違いは残る。たとえば係数 (.5,−.5) とValue (2,6) の出力は−2で、(10,14) に替えても−2である。この計算が直接表すのはHead内の合成で、続く正規化・射影・残差加算の影響は別に追う。

@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-residual-outlier-direction
+kind: technology
+title: 残差の一成分を大きくするとRMSNormの後で何が残るか
+description: 極端な一座標がほかの座標の読み取りに及ぼす影響を、符号と次元数から追う。
+domains: [attention, interpretability]
+aliases: ["residual-outlier-direction"]
+status: published
+prerequisites: ['lesson:attention-sink']
+related: [{"id":"paper:unitd-struct-massive-activations","reason":"原論文のモデルと実験条件を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2402.17762","locator":"Attentionの計算・解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+RMSNormはTokenごとに全成分の二乗平均平方根で割る。一成分だけM、残りのd−1成分が1の入力を考える。学習済みの倍率を1、微小定数を0とした教育例である。
+
+<Formula tex={String.raw`r=\sqrt{(M^2+d-1)/d},\qquad x'_1=M/r,\quad x'_{j>1}=1/r`} />
+
+d=4、M=10ならr=√25.75≈5.074、一つ目が1.971、残りは.197。Mを100にすると一つ目はほぼ2、残りは.020。Mの絶対値が大きくなるほど出力方向が安定し、同じTokenの小さい成分は読み取りにくくなる。Mが負なら第1成分の符号も反転する。これはTokenごとの射影入力の変化であり、どのKeyへ強く注意するかを知るには、その後の学習済みQ/K投影も必要になる。

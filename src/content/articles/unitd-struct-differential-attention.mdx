@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-differential-attention
+kind: paper
+title: 二つの注意分布を差し引くと、何を打ち消して何が残る？
+description: 各行はSoftmaxでも、差し引いた後の行は確率分布ではないことを同じValueで追う。
+domains: [attention, interpretability, normalization]
+aliases: ["differential-attention"]
+year: 2024
+originalTitle: "Differential Transformer"
+authors: "Tianzhu Ye, Li Dong, Yuqing Xia, Yutao Sun, Yi Zhu, Gao Huang, Furu Wei"
+version: "ICLR 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2410.05258v2"}
+identifiers: ['arxiv:2410.05258']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-threshold-differential","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"Differential Transformer","url":"https://arxiv.org/pdf/2410.05258v2","locator":"§2–4、differential attention・scaling/long-context comparisons"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DifferentialBars from '../../components/articles/DifferentialBars.astro';
+
+## 両方のHeadが同じ不要位置に注目したら、その共通分を消せるか
+
+Differential TransformerはQ/Kを二組用意して注意の確率行を二つ作り、一方に学習係数λを掛けてもう一方から引いた重みをValueへ作用させます。これは二つの完全に別のValue出力を追加する通常のmulti-headとは異なります。
+
+<Formula tex={String.raw`o=(\mathrm{softmax}(Q_1K_1^\top/\sqrt d)-\lambda\mathrm{softmax}(Q_2K_2^\top/\sqrt d))V`} />
+
+<DifferentialBars />
+
+λ=1、二行が(.5,.4,.1),(.5,.1,.4)なら差は(0,.3,−.3)。Valueが(100,5,1)で出力は1.2。共通に大きく注目した最初の100は消え、2番と3番の**差**を読めます。λ≠1なら行和は1−λで必ずゼロとは限りません。
+
+著者は言語モデルのスケーリング、長い文脈の検索、例の順番を入れ替えたICLなどで比較しました。共通分を引ける構造があることと、あらゆる不要情報を自動的に正しく認識して消せることは別です。元の各分布、差し引いた係数、実際のValue出力を併記して観察します。

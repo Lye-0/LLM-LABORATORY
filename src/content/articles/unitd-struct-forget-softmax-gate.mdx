@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-forget-softmax-gate
+kind: paper
+title: 通常のSoftmax Attentionに、途中のTokenで閉じる忘却ゲートを入れる
+description: 古いKeyから現在までに通る係数の積を、正規化前のスコアの加算バイアスへ直す。
+domains: [attention, interpretability, normalization]
+aliases: ["forget-softmax-gate"]
+year: 2025
+originalTitle: "Forgetting Transformer: Softmax Attention with a Forget Gate"
+authors: "Zhixuan Lin, Evgenii Nikishin, Xu Owen He, Aaron Courville"
+version: "ICLR 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2503.02130v2"}
+identifiers: ['arxiv:2503.02130']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-sigmoid-attention-scale","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"Forgetting Transformer: Softmax Attention with a Forget Gate","url":"https://arxiv.org/pdf/2503.02130v2","locator":"§2–4、forget mask・FoX Pro・長文評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つとも3位置前なのに、段落境界をまたいだ方を弱く読みたい
+
+Forgetting Transformer（FoX）はTokenに応じたforget gateを作り、Key jからQuery iまでの保持率の積を、正規化する前の重みに掛けます。一定の距離ペナルティでなく、途中の入力によって同距離の抑制量が変わります。
+
+<Formula tex={String.raw`a_{ij}\propto \exp(s_{ij})\prod_{t=j+1}^{i}f_t=\exp\!\left(s_{ij}+\sum_{t=j+1}^{i}\log f_t\right)`} />
+
+古いKeyと現在のKeyの元の指数スコアを両方1、古い側だけが.5と.8のゲートを通ると、未正規化は(.4,1)、正規化後は(2/7,5/7)。古いValueを出力で後から.4倍にするだけでは、現在側の分母まで変わる効果を再現できません。保持率がすべて1なら元の重みに戻ります。
+
+著者はFlashAttentionに対応する実装、位置埋め込みなしの構成も検討し、長文の検索、言語モデリング、短文・長文の下流課題を比較しました。ゲートで遠方を弱めても古い個別Keyを照合できるので、すべての履歴を一つの再帰状態へ畳んだことにはなりません。

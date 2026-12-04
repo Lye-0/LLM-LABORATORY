@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-spike-sink-decoupling
+kind: paper
+title: 巨大な残差と注意の集中は、同じ現象なのか
+description: 一つのHeadで起きる再配分と、複数層を通る残差の偏りを区別する。
+domains: [attention, interpretability, normalization]
+aliases: ["spike-sink-decoupling"]
+year: 2026
+originalTitle: "The Spike, the Sparse and the Sink: Anatomy of Massive Activations and Attention Sinks"
+authors: "Shangwen Sun, Alfredo Canziani, Yann LeCun, Jiachen Zhu"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2603.05498v1"}
+identifiers: ['arxiv:2603.05498']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-massive-activations","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"The Spike, the Sparse and the Sink: Anatomy of Massive Activations and Attention Sinks","url":"https://arxiv.org/pdf/2603.05498v1","locator":"Pre-Normの構造アブレーション、頭別の局所性"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つの縦筋にどんな違いがあるか
+
+残差の表で明るい列は隠れ次元、注意行列で明るい列は参照されるTokenを示す。両方に同じ先頭Tokenが関係しても、測っている量の単位が違う。この研究は、両者がなぜ同時に現れるかを正規化の配置を変えて調べた。
+
+## 一層の読み出しと、次層へ渡る値を追う
+
+Pre-Normブロックでは残差を正規化して枝に渡し、枝の出力を元の残差に加える。教育例で残差が (100,1)、枝が (0,−2) を返すと、次層には (100,−1) が残る。正規化後に枝が見た値と、スキップ経路に保存された100を区別しよう。一方あるHeadの参照率が (.8,.2) なら、その配分はこのHeadのValue加重和を決める。他の層で同じ配分を使う制約はない。
+
+## 二つの測定が離れる構造を作る
+
+著者は通常のPre-Normモデルでは少数の大活性によるほぼ一定の表現が層をまたぐ一方、SinkはHeadごとに更新量や短距離への依存を調節することを観察した。正規化の構成を変える対照では同時発生が崩れた。通常構成で見つかった相関だけから「大活性を消せばすべてのSinkが消える」とは予測できない。個々のモデルで調べるなら、Head別・距離別の注意と層別の残差座標を別々に記録する。

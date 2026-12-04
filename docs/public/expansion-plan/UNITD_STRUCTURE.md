@@ -23,3 +23,9 @@
 10論文は大規模TopK SAE、Gated SAE、BatchTopK、吸収、hedging、単層transcoder、2026年の異構造モデルdiffing・Delta-Crosscoder・推論特徴の反証・DualSAE。5技術は辞書のスケール、バッチ境界、階層特徴のrecall、辺の前活性寄与、対の差分誤差。既存のCross-layer transcoder、Matryoshka、SAE評価Atlasへ接続した。
 
 独立担当は発火4枠の3対1配分、親特徴の再現率、誤差の方向、前活性と実際の下流発火、尺度を伸縮して同じ復元でもL1だけ変わることを確認した。D累計60 MDX・44数式を検査した。
+
+## 第5組　注意の正規化とSinkが出力へ送るもの
+
+10論文で二つのSoftmaxの差、しきい値、忘却、Sigmoid、ReLAと、Sinkに関する追跡・介入・人工課題を結んだ。6技術は共通Valueの移動、対数ゲートの区間和、null Keyの分母、誤検出の期待数、ValueとKeyの介入の違い、外れ値が支配する残差方向を扱う。
+
+独立担当がReLAの出力4と係数和2.5、同一の80%参照から得る出力0.4と4.4、残差と注意行列の二軸、理論の単一Headの条件を確認した。D累計76 MDX・56数式をコンパイルした。

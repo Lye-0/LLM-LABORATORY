@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-struct-when-sinks-emerge
+kind: paper
+title: Attention Sinkは学習のいつ、どの位置に現れるか
+description: 学習途中の参照率とKeyだけを加える対照実験から、最初のTokenに集まる注意の役割を調べる。
+domains: [attention, interpretability, normalization]
+aliases: ["when-sinks-emerge"]
+year: 2024
+originalTitle: "When Attention Sink Emerges in Language Models: An Empirical View"
+authors: "Xiangming Gu, Tianyu Pang, Chao Du, Qian Liu, Fengzhuo Zhang, Cunxiao Du, Ye Wang, Min Lin"
+version: "ICLR 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2410.10781v2"}
+identifiers: ['arxiv:2410.10781']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-nop-broadcast-sinks","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"When Attention Sink Emerges in Language Models: An Empirical View","url":"https://arxiv.org/pdf/2410.10781v2","locator":"事前学習の追跡、key/value bias、正規化の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import SinkOutputs from '../../components/articles/SinkOutputs.astro';
+
+## 最初の単語には、それほど読む情報があるのか
+
+複数の文で先頭に強い注意が集まる。先頭の語が毎回違っても現れるなら、語の意味を読む以外の使い道がある。各Headについて、後のQueryから先頭位置へ送る注意を平均すれば、初期化直後から学習後まで同じ量を追跡できる。系列の途中に同じ語を置くと、位置への依存も切り分けられる。
+
+## Keyだけが残す効果を調べる
+
+Queryとの一致を決めるのはKey、出力に届く内容を決めるのはValueである。通常位置の指数スコアを1、Valueを2とし、指数スコア4の追加KeyにゼロのValueを割り当てる。分母が1から5になり、通常位置の出力は2から0.4に下がる。この追加位置が受け取った80%は新しい情報を足さず、既存の更新を弱めている。
+
+<SinkOutputs />
+
+## いつ現れ、何を変更すると消えたか
+
+著者は自己回帰LMの事前学習を追い、十分なデータで最適化が進む過程でSinkが発達すること、損失を課す位置やデータ分布によって集中位置が変わることを報告した。KeyとValueのバイアスを個別に追加する実験から、余分なスコアの行き先として機能するKeyの説明を支持している。非正規化Sigmoidなどへ変更した条件では最大1BのLMまでSinkが現れなかった。別のモデルで集中を見つけたときには、その位置のValueと、そこを介入した後の出力も測る必要がある。

@@ -1,0 +1,19 @@
+---
+const cases = [{ name: "更新を弱める", value: 0, send: 0, total: 0.4 }, { name: "同じ情報を配る", value: 5, send: 4, total: 4.4 }];
+---
+<figure aria-label="参照率80%が同じ二つのHeadの出力">
+  {cases.map(c => <section>
+    <strong>{c.name}</strong>
+    <div class="bar"><span>アンカー 80%</span><small>他 20%</small></div>
+    <p>アンカーのValue {c.value} × 0.8 = <b>{c.send}</b></p>
+    <p>他のValue 2 × 0.2 = 0.4</p>
+    <p>合成した出力 <strong>{c.total}</strong></p>
+  </section>)}
+  <figcaption>教育用の1成分。面積は参照率を示す。出力へ届く量は、その下でValueと掛け合わせて読む。</figcaption>
+</figure>
+<style>
+figure{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;margin:1.5rem 0}
+section{border:1px solid currentColor;border-radius:.5rem;padding:1rem}p{margin:.45rem 0}
+.bar{display:grid;grid-template-columns:4fr 1fr;margin:1rem 0;border:1px solid currentColor;font-size:.85rem}
+.bar span,.bar small{padding:.3rem;text-align:center}.bar span{background:color-mix(in srgb,currentColor 15%, transparent);border-inline-end:1px solid currentColor}figcaption{grid-column:1/-1}
+</style>

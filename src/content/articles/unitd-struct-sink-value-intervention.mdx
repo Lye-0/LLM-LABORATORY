@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-sink-value-intervention
+kind: technology
+title: SinkのValueを消す実験とKeyを隠す実験を分ける
+description: 二種類の介入で、受け取ったメッセージと注意の再配分を別々に測る。
+domains: [attention, interpretability]
+aliases: ["sink-value-intervention"]
+status: published
+prerequisites: ['lesson:attention-sink']
+related: [{"id":"paper:unitd-struct-nop-broadcast-sinks","reason":"原論文のモデルと実験条件を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2606.08105","locator":"Attentionの計算・解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import SinkOutputs from '../../components/articles/SinkOutputs.astro';
+
+<SinkOutputs />
+
+アンカーsだけのValueをゼロにした時、そのHeadの出力変化は元の係数とValueの積である。Keyをマスクした時は、残りへ注意を再配分するので別の問いに答える。
+
+<Formula tex={String.raw`y_{V_s=0}=y-a_sv_s,\qquad y_{\mathrm{mask}\ s}=\frac{y-a_sv_s}{1-a_s}\quad(a_s<1)`} />
+
+図の配信例では元の4.4が、Valueゼロ化で.4、Keyをマスクすると2に変わる。抑制例はValueゼロ化で.4のままでも、Keyを隠すと2になる。Head単独の再計算がどれほど最終Logitを動かすかは、下流の層にこの介入を伝播して測る。
