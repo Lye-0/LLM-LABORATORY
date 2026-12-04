@@ -1,0 +1,25 @@
+---
+const x = (v:number) => 52 + (v + 2) * 43;
+const y = (v:number) => 144 - (v + 1.5) * 38;
+const points = [{z:-1,u:-1},{z:1,u:-1},{z:-1,u:1},{z:1,u:1}];
+const panels = [{ title:'元の表現', mode:'input'}, { title:'第1成分を0へ', mode:'drop'}, { title:'第1成分をuへ',mode:'copy'}];
+---
+<figure>
+  <div class="panels">{panels.map(({title,mode})=><section>
+    <strong>{title}</strong>
+    <svg viewBox="0 0 245 168" role="img" aria-label={title+'。横軸は第1成分、縦軸は第2成分。'}>
+      <path d={`M 34 ${y(0)} H 237 M ${x(0)} 153 V 17`} stroke="var(--muted)" fill="none"/>
+      {[-2,-1,0,1,2].map(n=><text x={x(n)} y={y(0)+14} text-anchor="middle">{n}</text>)}
+      {[-1,1].map(n=><text x="20" y={y(n)+4}>{n}</text>)}
+      {points.map(({z,u})=>{
+        const from=z+u;
+        const to=mode==='input'?from:mode==='drop'?0:u;
+        return <g>
+          {from!==to && <line x1={x(from)} x2={x(to)} y1={y(u)} y2={y(u)} stroke="var(--muted)" stroke-dasharray="3 2"/>}
+          {z>0?<circle cx={x(to)} cy={y(u)} r="7" fill="none" stroke="var(--accent)" stroke-width="2"/>:<rect x={x(to)-3} y={y(u)-3} width="6" height="6" fill="var(--ink,currentColor)"/>}
+        </g>;
+      })}
+    </svg></section>)}</div>
+  <figcaption>属性z＝−1を小さな四角、z＝1を円で示す。各高さで異なる属性の2点が同じ場所へ移る。中央は横座標を常に0にし、右は縦座標の値を引き継ぐ。破線は横方向の移動を示す。</figcaption>
+</figure>
+<style>.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.4rem}.panels section{border:1px solid var(--line);padding:.4rem;text-align:center}.panels svg{display:block;width:100%}text{font:11px system-ui;fill:currentColor}</style>

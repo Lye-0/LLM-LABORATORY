@@ -1,0 +1,47 @@
+---
+uid: paper:unita-struct-leace
+kind: paper
+title: LEACEは属性平均をそろえながら、元の表現をどこまで保てるか
+description: 相関した二成分を使い、直交射影と斜めの射影が元の点をどれだけ動かすかを比べる。
+domains: [interpretability]
+aliases: ["LEACE"]
+year: 2023
+originalTitle: "LEACE: Perfect linear concept erasure in closed form"
+authors: "Nora Belrose, David Schneider-Joseph, Shauli Ravfogel, Ryan Cotterell, Edward Raff, Stella Biderman"
+identifiers: ["arxiv:2306.03819"]
+version: "NeurIPS 2023掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2023/hash/d066d21c619d0a78c5b557fa3291a8f4-Abstract-Conference.html"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-rlace","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://proceedings.neurips.cc/paper_files/paper/2023/file/d066d21c619d0a78c5b557fa3291a8f4-Paper-Conference.pdf","locator":"§3–5、閉形式解、Table 1 品詞の層ごとの除去"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import ErasurePlane from '../../components/articles/ErasurePlane.astro';
+
+## 情報を消すとき、使える成分まで捨てていない？
+
+ある座標に、取り除きたい属性と有用な変動が一緒に入っているとします。その座標を丸ごと0にすると属性は消えても、有用な変動も消えます。LEACEは、表現と属性との共分散が0になるアフィン変換の中から、元の表現に対する平均二乗変化を最小にする解を求めます。クラスごとの平均を揃えることで、論文で定義した線形予測と凸損失に対するガードを実現します。
+
+## 第1成分のうち共通の変動を残す
+
+教育例で独立で平均0・分散1の属性zと雑音uから、表現をx＝(z＋u,u)とします。第2成分を手掛かりにすれば、第1成分のすべてを破壊せずにzを落とせます。
+
+<ErasurePlane />
+
+| 変換 | 出力 | 入力との差の二乗の期待値 |
+|---|---|---:|
+| 第1成分を丸ごと消す | (0,u) | E[(z＋u)²]＝2 |
+| 第1成分の有用な部分を残す | (u,u) | E[z²]＝1 |
+
+<Formula tex={String.raw`P=\begin{bmatrix}0&1\\0&1\end{bmatrix},\qquad P^2=P,\quad P^\top\ne P,\quad \mathrm{Cov}(Px,z)=0`} />
+
+下段は同じ操作を2回しても変わらない射影ですが、元の座標で直交する射影ではありません。一般の場合は表現を中心化し、共分散を使って白色化した空間で属性と相関する方向を落として元の尺度へ戻します。平均を引いた分を最後に戻すので、データ平均から不必要な移動をさせません。推定には代表的な属性ラベル付き観測が必要です。
+
+## 「完全に消えた」の測定対象は何か
+
+平均が同じでもクラスごとの分散や高次の形は違い得ます。非線形の検出器や分布の変化に対する秘匿まで含む主張ではありません。分類正答率を単独で測るよりも、どの損失に対して入力を使う線形予測が定数予測を改善できないかという原論文の条件に注意します。
+
+著者は各Transformer層の入力から線形に読める品詞を除く介入も実施しました。Table 1のLLaMA系7Bでは介入なし0.69、ランダム除去0.69、LEACE 1.73 **bits/UTF-8 byte** でした。値が大きいほどテキストを予測する損失が増えています。これはすべての層で操作した条件であり、値を通常の語彙Token単位のPPLや単一層の効果として読むことはできません。

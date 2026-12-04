@@ -1,0 +1,41 @@
+---
+uid: paper:unita-struct-cka
+kind: paper
+title: CKAは座標の違う二つの層の何を「似ている」と呼ぶか
+description: 同じ3例から二枚のGram行列を作り、表現を回転しても保存される関係と、サンプルの並びが崩れる場合を計算する。
+domains: [interpretability]
+aliases: ["Similarity of Neural Network Representations Revisited"]
+year: 2019
+originalTitle: "Similarity of Neural Network Representations Revisited"
+authors: "Simon Kornblith, Mohammad Norouzi, Honglak Lee, Geoffrey Hinton"
+identifiers: ["arxiv:1905.00414"]
+version: "ICML 2019掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v97/kornblith19a.html"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-structural-probe","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://proceedings.mlr.press/v97/kornblith19a/kornblith19a.pdf","locator":"§2–4、§6.1、Table 2"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つのモデルのニューロン1番を比べていい？
+
+同じ構造のモデルを別々の乱数で学習すると、同じ機能を担う成分の番号や符号が揃う理由はありません。CKAは同一の入力例を二つの層へ通し、それぞれの空間で**どの例とどの例が似ているか**を比べます。二層の幅が異なっても、サンプル対の数は同じです。
+
+## 回転して見た目が変わった二枚の表現
+
+中心化後の1次元表現Xが入力3例に対して(−1,0,1)、別モデルYが2次元で(0,1),(0,0),(0,−1)を返したとします。例ごとの内積を並べると両者から同じ3×3行列が得られます。
+
+<Formula tex={String.raw`K=XX^\top=L=YY^\top=\begin{bmatrix}1&0&-1\\0&0&0\\-1&0&1\end{bmatrix},\qquad \mathrm{CKA}=\frac{\langle K,L\rangle_F}{\lVert K\rVert_F\lVert L\rVert_F}=\frac4{2\cdot2}=1`} />
+
+Yの2例目と3例目だけを取り違えればYの非ゼロ成分は(1,−1,0)。Xとの内積は−1なので、線形CKAはその二乗を二つの二乗ノルムで割った1/4です。データ順は整合させる必要があります。この操作と、表現側の座標軸の回転は別物です。一般には各特徴のサンプル平均を引いてからGram行列を作ります。全例に同じ表現しか出ない層では中心化後のノルムが0になるので、数式通りには定義できません。
+
+## どの変換まで同じとみなす？
+
+線形CKAでは特徴軸の直交変換と一様な倍率は消えます。特定の一軸だけを100倍すると、例間内積をその軸が支配し、一般にスコアも変わります。著者は任意の可逆線形変換まで消す指標が、特徴数がサンプル数以上のときに異なる表現を区別できなくなる条件を示しました。強い不変性が常に望ましいわけではありません。非線形カーネルも選べますが、その場合はどの例間関係を測るかも変わります。
+
+## 同じ深さを当てるテスト
+
+原論文Table 2は、異なる初期値から学習した同じ10層CNNを10個用い、最大類似度で同じ位置の層を同定できるかを測りました。logits層を除いた条件で線形CKAは99.3%、比較したPWCCAは11.1%でした。この数値はモデルの画像分類精度ではありません。また、高CKAでも全入力への出力や処理機能が一致したとは限りません。別の入力分布で測る、対応する層に介入して予測への影響を確認する、といった検査が別に必要です。

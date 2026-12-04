@@ -1,0 +1,34 @@
+---
+uid: technology:unita-struct-slot-pair-agreement
+kind: technology
+title: スロット番号が変わっても、同じ物体をまとめたかを測る
+description: 4地点の組を列挙し、同一グループ判定の一致、偶然補正したARI、背景の扱いを確かめる。
+domains: [attention, architectures]
+aliases: ["adjusted Rand index","foreground ARI","スロット評価","クラスタ一致"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-slot-attention","reason":"復号マスクとAttentionマスクを別々に測る例を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2006.15055v2","locator":"§3.1 Metrics、付録の評価手順"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## セグメンテーションの番号が逆なら不正解？
+
+正解ラベルが［球、球、箱、箱］、予測が［2、2、1、1］なら完全に同じ領域です。見たいのは名前ではなく、二つの地点が同じ物体に属するかどうかです。正解の球の一地点だけを別のグループに割り当てた予測［2、1、1、1］では、次の分割表になります。
+
+| 正解＼予測 | スロット2 | スロット1 | 計 |
+|---|---:|---:|---:|
+| 球 | 1 | 1 | 2 |
+| 箱 | 0 | 2 | 2 |
+| 計 | 1 | 3 | 4 |
+
+4地点から作れるペアは6。正解で同じラベルのペアaは2組、予測側bは3組、両者でともに同じラベルのペアcは箱の2地点だけなので1組です。別々で一致するペアも2組あり、単純なRand指数は(1＋2)/6＝0.5です。
+
+<Formula tex={String.raw`E=ab/\binom{4}{2}=1,\qquad \mathrm{ARI}=\frac{c-E}{(a+b)/2-E}=\frac{1-1}{2.5-1}=0`} />
+
+ARIは各群の大きさを保ちながらランダムに組み合わせたときの一致分Eを引きます。この例は0、完全なラベル入れ替えだけなら1で、偶然の期待を下回れば負も取り得ます。クラスタ名に意味がない場合にも使える理由です。
+
+## 評価前に固定する二つの条件
+
+大きな背景が同じグループに集まると、その部分のペアだけが多数を占めます。前景ARIなら正解マスクで背景位置を除いてから表を作ります。また、各地点に複数スロットの重みがある出力では、最大値のスロットを取る等のラベル化が先です。Decoderが再構成に使ったマスクと、中間Attentionで得た重みからのマスクでは測定対象が違います。ARI一つからは、物体の属性が正しく予測できたか、箱と球に意味のある名前が付いたかまでは決まりません。

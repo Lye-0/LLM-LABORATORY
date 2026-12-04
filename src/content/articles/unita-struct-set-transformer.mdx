@@ -1,0 +1,45 @@
+---
+uid: paper:unita-struct-set-transformer
+kind: paper
+title: Set Transformerは、集合の各要素を比べてから、順番に依らない答えをどう返すか
+description: 誘導点を経由する行きと帰りのAttentionの軸を追い、最後に答えを読むseedと区別する。
+domains: [attention, architectures]
+aliases: [Set Transformer, ISAB, pooling by multihead attention]
+year: 2018
+originalTitle: 'Set Transformer: A Framework for Attention-based Permutation-Invariant Neural Networks'
+authors: 'Juho Lee, Yoonho Lee, Jungtaek Kim, Adam Kosiorek, Seungjin Choi, Yee Whye Teh'
+version: 'ICML 2019掲載版、arXiv初投稿は2018年'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://proceedings.mlr.press/v97/lee19d.html'}
+identifiers: ['arxiv:1810.00825']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{id: 'technology:unita-struct-set-equivariance', reason: '行と列を並べ替えて置換同変性を計算する'}, {id: 'paper:unita-struct-deep-sets', reason: '要素を独立に変換してから足す構造と比較する'}]
+sources: [{title: 'ICML掲載版', url: 'https://proceedings.mlr.press/v97/lee19d/lee19d.pdf', locator: '§3、Fig. 1、§5.1–5.2、Table 1–2'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 手書き文字が何種類あるかを数えたい
+
+20枚の文字画像に同じ文字が3回出てきたら、その文字は1種類です。各画像を独立に認識して特徴を平均する方式では、似た2枚が同一文字かという判断は集約器に任せられます。Set Transformerは集約の前に、画像ごとの表現を他の要素と照らして更新します。一方、画像の並びをシャッフルしても、何種類かという答えは保存したい。そのため、要素を並べ替えると出力も並べ替わるEncoderと、最終出力の順序が入力の並びに依存しないDecoderを分けます。
+
+## 誘導点を使うと、どこへ戻る？
+
+SABは集合の要素同士が総当たりするSelf-Attentionブロックです。代替のISABは学習可能なm個の**誘導点**に一度集合を読み込んでから、各元要素がその要約を読みます。MABはAttentionに残差、正規化、各行への変換を組み合わせたブロックです。最初の引数がQueryなので、その行数が出力に残ります。
+
+<Formula tex={String.raw`H=\mathrm{MAB}(I,X),\qquad Z=\mathrm{MAB}(X,H),\qquad [m,n]\ \longrightarrow\ [n,m]`} />
+
+| 4要素・2誘導点の例 | スコアの行 | 列 | 計算後に残る行 |
+|---|---|---|---|
+| 行き | 誘導点A・B | 入力1〜4 | 要約A・B |
+| 帰り | 入力1〜4 | 要約A・B | 更新済みの入力1〜4 |
+| 最後に1回答を読むPMA | 学習するseed 1個 | 更新済みの入力1〜4 | 回答1個 |
+
+要約AのValueが2、Bが8で、入力3がそれらを¼、¾で読むと、入力3へ運ぶ成分は6.5です。Residual経路には元の入力3も残ります。他の入力が要約Aに与えた影響が、間接的に入力3まで届くわけです。ISABの誘導点と出力側のseedは役割が異なります。前者の数mは要素がやり取りできる中継路の幅、後者の個数は出力の数を決めます。
+
+## 何が節約でき、何を試した？
+
+各Attentionの点数はnmで、往復では2nmです。n＝4、m＝2なら16個で総当たりと同数ですが、n＝100、m＝8なら1,600対10,000。要素を増やしてもmを固定すれば線形です。狭い中継路に多数の独立した関係を同時に通せるかは、データとmによります。
+
+原論文Table 2のOmniglotの文字種類数では、正しい個数を当てた割合が独立な各行変換＋単純集約で0.4382、**誘導点を使わない**SAB＋PMAで0.6037（5回の平均）でした。後者は集合内のやり取りと読み出しをともに変えた実験です。最大値を回帰する別のTable 1では、最初から最大値集約を選んだ比較法の平均絶対誤差0.1355に対し、SAB＋PMAは0.2085。既知の集約操作を直接使えるときと、どの要素を集約すべきかを学ぶときでは比較の意味が違います。

@@ -1,0 +1,40 @@
+---
+uid: paper:unita-struct-rlace
+kind: paper
+title: R-LACEはどの方向を消せば再学習した線形分類器も困るかをどう探すか
+description: 分類器と情報を隠す側の目的を分け、同じrankの射影を巡る二者の最適化を追う。
+domains: [interpretability]
+aliases: ["Linear Adversarial Concept Erasure"]
+year: 2022
+originalTitle: "Linear Adversarial Concept Erasure"
+authors: "Shauli Ravfogel, Michael Twiton, Yoav Goldberg, Ryan Cotterell"
+identifiers: ["arxiv:2201.12091"]
+version: "ICML 2022掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v162/ravfogel22a.html"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-inlp","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://proceedings.mlr.press/v162/ravfogel22a/ravfogel22a.pdf","locator":"§2–4、Algorithm 1、Fig. 2"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 射影したあとに、分類器が別の向きから読み直せるなら？
+
+学習した線形分類器の誤答を増やす変形を一度だけ選んでも、別の線形分類器を訓練すると同じ属性をもう一度読めるかもしれません。R-LACEが問い直すのは「消す次元をkと決めたとき、残った座標で**最善を尽くす分類器**にも読みにくい部分空間はどこか」です。
+
+| 教育例の二群 | 開始時の2次元の点 | 第1軸を除いた後 | 第2軸を除いた後 |
+|---|---|---|---|
+| 正 | (2,1)、(2,−1) | (0,1)、(0,−1) | (2,0)、(2,0) |
+| 負 | (−2,1)、(−2,−1) | (0,1)、(0,−1) | (−2,0)、(−2,0) |
+
+左右の比較では消えた次元数は同じです。第2軸を消しても第1軸の符号を読む分類器は全問正解できます。第1軸を消せば同じ点に異なるラベルが重なるので、ここでは半数を超えられません。
+
+<Formula tex={String.raw`\max_{P}\min_{w,b}\;\sum_i\ell(w^\top Px_i+b,y_i),\qquad P^2=P=P^\top,\ \mathrm{tr}(P)=d-k`} />
+
+内側は予測損失を小さくする分類器、外側は残す部分空間を選んでその最小損失を大きくする側です。直交射影そのものの集合は凸ではないため、著者は固有値を0と1の間に緩めて和を固定し、反復して解いた後に固有方向から消す部分空間を取り出します。最終的には新しい分類器で再評価する必要があります。
+
+## 観測された低ランクと、その限界
+
+原論文のGloVe実験では属性ラベルを線形SVMが容易に判別する単語を使い、Fig. 2で提案法の低ランク除去後に精度がほぼ50%へ下がる設定を示しました。逐次的に分類器の向きを落とす比較法は同条件でより多くの次元を失いました。これは限られた単語集合と属性に対する結果です。未知の言語表現でも属性が少数方向に集中しているか、非線形予測器でも識別不能かは別途検査します。

@@ -1,0 +1,23 @@
+---
+interface Props { decode?: boolean }
+const { decode = false } = Astro.props;
+const columns = decode ? ['潜在 A', '潜在 B'] : ['画素 1', '画素 2', '画素 3', '画素 4'];
+const values = decode ? [2, 8] : [0, 4, 8, 12];
+const rows = decode
+  ? [{ label: '左の出力', weights: [0.75, 0.25] }, { label: '中央の出力', weights: [0.5, 0.5] }, { label: '右の出力', weights: [0.25, 0.75] }]
+  : [{ label: '潜在 A', weights: [0.6, 0.3, 0.1, 0] }, { label: '潜在 B', weights: [0, 0.2, 0.6, 0.2] }];
+---
+<figure>
+  <div class="matrix"><table>
+    <thead><tr><th scope="col">読む側 ↓</th>{columns.map((name, i) => <th scope="col">{name}<small>V = {values[i]}</small></th>)}<th scope="col">加重和</th></tr></thead>
+    <tbody>{rows.map(row => <tr><th scope="row">{row.label}</th>{row.weights.map(weight => <td style={`--fill:${100 * weight}%`}>{weight}</td>)}<td>{Number(row.weights.reduce((sum, weight, i) => sum + weight * values[i], 0).toFixed(2))}</td></tr>)}</tbody>
+  </table></div>
+  <figcaption>{decode ? '各出力位置が同じ2個の潜在を異なる配分で読む教育例。' : '4画素を2個の潜在へ書き込む教育例。0はごく小さい重みを丸めた表示。'}セルの帯は各行のAttention重み、右端はValueの1成分です。</figcaption>
+</figure>
+<style>
+  .matrix { overflow-x:auto }
+  table { width:100%; border-collapse:collapse; text-align:center; font-variant-numeric:tabular-nums }
+  th,td { padding:.45rem; border:1px solid var(--line) }
+  td { background:linear-gradient(to right,color-mix(in srgb,var(--accent) 24%,transparent) var(--fill,0%),transparent var(--fill,0%)) }
+  small { display:block; font-weight:normal }
+</style>

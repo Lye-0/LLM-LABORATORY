@@ -1,0 +1,49 @@
+---
+uid: paper:unita-struct-perceiver-io
+kind: paper
+title: Perceiver IOは、固定数の潜在から好きな位置の答えをどう読むか
+description: 出力Queryを行、潜在を列とする重み表を使い、1件の分類から複数位置の予測までを同じ仕組みで追う。
+domains: [attention, architectures]
+aliases: [Perceiver IO, output queries, latent decoder]
+year: 2021
+originalTitle: 'Perceiver IO: A General Architecture for Structured Inputs & Outputs'
+authors: 'Andrew Jaegle, Sebastian Borgeaud, Jean-Baptiste Alayrac, Carl Doersch, Catalin Ionescu, David Ding, Skanda Koppula, Daniel Zoran, Andrew Brock, Evan Shelhamer, Olivier Hénaff, Matthew M. Botvinick, Andrew Zisserman, Oriol Vinyals, João Carreira'
+version: 'arXiv v3、ICLR 2022掲載版。初投稿は2021年。'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://arxiv.org/pdf/2107.14795v3'}
+identifiers: ['arxiv:2107.14795']
+status: published
+experiment: not-run
+prerequisites: ['paper:unita-struct-perceiver']
+related: [{id: 'lesson:attention', reason: '行ごとのSoftmaxとValueの加重和を確認する'}]
+sources: [{title: '掲載版表記を含むarXiv v3', url: 'https://arxiv.org/pdf/2107.14795v3', locator: '§3、Fig. 1–2、§4.1 Table 1、§4.2 光学フロー'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import LatentReadWrite from '../../components/articles/LatentReadWrite.astro';
+
+## 画像の分類から、画素の移動を答える問題へ
+
+鳥が写っているかを判定するなら、画像全体で一つの答えが得られれば十分です。ところが連続する2枚の画像から光学フローを推定するとき、左の画素と右の画素は異なる方向に動き得ます。全体の潜在を平均して一つの分類器に入れる読み出しでは、どの位置の答えが欲しいかを指定できません。
+
+Perceiver IOの提案は、入力を読むQueryと同じ発想を**出力にも使う**ことです。入力を潜在へ読み込み、潜在の中で全体の関係を計算するところまでは先行研究を引き継ぎます。最後は答えたい位置やタスクを表すベクトルをQuery、計算済みの潜在をKeyとValueにします。出力Queryはタスクに応じて設計します。位置を質問する場合には座標を含め、分類ならタスクに対応する学習ベクトルを1個だけ使うこともできます。
+
+## 同じ潜在のどこを読むか
+
+<LatentReadWrite decode />
+
+教育例では潜在のValueの一成分が2と8です。左のQueryは 0.75×2＋0.25×8＝3.5、中央は5、右は6.5を受け取ります。図の行は出力位置に対応し、重みはQueryと潜在Keyの一致度から決まります。実際には、この加重和から出力層がタスクに応じた値を作ります。光学フローなら各画素の縦・横の変位、語の復元なら語彙に対するスコアです。
+
+<Formula tex={String.raw`H=\mathrm{softmax}_{\rm row}(Q_{\rm out}K_Z^\top/\sqrt d)V_Z,\qquad [O,N]\,[N,d_v]\to[O,d_v]`} />
+
+入力M個、潜在N個、出力O個なら、読み込みはM×N、読み出しはO×N。出力全位置がお互いのQueryを直接読むO²の演算はありません。したがって必要な位置だけQueryを選ぶこともできます。一方、入力について潜在に残らなかった情報は、出力Queryを何個増やしても取り出せません。
+
+## バイト列を扱った実験が比べているもの
+
+著者は英語WikipediaとC4でマスク言語モデルを事前学習し、GLUEで比較しました。マスク位置に対応するQueryで潜在を読み、元のバイトを予測します。下表はTable 1のUTF-8入力の行です。評価はWNLIを除くタスクの平均で、高いほど良い値です。
+
+| 方式 | 入力数 | 潜在数または内部系列長 | 層数 | パラメータ数 | 報告FLOPs | GLUE平均 |
+|---|---:|---:|---:|---:|---:|---:|
+| 著者のBERT比較モデル | 2048 | 2048 | 6 | 20M | 130B | 71.5 |
+| Perceiver IO | 2048 | 256 | 26 | 201M | 113B | 81.0 |
+
+比較の軸はおおむね同じ計算予算で長い列をどう処理するかです。内部を256位置に絞ると、同じ程度の計算でより深く大きいモデルを使えます。表の差には深さとパラメータ数の違いも含まれるため、出力Queryだけの効果を9.5点と切り出すことはできません。また、ここでの言語実験はマスク位置の復元です。未来位置を読めない自己回帰言語モデルに使う場合は、潜在への読み込みにも因果制約が必要です。

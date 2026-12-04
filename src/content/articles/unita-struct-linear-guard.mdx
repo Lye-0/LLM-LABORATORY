@@ -1,0 +1,31 @@
+---
+uid: technology:unita-struct-linear-guard
+kind: technology
+title: 二群の平均をそろえると線形Probeの損失には何が起きるか
+description: 平均は一致しながら二乗すれば完全分類できる1次元例で、線形の保護と非線形の読み出しを分ける。
+domains: [interpretability, representations]
+aliases: ["linear guardedness","class-conditional means","concept erasure"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-leace","reason":"共分散を消すアフィン変換に接続する"}]
+sources: [{"title":"原典で確かめる","url":"https://proceedings.neurips.cc/paper_files/paper/2023/file/d066d21c619d0a78c5b557fa3291a8f4-Paper-Conference.pdf","locator":"§3、linear guardednessとクラス条件付きの平均"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 予測する手がかりが「中心」ではなく「両端」にある場合
+
+ある属性の正例が数直線上の−2と2、負例が−1と1に一つずつあるとします。群の平均はどちらも0ですが、絶対値を取れば2か1かで完全に区別できます。何をもって「線形に情報を消せた」と呼ぶかを確かめる例です。
+
+| x | −2 | −1 | 1 | 2 |
+|---|---:|---:|---:|---:|
+| y（正なら1） | 1 | 0 | 0 | 1 |
+| x² | 4 | 1 | 1 | 4 |
+
+等クラスの定数分類器は全例へp＝.5を返します。線形logit wx＋bを使うロジスティック損失の勾配をw＝b＝0で見ると、左右の寄与が打ち消し合います。
+
+<Formula tex={String.raw`\partial_w L=\tfrac14\sum_i(0.5-y_i)x_i=(1-0.5+0.5-1)/4=0,\qquad\partial_bL=0`} />
+
+この損失はw,bについて凸なので定数予測は最小点です。しかし閾値x＞1.5で正と答える線形スコアの分類器は4例中3例で正解します。0–1正答率を最大化する目的と、凸な対数損失を小さくする目的は別です。さらに非線形特徴x²を使えば4例すべてを当てられます。
+
+LEACEで使う線形ガードを評価する際は、ラベルの取り方、目的関数、データ上の平均推定を揃えます。有限サンプルで推定した平均が訓練集合で一致しても別の分布の平均まで揃う保証はありません。個人情報の秘匿や、下流の判断の公平性をこの測定だけで保証することもできません。

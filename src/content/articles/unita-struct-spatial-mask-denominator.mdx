@@ -1,0 +1,32 @@
+---
+uid: technology:unita-struct-spatial-mask-denominator
+kind: technology
+title: 空間マスクを掛けた平均では、何で割ると何が残るか
+description: 同じマスクで特徴を集約し、対象の面積と対象内の特徴の強さのどちらが値に効くかを比べる。
+domains: [attention, architectures]
+aliases: ["spatial weighted pooling","masked pooling","面積正規化"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tokenlearner","reason":"式1の空間平均の分母を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2106.11297v4","locator":"§2.1 式1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 小さな対象と大きな対象で同じ数値を返したい？
+
+四つの画素がすべて値8でも、二つだけをマスクで選ぶとき、対象がどれだけ画像を占めるかを保存したい場合と、対象領域の平均を知りたい場合では、適切な分母が違います。図は1次元へ畳んだ同じ四画素です。
+
+| 教育用マスク | マスク×特徴 | 全4画素で割る | 重みの合計で割る |
+|---|---|---:|---:|
+| (1,0,0,0) | (8,0,0,0) | 2 | 8 |
+| (1,1,0,0) | (8,8,0,0) | 4 | 8 |
+| (½,½,0,0) | (4,4,0,0) | 2 | 8 |
+
+<Formula tex={String.raw`z_{\rm grid}=\frac{1}{HW}\sum_p a_p x_p,\qquad z_{\rm region}=\frac{\sum_p a_p x_p}{\sum_p a_p},\qquad z_{\rm grid}=\frac{\sum_p a_p}{HW}z_{\rm region}`} />
+
+重みの総量が正なら、左の空間平均は「対象内の特徴×占有量」として読めます。マスクを全体に半分にしたとき、左は半分、右は一定です。TokenLearnerの基本式のように空間全体で平均する場合と、Slot Attentionのように各スロットが受け取った重みの和で割る場合の違いがここに表れます。
+
+## マスクが空ならどうする？
+
+領域平均の分母が0だと対象の平均は定まりません。実装で小さなεを足せばNaNは防げますが、それだけでは「対象が存在しない」という意味を後段に伝えられません。空を許す設計なら有効フラグや面積を一緒に渡す選択肢があります。バッチの余白を機械的に全画素数へ含めれば画像サイズに依存して振幅が変わるので、対象の重みとパディング領域も分けて検査します。

@@ -1,0 +1,32 @@
+---
+uid: technology:unita-struct-rank-matched-ablation
+kind: technology
+title: 同じ数の次元を消す対照で、方向の選び方による影響を測る
+description: 一方向の除去でlogitがどれだけ動くかを比較し、同じrankでも移動量と下流損失が揃わない理由を追う。
+domains: [interpretability, representations]
+aliases: ["rank-matched control","random subspace ablation","ランダム射影対照"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-amnesic-probing","reason":"同じ次元数のランダム除去を用いた評価を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://aclanthology.org/2021.tacl-1.10.pdf","locator":"§2–4、Rand controlとTable 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 情報を消して悪化したら、その属性が使われたと言える？
+
+幅dの表現からk方向を消すと、狙った情報に限らず読み出しに使われた自由度も減ります。対照では同じ層・同じデータにランダムなk方向の除去を施し、単に空間を狭めることでどれだけ予測が変わるか調べます。教育例でh＝(3,1)、出力差をwᵀh、w＝(1,1)とします。
+
+| 消す単位方向 u | 残る表現 | 元のlogit差4からの低下 | 移動の二乗 |
+|---|---|---:|---:|
+| (1,0) | (0,1) | 3 | 9 |
+| (0,1) | (3,0) | 1 | 1 |
+| (1,1)/√2 | (1,−1) | 4 | 8 |
+
+<Formula tex={String.raw`P_u h=h-u(u^\top h),\qquad w^\top(h-P_uh)=(w^\top u)(u^\top h)`} />
+
+消した方向の数はすべて1ですが、データがその方向へどれだけ伸びていたか、下流がその方向をどれだけ使うかに差があります。同ランクならすべてに同じ破壊量が入るという保証はありません。
+
+## 対照をどう記録する？
+
+複数の乱数初期値でランダムな正規直交基底を引き、標的除去を同じK、同じ評価例、同じ位置の層と比較します。下流の正答率がほぼ同じ場合でも語彙分布の変化を測れば順位以外の影響が分かります。除去後に属性を読み出せるか、復元したい他の属性がどうなったかも併記します。特定の語が多い評価集合だけで結論しないよう、データ間の再現や誤差範囲も確認します。

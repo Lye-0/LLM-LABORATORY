@@ -1,0 +1,44 @@
+---
+uid: paper:unita-struct-pwcca
+kind: paper
+title: PWCCAは正準相関の平均で埋もれる方向をどう数え直すか
+description: 同じ相関係数を持つ二組でも、元のニューロンがどの方向に投影されるかで類似度が変わる例を計算する。
+domains: [interpretability]
+aliases: ["Insights on representational similarity in neural networks with canonical correlation"]
+year: 2018
+originalTitle: "Insights on representational similarity in neural networks with canonical correlation"
+authors: "Ari S. Morcos, Maithra Raghu, Samy Bengio"
+identifiers: ["arxiv:1806.05759"]
+version: "NeurIPS 2018掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2018/hash/a7a3d70c6d17a73140918996d03c014f-Abstract.html"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-svcca","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://proceedings.neurips.cc/paper/2018/file/a7a3d70c6d17a73140918996d03c014f-Paper.pdf","locator":"§2–3、Fig. 1–4、random label比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ重要さで平均してよい？
+
+CCAで100組の共通方向を調べたとき、そのうち一部は元の表現のほとんどを担い、残りは小さなばらつきを合わせただけかもしれません。それでも相関係数を等重みで平均すれば、後者の数が多いほど結果に効きます。著者のPWCCAは、正準方向が元のニューロンの活動をどれだけ担うかを使って相関の集計を変えます。
+
+## 表現へ戻る投影を重みにする
+
+同じサンプルに対するニューロン活動をベクトルと考えます。片側の正準変量を直交化し、各方向へ元の各ニューロンを投影します。相殺されないよう投影の絶対値をニューロンにわたって足し、全方向の和で割ると係数αが得られます。
+
+| 教育例 | 方向1 | 方向2 |
+|---|---:|---:|
+| 相関係数 | .9 | .1 |
+| 投影絶対値の合計 | 8 | 2 |
+| 正規化した重み | .8 | .2 |
+| 類似度への寄与 | .72 | .02 |
+
+<Formula tex={String.raw`S_{\rm PWCCA}=\sum_i\alpha_i\rho_i=0.74,\qquad d=1-S=0.26`} />
+
+等重みなら類似度は.50。同じ相関値でも、投影量が2対8なら.26になります。大きい重みは「元の表現に多く使われる方向」を表すので、課題に因果的に必須な方向である保証はありません。重みをどちらの表現から求めるかによって結果が変わることもあり、対称化する比較ではその計算規則を明記します。
+
+## 同じ構造が同じ表現を学ぶ条件
+
+著者は同じ構造のネットを異なる初期値から学習し、CIFAR-10の本来のラベルで学ぶ群と、固定したランダムラベルを記憶する群を比べました。各条件は5モデル。本来のラベルで学ぶモデル同士は、記憶モデル同士より表現が似る傾向があり、著者はネットの幅を変えた比較も行いました。観察したのは学習済み個体間の関係です。ある層の距離だけで未知のモデルの汎化性能や学習用データの質を判定できる実験ではありません。

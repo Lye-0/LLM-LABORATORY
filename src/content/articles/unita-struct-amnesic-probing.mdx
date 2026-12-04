@@ -1,0 +1,45 @@
+---
+uid: paper:unita-struct-amnesic-probing
+kind: paper
+title: Amnesic Probingでは、読める特徴を消したあと元の予測をどう調べるか
+description: Probe正答率・単語予測精度・同じ次元を削る対照を並べ、表現に存在する情報と出力への影響を区別する。
+domains: [interpretability]
+aliases: ["Amnesic Probing"]
+year: 2020
+originalTitle: "Amnesic Probing: Behavioral Explanation with Amnesic Counterfactuals"
+authors: "Yanai Elazar, Shauli Ravfogel, Alon Jacovi, Yoav Goldberg"
+identifiers: ["arxiv:2006.00995"]
+version: "TACL 2021掲載版、初投稿は2020年"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.tacl-1.10/"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-inlp","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/2021.tacl-1.10.pdf","locator":"§2–4、Table 1、unmaskedとmasked設定"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 予測できる情報をモデル自身が使ったか
+
+品詞を読むProbeの精度が高くても、元の単語予測が品詞に依存するとは分かりません。原論文は凍結表現から特定の言語属性を線形に読み出しにくくし、その**変換済みの表現を元の予測器へ渡して**挙動の差を観察します。線形方向を見つけて除く方法としてINLPを使い、反事実的な比較を構成しました。
+
+## 同じ大きさの変形でも、どの軸を落としたかで違う
+
+教育例では文の表現h＝(2,1)、二候補のlogit差をf(h)＝2h₁＋h₂とします。仮に品詞と相関するのが第1軸なら、次の表になります。
+
+| 条件 | 次元数を1減らした表現 | logit差 |
+|---|---|---:|
+| 操作前 | (2,1) | 5 |
+| 属性に対応する軸を除く | (0,1) | 1 |
+| 比較用に別の軸を除く | (2,0) | 4 |
+
+<Formula tex={String.raw`\Delta_{\rm attr}=f(h)-f(P_{\rm attr}h)=4,\quad \Delta_{\rm other}=f(h)-f(P_{\rm other}h)=1`} />
+
+この例は次元数を合わせた介入の説明です。実験では無作為な同ランクの除去などを比較し、単語予測の正答率と語彙分布のKL変化を測ります。元の属性をもう一度与えた条件も調べ、属性情報への依存と無関係な表現破壊を切り分けようとしています。
+
+## どの条件で得た結果か
+
+原論文Table 1ではBERTの文中の**隠していない単語**を予測する条件を含み、粗い品詞で操作前の単語正答率94.12%、同ランクのランダム射影89.65%、属性を狙う射影61.92%でした。品詞Probeそのものの92.34%は別の目的変数です。入力語が見える設定なので、94.12%を通常のマスク言語モデリングの正答率と読み替えることはできません。論文はマスクを使う設定も別に扱います。
+
+属性に関連した方向が語彙情報も担っていれば、それを一緒に壊す可能性があります。そのため操作の影響が大きいという観測と、「この品詞だけがモデルの判断原因だった」という解釈には隔たりがあります。残ったProbe精度、除去ランク、同ランク対照、予測分布の変化を一組として読みます。

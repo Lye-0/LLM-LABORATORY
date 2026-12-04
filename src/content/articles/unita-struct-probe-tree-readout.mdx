@@ -1,0 +1,34 @@
+---
+uid: technology:unita-struct-probe-tree-readout
+kind: technology
+title: 予測距離から木を復元して、どの構文辺が合ったか数える
+description: 短い辺から採用し、閉路だけを飛ばす例を通して、距離の順位相関と無向辺一致率の違いを読む。
+domains: [interpretability, representations]
+aliases: ["UUAS","minimum spanning tree","structural probe evaluation"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-structural-probe","reason":"構文距離を学ぶプローブの評価へつなぐ"}]
+sources: [{"title":"原典で確かめる","url":"https://aclanthology.org/N19-1419.pdf","locator":"§3.2、距離からのminimum spanning treeとUUAS"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 最も近い二語を選ぶだけでは、なぜ木にならない？
+
+4語A、B、C、Dの語対から3本の辺を採用して全語をつなぎます。距離プローブは各語対に実数の費用を返すだけで、最小の3本が木になる制約は持ちません。そこで無向グラフの最小全域木を求めます。
+
+| 費用の小さい順 | 費用 | 採用後の判断 |
+|---|---:|---|
+| AB | 0.8 | つなぐ |
+| BC | 0.9 | つなぐ。ABCが一グループ |
+| AC | 1.0 | 両端はつながっているので飛ばす |
+| CD | 1.4 | Dを足して終了 |
+| BD・AD | 2.2・3.1 | さらに足す必要はない |
+
+全域木の費用は3.1、予測辺はAB、BC、CDです。仮に正解がAB、AC、CDなら、向きを無視した一致は2本です。
+
+<Formula tex={String.raw`\mathrm{UUAS}=|E_{\rm pred}\cap E_{\rm gold}|/|E_{\rm gold}|=2/3`} />
+
+単調な変換で全費用を2倍にしても順位と木は同じです。一方、予測距離が「辺を何本たどるか」の数値を再現する回帰誤差は変わります。全語対の順位相関なら、木に採用されなかったBDとADの順番を入れ替えても影響し得ます。何が正解だったかを区別するために別々に報告します。
+
+木の根と向きはこの採点には現れません。句読点除外、WordPieceをどう一語へまとめるか、同率の辺をどう選ぶかでも結果が変わるため、原文との照合では語の集合と前処理をそろえます。
