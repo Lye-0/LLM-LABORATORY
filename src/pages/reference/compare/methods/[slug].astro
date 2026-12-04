@@ -1,0 +1,6 @@
+---
+import ArticlePage from '../../../../components/ArticlePage.astro';
+import { articlePaths } from '../../../../lib/article-registry';
+export const getStaticPaths = () => articlePaths('comparison');
+---
+<ArticlePage article={Astro.props.article} />

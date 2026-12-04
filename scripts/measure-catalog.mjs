@@ -13,7 +13,7 @@ const cases = [
     'search/?kind=論文&q=Decoupled%20Weight%20Decay',
     '.search-result[href$="/papers/adamw/"]',
   ],
-  ['論文一覧', 'papers/', '.catalog-group:last-of-type h3'],
+  ['論文一覧', 'papers/all/', '.catalog-group:last-of-type h3'],
   ['記事の数式', 'papers/train-loftq/', 'article math'],
   ['本文検索', 'search/?kind=本文&q=Temperature', '.search-result'],
 ];

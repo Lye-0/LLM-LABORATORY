@@ -48,11 +48,17 @@ const articles = defineCollection({
   schema: z
     .discriminatedUnion('kind', [
       common.extend({ kind: z.literal('technology'), year: z.number().int().optional() }),
+      common.extend({ kind: z.literal('comparison'), year: z.number().int().optional() }),
       common.extend({
         kind: z.literal('paper'),
         originalTitle: z.string().min(1),
         authors: z.string().min(1),
         version: z.string(),
+        publication: z.object({
+          type: z.enum(['会議論文','学術誌論文','プレプリント','技術報告']),
+          review: z.enum(['査読掲載を確認','査読状況未確認']),
+          evidence: z.url(),
+        }).optional(),
         identifiers: z.array(z.string().min(1)).min(1),
         experiment: z.enum(
           Object.keys(experimentLabels) as [

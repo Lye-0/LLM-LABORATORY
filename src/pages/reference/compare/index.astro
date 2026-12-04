@@ -10,6 +10,7 @@ import { comparisons } from '../../../data/glossary';
     <h1>似ているものを、並べて読む。</h1>
     <p>入力・返り値・状態変化の違いから、使うものを選びます。</p>
   </header>
+  <p><a class="text-link" href={withBase('/reference/compare/methods/')}>技術横断比較を読む →</a></p>
   <div class="info-grid">
     {comparisons.map((c) => (
       <a class="info-card" href={withBase(`/reference/compare/${c.slug}/`)}>

@@ -12,6 +12,15 @@ const facets = {
 ---
 
 <SiteLayout title="検索">
+  {import.meta.env.PROD && <script is:inline define:vars={{ indexUrl: withBase('/pagefind/pagefind.js') }}>
+    const params = new URLSearchParams(location.search);
+    const query = params.get('q')?.trim();
+    if (query && params.get('kind') === '本文') {
+      const filters = {};
+      for (const key of ['domain', 'year']) if (params.get(key)) filters[key] = params.get(key);
+      import(indexUrl).then(search => search.preload(query, { filters })).catch(() => {});
+    }
+  </script>}
   <header class="page-header">
     <div class="eyebrow">FIND A CONCEPT</div>
     <h1>いま知りたいことを、探す。</h1>

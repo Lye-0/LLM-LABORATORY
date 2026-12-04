@@ -5,8 +5,9 @@ import { articleKinds, domains, type ArticleKind } from '../data/article-types';
 import { withBase } from '../lib/paths';
 interface Props {
   kind: ArticleKind;
+  field?: string;
 }
-const { kind } = Astro.props;
+const { kind, field } = Astro.props;
 const { entries } = await registry();
 const category = articleKinds[kind];
 const items = entries
@@ -20,22 +21,25 @@ const groups = Object.entries(domains)
     label,
     items: items.filter((entry) => (entry.domains?.[0] ?? 'foundations') === id),
   }))
-  .filter((group) => group.items.length);
+  .filter((group) => group.items.length && (!field || group.id === field));
+const title = field ? groups[0].label + 'の論文' : kind === 'paper' ? 'すべての論文' : category.label;
 ---
 
-<SiteLayout title={category.label}>
+<SiteLayout title={title}>
   <header class="page-header">
-    <h1>{category.label}</h1>
+    {kind === 'paper' && <a class="text-link" href={withBase('/papers/')}>論文の分野一覧へ</a>}
+    <h1>{title}</h1>
     <p>
       {
         {
           technology: '技術の仕組みを、小さな数値例と実装で確かめます。',
           paper: '原論文の提案を、従来法との違い、具体例、著者の実験条件から読み解きます。',
+          comparison: '同じ入力を使い、どの演算や状態が変わるかを比べます。',
           research: '実モデルの観察や介入を、仮説・比較条件・結果からたどります。',
         }[kind]
       }
     </p>
-    {items.length>0 && <small>{kind==='technology' ? `専用記事 ${items.filter(e=>!e.alsoTechnology).length}件 ／ 既存教材 ${items.filter(e=>e.alsoTechnology).length}件` : `${items.length}本`}</small>}
+    {items.length>0 && <small>{kind==='technology' ? `専用記事 ${items.filter(e=>!e.alsoTechnology).length}件 ／ 既存教材 ${items.filter(e=>e.alsoTechnology).length}件` : `${field ? groups[0].items.length : items.length}本`}</small>}
   </header>
   {items.length > 0 && (
     <>
@@ -46,7 +50,7 @@ const groups = Object.entries(domains)
           </a>
         ))}
       </nav>
-      <a class="text-link" href={withBase('/search/?kind=' + encodeURIComponent(category.label))}>
+      <a class="text-link" href={withBase('/search/?kind=' + encodeURIComponent(category.label) + (field ? '&domain=' + field : ''))}>
         分野・年で探す →
       </a>
       {groups.map((group) => (
@@ -67,6 +71,7 @@ const groups = Object.entries(domains)
   )}
   {kind === 'research' && (
     <section>
+      <p><a class="text-link" href={withBase('/research/atlas/')}>Research Atlasで論文の関係をたどる →</a></p>
       <h2>教材で追える比較実験</h2>
       <div class="info-grid">
         {[

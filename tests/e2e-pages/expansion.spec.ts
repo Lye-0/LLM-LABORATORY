@@ -7,7 +7,7 @@ test('各事典の分野一覧と軽量検索索引が正本の全項目を一�
     await request.get(base + '/search-index.json')
   ).json();
   for (const [route, scope, kind] of [
-    ['papers', 'paper', '論文'],
+    ['papers/all', 'paper', '論文'],
     ['reference/technologies', 'technology', '技術事典'],
   ]) {
     const expected = catalog
@@ -38,6 +38,7 @@ test('論文と前提教材を往復し、再現実験の状態を読める', as
       expect.stringContaining(x),
     ),
   );
+  await page.locator('main a[href$="/papers/fields/attention/"]').click();
   await page.locator('main a[href$="/grouped-query/"]').click();
   await expect(page.locator('header').filter({ hasText: 'EMNLP 2023' })).toContainText(
     '再現実験は未実施',
@@ -83,7 +84,7 @@ test('事典入口と記事一覧で見出しと説明が横幅を使う', async
         );
       }),
     ).toBe(true);
-    for (const route of ['reference/technologies', 'papers']) {
+    for (const route of ['reference/technologies', 'papers/all']) {
       await page.goto(base + '/' + route + '/');
       const titles = page.locator('main .catalog-entries a h3');
       expect(await titles.count()).toBeGreaterThan(0);

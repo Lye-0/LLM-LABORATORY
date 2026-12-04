@@ -1,6 +1,7 @@
 export const articleKinds = {
   technology: { label: '技術事典', path: '/reference/technologies/' },
   paper: { label: '論文', path: '/papers/' },
+  comparison: { label: '技術横断比較', path: '/reference/compare/methods/' },
   research: { label: '研究', path: '/research/' },
 } as const;
 export type ArticleKind = keyof typeof articleKinds;

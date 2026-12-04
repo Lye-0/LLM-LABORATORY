@@ -5,6 +5,7 @@ import { render, type CollectionEntry } from 'astro:content';
 import { articleKinds, domains, experimentLabels } from '../data/article-types';
 import { withBase } from '../lib/paths';
 import { registry } from '../lib/article-registry';
+import { researchMaps } from '../data/research-atlas';
 interface Props {
   article: CollectionEntry<'articles'>;
 }
@@ -14,6 +15,7 @@ const a = article.data,
   category = articleKinds[a.kind];
 const { byId } = await registry();
 const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
+const maps = a.kind === 'paper' ? researchMaps.filter(m=>m.edges.some(e=>e.from===article.id || e.to===article.id)) : [];
 ---
 
 <SiteLayout title={a.title} description={a.description}>
@@ -48,6 +50,7 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
           <small>
             {a.year} · {a.version} · {experimentLabels[a.experiment]}
           </small>
+          {a.publication && <p>{a.publication.type} · {a.publication.review}　<a class="original" href={a.publication.evidence}>書誌情報</a></p>}
         </div>
       )}
     </header>
@@ -87,6 +90,7 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
             <p>{a.limitations}</p>
           </section>
         )}
+        {maps.length > 0 && <section><h2>関連する研究の系譜</h2><ul>{maps.map(m=><li><a href={withBase('/research/atlas/'+m.slug+'/')}>{m.title}</a></li>)}</ul></section>}
         <h2>原典と参照箇所</h2>
         <ul class="article-sources">
           {a.sources.map((s) => (

@@ -6,6 +6,7 @@ import { labs } from '../data/catalog';
 import { projects } from '../data/projects';
 import recipeCatalog from '../data/recipes.json';
 import { topics } from '../data/topics';
+import { researchMaps } from '../data/research-atlas';
 import { maps, mapUrl, nodeUrl, nodes, sectionById } from '../data/atlas';
 import tokens from '../data/tokens.json';
 import { journeySteps } from '../data/journey';
@@ -110,6 +111,11 @@ export async function legacyEntries() {
   for (const id of technologyLessons)
     if (!lessonIds.has(id)) throw Error('Unknown representative lesson ' + id);
   const index: Entry[] = [
+    ...researchMaps.map(m => ({
+      id: 'atlas:' + m.slug, title: m.title, description: m.question, kind: '研究関係図',
+      url: '/research/atlas/' + m.slug + '/', domains: [m.domain],
+      keywords: m.edges.map(edge => [edge.from, edge.to, edge.relation].join(' ')).join(' '),
+    })),
     ...journeySteps.map((s) => ({
       id: 'motion:' + s.id,
       title: s.short,
