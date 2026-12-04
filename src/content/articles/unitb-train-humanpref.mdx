@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-humanpref"
+kind: "paper"
+title: "人が比較する短い動作から、一歩ごとの報酬をどう学ぶか"
+description: "二本の動画の選好を区間報酬の和に変換し、報酬学習と方策学習の循環を追う。"
+domains: ["posttraining","optimization"]
+aliases: ["humanpref","Deep reinforcement learning from human preferences"]
+year: 2017
+originalTitle: "Deep reinforcement learning from human preferences"
+authors: "Paul Christiano, Jan Leike, Tom B. Brown, Miljan Martic, Shane Legg, Dario Amodei"
+version: "arXiv v4を参照。NeurIPS 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1706.03741"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2017/hash/d5e2c0adad503c91f91df240d0cd4e49-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss"]
+related: [{"id":"paper:unitb-train-ziegler","reason":"生成文章の選好へ適用した後続研究を読む"}]
+sources: [{"title":"Deep reinforcement learning from human preferences","url":"https://arxiv.org/pdf/1706.03741v4","locator":"§2–3、Figure 1、Atari・模擬移動での人手フィードバック"},{"title":"NeurIPS 2017 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2017/hash/d5e2c0adad503c91f91df240d0cd4e49-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一歩ごとに点数を付けられなくても、二本の動きなら選べる
+
+人に短い軌道の区間を並べて見せ、どちらが目標に近いかを答えてもらいます。報酬モデルはそれぞれの時点へスカラを与え、その**区間和**から人の選好を説明するよう学習します。方策は学習した報酬モデルを使い、次の行動を生成します。
+
+<Matrix corner="同じ長さの動作" columns={["時点1","時点2","時点3","区間和"]} rows={["区間A","区間B"]} cells={[["0.1","0.2","0.7","1.0"],["0.4","0","0.1","0.5"]]} emphasis={[[3],[3]]} caption="教育例での人のA選好確率はσ(1.0−0.5)≈0.622。個々の時点の数字はモデルの予測で、人が一歩ごとに与えた正解ではない。" />
+
+1回の比較からAの最後の動きが褒められたと一意に分かるわけではありません。複数の区間の重なりやモデルの一般化が必要です。比較しやすく情報が得られそうな区間を選ぶ工夫と、変わっていく方策が訪れる区間を人に見てもらう循環が、固定のデータセットだけで学ぶ場合との違いです。全時点の値に同じ定数を足しても等長区間の差は不変です。
+
+原論文はAtariやシミュレータ中の移動で、エージェントと環境の相互作用の1%未満に関する人手フィードバックで課題を学べる例を示しました。この割合はモデルが1%だけ正解した数字ではありません。人が見えない状態や、長い時間後に初めて分かる結果まで短区間の選好が十分に表すとは限りません。

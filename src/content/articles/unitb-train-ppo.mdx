@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-ppo"
+kind: "paper"
+title: "PPOの一回の更新で、どのデータと古い確率が固定されるか"
+description: "rollout収集、価値推定、複数epochの更新、次のデータ収集を時間順に読み分ける。"
+domains: ["optimization","posttraining"]
+aliases: ["ppo","Proximal Policy Optimization Algorithms"]
+year: 2017
+originalTitle: "Proximal Policy Optimization Algorithms"
+authors: "John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, Oleg Klimov"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:1707.06347"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1707.06347v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:unitb-train-trpo","reason":"KL制約を持つ前身の手法を見る"},{"id":"paper:unitb-train-gae","reason":"収集した軌道でadvantageを見積もる"}]
+sources: [{"title":"Proximal Policy Optimization Algorithms","url":"https://arxiv.org/pdf/1707.06347v2","locator":"§3–5、Algorithm 1、連続制御・Atariの実験"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 勾配を一回使ったら、同じゲーム経験をもう一度使える？
+
+PPOは現在の方策で軌道を集め、その収集時点を「旧方策」として記録します。一つのrolloutバッチから複数のミニバッチを切り、複数epochの勾配更新を行います。新しい方策が離れていくほど旧データでの更新が過大になるため、代理目的を工夫します。
+
+<Matrix corner="同じ行動A" columns={["収集時のp旧","計算し直すp現","確率比","データを新しくした？"]} rows={["更新前","1回更新後","次のrollout"]} cells={[["0.4","0.4","1","いいえ"],["0.4","0.5","1.25","いいえ"],["新しい収集時の確率","同じ新方策","最初は1","はい"]]} emphasis={[[2],[0,2],[3]]} caption="二行目で分母も0.5へ更新すると比は1になり、収集時の方策からどれだけ変わったかを追跡できない。" />
+
+advantageが正でclip幅0.2なら比が1.25になっても、クリップ代理目的では1.2を超えた追加利得は採用されません。これは各パラメータの値を固定範囲へ丸める操作でも、全状態のKL距離を保証する制約でもありません。原論文はクリップ版と適応的なKL罰則版を検討し、価値予測の損失や探索を促す項を加えたactor-critic実装を示しました。
+
+連続制御とAtariの比較で評価したのは、収集した経験に対する見かけの目的だけでなく、更新した方策を再実行して得る報酬です。RLHFで使う固定参照モデルと収集時の旧方策は別に記録します。一つの報酬モデルを凍結しても、次rolloutの旧方策は更新済みの生成器へ切り替わります。

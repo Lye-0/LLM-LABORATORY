@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-reward-offset"
+kind: "technology"
+title: "選好だけで報酬の絶対的なゼロ点は決まるか"
+description: "同じ質問内の順位で識別できる得点差と、質問間で解釈できない定数を分けて読む。"
+domains: ["data","architectures"]
+aliases: ["reward identifiability","Bradley–Terry","reward shift"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-humanpref","reason":"区間の選好を教師にする場合を見る"},{"id":"paper:dpo","reason":"方策と参照の対数比との関係を読む"}]
+sources: [{"title":"Direct Preference Optimization","url":"https://arxiv.org/abs/2305.18290","locator":"§4、reward function equivalence class"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 報酬0は「中立」の意味か？
+
+同じ質問xへの回答AとBを人に見せ、Aがよいという頻度を得ます。p(A≻B|x)=σ(r_A−r_B)で表すと、確率に作用するのは差だけです。両方の得点に同じ値を足しても、どの比較にも影響しません。
+
+<Matrix corner="同じ質問" columns={["A","B","差","選好確率"]} rows={["元の値","両方に＋100","両方を2倍"]} cells={[["2","1","1","0.731"],["102","101","1","0.731"],["4","2","2","0.881"]]} emphasis={[[3],[3],[3]]} caption="同じ定数の加算と倍率は異なる。温度を固定したBradley–Terry確率では、倍率を変えると好まれ方の強さが変わる。" />
+
+別の質問yで両回答に−30を足しても、その質問内の比較はやはり変わりません。したがってxのAが102点でyのある回答が3点だったことだけで、前者が99点分よいとは言えません。尺度を跨ぐ比較では、どの基準・温度・正規化を導入したかが必要です。
+
+選好ラベルが人間の個別の基準を平均したものなら、同じ質問内でも循環が生じて単一のrで説明できない場合があります。報酬のゼロ点が自由という問題と、序列の形そのものを表現できるかという問題は区別できます。

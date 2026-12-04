@@ -1,0 +1,27 @@
+---
+uid: "technology:unitb-train-local-kl-curvature"
+kind: "technology"
+title: "確率の変化が同じでも、KLで見た一歩は同じ大きさか"
+description: "二択の割合を変えたときの厳密KLと二次近似を比べ、Fisherが大きい領域を確かめる。"
+domains: ["data","architectures"]
+aliases: ["Fisher metric","local KL approximation","trust region geometry"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-trpo","reason":"方策更新の制約で使う例を見る"},{"id":"paper:unita-train-kfac","reason":"大きなFisherを小さい因子で近似する方法へ進む"}]
+sources: [{"title":"Trust Region Policy Optimization","url":"https://proceedings.mlr.press/v37/schulman15.html","locator":"§4、KLの二次近似とFisher"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 50%→51%と、2%→3%の違い
+
+いずれも絶対1ポイントの変化です。しかし希少な事象の確率が1.5倍になる変更は、五分五分の事象の確率が1.02倍になる変更とは相対的な大きさが違います。Bernoulli(p)からBernoulli(p+δ)へのKLを見ます。
+
+<Formula tex={String.raw`D_{\mathrm{KL}}(p\Vert p+\delta)\approx\frac{\delta^2}{2p(1-p)}`} />
+
+<Matrix corner="旧p" columns={["δ","二次近似","厳密KL（概数）"]} rows={["0.5","0.02"]} cells={[["+0.01","0.00020","0.00020"],["+0.01","0.00255","0.00194"]]} emphasis={[[2],[1,2]]} caption="自然対数による無単位の値。2%→3%ではδは元のpに対して大きく、局所近似自体の誤差も見える。" />
+
+pについての一次項が消えるのは、相手が同じ分布のときKLが最小だからです。二次項の係数に現れる1/[p(1−p)]が、この確率座標でのFisher。logit座標に持ち替えると微分の鎖により係数の数値は変わります。同じ数値の一歩でもどの座標に足したかを指定しないと比較できません。
+
+現実の方策には多数の状態があり、平均KLが小さくても一部の状態で確率が大きく変わることがあります。平均の制約、最大値の制約、局所近似のどれを実測したのかを区別します。

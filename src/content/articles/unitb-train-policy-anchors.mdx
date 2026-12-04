@@ -1,0 +1,27 @@
+---
+uid: "comparison:unitb-train-policy-anchors"
+kind: "comparison"
+title: "TRPOのKL・PPOの確率比・RLHFの参照KLは、どこからのずれを測るか"
+description: "同じ二択で、収集時の旧方策と固定した参照方策を分けて、三つの制約の位置を照合する。"
+domains: ["optimization","posttraining"]
+aliases: ["trust region","reference KL","PPO clip"]
+status: "published"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:unitb-train-trpo","reason":"更新を一歩に制限する目的を見る"},{"id":"paper:unitb-train-ppo","reason":"バッチの再利用と旧方策の扱いを見る"},{"id":"paper:train-instructgpt","reason":"固定参照からの逸脱を抑える使い方を読む"}]
+sources: [{"title":"Trust Region Policy Optimization","url":"https://proceedings.mlr.press/v37/schulman15.html","locator":"§4、平均KL制約"},{"title":"Proximal Policy Optimization Algorithms","url":"https://arxiv.org/abs/1707.06347","locator":"§3–4、clipとKL penalty"},{"title":"InstructGPT","url":"https://arxiv.org/abs/2203.02155","locator":"§3.5、reference policy KL"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「元のモデルから離れない」の元はいつのモデルか？
+
+AとBの二択で、開始時の参照方策を(0.5,0.5)、今回のデータを集めた旧方策を(0.8,0.2)、更新中の現方策を(0.9,0.1)とします。三つを混同すると、慎重に一歩ずつ進めば必ず開始点の近くにいると誤解します。
+
+<Matrix corner="何と何を比較する？" columns={["式で比べる値","この例での値","用途"]} rows={["TRPO","PPO-Clip","固定参照への正則化"]} cells={[["KL(旧‖現)","約0.0444","今の一歩の制約"],["現(A)/旧(A)","0.9/0.8=1.125","サンプル項の代理目的"],["KL(現‖参照)","約0.3681","開始時からのずれの費用"]]} emphasis={[[1],[1],[1]]} caption="一状態の教育例。KLの向きと分母の方策が異なる。実装は状態・系列をサンプルして期待値を近似することがある。" />
+
+TRPOの値は0.8 ln(0.8/0.9)＋0.2 ln(0.2/0.1)。PPOでclip幅0.2ならAの比だけ見れば範囲内ですが、Bの比は0.1/0.2＝0.5です。符号の異なるadvantageも操作に効くため、Aの一個の比から全分布のKLは分かりません。固定参照への値は0.9 ln(0.9/0.5)＋0.1 ln(0.1/0.5)です。
+
+## どちらのずれを抑えたいか
+
+古いバッチで局所的に信頼できる改善を行うためには、データ収集時からの変化を調べます。学習の全期間で元言語モデルの振る舞いから外れすぎないことが目的なら、更新回ごとに変えない参照への費用を考えます。PPO-Clipと固定参照へのKLは同じ学習で併用できます。各制約の係数や実際に観測したKLを記録しなければ、設定上のclip幅だけで逸脱の大きさは判断できません。

@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-pairwise-cycle-check"
+kind: "technology"
+title: "勝率表から、一列の得点では表せない循環を検出する"
+description: "ペア勝率を対数オッズに変え、3組を一周した差の合計がゼロになる条件を確かめる。"
+domains: ["data","architectures"]
+aliases: ["preference cycle","Bradley–Terry consistency","log odds closure"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-nashhf","reason":"一般選好を直接学ぶ場合を読む"}]
+sources: [{"title":"Nash Learning from Human Feedback","url":"https://proceedings.mlr.press/v235/munos24a.html","locator":"§2、一般の選好とBradley–Terry model"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## A・B・Cのペア別投票を、一つの得点表で保てるか？
+
+すべての組で logit p(i≻j)=rᵢ−rⱼ が成立するなら、A→B→C→Aの差を足すと得点が打ち消し合って0になります。この条件を投票の表から検査できます。
+
+<Matrix corner="教育用の投票" columns={["A対Bのオッズ","B対C","C対A","3組の積"]} rows={["一つの尺度で整合","同じ向きの循環"]} cells={[["2","3","1/6","1"],["4","4","4","64"]]} emphasis={[[3],[3]]} caption="得点差はオッズの自然対数。積1なら対数の和0。二行目は各勝率0.8で、順位だけを比較しても循環する。" />
+
+一行目ではA,B,Cの正の強さを6,3,1とすれば再現できます。確率はオッズをo/(1+o)へ戻すので、A対Bは2/3、B対Cは3/4、C対Aは1/7。二行目の三つの優劣をすべて満たす実数得点はありません。
+
+実測では少数投票の揺らぎだけでも積が1からずれ、勝ちが0回の組では対数をそのまま取れません。これを人の選好が本質的に非推移だという証明にするには、標本数や不確かさを確認します。逆に単純な多数決の順位に循環がなくても、得点差の**強さ**までBradley–Terryに合うとは限りません。
