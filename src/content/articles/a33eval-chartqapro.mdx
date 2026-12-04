@@ -1,0 +1,56 @@
+---
+uid: "paper:a33eval-chartqapro"
+kind: "paper"
+title: "ChartQAProでグラフを読む力と、読んだ値で考える力を調べる"
+description: "同じ図に事実確認、仮定、回答不能の問いを重ね、どの段階で誤ったかを分ける。"
+domains: ["multimodal","evaluation"]
+status: published
+year: 2025
+aliases: ["ChartQAPro","chart QA","グラフ読解"]
+originalTitle: "ChartQAPro: A More Diverse and Challenging Benchmark for Chart Question Answering"
+authors: "Ahmed Masry, Mohammed Saidul Islam, Mahir Ahmed, Aayush Bajaj, Firoz Kabir, Aaryaman Kartha, Md Tahmid Rahman Laskar, Mizanur Rahman, Shadikur Rahman, Mehrad Shahmohammadi, Megh Thakkar, Md Rizwan Parvez, Enamul Hoque, Shafiq Joty"
+version: "Findings of ACL 2025 掲載版（arXiv初投稿2025年4月7日）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-acl.978/"}
+identifiers: ["arxiv:2504.05506","doi:10.18653/v1/2025.findings-acl.978"]
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:eval-pot","reason":"読み取った数値を演算器に渡す場合の誤りを追う"},{"id":"paper:eval-squad2","reason":"根拠が足りない問いへの保留を比較する"}]
+sources: [{"title":"ChartQAPro（Findings of ACL掲載版）","url":"https://aclanthology.org/2025.findings-acl.978.pdf","locator":"Fig. 1–2、Table 1–3、§4.3の採点、§5のエラー分析"},{"title":"arXiv初稿の記録","url":"https://arxiv.org/abs/2504.05506v1","locator":"投稿日と版の確認"}]
+---
+
+import Eval33ChartQuestions from '../../components/articles/Eval33ChartQuestions.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 棒が長いほうを選べれば、グラフを理解している？
+
+同じ画像を見ても「どちらの棒が長いか」「2か月の増加率はいくらか」「増えた理由は何か」では必要な情報が違います。最初は高さの比較、二番目は数値を読んで基準月を選ぶ計算、最後は図の外の証拠を必要とします。単純な質問に高い正答率を出すモデルが、この区別もできるかを測るのがChartQAProの狙いです。
+
+この論文で新しく作ったのは評価データと評価手順です。視覚言語モデルに画像・質問・必要に応じて付随するテキストや会話の文脈を渡し、モデルが返す答えを質問の種類に合わせて採点します。学習済みモデルの見え方や計算力をテストする立場なので、特定の画像Encoderへの付け替えを要求しません。
+
+## 一枚の図で何を変えると、別の能力を問える？
+
+<Eval33ChartQuestions />
+
+| 問いの例 | 必要な情報と処理 | 教育例の答え |
+|---|---|---|
+| 6月の値は？ | 横軸の月と棒の高さを対応させる | 30冊 |
+| 「何冊増えた？」「では何%？」 | 先の発話が指す比較対象を引き継ぐ | 10冊、50% |
+| 6月があと5冊多ければ、2か月の合計は？ | 読み取った値を仮定に従って変更する | 20＋35＝55冊 |
+| 「6月は5月の2倍だった」は正しい？ | 30と2×20を比較する | 誤り |
+| 7月も増えた理由は？ | 図に存在しない時点と因果情報を検出する | 与えられた図から判断できない |
+
+同じ例で「増加率33%」と出たら、棒の読み取りと演算のどちらが原因でしょう。先に二つの値を答えさせ、いずれも正しく読めているのに10を30で割っていれば、選んだ分母が原因と絞れます。一方、元の棒を20冊と25冊に読み違えた場合は式が正しくても結果は変わります。画像から数値を転記した表を渡す対照は、この切り分けに使えます。
+
+## 採点にはどれだけの誤差を許す？
+
+軸から目測した小数が完全一致しない場合に備え、数値回答には原論文の緩和正解率で5%の許容幅を使います。ゼロでない正解値については、教育用に次の相対誤差で考えられます。
+
+<Formula tex={String.raw`e=\frac{|\hat y-y|}{|y|},\qquad y=80,\quad \hat y=83\ \Longrightarrow\ e=3/80=0.0375`} />
+
+この例なら3.75%で許容範囲内です。同じ3だけずれても正解が10なら30%なので範囲を外れます。正誤判定・回答不能・会話の指示対象などにこの比を一律に適用することはできません。採点器も何を測っているかの一部です。
+
+## 著者は何を増やし、どの条件で難しくなった？
+
+参照したACL掲載版は99の出典に由来する1,341枚のグラフと1,948問を報告しています。図表の種類が広がり、ダッシュボードや周辺の文章も扱います。直接回答、自然言語の途中式、プログラムによる計算の三方式を比較しました。プログラムで算術を正しく実行しても、取り違えた系列から取り出した値を与えれば誤答になります。
+
+著者の比較でClaude 3.5 Sonnetは以前のChartQAで90.50%、ChartQAProで55.81%でした。差は34.69ポイントです。異なる問題集合の間の差なので、一つの変更だけを原因とする因果効果は推定できません。図の種類、質問の種類、付随テキスト、Promptと採点規則をそろえた部分比較が、次に調べるべき失敗を特定する手掛かりになります。

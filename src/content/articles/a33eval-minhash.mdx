@@ -1,0 +1,43 @@
+---
+uid: "technology:a33eval-minhash"
+kind: "technology"
+title: "MinHashで近い文書を絞るとき、最小値が何を表すか"
+description: "集合の共通部分からJaccard類似度を計算し、ランダムな順序の最小値が一致する確率を追う。"
+domains: ["data","foundations"]
+status: published
+aliases: ["minhash"]
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"paper:eval-fineweb","reason":"同じスケッチでも重複判定の範囲で学習分布が変わる例を見る"}]
+sources: [{"title":"Andrei Broder, Identifying and Filtering Near-Duplicate Documents","url":"https://cs.brown.edu/courses/cs253/papers/nearduplicate.pdf","locator":"shingle・resemblance・min-wise sampling"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 少しだけ書き換えたページは同じものか
+
+本文全体のハッシュは一文字変わると一致しなくなります。Web由来の事前学習データでは、同じ説明に日付だけ加わった記事や、転載に別の一文を付けたページも繰り返し登場します。文書を短い連続した語の組（shingle）の集合と考え、どれだけ重なるかを比べる方法があります。
+
+教育用に、抽出済みのshingleを番号で表します。Aは1、2、3、Bは2、3、4。重複を無視した集合なので、共通は2個、両方を合わせると4個です。
+
+<Formula tex={String.raw`J(A,B)=\frac{|A\cap B|}{|A\cup B|}=\frac{2}{4}=0.5`} />
+
+## なぜ最小の一個から、この比率を推定できる？
+
+全shingleに**両文書で共通の**ランダムな順位を一つ割り当て、それぞれで最も先に来た番号を保存します。順位表の先頭が両集合の共通要素なら、二つの保存値は同じです。片方だけの要素なら一致しません。
+
+| 両方を合わせた集合で一番先の要素 | Aにあるか | Bにあるか | 二つの最小値 |
+|---|---|---|---|
+| 1 | あり | なし | 不一致 |
+| 2 | あり | あり | 一致 |
+| 3 | あり | あり | 一致 |
+| 4 | なし | あり | 不一致 |
+
+各要素が最初に出る確率は同じなので、一致確率は2/4です。並べ替えを変えてm回繰り返し、長さmの署名を文書ごとに保存します。8成分中5成分が一致したなら、この回の推定は5/8＝0.625。真の0.5と少し違っても誤実装とは限りません。
+
+<Formula tex={String.raw`\widehat J=\frac1m\sum_{j=1}^{m}\mathbf 1[h_j(A)=h_j(B)],\qquad \mathrm{Var}(\widehat J)=J(1-J)/m`} />
+
+分散の式は独立な理想的順位を仮定しています。実装は通常ハッシュ値で順位を近似します。成分を増やすほど平均は安定しますが、保存量と計算量も増えます。
+
+## 本文を消す判断はどこにある？
+
+署名だけで全対を比較すると、文書数に対する候補対数は依然として二次で増えます。実用の処理では署名を幾つかの部分に分け、同じ部分を持つ文書を候補として集めるなどの索引を組み合わせます。候補抽出、類似度閾値、候補のうちどの文書を保持するかは別の設計です。短い引用を含む長い別記事は、引用部分が同一でも和集合が大きいため、文書全体のJaccard値が低くなります。意味の言い換えや、短い引用の特定が目的なら、この技術だけで評価を完結できません。

@@ -1,0 +1,51 @@
+---
+uid: "paper:a33eval-fineweb2"
+kind: "paper"
+title: "FineWeb2は英語向けのWeb選別を多言語でどう作り直したか"
+description: "言語認識の確信度の分布から言語ごとに閾値を求め、処理の一貫性と評価できた範囲を区別する。"
+domains: ["data","tokenization"]
+status: published
+year: 2025
+aliases: ["FineWeb2","FineWeb-2","言語識別","LID"]
+originalTitle: "FineWeb2: One Pipeline to Scale Them All — Adapting Pre-Training Data Processing to Every Language"
+authors: "Guilherme Penedo, Hynek Kydlíček, Vinko Sabolčec, Bettina Messmer, Negar Foroutan, Amir Hossein Kargaran, Colin Raffel, Martin Jaggi, Leandro von Werra, Thomas Wolf"
+version: "arXiv v1（2025年初稿）、COLM 2025掲載を別途確認"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf/8a8d8d04776824b23e7bd4683c04c4f4104f6682.pdf"}
+identifiers: ["arxiv:2506.20920"]
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"paper:eval-fineweb","reason":"英語コーパスで選別とスナップショットを比較した条件を確認する"},{"id":"paper:eval-roots","reason":"多言語の文字・文書・Tokenの量を区別する"}]
+sources: [{"title":"FineWeb2（arXiv v1）","url":"https://arxiv.org/html/2506.20920v1","locator":"§3–5、Fig. 3、Appendix Table 15の言語判定閾値と結果"},{"title":"COLM 2025 掲載版","url":"https://openreview.net/pdf/8a8d8d04776824b23e7bd4683c04c4f4104f6682.pdf","locator":"書誌および掲載状況"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 全言語に英語と同じ足切りを掛けると何が起きる？
+
+言語識別器が返す0.8という数値を考えます。大量の例を学んだ言語と、近縁言語の混同が多い言語で、真にその言語で書かれたページが同じ得点分布になる保証はありません。共通の閾値を置くと、ある言語では大半を残し、別の言語では利用できる文書をほとんど捨ててしまいます。
+
+FineWeb2は「1000言語に個別の手作業のレシピを書く」ことと「一つの数値を全部に適用する」ことの間を試しました。Webページを抽出し、言語・文字体系を推定し、その言語のデータに応じてフィルタを設定します。言語識別に加えて品質のための規則や重複処理を比較し、実際に言語モデルを学習したときの課題成績で処理方法を選びました。
+
+## 同じ処理でも異なる閾値を得る仕組み
+
+参照版では、ある言語の文書群で識別器が返した確信度の中央値から標準偏差を引き、結果を0.3〜0.9に収める規則を検討しました。判定対象は正答を生成できるかではなく、その言語の事前学習候補に入れるページです。
+
+<Formula tex={String.raw`t_\ell=\max(0.3,\min(0.9,\operatorname{median}(X_\ell)-\operatorname{sd}(X_\ell)))`} />
+
+| 架空の言語 | 中央値 | 標準偏差 | 差 | 使用する閾値 |
+|---|---:|---:|---:|---:|
+| A | 0.98 | 0.05 | 0.93 | 0.90 |
+| B | 0.78 | 0.14 | 0.64 | 0.64 |
+| C | 0.52 | 0.25 | 0.27 | 0.30 |
+
+Bのページが0.70ならB用規則では残り、0.90を一律に使えば落ちます。下限があるのでCでは0.29のページが残るわけではありません。これは元分布を使う経験的な規則です。同じ言語識別器が近い言語を一貫して取り違えていれば、閾値に適応性を持たせるだけでは修正できません。
+
+## 評価用の物差しも、言語ごとに検査する
+
+小さいモデルで答えがすべて偶然水準に近いと、フィルタの差を区別できません。また、回答の表記がA/B/C/Dか候補全文かで得点は変わり得ます。著者は評価課題の信号を調べて比較に使う課題を選び、処理方式を調整した言語の他に、日本語など別の言語で転用を検証しました。教育用に「ある言語で高品質ページを何件残したか」と「そのデータで訓練したモデルの読解問題での成績」を別の列に置くと、フィルタの目的と最終結果を混同しにくくなります。
+
+## 収録した言語・文字体系の数と、性能を測った数は同じ？
+
+著者は96回のCommon Crawlスナップショットを処理し、約20 TB、約50億文書のコーパスを構築しました。処理対象には1000を超える言語が含まれますが、原論文Fig. 3で比較したのは14言語で、このうち11言語で従来の多言語コーパスよりよい結果を報告しました。言語に特化したコーパスには及ばない場合もあります。5文書しか残っていない言語と大量の文書がある言語を、収録の有無という同じ1件として数えても学習に使える量は大きく異なります。
+
+未検証の言語に適用するときは、残存量、別言語の混入、文字体系の取り違え、低頻度だが有用な文章の削除をそれぞれ調べる必要があります。言語別の閾値はその調査を始める出発点です。
