@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+test('主分野の一覧から副分野の論文も同じ分野で検索できる', async ({ page }) => {
+  await page.goto('/LLM-LABORATORY/papers/fields/architectures/');
+  await expect(page.locator('.catalog-group a[href$="/papers/scalenorm-radius/"]')).toHaveCount(0);
+  await page.getByRole('link', {name: /副分野として扱う.*検索する/}).click();
+  await expect(page).toHaveURL(/domain=architectures/);
+  await page.locator('#site-search').fill('ScaleNorm');
+  await expect(page.locator('.search-result[href$="/papers/scalenorm-radius/"]').first()).toBeVisible();
+});
+
 test('関連教材の幅を確保し、残りの研究もキーボードで開ける', async ({ page }) => {
   await page.goto('/LLM-LABORATORY/papers/transformer/');
   const related = page.getByRole('complementary', { name: '関連資料' });
