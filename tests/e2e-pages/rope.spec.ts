@@ -13,7 +13,7 @@ test('RoPEの記号計算、49組、未来maskと狭幅を確認', async ({ page
   await expect(formula.locator('math')).toHaveText('S0,0=20');
   await page.getByLabel('未来位置の内積も調べる').check();
   await page
-    .getByRole('button', { name: 'Q0 × K6、位置差6、未来位置・mask対象', exact: true })
+    .getByRole('button', { name: '× t−p=6、Q0 × K6、位置差6、未来位置・mask対象', exact: true })
     .click();
   await expect(page.locator('.rope-selection')).toContainText('mask対象');
   await expect(page.locator('#rope-score-title').locator('..')).toContainText('−∞');

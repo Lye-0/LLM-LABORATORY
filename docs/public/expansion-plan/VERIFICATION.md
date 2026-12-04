@@ -24,7 +24,7 @@ Node.js 24.22.1、リポジトリ固定のAstro 7.4.2、React 19.3.1、Pagefind 
 
 | ファイル | 主な範囲 | 結果 |
 |---|---|---|
-| motion.spec.ts | 全29工程、コード・式・DOM、URL・戻り先、前後seek | 6成功 |
+| motion.spec.ts | 全29工程、コード・式・DOM、URL・戻り先、前後seek | 5成功 |
 | motion-playback.spec.ts | rAF時刻、実時間の再生/停止、途中状態 | 2成功 |
 | motion-shape-metadata.spec.ts | 数字/shape、全体shapeとslice、軸表示 | 1成功 |
 | navigation.spec.ts | 表のキーボード移動、同一セクションのnav、390pxの地図nav | 3成功 |

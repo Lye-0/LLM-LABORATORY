@@ -4,7 +4,7 @@ export default defineConfig({
   workers: 1,
   timeout: 45000,
   reporter: 'list',
-  use: { baseURL: 'http://127.0.0.1:4323', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://127.0.0.1:4323', trace: 'retain-on-failure', channel: process.env.PLAYWRIGHT_CHANNEL },
   webServer: {
     command: `"${process.execPath}" node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4323`,
     url: 'http://127.0.0.1:4323/LLM-LABORATORY/',
