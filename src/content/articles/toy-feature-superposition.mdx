@@ -1,0 +1,43 @@
+---
+uid: paper:toy-feature-superposition
+kind: paper
+title: 二つのニューロンで三つの特徴を表すと、いつ読み違えるか
+description: 120度で配置した特徴をオン・オフし、一つなら復元できても重なると誤差が生じる理由を図から読む。
+domains: [interpretability, representations, foundations]
+aliases: [Toy Models of Superposition, 重ね合わせ, feature interference, polysemanticity]
+year: 2022
+originalTitle: Toy Models of Superposition
+authors: Nelson Elhage, Tristan Hume, Catherine Olsson, Nicholas Schiefer, Tom Henighan, Shauna Kravec, Zac Hatfield-Dodds, Robert Lasenby, Dawn Drain, Carol Chen, Roger Grosse, Sam McCandlish, Jared Kaplan, Dario Amodei, Martin Wattenberg, Christopher Olah
+version: Transformer Circuits Thread、2022年9月14日公開版
+identifiers: ['arxiv:2209.10652']
+publication: {type: 技術報告, review: 査読状況未確認, evidence: 'https://transformer-circuits.pub/2022/toy_model/index.html'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear']
+related: [{id: 'paper:sae', reason: '学習済みの隠れ状態から特徴方向を探す逆の問題へ'}, {id: 'technology:unita-struct-linear-guard', reason: '線形に読める情報を測る条件を比べる'}]
+sources: [{title: 'Toy Models of Superposition', url: 'https://transformer-circuits.pub/2022/toy_model/index.html', locator: 'Demonstrating Superposition、特徴の疎性・重要度、Geometry of Superposition'}]
+---
+import FeatureTriangle from '../../components/articles/FeatureTriangle.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 特徴の数は、ニューロンの数を超えられる？
+
+二次元には、互いに直交する方向を二つしか置けません。それでも「通常は特徴が一つしか現れない」という条件なら、三つの特徴を三方向に割り当て、必要なときだけ非線形な読み出しで分離できます。原著は人工的に特徴の出現率と重要度を変え、何を無視し、何を干渉させてでも残すのかを小さなモデルで調べました。
+
+<FeatureTriangle />
+
+## なぜAだけなら、A以外を0として読める？
+
+各列を図の単位方向にしたWは2×3。特徴xを Wx の2成分へ書き、Wの転置で三方向との内積を読み、ReLUを通します。教育例ではバイアスを0に固定します。異なる二方向の内積は cos 120°＝−0.5。
+
+<Formula tex={String.raw`\hat x=\mathrm{ReLU}(W^\top W x)`} />
+
+Aだけを入れた (1,0,0) なら、内積は (1,−0.5,−0.5)。負側を消すと正解に戻ります。AとBを同時に入れると内積は (0.5,0.5,−1)。どちらの特徴も弱く読み出されます。三つとも入れたときは方向の和が0になり、入力が空のときと見分けられません。
+
+## なぜ干渉を許すのか
+
+出現が密なら組み合わせの干渉が頻発します。疎なら、多くの例は単一特徴で正しく復元でき、たまに生じる重複だけが損失になります。原著の訓練では特徴ごとに重要度で二乗誤差を重み付けし、出現率を変えると、重要な少数を直交して表す配置から、より多くの特徴を有限幅に共存させる配置への変化を観察しました。上の三方向は、この交換条件を直接操作できるようにした固定例です。
+
+## 実際のLLMで分かることと、まだ調べること
+
+人工実験では元の特徴が既知なので読み違いを測れます。LLMの残差状態には、その正解の特徴表が付いていません。一つのニューロンが複数の文脈で反応しただけでは、この三角形と同じ構造があるとは断定できません。疎な辞書による再構成、別の文脈での発火、特徴を動かしたときのモデルの出力を別々に確かめます。

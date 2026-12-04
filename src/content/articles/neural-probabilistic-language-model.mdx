@@ -1,0 +1,45 @@
+---
+uid: paper:neural-probabilistic-language-model
+kind: paper
+title: 見たことのない語の並びにも、次語の確率を割り当てる
+description: 語彙表の二つの行を位置順に連結し、同じ予測誤差で埋め込みと次語予測器が一緒に学ぶ流れを追う。
+domains: [architectures, representations, foundations]
+aliases: [neural probabilistic language model, NNLM, feedforward language model]
+year: 2000
+originalTitle: A Neural Probabilistic Language Model
+authors: Yoshua Bengio, Réjean Ducharme, Pascal Vincent, Christian Jauvin
+version: JMLR 2003年版。先行するNIPS 2000年版は最初の3名による
+identifiers: ['jmlr:v3/bengio03a', 'neurips:2000/728f206c2a01bf572b5940d7d9a8fa4c']
+publication: {type: 学術誌論文, review: 査読掲載を確認, evidence: 'https://www.jmlr.org/papers/v3/bengio03a.html'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:embedding', 'lesson:logits']
+related: [{id: 'paper:unitc-vocab-mnihnce', reason: '大語彙の正規化が訓練費用になる場合の対策を読む'}, {id: 'paper:softmax-output-rank', reason: '隠れ幅と出力表現の制約を調べる'}, {id: 'atlas:vocabulary-read-write', reason: '語彙を読む経路と書き出す経路を比べる'}]
+sources: [{title: 'A Neural Probabilistic Language Model（JMLR）', url: 'https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf', locator: '§2、Fig. 1、§4のコーパス比較・学習時間'}, {title: '同題の先行会議版', url: 'https://papers.nips.cc/paper/2000/hash/728f206c2a01bf572b5940d7d9a8fa4c-Abstract.html', locator: '初出年と先行版の著者'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## ある文脈が一度も出なかったら、何を手掛かりにする？
+
+語をそのまま別々の記号として数えると、「小さな 犬」と「小さな 猫」を異なる並びとして扱います。頻度表では短い文脈へ戻るなどの方法で未観測の組に対応します。著者たちは、語ごとに連続値の特徴を学び、似た特徴を持つ文脈が同じ予測器を利用する設計を調べました。近さは人が先に定めず、次語予測の目的から学習します。
+
+## 語彙表のどこを読み、どこで順序を保存する？
+
+教育例で1語を1成分とし、語彙表の行を「小さな」＝0.5、「犬」＝1.0、「猫」＝0.9と仮定します。直前2語を位置順に連結し、簡単のため一つの隠れ成分へ写します。
+
+<EvaluationMarks axes={['1語前より前','直前','隠れ層へ入る和']} rows={[
+  {label:'小さな 犬',cells:['0.5','1.0',{text:'2×0.5−1.0＝0',focus:true}]},
+  {label:'小さな 猫',cells:['0.5','0.9',{text:'2×0.5−0.9＝0.1',focus:true}]},
+  {label:'犬 小さな',cells:['1.0','0.5','2×1.0−0.5＝1.5']}
+]} caption="最初の位置には係数2、直前には−1。同じ単語に使う表の行は常に同じですが、どの位置に置くかで次の演算が変わります。" />
+
+論文のモデルでは語彙V、埋め込み幅d、文脈長kなら連結ベクトルの幅はkd。非線形隠れ層を通してV個のスコアを作り、Softmaxで次語の確率を得ます。文脈から語彙出力への直接項を加える構成もあります。二番目の文脈が訓練になくても、共通の予測器には一番目と近いベクトルが入ります。ただし本当に似た続きが望ましいかどうかは、データと学習された重みに依存します。
+
+<Formula tex={String.raw`L=-\log P(w_t\mid w_{t-k},\ldots,w_{t-1})`} />
+
+正解の確率が低いと出力重みが更新され、同じ損失から隠れ層を通って、文脈として実際に読んだ語彙行にも勾配が戻ります。「犬」の行に入った変更は次の「犬」を含む別文脈にも効きます。全語を分母に持つ出力側と、今回読み出した行に勾配が戻る入力側を区別できます。
+
+## 実験は何を示し、何が残ったか
+
+著者は二つのテキストコーパスで従来のn-gramモデルと比較し、未見データのperplexityを下げ、より長い固定窓も役立つ条件を示しました。全語彙のスコア評価には費用が掛かり、固定窓の外の語をAttentionのように直接読む経路もありません。この二つは別の制約で、出力計算を効率化しても文脈窓が自動で伸びるわけではありません。
