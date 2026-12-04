@@ -5,6 +5,7 @@ const root = '/LLM-LABORATORY/motion/';
 async function seek(page: import('@playwright/test').Page, id: string, p: number) {
   const i = journeySteps.findIndex((s) => s.id === id);
   await page
+    .locator('astro-island:not([ssr])')
     .getByRole('slider')
     .fill(String(Math.round((journeyStarts[i] + journeySteps[i].duration * p) / 10) * 10));
 }
