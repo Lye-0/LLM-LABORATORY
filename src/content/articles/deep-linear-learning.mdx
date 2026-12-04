@@ -13,8 +13,8 @@ identifiers: ['arxiv:1312.6120']
 publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://www.iclr.cc/archive/2014/conference-proceedings/'}
 status: published
 experiment: not-run
-prerequisites: ['lesson:linear', 'paper:wide-linearized-training']
-related: [{id: 'paper:jacobian-direction-spectrum', reason: '直交初期化で方向ごとの感度がどう変わるかを調べる'}, {id: 'paper:hu-lora', reason: '二つの行列の積を学ぶ実際の適応層へ'}]
+prerequisites: ['lesson:linear', 'lesson:autograd']
+related: [{id: 'paper:wide-linearized-training', reason: '二つの因子の積を初期重みのまわりで一次近似する'}, {id: 'paper:jacobian-direction-spectrum', reason: '直交初期化で方向ごとの感度がどう変わるかを調べる'}, {id: 'paper:hu-lora', reason: '二つの行列の積を学ぶ実際の適応層へ'}]
 sources: [{title: 'Exact solutions to the nonlinear dynamics of learning in deep linear neural networks', url: 'https://arxiv.org/pdf/1312.6120v3', locator: '§1–3、直交した入力とモードの更新、初期化と深さ'}]
 ---
 import FactorLearningSpeed from '../../components/articles/FactorLearningSpeed.astro';

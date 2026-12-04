@@ -1,0 +1,20 @@
+---
+const samples = Array.from({length:121}, (_,i) => -3 + i*.05);
+function density(mean:number, deviation:number) {
+  return samples.map(z => {
+    const f = Math.exp(-.5*((z-mean)/deviation)**2)/(deviation*Math.sqrt(2*Math.PI));
+    return [29+(z+3)*44,130-128*f].join(',');
+  }).join(' ');
+}
+---
+<figure>
+  <svg viewBox="0 0 323 183" role="img" aria-label="標準正規の事前分布は中心0で広く、特定入力の近似事後分布は2を中心に標準偏差0.5で狭い。後者の1標準偏差の範囲は1.5から2.5。">
+    <path d="M28 18V130H303" fill="none" stroke="var(--muted)"/>
+    <polyline points={density(0,1)} fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 3"/>
+    <polyline points={density(2,.5)} fill="none" stroke="var(--amber)" stroke-width="2.5"/>
+    <g fill="var(--text)" font-size="12"><text x="3" y="17">密度</text><text x="88" y="64">事前 p(z)</text><text x="212" y="21">近似事後 q(z|x)</text>
+    {[-2,0,1,2,3].map(z=><text x={29+(z+3)*44} y="149" text-anchor="middle">{z}</text>)}<text x="127" y="174">潜在変数 z</text></g>
+  </svg>
+  <figcaption>同じ横軸で、破線が生成時に使える事前分布、実線が観測xを見たEncoderの分布です。縦軸は点の確率ではなく密度です。ある区間を引く確率は曲線の下の面積で読みます。</figcaption>
+</figure>
+<style>svg{width:100%;max-width:35rem;display:block;margin:auto}</style>
