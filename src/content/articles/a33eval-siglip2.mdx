@@ -1,0 +1,44 @@
+---
+uid: "paper:a33eval-siglip2"
+kind: "paper"
+title: "SigLIP 2は画像全体を当てる学習に、どんな局所の教師を足したか"
+description: "画像・文章の照合、領域記述、マスク位置の予測を、入力・教師・出力の違いから比較する。"
+domains: ["multimodal","representations"]
+status: published
+year: 2025
+aliases: ["siglip2"]
+originalTitle: "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features"
+authors: "Michael Tschannen, Alexey Gritsenko, Xiao Wang, Muhammad Ferjad Naeem, Ibrahim Alabdulmohsin, Nikhil Parthasarathy, Talfan Evans, Lucas Beyer, Ye Xia, Basil Mustafa, Olivier Hénaff, Jeremiah Harmsen, Andreas Steiner, Xiaohua Zhai"
+version: "arXiv v1（2025年2月20日）"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2502.14786v1"}
+identifiers: ["arxiv:2502.14786"]
+experiment: "not-run"
+prerequisites: ["lesson:embedding","lesson:loss"]
+related: [{"id":"paper:a33eval-siglip","reason":"画像全体と文章のペアにかける二値損失を復習する"}]
+sources: [{"title":"SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features","url":"https://arxiv.org/html/2502.14786v1","locator":"Fig. 1–2、§2.2–2.5、Table 1・付録の下流課題"}]
+---
+
+## 「自転車がある」と「自転車が左にある」の間には何が足りない？
+
+自転車が左、犬が右にいる画像と、両者が入れ替わった画像を考えます。全体を一つのベクトルにして「犬と自転車」という説明との相性だけを高める学習なら、どちらの絵でも同じ答えを出せます。しかし、左の物体について問うモデル、あるいは各画素に種類を割り当てるモデルには、どこに何があるかの情報が必要です。
+
+SigLIP 2は初代の画像・文章Sigmoid損失を残しながら、学習時に追加の読み出し口と教師を用意しました。利用するときに同じ画像Encoderから取り出せる全体特徴・パッチ特徴の両方を改善するのが狙いです。
+
+## 同じパッチ列に対し、異なる教師から何を学ぶ？
+
+| 学習経路 | 何を予測する？ | 位置について与えられる手掛かり |
+|---|---|---|
+| 画像・文章の照合 | 画像全体と文が元のペアか | 全体の意味が合うこと |
+| Decoderを使うキャプション・領域課題 | 画像に合う記述、対象を特定する語や位置 | ある記述がどの領域を指すか |
+| 自己蒸留 | 異なる視野から計算した全体表現の対応 | 一部しか見えない入力でも共通の特徴を持つこと |
+| マスク位置の予測 | 隠したパッチに対応する教師の局所特徴 | 個々の位置で何を失ったかを監督すること |
+
+4パッチからなる教育例で、教師が左上・右上・左下・右下の4位置を見る一方、生徒入力では左上と右下をマスクします。元の画像サイズを変えないので、どの生徒位置とどの教師位置を照合するかは対応します。バッチがB、パッチ数が4、特徴幅がdなら、パッチ特徴は [B,4,d]、全体をプールした後は [B,d]。後者一つをすべてのマスク位置に配ると、左上と右下の内容の違いを教師が指定できません。原論文は生徒の50%のパッチをマスクし、学習の終盤20%に自己蒸留・マスク予測を加えました。
+
+## 横長の帳票をどう入力する？
+
+横長の図を正方形へ強制変形すれば、文字や小さな記号がつぶれる場合があります。NaFlex版はパッチ幅と目標Token数を与え、縦横比の変化を小さくしつつ予算に入るサイズへ調整します。例えば16×16画素を1パッチとし、64×128画素を入力すれば4×8＝32パッチ。128×128画素へ引き伸ばせば8×8＝64パッチで、元は横長だった形も変わります。前者の形を使えることと、元の細部を常に十分な解像度で保存できることは別です。
+
+## どこをそろえて比較すると世代の差が分かる？
+
+Table 1のB/16・224画素・196パッチのImageNet zero-shotでは、SigLIPの76.2に対しSigLIP 2は78.2。解像度やパッチ数を増やして得た改善とは切り分けて読めます。ただし新世代では目的関数のほかにデータ配合・選別、モデルの種類によっては解像度への適応も変えています。この2ポイントを単独のマスク損失の効果に帰すことはできません。分類、検索、画素単位の予測、VLMの視覚入口としての利用はそれぞれ参照する表現が違うため、実際の用途に対応した列を確認します。
