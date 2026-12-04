@@ -1,4 +1,5 @@
 ---
+import "../../../styles/reading-layout.css";
 import { withBase } from '../../../lib/paths';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 import LossExample from '../../../components/LossExample.astro';
@@ -16,6 +17,7 @@ const related = glossary.filter(
 ---
 
 <SiteLayout title={item.title}>
+  <div class="reading-frame reference-frame">
   <nav class="breadcrumb">
     <a href={withBase('/reference/glossary/')}>用語集</a>
     <span>/</span>
@@ -26,7 +28,7 @@ const related = glossary.filter(
     <h1>{item.title}</h1>
     <p>{item.definition}</p>
   </header>
-  <div class="prose" style="max-width:740px">
+  <div class="prose">
     <h2>具体的には</h2>
     <p>{item.example}</p>
     <h2>{item.question}</h2>
@@ -53,6 +55,7 @@ const related = glossary.filter(
         </ul>
       </>
     )}
+  </div>
   </div>
 </SiteLayout>
 

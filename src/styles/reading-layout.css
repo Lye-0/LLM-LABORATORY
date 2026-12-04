@@ -1,0 +1,47 @@
+/* Keep the text column and the navigation in the same place across long-form pages. */
+.reading-frame {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+.reading-columns > article {
+  min-width: 0;
+}
+@media (min-width: 1160px) {
+  .reading-columns,
+  .article-grid.reading-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(12rem, 15vw, 16rem);
+    gap: clamp(1.5rem, 3vw, 3.75rem);
+    align-items: start;
+  }
+  .reading-columns > article {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .reading-columns > nav {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--header) + 1.2rem);
+    max-height: calc(100vh - var(--header) - 2rem);
+    overflow-y: auto;
+  }
+  .reading-columns .prose > p,
+  .reading-columns article.prose > p {
+    max-width: 60rem;
+  }
+}
+.reading-columns figure,
+.reading-columns pre {
+  max-width: 100%;
+}
+.reading-columns :is(h2, h3)[id] {
+  scroll-margin-top: calc(var(--header) + 1rem);
+}
+
+.reference-frame > .prose, .reference-article .prose {max-width:65rem}
+.reference-frame .prose > p {max-width:60rem}
+.reference-frame > pre {max-width:100%}

@@ -16,7 +16,9 @@ test('論文と前提教材を往復し、再現実験の状態を読める', as
     '再現実験は未実施',
   );
   await page.locator('main aside a[href$="/learn/kv-cache/"]').click();
-  await page.locator('main aside a[href$="/papers/grouped-query/"]').click();
+  const back = page.locator('main aside a[href$="/papers/grouped-query/"]');
+  if (!(await back.isVisible())) await page.locator('main aside details summary').click();
+  await back.click();
   await expect(page.locator('h1')).toContainText('GQA');
 });
 
@@ -57,7 +59,7 @@ test('事典入口と記事一覧で見出しと説明が横幅を使う', async
     ).toBe(true);
     for (const route of ['reference/technologies', 'papers']) {
       await page.goto(base + '/' + route + '/');
-      const titles = page.locator('main a h2');
+      const titles = page.locator('main .catalog-entries a h3');
       expect(await titles.count()).toBeGreaterThan(0);
       for (const title of await titles.all()) {
         expect(

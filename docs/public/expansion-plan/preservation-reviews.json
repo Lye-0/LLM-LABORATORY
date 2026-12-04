@@ -1,10 +1,10 @@
 {
   "src/layouts/SiteLayout.astro": {
     "baseline": "afc8b423f1a5c3f68a830cf1f9e2b5ee23a870521670e53dc3a565eb2ae0e9d5",
-    "reviewed": "a2a65067cf1c60e9de02ba350eaebb2df05f98d6ead00af393a1740388c94e23",
-    "reason": "承認済みの6入口、検索分類と関連資料を共有外枠に追加した。",
+    "reviewed": "864fcd4b2c7ad83c61c322c17f4a549f5086f65f9ac7c8e1f032f847ba042786",
+    "reason": "承認済みの6入口、検索分類と関連資料を共有外枠に追加した。 Phase 3.2で関連資料の9件目以降も展開可能にし、関連タイトルを本文検索から除外した。",
     "retained": "教材の本文と動きの演算・時刻・操作は各教材側に残した。",
-    "verification": "Phase 2・3.1の全URL/アンカーと専門E2E。今後の外枠変更も再検証する。"
+    "verification": "元のquery・アンカーと保護検査、関連する論文との往復、専門E2Eで照合。"
   },
   "src/content/lessons/loss.mdx": {
     "baseline": "7269238302bebda7f4a18a557380557525ba33e306abde0e9602a63fafe53d36",

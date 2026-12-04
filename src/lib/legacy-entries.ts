@@ -10,6 +10,7 @@ import { maps, mapUrl, nodeUrl, nodes, sectionById } from '../data/atlas';
 import tokens from '../data/tokens.json';
 import { journeySteps } from '../data/journey';
 import { motionUrl } from '../data/motion';
+import type { Entry } from './article-registry';
 import type { domains } from '../data/article-types';
 
 const lessonGroups: Partial<Record<keyof typeof domains, string>> = {
@@ -55,12 +56,60 @@ const technologyLessons = new Set([
   'quantization',
 ]);
 
+const additionalRepresentatives: Partial<Record<keyof typeof domains, string[]>> = {
+  data: ['lesson:batch', 'lesson:data-evaluation', 'recipe:answer-labels'],
+  evaluation: ['lesson:evaluation', 'recipe:heldout', 'recipe:quant-error'],
+  systems: [
+    'lesson:inference-memory',
+    'lesson:save-model',
+    'topic:runtime',
+    'topic:formats',
+    'topic:profiling',
+    'topic:reproducibility',
+    'recipe:resume',
+  ],
+  tokenization: ['lesson:vocab-extension', 'lesson:tokenizer', 'comparison:decode-tokens'],
+  architectures: ['lesson:small-model', 'lesson:model-editing', 'recipe:tied', 'recipe:custom-mlp'],
+  optimization: [
+    'lesson:multiple-parameters',
+    'recipe:accumulate',
+    'recipe:adam-state',
+    'recipe:freeze',
+  ],
+  posttraining: [
+    'lesson:sequential-fine-tuning',
+    'map:training-reward',
+    'map:training-dpo',
+    'map:training-distillation',
+    'map:training-scale',
+    'recipe:adapter',
+  ],
+  interpretability: [
+    'recipe:hook',
+    'recipe:project-head',
+    'project:ablate-layer',
+    'project:edit-embedding',
+    'recipe:ablate-head',
+    'recipe:layer-diff',
+  ],
+  foundations: [
+    'lesson:tensor',
+    'comparison:view-reshape',
+    'comparison:clone-detach',
+    'comparison:eval-no-grad',
+  ],
+  external: ['topic:rag', 'topic:tools-multimodal'],
+  inference: ['topic:engines', 'recipe:stop'],
+  mlp: ['recipe:swap', 'recipe:mlp'],
+  attention: ['recipe:rope-mask', 'recipe:qkv'],
+};
+
 export async function legacyEntries() {
   const lessons = await getCollection('lessons');
-  const lessonIds = new Set(lessons.map(lesson => String(lesson.id)));
+  const lessonIds = new Set(lessons.map((lesson) => String(lesson.id)));
   for (const id of technologyLessons)
     if (!lessonIds.has(id)) throw Error('Unknown representative lesson ' + id);
-  const index = [
+  const index: Entry[] = [
     ...journeySteps.map((s) => ({
       id: 'motion:' + s.id,
       title: s.short,
@@ -193,5 +242,22 @@ export async function legacyEntries() {
       keywords: `${t.category} special ${t.special}`,
     })),
   ];
-  return index;
+  const primaryDomains = new Map(
+    Object.entries(additionalRepresentatives).flatMap(([domain, ids]) =>
+      ids.map((id) => [id, domain] as const),
+    ),
+  );
+  const known = new Set(index.map((entry) => entry.id));
+  for (const id of primaryDomains.keys())
+    if (!known.has(id)) throw Error('Unknown technology representative ' + id);
+  return index.map((entry) => {
+    const domain = primaryDomains.get(entry.id);
+    return domain
+      ? {
+          ...entry,
+          alsoTechnology: true,
+          domains: [...new Set([domain, ...(entry.domains ?? [])])],
+        }
+      : entry;
+  });
 }

@@ -47,7 +47,7 @@ const articles = defineCollection({
   loader: glob({ pattern: '*.{md,mdx}', base: './src/content/articles' }),
   schema: z
     .discriminatedUnion('kind', [
-      common.extend({ kind: z.literal('technology') }),
+      common.extend({ kind: z.literal('technology'), year: z.number().int().optional() }),
       common.extend({
         kind: z.literal('paper'),
         originalTitle: z.string().min(1),

@@ -1,4 +1,5 @@
 ---
+import '../styles/reading-layout.css';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { render, type CollectionEntry } from 'astro:content';
 import { articleKinds, domains, experimentLabels } from '../data/article-types';
@@ -16,7 +17,7 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
 ---
 
 <SiteLayout title={a.title} description={a.description}>
-  <div class="reading">
+  <div class="reading reading-frame">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href={withBase(category.path)}>{category.label}</a> / {a.title}
     </nav>
@@ -24,7 +25,8 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
       <h1>{a.title}</h1>
       <p>{a.description}</p>
       <small>
-        {a.domains.map((d) => domains[d]).join(' / ')} · {a.year}
+        {a.domains.map((d) => domains[d]).join(' / ')}
+        {a.year && ' · ' + a.year}
       </small>
       {a.kind === 'paper' && (
         <div class="bibliography">
@@ -49,7 +51,7 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
         </div>
       )}
     </header>
-    <span hidden data-pagefind-filter={'year:' + a.year}></span>
+    {a.year && <span hidden data-pagefind-filter={'year:' + a.year}></span>}
     {prerequisites.length > 0 && (
       <p class="prior">
         先に確認できる教材　
@@ -61,46 +63,43 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
         ))}
       </p>
     )}
-    <nav class="article-toc" aria-label="ページ内目次">
-      <strong>この記事でたどる問い</strong>
-      <ol>
-        {headings
-          .filter((h) => h.depth === 2)
-          .map((h) => (
+    <div class="reading-columns">
+      <nav class="article-toc" aria-label="ページ内目次">
+        <strong>この記事でたどる問い</strong>
+        <ol>
+          {headings
+            .filter((h) => h.depth === 2)
+            .map((h) => (
+              <li>
+                <a href={'#' + h.slug}>{h.text}</a>
+              </li>
+            ))}
+        </ol>
+      </nav>
+      <article class="prose">
+        <Content />
+        {a.kind === 'research' && (
+          <section>
+            <h2>研究条件と限界</h2>
+            <p>
+              {a.method}。{a.conditions}
+            </p>
+            <p>{a.limitations}</p>
+          </section>
+        )}
+        <h2>原典と参照箇所</h2>
+        <ul>
+          {a.sources.map((s) => (
             <li>
-              <a href={'#' + h.slug}>{h.text}</a>
+              <a href={s.url}>{s.title}</a> — {s.locator}
             </li>
           ))}
-      </ol>
-    </nav>
-    <article class="prose">
-      <Content />
-      {a.kind === 'research' && (
-        <section>
-          <h2>研究条件と限界</h2>
-          <p>
-            {a.method}。{a.conditions}
-          </p>
-          <p>{a.limitations}</p>
-        </section>
-      )}
-      <h2>原典と参照箇所</h2>
-      <ul>
-        {a.sources.map((s) => (
-          <li>
-            <a href={s.url}>{s.title}</a> — {s.locator}
-          </li>
-        ))}
-      </ul>
-    </article>
+        </ul>
+      </article>
+    </div>
   </div>
 </SiteLayout>
 <style>
-  .reading {
-    max-width: 52rem;
-    margin-inline: auto;
-    min-width: 0;
-  }
   .bibliography {
     margin-block: 1rem;
     overflow-wrap: anywhere;
@@ -137,5 +136,17 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
   }
   .reading :global(h2[id]) {
     scroll-margin-top: 6rem;
+  }
+  @media (min-width: 1160px) {
+    .article-toc {
+      border-block: 0;
+      border-inline-start: 1px solid var(--line);
+      padding: 0 0 0 1rem;
+      margin: 0;
+      font-size: 0.86rem;
+    }
+    .article-toc li + li {
+      margin-top: 0.45rem;
+    }
   }
 </style>

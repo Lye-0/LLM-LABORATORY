@@ -1,4 +1,5 @@
 ---
+import '../../styles/reading-layout.css';
 import { withBase } from '../../lib/paths';
 import { getCollection, render } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
@@ -27,7 +28,7 @@ const stage = stages.find((s) => s.id === lesson.data.stage);
     <span>/</span>
     <span>{lesson.data.title}</span>
   </nav>
-  <div class="article-grid">
+  <div class="article-grid reading-frame reading-columns">
     <article>
       <header class="article-header">
         <div class="eyebrow">{lesson.data.eyebrow}</div>

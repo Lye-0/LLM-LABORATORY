@@ -1,17 +1,13 @@
 import { withBase } from '../lib/paths';
 import { useEffect, useMemo, useState } from 'react';
 import { domains } from '../data/article-types';
+import {
+  catalogScopes,
+  unpack,
+  type SearchRow,
+  type SearchEntry as Entry,
+} from '../lib/search-data';
 import Select from './ui/Select';
-interface Entry {
-  title: string;
-  description: string;
-  url: string;
-  kind: string;
-  keywords: string;
-  domains?: string[];
-  year?: number;
-  alsoTechnology?: boolean;
-}
 interface PagefindData {
   url: string;
   meta: { title?: string };
@@ -32,7 +28,13 @@ const aliases: Record<string, string> = {
   スペシャルトークン: 'special',
   逆伝播: 'backward',
 };
-export default function Search() {
+interface Facets {
+  kinds: string[];
+  domainIds: string[];
+  years: string[];
+}
+export default function Search({ facets }: { facets: Facets }) {
+  const [ready, setReady] = useState(false);
   const [query, setQuery] = useState(''),
     [kind, setKind] = useState('すべて'),
     [index, setIndex] = useState<Entry[]>([]),
@@ -41,10 +43,10 @@ export default function Search() {
     [year, setYear] = useState(''),
     [limit, setLimit] = useState(30),
     [moreText, setMoreText] = useState(false),
+    [textPending, setTextPending] = useState(false),
     [error, setError] = useState(''),
     [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
     const restore = () => {
       const params = new URLSearchParams(location.search);
       setQuery(params.get('q') ?? '');
@@ -55,29 +57,41 @@ export default function Search() {
     };
     restore();
     window.addEventListener('popstate', restore);
-    fetch(withBase('/search-index.json'), { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error();
-        return r.json();
-      })
-      .then((data) => {
-        setIndex(data);
-        setLoaded(true);
-      })
-      .catch((e) => {
-        if (e.name !== 'AbortError')
-          setError('索引を取得できませんでした。ページを再読み込みしてください。');
-      });
-    return () => {
-      controller.abort();
-      window.removeEventListener('popstate', restore);
-    };
+    setReady(true);
+    return () => window.removeEventListener('popstate', restore);
   }, []);
+  const scope = kind === '本文' ? '' : (catalogScopes[kind] ?? 'all');
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    setError('');
+    setLoaded(!scope);
+    setIndex([]);
+    if (scope)
+      fetch(withBase('/search-data/' + scope + '.json'), { signal: controller.signal })
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json() as Promise<SearchRow[]>;
+        })
+        .then((rows) => {
+          if (!controller.signal.aborted) {
+            setIndex(rows.map(unpack));
+            setLoaded(true);
+          }
+        })
+        .catch((e) => {
+          if (e.name !== 'AbortError')
+            setError('索引を取得できませんでした。ページを再読み込みしてください。');
+        });
+    return () => controller.abort();
+  }, [ready, scope]);
   useEffect(() => {
     let active = true;
     setFulltext([]);
     setMoreText(false);
-    if (!query.trim() || !import.meta.env.PROD) return;
+    const searchText = !!query.trim() && loaded && import.meta.env.PROD;
+    setTextPending(searchText);
+    if (!searchText) return;
     const timeout = setTimeout(async () => {
       try {
         const url = withBase('/pagefind/pagefind.js');
@@ -100,14 +114,16 @@ export default function Search() {
             })),
           );
       } catch {
-        /* 構造化索引は独立して利用できます。 */
+        if (active && kind === '本文') setError('本文索引を取得できませんでした。');
+      } finally {
+        if (active) setTextPending(false);
       }
     }, 220);
     return () => {
       active = false;
       clearTimeout(timeout);
     };
-  }, [query, kind, domain, year, limit]);
+  }, [query, kind, domain, year, limit, loaded]);
   const searchable = useMemo(
     () =>
       index.map((entry) => ({
@@ -190,7 +206,7 @@ export default function Search() {
           label="検索結果の種類"
           value={kind}
           onValueChange={(v) => update(query, v)}
-          options={['すべて', ...new Set(index.map((e) => e.kind)), '本文'].map((value) => ({
+          options={['すべて', ...facets.kinds, '本文'].map((value) => ({
             value,
             label: value,
           }))}
@@ -202,7 +218,7 @@ export default function Search() {
           options={[
             { value: 'all', label: 'すべて' },
             ...Object.entries(domains)
-              .filter(([id]) => index.some((e) => e.domains?.includes(id)))
+              .filter(([id]) => facets.domainIds.includes(id))
               .map(([value, label]) => ({ value, label })),
           ]}
         />
@@ -212,10 +228,7 @@ export default function Search() {
           onValueChange={(v) => update(query, kind, domain, v === 'all' ? '' : v)}
           options={[
             { value: 'all', label: 'すべて' },
-            ...Array.from(new Set(index.flatMap((e) => (e.year ? [String(e.year)] : []))))
-              .sort()
-              .reverse()
-              .map((value) => ({ value, label: value })),
+            ...facets.years.map((value) => ({ value, label: value })),
           ]}
         />
         <button
@@ -250,8 +263,8 @@ export default function Search() {
           </p>
           {matches.length === 0 ? (
             <div className="empty-state">
-              <p>一致する項目はありません。</p>
-              <p>短い語、英語のAPI名、別の分類で探せます。</p>
+              <p>{textPending ? '本文を検索しています…' : '一致する項目はありません。'}</p>
+              {!textPending && <p>短い語、英語のAPI名、別の分類で探せます。</p>}
             </div>
           ) : (
             <div className="results">

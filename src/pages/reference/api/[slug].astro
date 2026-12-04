@@ -1,4 +1,5 @@
 ---
+import "../../../styles/reading-layout.css";
 import { withBase } from '../../../lib/paths';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 import { comparisons } from '../../../data/glossary';
@@ -29,6 +30,7 @@ const setup =
 ---
 
 <SiteLayout title={entry.name}>
+  <div class="reading-frame reference-frame">
   <nav class="breadcrumb">
     <a href={withBase('/reference/')}>リファレンス</a>
     <span>/</span>
@@ -38,7 +40,7 @@ const setup =
     <span>/</span>
     <a href={withBase(`/reference/classes/${apiClass.slug}/`)}>{apiClass.title}</a>
   </nav>
-  <div class="article-grid">
+  <div class="reference-article">
     <article>
       <header class="article-header">
         <div class="eyebrow">
@@ -107,5 +109,6 @@ const setup =
         </a>
       </div>
     </article>
+  </div>
   </div>
 </SiteLayout>

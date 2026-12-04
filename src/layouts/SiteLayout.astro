@@ -45,7 +45,7 @@ const localSection = path.startsWith('/maps/')
 const { byUrl, byId, related, bylines } = await registry();
 const record = byUrl.get(path);
 const neighbors = record
-  ? [...(related.get(record.id) ?? [])].slice(0, 8).map((id) => byId.get(id)!)
+  ? [...(related.get(record.id) ?? [])].map((id) => byId.get(id)!)
   : [];
 const apiDetail = apiEntries.find((e) => path === `/reference/api/${e.slug}/`);
 const detailClass = apiDetail ? getApiClass(apiDetail.owner) : undefined;
@@ -371,13 +371,17 @@ function isCurrentLink(href: string) {
         {record?.alsoTechnology && <span hidden data-pagefind-filter="kind:技術事典"></span>}
         <slot />
         {record && neighbors.length > 0 && (
-          <aside class="related-labs" aria-label="関連資料">
-            {neighbors.map((n) => (
+          <aside class="related-labs" aria-label="関連資料" data-pagefind-ignore>
+            {neighbors.slice(0,8).map((n) => (
               <a href={withBase(n.url)}>
                 <span>{bylines.get(record.id + '|' + n.id)}</span>
                 <strong>{n.title} →</strong>
               </a>
             ))}
+            {neighbors.length>8 && <details class="more-related">
+              <summary>ほかの関連教材（{neighbors.length-8}件）</summary>
+              <ul>{neighbors.slice(8).map(n=><li><a href={withBase(n.url)}>{n.title}</a></li>)}</ul>
+            </details>}
           </aside>
         )}
       </main>
@@ -484,3 +488,7 @@ function isCurrentLink(href: string) {
     </script>
   </body>
 </html>
+
+<style>
+.more-related {flex-basis:100%}.related-labs .more-related a {display:inline-block;min-width:0;padding:.25rem 0;border:0;color:var(--accent);text-decoration:underline}.more-related ul {padding-inline-start:1.5rem}
+</style>

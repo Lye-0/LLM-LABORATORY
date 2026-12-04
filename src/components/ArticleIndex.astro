@@ -7,15 +7,20 @@ interface Props {
   kind: ArticleKind;
 }
 const { kind } = Astro.props;
-const { articles, entries } = await registry();
-const representatives =
-  kind === 'technology'
-    ? entries.filter((e) => e.alsoTechnology).sort((a, b) => a.title.localeCompare(b.title, 'ja'))
-    : [];
+const { entries } = await registry();
 const category = articleKinds[kind];
-const items = articles
-  .filter((a) => a.data.kind === kind)
-  .sort((a, b) => b.data.year - a.data.year || a.data.title.localeCompare(b.data.title, 'ja'));
+const items = entries
+  .filter(
+    (entry) => entry.kind === category.label || (kind === 'technology' && entry.alsoTechnology),
+  )
+  .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title, 'ja'));
+const groups = Object.entries(domains)
+  .map(([id, label]) => ({
+    id,
+    label,
+    items: items.filter((entry) => (entry.domains?.[0] ?? 'foundations') === id),
+  }))
+  .filter((group) => group.items.length);
 ---
 
 <SiteLayout title={category.label}>
@@ -30,44 +35,35 @@ const items = articles
         }[kind]
       }
     </p>
+    {items.length>0 && <small>{kind==='technology' ? `専用記事 ${items.filter(e=>!e.alsoTechnology).length}件 ／ 既存教材 ${items.filter(e=>e.alsoTechnology).length}件` : `${items.length}本`}</small>}
   </header>
   {items.length > 0 && (
     <>
+      <nav class="domain-nav" aria-label="主な分野から選ぶ">
+        {groups.map((group) => (
+          <a href={'#domain-' + group.id}>
+            {group.label} <small>{group.items.length}</small>
+          </a>
+        ))}
+      </nav>
       <a class="text-link" href={withBase('/search/?kind=' + encodeURIComponent(category.label))}>
         分野・年で探す →
       </a>
-      <div class="results">
-        {items.slice(0, 50).map((a) => (
-          <a class="search-result" href={withBase(category.path + a.id + '/')}>
-            <div>
-              <small>
-                {a.data.domains.map((d) => domains[d]).join(' / ')} · {a.data.year}
-              </small>
-              <h2>{a.data.title}</h2>
-              <p>{a.data.description}</p>
-            </div>
-          </a>
-        ))}
-      </div>
-      {items.length > 50 && (
-        <a class="text-link" href={withBase('/search/?kind=' + encodeURIComponent(category.label))}>
-          全{items.length}件を検索結果で見る →
-        </a>
-      )}
+      {groups.map((group) => (
+        <section class="catalog-group" id={'domain-' + group.id}>
+          <h2>{group.label}</h2>
+          <div class="catalog-entries">
+            {group.items.map((entry) => (
+              <a class="search-result" href={withBase(entry.url)}>
+                <small>{entry.year ?? entry.kind}</small>
+                <h3>{entry.title}</h3>
+                <p>{entry.description}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
     </>
-  )}
-  {representatives.length > 0 && (
-    <section>
-      <h2>既存教材で学ぶ技術</h2>
-      <div class="results">
-        {representatives.map((entry) => (
-          <a class="search-result" href={withBase(entry.url)}>
-            <h3>{entry.title}</h3>
-            <p>{entry.description}</p>
-          </a>
-        ))}
-      </div>
-    </section>
   )}
   {kind === 'research' && (
     <section>
@@ -99,3 +95,56 @@ const items = articles
     </section>
   )}
 </SiteLayout>
+
+<style>
+  .domain-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
+    margin: 1.25rem 0;
+  }
+  .domain-nav a {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--accent);
+  }
+  .domain-nav a:hover,
+  .domain-nav a:focus-visible {
+    background: var(--surface);
+  }
+  .domain-nav small {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .catalog-group {
+    scroll-margin-top: calc(var(--header) + 1rem);
+    margin-block: 2.5rem;
+  }
+  .catalog-group h2 {
+    font-size: 1.3rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.6rem;
+  }
+  .catalog-entries {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 0 2rem;
+  }
+  .catalog-entries a {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .catalog-entries h3 {
+    font-size: 1.05rem;
+    margin: 0.3rem 0;
+    font-weight: 500;
+  }
+  .catalog-entries a:hover h3 {
+    color: var(--accent);
+  }
+  .catalog-entries small {
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+</style>
