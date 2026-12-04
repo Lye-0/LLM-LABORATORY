@@ -3,10 +3,10 @@ uid: "technology:unitb-train-local-kl-curvature"
 kind: "technology"
 title: "確率の変化が同じでも、KLで見た一歩は同じ大きさか"
 description: "二択の割合を変えたときの厳密KLと二次近似を比べ、Fisherが大きい領域を確かめる。"
-domains: ["data","architectures"]
+domains: ["optimization","posttraining"]
 aliases: ["Fisher metric","local KL approximation","trust region geometry"]
 status: "published"
-prerequisites: ["lesson:tokenizer"]
+prerequisites: ["lesson:logits"]
 related: [{"id":"paper:unitb-train-trpo","reason":"方策更新の制約で使う例を見る"},{"id":"paper:unita-train-kfac","reason":"大きなFisherを小さい因子で近似する方法へ進む"}]
 sources: [{"title":"Trust Region Policy Optimization","url":"https://proceedings.mlr.press/v37/schulman15.html","locator":"§4、KLの二次近似とFisher"}]
 ---

@@ -3,10 +3,10 @@ uid: "technology:unitb-train-score-function-baseline"
 kind: "technology"
 title: "行動に依存しない基準を引いても、期待方策勾配が変わらない理由"
 description: "二択のlog確率微分を確率で平均し、ゼロになる項を手計算する。"
-domains: ["data","architectures"]
+domains: ["optimization","posttraining"]
 aliases: ["score function identity","baseline invariance","policy gradient"]
 status: "published"
-prerequisites: ["lesson:tokenizer"]
+prerequisites: ["lesson:logits"]
 related: [{"id":"paper:unita-train-rloo","reason":"他の回答から独立な基準を作る具体例を見る"}]
 sources: [{"title":"Back to Basics: Revisiting REINFORCE-Style Optimization","url":"https://aclanthology.org/2024.acl-long.662/","locator":"§3、score-function estimatorとbaseline"}]
 ---

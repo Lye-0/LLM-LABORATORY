@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-iwae"
+kind: "paper"
+title: "IWAEの複数サンプルは、対数を取る順番をどう変えるか"
+description: "同じ重み二個で、対数の平均と平均の対数を計算し、近似分布と生成モデルの関係を読む。"
+domains: ["optimization","architectures"]
+aliases: ["iwae","Importance Weighted Autoencoders"]
+year: 2015
+originalTitle: "Importance Weighted Autoencoders"
+authors: "Yuri Burda, Roger Grosse, Ruslan Salakhutdinov"
+version: "arXiv v4を参照。ICLR 2016掲載。初回投稿年で分類"
+identifiers: ["arxiv:1509.00519"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.iclr.cc/archive/www/2016.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-vae"]
+related: [{"id":"paper:unitb-train-flows","reason":"提案分布そのものを表現豊かにする方式と比べる"}]
+sources: [{"title":"Importance Weighted Autoencoders","url":"https://arxiv.org/pdf/1509.00519v4","locator":"§2–4、importance-weighted lower bound、Table 1"},{"title":"ICLR 2016 掲載記録","url":"https://www.iclr.cc/archive/www/2016.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの潜在候補が入力を説明しにくいだけで、モデル全体を低く評価してよいか？
+
+q(z|x)からK個の候補を引き、それぞれの重要度w=p(x,z)/q(z|x)を計算します。平均したwの期待値はp(x)ですが、対数を平均の内側に置くか外に置くかで学習目的が異なります。IWAEはK個の重みの**平均に対数**を取り、そのサンプル集合に関する期待値を最大化します。
+
+<Matrix corner="1回の2候補" columns={["重要度1","重要度2","集計"]} rows={["先に対数","先に平均","正規化した重要度"]} cells={[["ln .1","ln .9","平均≈−1.204"],[".1",".9","ln(.5)≈−0.693"],["0.1","0.9","和1"]]} emphasis={[[2],[2],[1]]} caption="同じ数の算術平均と幾何平均の違いを示す教育例。ある一組で得た値は期待下界や真のlog p(x)と同一ではない。" />
+
+K=1は通常のVAE下界に戻ります。Kを増やすことで下界が期待値として悪くならないことを著者は示しました。最適化では一つの入力に対して何候補も評価する費用が発生します。提案分布qが重要な領域をほぼ訪れなければ、一部の候補だけが大きな重みを支配することもあります。
+
+Table 1では画像密度推定で、評価時のテスト対数尤度と活性と見なした潜在次元数を比較しています。Kだけ増やして評価時の下界を締める操作と、訓練からIWAE目的で別のモデルを学ぶ操作を分けると、成績が変わった理由を読みやすくなります。

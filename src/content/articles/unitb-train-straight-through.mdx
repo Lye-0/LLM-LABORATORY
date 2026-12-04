@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-straight-through"
+kind: "technology"
+title: "整数を返すroundのforwardに、なぜゼロ以外の勾配が流れるか"
+description: "離散化した値と、backwardで代用する局所微分を、同じ一変数のLossで分ける。"
+domains: ["optimization","representations"]
+aliases: ["straight-through estimator","STE","round backward"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-vqvae","reason":"最近傍コードブックに適用する場合を見る"},{"id":"paper:unitb-train-gumbel","reason":"なめらかな代理計算との組み合わせを比べる"}]
+sources: [{"title":"Neural Discrete Representation Learning","url":"https://arxiv.org/abs/1711.00937","locator":"§3、straight-through gradient estimator"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 小さく動かしても同じ整数になるなら、どうEncoderを学ぶか？
+
+zを最近傍整数qへ丸め、Loss=(q−2)²/2とします。z=0.8の実際のforwardはq=1、Loss=0.5。zを0.81へ動かしても同じ整数なので本来の局所変化は0です。
+
+<Matrix corner="z=0.8" columns={["forwardで使うq","∂Loss/∂q","backwardの ∂q/∂z","zへ返す勾配"]} rows={["通常のround","恒等のSTE"]} cells={[["1","−1","0","0"],["1","−1","1と置く","−1"]]} emphasis={[[3],[2,3]]} caption="forwardのLossが同じでもbackwardの規則が異なる。実際の離散Lossから数学的に導いた厳密な導関数ではない。" />
+
+学習率0.1ならSTEでzは0.9へ動きますが、qはまだ1なのでLossは変わりません。さらに進んで丸め境界を越えればqとLossが飛びます。解析微分と微小差分が一致しないことは、この代理勾配を選んだ時点で想定される現象です。
+
+実装ではz＋stopgrad(round(z)−z)と書けば値はround(z)、zへの導関数は1。その後の復元Loss、辞書を動かすLoss、Encoderが選んだコードに近づくLossは別に定義します。

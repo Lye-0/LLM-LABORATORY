@@ -1,0 +1,25 @@
+---
+uid: "comparison:unitb-train-latent-choice"
+kind: "comparison"
+title: "Gaussian潜在・VQ辞書・FSQ格子で、何を保存して何を学ぶか"
+description: "同じEncoder出力を確率分布・辞書行・格子座標として扱い、復元値と訓練の違いを比較する。"
+domains: ["representations","compression"]
+aliases: ["VAE VQ-VAE FSQ","潜在表現の選択"]
+status: "published"
+prerequisites: ["paper:unitb-train-vae"]
+related: [{"id":"paper:unitb-train-vqvae","reason":"辞書とEncoderの勾配の分離を読む"},{"id":"paper:unitb-train-fsq","reason":"格子とID対応を計算する"}]
+sources: [{"title":"Auto-Encoding Variational Bayes","url":"https://arxiv.org/abs/1312.6114","locator":"continuous latent variables"},{"title":"Neural Discrete Representation Learning","url":"https://arxiv.org/abs/1711.00937","locator":"§3、quantization"},{"title":"Finite Scalar Quantization","url":"https://arxiv.org/abs/2309.15505","locator":"§3、implicit codebook"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 表現(0.8, 0.2)をDecoderへ渡す前に何をする？
+
+入力は同じでも、Encoder末端の2成分にどんな役割を与えるかは設計次第です。Gaussian方式では2次元の平均に加え各次元の標準偏差も必要です。辞書と格子の方式では近い離散表現へ置き換えます。
+
+<Matrix corner="教育用の条件" columns={["条件を追加","Decoderへ届く値","同じ入力を繰り返すと"]} rows={["Gaussian VAE","VQ","FSQ"]} cells={[["σ=(0.1,0.1), ε=(1,−1)","(0.9,0.1)","抽選で変わる"],["辞書 {(0,0),(1,0)}","(1,0)","等距離でなければ同じID"],["各成分の水準 {0,1}","(1,0)","丸め方固定なら同じID"]]} emphasis={[[1],[1],[1]]} caption="VQとFSQの値がこの点で同じでも、作れる点の集合は違う。FSQには(0,1),(1,1)もあるが、この例のVQ辞書にその行はない。" />
+
+学習した分布から連続的にサンプルし、事前分布との整合を持たせたいならVAEが候補になります。後段を離散系列モデルにしたいならコードIDが有用です。個々の代表点の座標をデータから適応させるならVQ、成分ごとの組合せで辞書表を省きたいならFSQを検討します。どちらでも、特定のIDが「足し算」などの意味を得る保証はありません。
+
+同じ圧縮幅だけで優劣は決まりません。Gaussian値の保存精度、コードの総数・位置数・実際の利用率、復元誤差、コード系列を生成するpriorまで揃えて比べます。ここでの架空の格子は各論文の実験仕様ではありません。

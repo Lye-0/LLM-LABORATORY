@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-vqvae2"
+kind: "paper"
+title: "VQ-VAE-2で、粗い離散地図と細かな離散地図を重ねる"
+description: "画像一枚を異なる解像度のコードへ写し、粗い構造を条件に細部のpriorを学ぶ。"
+domains: ["compression","architectures"]
+aliases: ["vqvae2","Generating Diverse High-Fidelity Images with VQ-VAE-2"]
+year: 2019
+originalTitle: "Generating Diverse High-Fidelity Images with VQ-VAE-2"
+authors: "Ali Razavi, Aaron van den Oord, Oriol Vinyals"
+version: "arXiv v1を参照。NeurIPS 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1906.00446"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2019/hash/5f8e2fa1718d1bbcadf1cd9c7a54fb8c-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-vqvae"]
+related: [{"id":"paper:unitb-train-fsq","reason":"一つの位置でコードの種類をどう作るかと比較する"}]
+sources: [{"title":"Generating Diverse High-Fidelity Images with VQ-VAE-2","url":"https://arxiv.org/pdf/1906.00446v1","locator":"§3–4、Figure 1、hierarchical VQ encoding と prior"},{"title":"NeurIPS 2019 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2019/hash/5f8e2fa1718d1bbcadf1cd9c7a54fb8c-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの小さい地図に、画像全体と細かい境界を両方詰める？
+
+VQ-VAE-2は複数解像度の離散潜在を使います。上位表現は広い受容野を持ち粗い情報を担い、下位は上位からの情報も利用して詳細を表します。画像の1画素ずつの自己回帰生成を、圧縮したIDの上での生成へ移します。
+
+<Matrix corner="256×256画像の設定" columns={["位置数","生成時の条件","出力の単位"]} rows={["上位32×32","下位64×64","最後のDecoder"]} cells={[["1,024","上位の既出IDなど","粗いコード"],["4,096","上位コード＋下位の既出ID","細かいコード"],["65,536画素","両方のコード地図","画像"]]} emphasis={[[0],[1],[2]]} caption="各コード位置には離散IDが一つ。上位1,024＋下位4,096＝5,120は位置数であり、辞書の種類数や保存バイト数ではない。" />
+
+学習は二段です。まず画像を離散地図へ圧縮して復元するEncoder・Decoderと辞書を学ぶ。次に実画像から抽出したコードを教師に、上位のpriorと上位に条件づけた下位のpriorを学ぶ。生成ではこの順でIDを引き、最後に画像を復元します。上位のID数を減らすだけで必要な情報がすべて残るとは限りません。
+
+著者はImageNetなどで条件付きの高解像画像生成を調べました。潜在地図を使うと計算が画素上の生成より軽くなる場合がある一方、自己回帰priorの多数のステップと、圧縮・復元で失う画像情報が残ります。高い見た目の品質が各IDの人間にとっての意味を保証する結果ではありません。

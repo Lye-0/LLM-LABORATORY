@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-train-fsq"
+kind: "paper"
+title: "FSQは辞書表を持たずに、どう多数の離散コードを作るか"
+description: "各成分を少ない水準へ丸め、組合せをIDへ写す格子と、学習するVQ辞書の違いを読む。"
+domains: ["compression","architectures"]
+aliases: ["fsq","Finite Scalar Quantization: VQ-VAE Made Simple"]
+year: 2023
+originalTitle: "Finite Scalar Quantization: VQ-VAE Made Simple"
+authors: "Fabian Mentzer, David Minnen, Eirikur Agustsson, Michael Tschannen"
+version: "arXiv v2を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2309.15505"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/e2dd53601de57c773343a7cdf09fae1c-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-vqvae"]
+related: [{"id":"paper:unitb-train-vqvae2","reason":"離散コードを複数の空間解像度で使う方式を見る"}]
+sources: [{"title":"Finite Scalar Quantization: VQ-VAE Made Simple","url":"https://arxiv.org/pdf/2309.15505v2","locator":"§3–4、Figure 1、Table 1、codebook utilization"},{"title":"ICLR 2024 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/e2dd53601de57c773343a7cdf09fae1c-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import ScalarCodeGrid from '../../components/articles/ScalarCodeGrid.astro';
+
+## 辞書の全行から最寄りを探さなくても、IDを返せるか？
+
+FSQはEncoderの出力を少ない成分に射影し、各成分を範囲内に収めてから所定の水準へ丸めます。全組合せが離散コードになります。辞書行を学習しないため、VQ用のcommitment損失や選ばれない行の初期化は必要ありません。
+
+<ScalarCodeGrid />
+
+横の水準番号が0,1,2、縦が0,…,4なら、組(i,j)を i＋3j などで一つの整数へ写せます。図の(1,1)という**座標値**は横番号2、縦番号3なのでID=11。番号付けの順序は選べますが、復元と一致させます。Encoder・Decoderや前後の射影は依然学習し、丸めをまたぐ逆伝播には近似を用います。格子全体が定義されていても、データが全15点を同頻度で使うとは限りません。
+
+原論文Table 1では、2⁸に近い大きさを狙う指定例が8×6×5=240、2¹⁰に近い例が8×5×5×5=1000。格子の大きさは水準数の和でなく積です。画像生成・圧縮等のタスクでVQと競合する結果を比較しています。語彙の1 IDが言語的な1単語を意味するとは限らず、どんな応用で必要な情報を残せたかは復元品質や下流の生成で確かめます。

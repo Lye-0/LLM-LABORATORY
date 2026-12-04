@@ -3,10 +3,10 @@ uid: "technology:unitb-train-reward-offset"
 kind: "technology"
 title: "選好だけで報酬の絶対的なゼロ点は決まるか"
 description: "同じ質問内の順位で識別できる得点差と、質問間で解釈できない定数を分けて読む。"
-domains: ["data","architectures"]
+domains: ["optimization","posttraining"]
 aliases: ["reward identifiability","Bradley–Terry","reward shift"]
 status: "published"
-prerequisites: ["lesson:tokenizer"]
+prerequisites: ["lesson:logits"]
 related: [{"id":"paper:unitb-train-humanpref","reason":"区間の選好を教師にする場合を見る"},{"id":"paper:dpo","reason":"方策と参照の対数比との関係を読む"}]
 sources: [{"title":"Direct Preference Optimization","url":"https://arxiv.org/abs/2305.18290","locator":"§4、reward function equivalence class"}]
 ---

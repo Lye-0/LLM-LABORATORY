@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-elbo-gap"
+kind: "technology"
+title: "変分下界と真の対数尤度の間は、何の誤差か"
+description: "二状態の潜在変数を厳密に列挙し、同じ生成モデルでも近似事後が変わると下界だけが変わる様子を読む。"
+domains: ["optimization","representations"]
+aliases: ["ELBO","variational gap","posterior KL"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-vae","reason":"ニューラルEncoderでqを学ぶ目的へ進む"}]
+sources: [{"title":"Auto-Encoding Variational Bayes","url":"https://arxiv.org/abs/1312.6114","locator":"§2、marginal likelihoodとlower bound"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 観測xを生む二つの経路をすべて数えられる場合
+
+z=0,1の同時確率p(x,z)を0.1と0.3とします。p(x)=0.4、真の事後p(z|x)=(0.25,0.75)。実際の大規模モデルと違って答えを列挙できるこの例で、近似qがずれると何が変わるかを見ます。
+
+<Matrix corner="仮定するq(z|x)" columns={["z=0での p(x,z)/q","z=1での比","q平均した対数比"]} rows={["(0.25,0.75)","(0.5,0.5)"]} cells={[["0.4","0.4","ln .4≈−0.916"],["0.2","0.6","(ln .2＋ln .6)/2≈−1.060"]]} emphasis={[[2],[2]]} caption="観測xの生成確率0.4は同じ。真の事後を使うと全経路の比が一定になり、下界が真の対数尤度に届く。" />
+
+差は−0.916−(−1.060)≈0.144。これはKL((0.5,0.5)‖(0.25,0.75))＝0.5 ln 2＋0.5 ln(2/3)とも一致します。下界が改善したとき、生成分布が良くなった場合と、同じ生成分布で近似qが真の事後に近づいた場合の両方があり得ます。
+
+この計算にはqが正のところで必要な密度が定義できることが必要です。実際にはp(x)を全経路で足すのが難しいため、モデルとqの両者で計算可能な下界を訓練に使います。

@@ -3,10 +3,10 @@ uid: "technology:unitb-train-pairwise-cycle-check"
 kind: "technology"
 title: "勝率表から、一列の得点では表せない循環を検出する"
 description: "ペア勝率を対数オッズに変え、3組を一周した差の合計がゼロになる条件を確かめる。"
-domains: ["data","architectures"]
+domains: ["optimization","posttraining"]
 aliases: ["preference cycle","Bradley–Terry consistency","log odds closure"]
 status: "published"
-prerequisites: ["lesson:tokenizer"]
+prerequisites: ["lesson:logits"]
 related: [{"id":"paper:unitb-train-nashhf","reason":"一般選好を直接学ぶ場合を読む"}]
 sources: [{"title":"Nash Learning from Human Feedback","url":"https://proceedings.mlr.press/v235/munos24a.html","locator":"§2、一般の選好とBradley–Terry model"}]
 ---
