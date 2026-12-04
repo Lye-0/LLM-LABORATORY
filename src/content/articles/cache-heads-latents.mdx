@@ -1,0 +1,34 @@
+---
+uid: comparison:cache-heads-latents
+kind: comparison
+title: MHA・GQA・MQA・MLAは、過去の1位置に何個の値を残すか
+description: 4個のQuery Headで条件を揃え、同じK/Vを読む方法と、同じ潜在値から異なるK/Vを復元する方法を比べる。
+domains: [attention, inference]
+aliases: [MHA, MQA, GQA, MLA, KV cache]
+prerequisites: ['lesson:kv-cache']
+related: [{id: 'paper:ainslie-gqa', reason: '学習済みHeadをグループへまとめる手順へ'}, {id: 'lesson:attention-heads', reason: '実モデルのQuery HeadとKV Headを確認する'}]
+status: published
+sources: [{title: 'Fast Transformer Decoding', url: 'https://arxiv.org/abs/1911.02150', locator: 'Multi-query attention'}, {title: 'GQA', url: 'https://aclanthology.org/2023.emnlp-main.298.pdf', locator: '§2、Grouped-query attention'}, {title: 'DeepSeek-V2', url: 'https://arxiv.org/html/2405.04434v5', locator: '§2.1.2–3、圧縮潜在値と分離した位置Key'}]
+---
+import CacheContents from '../../components/articles/CacheContents.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 新しく生成した1 Tokenのために、過去から何を再読する？
+
+過去の各位置に保存したKeyで照合し、Valueを重み付きで読み出します。新しい位置の各Queryはその都度作れます。長い履歴を何度も読むため、1位置あたりの保存量は容量と読み出し帯域の両方に関係します。
+
+教育用にQuery Headを4、通常のKey・Valueの幅を各2とします。GQAではQueryを2組に分けます。MLAだけは保存内容そのものが違い、内容側の共有潜在幅3とRoPE用の共有Key幅2を使うと仮定します。各方式の実測設定ではありません。
+
+<CacheContents />
+
+## 同じ値を保存すれば、Headの出力も同じ？
+
+GQAとMQAでは、二つのQueryが同じ過去Keyを読んでも内積が違うので、異なる位置へ重みを配れます。共有しているのは読み出す前のK/Vです。MHAの4組を2組へ減らすと、素朴な実装が1位置に書く要素は16から8へ減ります。Query Head自体は4本残ります。
+
+MLAでは仮に内容の潜在値が1成分だけで c＝1 でも、二つのHeadが倍率2・−3でKを読めば、内容Keyは2と−3です。別の倍率でValueも作れます。これは全Queryが同じKを受け取るMQAとは違います。実装では内容側の復元投影を内積の反対側へ移せる場合もあります。位置に依存する回転を同じ変形に含めると単純に吸収できないため、DeepSeek-V2は位置を担う成分を分けました。
+
+<Formula tex={String.raw`N_{\mathrm{KV}}=T\,n_{\mathrm{KV}}(d_K+d_V),\qquad N_{\mathrm{MLA}}=T(d_c+d_R)`} />
+
+## 容量と実行時間をどう比べる？
+
+1層・1要求・1,000位置、各値2バイトなら、図の条件でMHAは32,000バイト、GQAは16,000、MQAは8,000、MLAは10,000です。MLAが常に最小になるわけではなく、幅の選び方が効きます。ブロック管理や一時的な展開、分散複製はこの式に含みません。比較実験では実際の割当容量と生成1 Tokenの時間を別々に測り、Head共有や圧縮が品質に及ぼす影響も評価します。

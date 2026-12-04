@@ -1,0 +1,14 @@
+---
+const models = [
+  {name:'MHA', reads:['①','②','③','④'], stored:'K/V 4組', count:16},
+  {name:'GQA', reads:['①','①','②','②'], stored:'K/V 2組', count:8},
+  {name:'MQA', reads:['①','①','①','①'], stored:'K/V 1組', count:4},
+  {name:'MLA', reads:['投影1','投影2','投影3','投影4'], stored:'潜在3成分 ＋ 位置Key 2成分', count:5},
+];
+---
+<figure>
+  {models.map(model=><section><b>{model.name}</b><div class="heads">{model.reads.map((r,i)=><span><small>Q{i+1}</small>{r}</span>)}</div>
+    <p>{model.stored} → 過去1位置あたり <strong>{model.count}値</strong></p></section>)}
+  <figcaption>丸数字は同じK/V組を読むことを示します。MLAの4つの投影は同じ潜在ベクトルを異なる重みで読む操作で、4組をそのまま保存するという意味ではありません。</figcaption>
+</figure>
+<style>section{display:grid;grid-template-columns:3.1rem 1fr;align-items:center;gap:.2rem .5rem;max-width:38rem;margin:.6rem 0}.heads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem}.heads span{text-align:center;border:1px solid var(--line);padding:.15rem 0}.heads small{display:block;color:var(--muted)}p{grid-column:2;margin:0;font-size:.84rem}</style>
