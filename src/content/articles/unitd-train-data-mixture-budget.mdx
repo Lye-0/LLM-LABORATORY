@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-data-mixture-budget"
+kind: "technology"
+title: "同じToken予算でデータ配合を変えると、各分野を何回読むか"
+description: "配合確率、供給元の在庫、期待する延べToken数を区別し、小さな分野の再読込を計算する。"
+domains: ["optimization","data"]
+aliases: ["domain mixture","effective epochs","token budget"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-doremi","reason":"小型モデルが決めた配合で大モデルを訓練する"},{"id":"paper:unitd-train-dsir","reason":"供給元から目標分布へ抽選する"}]
+sources: [{"title":"DoReMi","url":"https://arxiv.org/pdf/2305.10429","locator":"§2、ドメイン配合によるサンプリング"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 数学を20%から40%へ増やしても、元の数学文書が倍になるわけではない
+
+総訓練予算を1億Token、供給元の重複を除いた数学Tokenを1千万、一般文を1億とします。各サンプルの長さや末尾の端処理を無視し、Token比率で配合を指定したときの延べ読込数は、総予算×分野の比率です。
+
+<Matrix corner="配合" rows={["数学20%・一般80%","数学40%・一般60%"]} columns={["数学の延べToken","数学の在庫何回分？","一般文の在庫何回分？"]} cells={[["2,000万","2回分","0.8回分"],["4,000万","4回分","0.6回分"]]} emphasis={[[1],[1]]} caption="回分は期待延べ量÷固有在庫。復元抽選では全Tokenが実際にちょうど2回または4回出るわけではない。" />
+
+1億Tokenを一定にしても、小さな分野の重みを高めると同じ資料の出現回数が増えます。重複を許さず、数学を一巡したら打ち切る方式なら40%の配合をそのまま実現できません。データ増強で新しい表記ができても意味内容の独立性まで増したかは別の問題です。
+
+実験条件として配合を**文書数**で指定することもあります。数学文書が一般文の3倍長ければ、文書を半々に取ったとき期待Token比は3:1。文書比の数字をそのままToken比として上の表に代入できません。実際にはpackingや切り詰め後の有効Token数で比較します。

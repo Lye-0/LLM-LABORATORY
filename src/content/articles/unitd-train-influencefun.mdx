@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-influencefun"
+kind: "paper"
+title: "ある訓練例を少し重くしたら、特定のテスト損失はどう動くか"
+description: "最適点の条件を微分し、二次曲率で補正された訓練勾配と評価勾配の内積を計算する。"
+domains: ["data","optimization"]
+aliases: ["influencefun","Understanding Black-box Predictions via Influence Functions"]
+year: 2017
+originalTitle: "Understanding Black-box Predictions via Influence Functions"
+authors: "Pang Wei Koh, Percy Liang"
+version: "arXiv v3を参照。ICML 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1703.04730"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v70/koh17a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-tracin","reason":"複数の学習時点から寄与を推定する"}]
+sources: [{"title":"Understanding Black-box Predictions via Influence Functions","url":"https://arxiv.org/pdf/1703.04730v3","locator":"§2–3、upweighting、inverse Hessian-vector products、除去再学習との比較"},{"title":"ICML 2017 掲載記録","url":"https://proceedings.mlr.press/v70/koh17a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 高い損失の訓練例が、このテストの誤りに関係したとは限らない
+
+学習例zの損失へ小さな重みεを追加し、再び全体を最適化する反実仮想を考えます。元の最適点における訓練目的のHessianがHなら、最適重みがどう動くかの一次近似は −H⁻¹g_z。評価したい一件の勾配g_testを掛ければ、そのテスト損失の変化を推定できます。
+
+<Formula tex={String.raw`\frac{dL_{\rm test}}{d\epsilon}=-g_{\rm test}^{\top}H^{-1}g_z`} />
+
+<Matrix corner="教育例" rows={["例A","例B"]} columns={["訓練勾配","H⁻¹で補正","評価損失の変化率"]} cells={[["(1,0)","(1/4,0)","−0.25"],["(0,1)","(0,1)","−1"]]} emphasis={[[2],[2]]} caption="H=diag(4,1)、評価勾配(1,1)。補正前の内積は両方1でも、動きにくい急な座標を通るAの寄与は小さい。" />
+
+元の最適点では全体勾配がゼロですが、各訓練例の勾配がゼロとは限りません。εを無限小から負へ動かすのが例の重みを減らす方向で、例の除去は有限の操作なので一次近似を再学習結果と検証することが必要です。大規模モデルですべてのHを保存する代わりに、Hessian-vector productを使って必要な逆作用を近似できます。
+
+著者は線形モデルや畳み込みネットで除去や影響の予測、データ誤りの調査を行いました。理論の滑らかな最適点・可逆な局所曲率などの仮定は深い非凸ネットで自動的には成立せず、減衰や近似アルゴリズムを含む推定値になります。ある説明文と文字列が似た学習例を見つけることとも、訓練データを特定したと断定することとも異なります。

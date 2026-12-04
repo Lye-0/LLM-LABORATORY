@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-targetaudit"
+kind: "paper"
+title: "指示データ選択の差は、表現・選び方・予算のどこから来たか"
+description: "少量の目的例を複数持つとき、全体の近さ順と目的別の順番選びを同じ表で比べる。"
+domains: ["data","evaluation"]
+aliases: ["targetaudit","A Critical Look at Targeted Instruction Selection: Disentangling What Matters (and What Doesn't)"]
+year: 2026
+originalTitle: "A Critical Look at Targeted Instruction Selection: Disentangling What Matters (and What Doesn't)"
+authors: "Nihal V. Nayak, Paula Rodriguez-Diaz, Neha Hulkund, Sara Beery, David Alvarez-Melis"
+version: "arXiv v2を参照。ICML 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2602.14696"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/nayak26a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitd-train-lessdata","reason":"勾配による対象特化の選択"},{"id":"paper:unitd-train-dsir","reason":"言語特徴で分布を合わせる選択"}]
+sources: [{"title":"A Critical Look at Targeted Instruction Selection: Disentangling What Matters (and What Doesn't)","url":"https://arxiv.org/pdf/2602.14696v2","locator":"§3–5、表現とselection algorithmの制御比較、低予算とzero-shotの基準"},{"title":"ICML 2026 掲載記録","url":"https://proceedings.mlr.press/v306/nayak26a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 選んだデータがよかったのか、それを計った物差しがよかったのか
+
+目的例が数学と要約の二つなら、候補のベクトル化を変える選択と、同じスコアから何件ずつ取るかを変える選択ができます。両方を一度に変えて良い成績が出ても、どの設計が効いたかは分かりません。著者はデータの表現と選択アルゴリズムを分け、目的課題・候補プール・選択件数を揃えて比較しました。
+
+<Matrix corner="目的例との類似度" rows={["候補A","候補B","候補C"]} columns={["数学","要約","最大の類似度"]} cells={[[".99",".10",".99"],[".98",".05",".98"],[".10",".95",".95"]]} emphasis={[[0],[],[1]]} caption="予算2。各候補の最大スコア順ならAとB、数学と要約を順番に担当すればAとC。表は選び方の教育例で、採用後の実測精度ではない。" />
+
+全体の類似度を高くする目標と、各目的例の近くに少なくとも一件を残す目標は異なります。予算を3に増やせばどちらも全候補を選び、この例では順位の違いは消えます。実研究は表面的な語彙や意味表現、勾配表現などの違いを揃えて調べ、どの表現空間の近さがquery損失や下流での成果と結び付くかを切り分けました。
+
+2026年の掲載版は、調べた設定で勾配表現が目的例への近さとquery lossとの関係を一貫して扱いやすく、低予算ではgreedy round-robinとの組合せが平均で強い一方、予算が大きいと差が縮むと報告しました。どの方法も常に有利ではなく、微調整なしのzero-shotを超えない条件もありました。著者は複数の選択法を、選択集合と目的集合の距離を近似的に最小化する共通問題と捉え、特定の仮定下の汎化境界も示しました。未観測の課題で常に成績が向上する保証ではありません。したがって評価には無作為選択に加え、**そもそも微調整しない基準**も必要です。

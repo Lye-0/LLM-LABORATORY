@@ -1,0 +1,38 @@
+---
+uid: "paper:unitd-train-tracin"
+kind: "paper"
+title: "TracInは、学習途中のどの更新がテスト例を助けたかをどう追うか"
+description: "SGD一歩のテスト損失の変化を勾配の内積へ置き換え、複数チェックポイントの寄与を足す。"
+domains: ["data","optimization"]
+aliases: ["tracin","Estimating Training Data Influence by Tracing Gradient Descent"]
+year: 2020
+originalTitle: "Estimating Training Data Influence by Tracing Gradient Descent"
+authors: "Garima Pruthi, Frederick Liu, Mukund Sundararajan, Satyen Kale"
+version: "arXiv v3を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2002.08484"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://papers.neurips.cc/paper_files/paper/2020/hash/e6385d39ec9394f2f3a354d9d2b88eec-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-influencefun","reason":"最適点の逆曲率を用いる定式化との違い"}]
+sources: [{"title":"Estimating Training Data Influence by Tracing Gradient Descent","url":"https://arxiv.org/pdf/2002.08484v3","locator":"§2–4、idealized TracInとTracInCP、評価実験"},{"title":"NeurIPS 2020 掲載記録","url":"https://papers.neurips.cc/paper_files/paper/2020/hash/e6385d39ec9394f2f3a354d9d2b88eec-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Plane from '../../components/articles/TrainingGradientPlane.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 文が似ているかではなく、その例で重みを一歩更新して何が起きるか
+
+訓練例zの勾配でSGDを一歩行い、その直前と直後のテスト例の損失差を測れば、この一歩がテスト例を助けた度合いが分かります。すべての例・すべての時刻で厳密に試すのは高価です。TracInは小さい一歩での変化をテスト勾配と訓練勾配の内積で近似し、学習中の寄与を積算します。
+
+<Plane />
+
+図でη=0.1。例Aでの更新はテスト損失を約0.3**下げ**、例Bでは約0.1**上げ**ます。TracInのスコアは損失をどれだけ減らしたかを正にするので、各寄与は+0.3と−0.1になります。これは予測値の符号でも文章の肯定・否定でもありません。
+
+<Formula tex={String.raw`I_{\rm CP}(z,x)=\sum_k\eta_k\,\nabla L(x;\theta_k)^\top\nabla L(z;\theta_k)`} />
+
+実用版は保存した少数のcheckpointで勾配を計り、必要なら層を限定します。同じ訓練例でも、初期チェックポイントで内積3、後半で−1、両方のη=0.1なら合計は+0.2。最終モデルで一度だけ似ているかを見る手法とは異なります。
+
+著者は分類タスク等で影響が正・負の学習例の検索やラベル誤りの検出に利用しました。実際の更新時刻をすべて追う理想式と、任意の保存checkpointから計算する近似は別です。Adamのように座標ごとの更新幅が異なると、生のSGD内積をそのまま個々のステップの正確な効果だと読むことはできません。

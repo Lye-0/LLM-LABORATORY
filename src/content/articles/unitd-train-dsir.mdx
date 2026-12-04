@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-dsir"
+kind: "paper"
+title: "DSIRは、大きな文書プールから目的分野らしい分布をどう作るか"
+description: "特徴の目標確率と供給元確率の比を求め、再サンプリング後の分布を復元する。"
+domains: ["data","foundations"]
+aliases: ["dsir","Data Selection for Language Models via Importance Resampling"]
+year: 2023
+originalTitle: "Data Selection for Language Models via Importance Resampling"
+authors: "Sang Michael Xie, Shibani Santurkar, Tengyu Ma, Percy Liang"
+version: "arXiv v3を参照。NeurIPS 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2302.03169"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.nips.cc/paper_files/paper/2023/hash/6b9aa8f418bde2840d5f4ab7a02f663b-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitd-train-doremi","reason":"モデル損失で分野配合を学ぶ場合"},{"id":"paper:unitd-train-lessdata","reason":"勾配で指示例を選ぶ方法"}]
+sources: [{"title":"Data Selection for Language Models via Importance Resampling","url":"https://arxiv.org/pdf/2302.03169v3","locator":"§2–4、hashed n-grams、importance resampling、KL reduction"},{"title":"NeurIPS 2023 掲載記録","url":"https://proceedings.nips.cc/paper_files/paper/2023/hash/6b9aa8f418bde2840d5f4ab7a02f663b-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じキーワードが多い文書だけを選ぶと、どの種類が足りなくなるか
+
+大きな供給プールと、望ましい分野を代表する小さなサンプルがあるとします。DSIRは文書を扱える特徴空間に写し、供給側と目標側がそれぞれその特徴をどの頻度で出すかを推定します。目標だけで頻繁であることと、「供給側と比べて不足している」ことは同じではありません。
+
+<Matrix corner="2特徴群の教育例" rows={["技術文","その他"]} columns={["供給比率","目標比率","目標／供給","重み付けした供給"]} cells={[["0.20","0.60","3","0.60"],["0.80","0.40","0.5","0.40"]]} emphasis={[[3],[3]]} caption="希少な特徴を補うには技術文一件あたりの選択重みを、その他の6倍にする。有限個を重複なしで取る際の個々の包含確率が必ず表の数字になるわけではない。" />
+
+実際は「技術文」のようなラベルが付いていません。著者はハッシュ化したn-gramでテキストを表し、特徴分布から文書の相対的な重要度を計算し、多様な文書を再サンプリングしました。供給側に全くない語法は比を大きくするだけでは生成できず、特徴が文体だけを捉え内容を捉えない場合は、選んだ分布がタスクにとって重要な条件を満たさないかもしれません。
+
+原論文はThe Pileから1億文書を約4.5時間で選択した設定を報告し、選択データの特徴分布がどれだけ目標へ近づいたかを測るKL reductionと複数の下流評価を分けて検証しました。ハッシュn-gramでのKL減少と平均下流精度に相関r=0.82が観測されても、個々の文書を加えるとその分だけ精度が向上するという因果の主張ではありません。

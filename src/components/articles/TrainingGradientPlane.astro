@@ -1,0 +1,5 @@
+---
+const gradients=[{name:'評価 (2,1)',x:2,y:1,stroke:'var(--accent)',tx:178,ty:35},{name:'候補A (1,1)',x:1,y:1,stroke:'var(--text)',tx:118,ty:20},{name:'候補B (−1,1)',x:-1,y:1,stroke:'var(--muted)',tx:10,ty:30}];
+---
+<figure><svg viewBox="0 0 270 165" role="img" aria-label="原点から評価勾配(2,1)、例A(1,1)、例B(−1,1)を描く。評価との内積はAが3、Bが−1。"><path d="M15 111H249M95 150V20" stroke="var(--line)" fill="none"/>{gradients.map(g=><g><path d={`M95 111L${95+g.x*50} ${111-g.y*50}`} stroke={g.stroke} stroke-width="3" fill="none"/><circle cx={95+g.x*50} cy={111-g.y*50} r="4" fill={g.stroke}/><text x={g.tx} y={g.ty}>{g.name}</text></g>)}<text x="103" y="132">0</text></svg><figcaption>座標は二つのパラメータ。描いたのは損失勾配で、SGDが重みを動かすのは負方向。小さい一歩なら評価損失の変化は −η × 内積。</figcaption></figure>
+<style>figure{padding:1rem;border:1px solid var(--line);margin:1rem 0}svg{display:block;width:min(100%,30rem);height:auto}text{font:11px system-ui;fill:var(--text)}figcaption{color:var(--muted)}</style>

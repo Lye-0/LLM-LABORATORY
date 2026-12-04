@@ -1,0 +1,34 @@
+---
+uid: "paper:unitd-train-lessdata"
+kind: "paper"
+title: "LESSは、目的タスクと文章が似ている指示と、訓練に役立つ指示をどう区別するか"
+description: "少量の目的例の損失を下げる更新方向を使い、候補指示の勾配特徴を選ぶ。"
+domains: ["data","optimization"]
+aliases: ["lessdata","LESS: Selecting Influential Data for Targeted Instruction Tuning"]
+year: 2024
+originalTitle: "LESS: Selecting Influential Data for Targeted Instruction Tuning"
+authors: "Mengzhou Xia, Sadhika Malladi, Suchin Gururangan, Sanjeev Arora, Danqi Chen"
+version: "arXiv v3を参照。ICML 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2402.04333"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/xia24c.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-tracin","reason":"SGDの一歩から勾配内積を導く"},{"id":"paper:unitd-train-targetaudit","reason":"選択表現と選択器を分けた追試"}]
+sources: [{"title":"LESS: Selecting Influential Data for Targeted Instruction Tuning","url":"https://arxiv.org/pdf/2402.04333v3","locator":"§2–5、Adam-aware influence、gradient datastore、transfer"},{"title":"ICML 2024 掲載記録","url":"https://proceedings.mlr.press/v235/xia24c.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Plane from '../../components/articles/TrainingGradientPlane.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 少数の例で「こういう能力を育てたい」と指定できるか
+
+数学問題を解く能力を伸ばすために、訓練候補から同じ数字や用語の出る指示を拾っても、必要な推論を練習できるとは限りません。LESSは目的を表す少量の入出力例から勾配の特徴を得て、候補を学習したときに目的例の損失を下げる方向と揃うかで選びます。教師の正解がないプロンプトの文字列検索とは前提が違います。
+
+<Plane />
+
+図の例の内積はAが3、Bが−1です。ただし現実の指示微調整がAdamを使うなら、一歩の更新方向は生の訓練勾配そのものではありません。著者はwarm-upの複数時点からAdamによる更新を考慮した訓練側の特徴を計算し、目的例の勾配との整合を比較します。長い応答はToken平均の際に勾配の大きさが変わるため、特徴を正規化したコサインに基づくスコアを用います。LoRAと低次元射影により候補側の特徴を小さく保存し、別の目的集合に対して再利用できます。
+
+原論文では複数の指示・下流課題で、選んだ5%の訓練例が全データより良い成績を示す場合や、小さいモデルで選んだ集合が別のモデルへ移せる場合を観測しました。これは各入力が普遍的に「高品質」であるという順位ではありません。対象例が少なく偏れば、その損失に沿う選択が本来のタスク全体を代表しないこともあります。特徴を作るためのwarm-up・勾配の保管と、選択後の微調整の計算は別に数える必要があります。
