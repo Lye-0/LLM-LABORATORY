@@ -7,7 +7,7 @@ domains: [normalization, foundations, optimization]
 aliases: [L2 normalization Jacobian, radial gradient, tangent space, 単位球の接平面]
 status: published
 prerequisites: ['technology:input-direction-derivative']
-related: [{id: 'paper:scalenorm-radius', reason: 'この式が翻訳モデルのどこで使われたかを読む'}, {id: 'paper:query-key-normalization', reason: 'QueryとKeyを単位方向にしてからAttentionを計算する例を読む'}]
+related: [{id: 'paper:scalenorm-radius', reason: 'この式が翻訳モデルのどこで使われたかを読む'}, {id: 'paper:query-key-normalization', reason: 'QueryとKeyを単位方向にしてからAttentionを計算する例を読む'}, {id: 'lesson:scale-training', reason: 'MLPの出力に追加した倍率だけを更新し、実モデルで勾配を読む'}]
 sources: [{title: 'Transformers without Tears', url: 'https://aclanthology.org/2019.iwslt-1.17.pdf', locator: '§2.3のScaleNormに対する方向微分を以下で導出'}]
 ---
 import Formula from '../../components/articles/Formula.astro';

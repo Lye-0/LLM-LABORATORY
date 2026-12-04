@@ -69,9 +69,10 @@ const additionalRepresentatives: Partial<Record<keyof typeof domains, string[]>>
     'topic:reproducibility',
     'recipe:resume',
   ],
-  tokenization: ['lesson:vocab-extension', 'lesson:tokenizer', 'comparison:decode-tokens'],
+  tokenization: ['lesson:vocabulary', 'lesson:vocab-extension', 'lesson:tokenizer', 'comparison:decode-tokens'],
   architectures: ['lesson:small-model', 'lesson:model-editing', 'recipe:tied', 'recipe:custom-mlp'],
   optimization: [
+    'lesson:scale-training',
     'lesson:multiple-parameters',
     'recipe:accumulate',
     'recipe:adam-state',
