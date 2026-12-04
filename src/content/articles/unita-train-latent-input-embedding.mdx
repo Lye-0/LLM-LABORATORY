@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-latent-input-embedding"
+kind: "technology"
+title: "Token ID入力と連続ベクトル入力は、どこで合流するか"
+description: "埋め込み表からの選択と直接入力を同じ2次元ベクトルで比べ、離散選択で失うものを見る。"
+domains: ["posttraining","reasoning"]
+aliases: ["inputs_embeds","continuous thought","latent feedback","入力埋め込み"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-coconut","reason":"潜在思考を次の入力へ戻す使い方を学ぶ"}]
+sources: [{"title":"Training Large Language Models to Reason in a Continuous Latent Space","url":"https://arxiv.org/pdf/2412.06769","locator":"§2、latent modeの最終隠れ状態から入力への接続"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## モデルの次の位置に入るのは、整数かベクトルか
+
+外部から渡すToken IDは整数ですが、TransformerブロックはIDが指定した埋め込みベクトルを処理します。教育用に2語の埋め込みを A=(1,0)、B=(0,1)とします。この表から一行選ぶ操作と、幅2の任意のベクトルを直接渡す操作は、同じShapeでも表せるものが異なります。
+
+<Matrix corner="次の位置の入力" columns={["選ぶもの","得られる幅2の値","次のLinear [2,−1] の出力"]} rows={["Token ID A","Token ID B","直接ベクトル"]} cells={[["表のA行","(1,0)","2"],["表のB行","(0,1)","−1"],["(0.4,0.6)を渡す","(0.4,0.6)","0.8−0.6=0.2"]]} emphasis={[[],[],[2]]} caption="三行目の2成分は一般には語彙2語の確率ではない。例では比較のため正の成分で和1の値を選んだ。" />
+
+直接渡した値は続く非線形層やAttentionからも見えます。表の各行でモデルを最後まで動かした結果の加重平均と、ベクトルを混ぜてから動かした結果は一般には一致しません。位置や因果マスクの扱いも引き続き必要です。
+
+通常の生成で次のIDをargmax等で決めると、その離散選択を通して後続のLossをそのまま微分することはできません。連続状態を直接渡す構成では、途中の演算の微分を後続のLossから伝えられます。語彙へ出力する位置と潜在入力に戻す位置を分けて初めて、何を監督し、何を推論時に読者へ表示するかが決まります。

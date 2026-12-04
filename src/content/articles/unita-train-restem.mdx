@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-restem"
+kind: "paper"
+title: "ReSTᴱᴹは自分が解けた解法を、どの重みに教え直すか"
+description: "同じ問いを何通りも解き、正答やテスト成功で選んだ系列を教師あり学習へ戻す。"
+domains: ["reasoning","posttraining"]
+aliases: ["restem","Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models"]
+year: 2023
+originalTitle: "Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models"
+authors: "Avi Singh, John D. Co-Reyes, Rishabh Agarwal, Ankesh Anand, Piyush Patil, Xavier Garcia, Peter J. Liu, James Harrison, Jaehoon Lee, Kelvin Xu, Aaron Parisi, Abhishek Kumar, Alex Alemi, Alex Rizkowsky, Azade Nova, Ben Adlam, Bernd Bohnet, Gamaleldin Elsayed, Hanie Sedghi, Igor Mordatch, Isabelle Simpson, Izzeddin Gur, Jasper Snoek, Jeffrey Pennington, Jiri Hron, Kathleen Kenealy, Kevin Swersky, Kshiteej Mahajan, Laura Culp, Lechao Xiao, Maxwell L. Bileschi, Noah Constant, Roman Novak, Rosanne Liu, Tris Warkentin, Yundi Qian, Yamini Bansal, Ethan Dyer, Behnam Neyshabur, Jascha Sohl-Dickstein, Noah Fiedel"
+version: "arXiv v4を参照。TMLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2312.06585"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf?id=lNAyUngGFK"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning"]
+related: [{"id":"paper:unita-train-rest","reason":"段階的な閾値で一つのサンプル集合を再利用する方式を読む"}]
+sources: [{"title":"Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models","url":"https://arxiv.org/pdf/2312.06585v4","locator":"§2–4、Table 1、MATH・APPSの実験"},{"title":"TMLR 2024 掲載記録","url":"https://openreview.net/pdf?id=lNAyUngGFK","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 正しい途中手順を人に書いてもらう費用を節約できるか？
+
+ある数学問題の最終答えや、プログラムが満たすテストだけは確認できるとします。モデルから何本も解法をサンプルし、成功した系列だけでモデルをfine-tuningします。ReSTᴱᴹはこの生成・選別・訓練を繰り返し、人の解法に含まれない自己生成データを利用します。
+
+<Matrix corner="同じ回で3本ずつ生成" columns={["生成1","生成2","生成3","次の訓練へ"]} rows={["易しい問","難しい問","一度も成功しない問"]} cells={[["正","正","誤","2本"],["誤","正","誤","1本"],["誤","誤","誤","0本"]]} emphasis={[[0,1],[1],[]]} caption="教育例。元データで問題数は同じでも、採用した全系列を均等に扱うと易しい問いからの訓練例が多くなる。正解できない問を採用するには別の信号が要る。" />
+
+生成した系列への最尤学習では、通過した答えだけでなく、その前の自己生成Token列にも教師信号が入ります。正しい最終値を偶然得た誤った根拠や、限られたテストだけ通るコードも選ばれる危険があります。原論文では、成功例を生むモデルは反復とともに改善させますが、各Improveでfine-tuningを始めるのは元のベースモデルです。データ生成元と訓練の初期重みを分けています。
+
+## 報告値の回答は一回の生成か、投票か？
+
+PaLM 2系列でMATHとAPPSを調べ、MATHでPaLM 2-Lから各問64本生成して多数決を取るとベース44.02%、ReSTᴱᴹで48.82%でした。これは1回の予測の精度とは異なります。著者はKを変えた成功率も調べ、訓練データを生成するときの本数と、推論で回答を選ぶときの本数を区別しています。

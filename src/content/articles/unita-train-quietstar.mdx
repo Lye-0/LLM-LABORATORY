@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-quietstar"
+kind: "paper"
+title: "Quiet-STaRで、通常の文章の途中にも考える時間を作る"
+description: "未ラベル文章の後続Tokenをよりよく予測できるかで、途中に生成した理由の役立ち方を測る。"
+domains: ["reasoning","data"]
+aliases: ["quietstar","Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking"]
+year: 2024
+originalTitle: "Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking"
+authors: "Eric Zelikman, Georges Harik, Yijia Shao, Varuna Jayasiri, Nick Haber, Noah D. Goodman"
+version: "arXiv v2を参照。COLM 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2403.09629"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=oRXPiSOGH9"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-star","reason":"最終正解ラベルが既知の自己生成との違いを見る"}]
+sources: [{"title":"Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking","url":"https://arxiv.org/pdf/2403.09629v2","locator":"§3–5、Think / Talk / Learn、zero-shot実験"},{"title":"COLM 2024 掲載記録","url":"https://openreview.net/forum?id=oRXPiSOGH9","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 算数の正解が書いていない普通の文章で、何を褒めればよい？
+
+事前学習の文章にはこの後に実際に続いたTokenがあります。Quiet-STaRはある位置までの文から短い思考Tokenを生成し、それを手がかりにしたモデルが**実際の続きを予測しやすくなったか**を使います。記事本文としてその思考が書いてある必要はありません。
+
+<Matrix corner="「雨で試合は…」から続く原文を採点" columns={["最初の正解Token確率","次の正解Token確率","2個の対数確率和"]} rows={["基準予測","思考Aを利用","思考Bを利用"]} cells={[["0.4","0.5","ln(0.20)"],["0.6","0.5","ln(0.30)"],["0.2","0.5","ln(0.10)"]]} emphasis={[[],[2],[]]} caption="教育例。どの行でも採点する未来の文章は同じ。AとBは未来を入力せずに生成し、その後で正解列に与えた確率を比べる。" />
+
+## 途中でサンプルした離散Tokenには、どう勾配を返す？
+
+Thinkで複数の候補を生成します。Talkでは理由を使う予測と元の予測のLogitsを学習した混合係数で合わせます。Learnでは後続Tokenの対数尤度を比較し、他のサンプルに対して役に立った理由が選ばれやすくなるよう方策勾配の信号を与えます。例ではln(0.30)−ln(0.10)=ln3だけAがBを上回ります。これは直感用の2候補差で、論文の報酬を単なる正誤2値に置き換えたものではありません。複数位置で並列に理由を生成するマスクが計算を実用化する工夫です。
+
+## どの性能が変わった？
+
+Webテキストで継続学習した後、対象タスクにfine-tuningせず評価すると、原論文のGSM8Kが5.9%から10.9%、CommonsenseQAが36.3%から47.2%でした。すべてのTokenが同じ程度に改善したのではなく、特に予測しづらいTokenを分析しています。理由の追加は推論計算を伴い、生成した説明の人間にとっての正しさを後続予測の成功だけで保証するものでもありません。
