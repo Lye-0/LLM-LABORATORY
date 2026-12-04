@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-hydra
+kind: paper
+title: Hydraはなぜ先の候補を見てから次のdraft headを動かすか
+description: 同じprefixでも前の候補により次語の順位が変わる例から、並列性と受理長の交換を調べる。
+domains: [inference, systems]
+aliases: ["hydra"]
+year: 2024
+originalTitle: "Hydra: Sequentially-Dependent Draft Heads for Medusa Decoding"
+authors: "Zachary Ankner, Rishab Parthasarathy, Aniruddha Nrusimha, Christopher Rinard, Jonathan Ragan-Kelley, William Brandon"
+version: "COLM 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","evidence":"https://openreview.net/pdf?id=FbhjirzvJG","review":"査読掲載を確認"}
+identifiers: ['arxiv:2402.05109']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-medusa","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"Hydra: Sequentially-Dependent Draft Heads for Medusa Decoding","url":"https://arxiv.org/pdf/2402.05109v2","locator":"§2–4、sequentially-dependent draft heads、Hydra++の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 未来を並列に予測すると、候補同士の相性を知らない
+
+「池に」の後の候補が「魚」か「水」なら、その次の候補分布が変わります。Medusa型の独立Headはどちらを選んだ場合も、同じ本体状態から予測した先の分布を使います。Hydraは手前の候補に依存して後続のHeadが予測を変えられるようにし、下書きの中に短い逐次性を戻します。本体を語ごとに呼ぶ方法とは異なり、追加で動くのは軽量なdraft headです。
+
+| 教育例 | 次に「泳ぐ」 | 次に「流れる」 |
+|---|---:|---:|
+| 手前の候補に条件付けない | .48 | .42 |
+| 「魚」を選んだ枝 | .78 | .12 |
+| 「水」を選んだ枝 | .18 | .72 |
+
+どちらが実際に本体で受理されるかはこの数値だけでは決まりません。しかし誤った組合せをたくさん作るより、同じ検証予算で筋の通った続きが入りやすくなります。
+
+<Formula tex={String.raw`q(\hat y_{t+2}\mid h_t,\hat y_{t+1})\quad\text{と}\quad q(\hat y_{t+2}\mid h_t)`} />
+
+本体で同じ枝を検証する際は、いずれも本体の正しい条件分布を使います。候補生成を改善したことと、検証をゆるめて受理率を上げることを区別できます。原論文はHeadの構造・学習目標を比較し、調整したHydra++でMedusa比最大1.31倍、通常の自己回帰生成比最大2.70倍のスループットを報告しました。枝の依存により直列に必要な軽量計算も増えるため、各Head単体の正答率だけで得られる高速化は予測できません。

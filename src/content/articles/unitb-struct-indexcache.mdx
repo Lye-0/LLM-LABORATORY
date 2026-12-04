@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-indexcache
+kind: paper
+title: IndexCacheは疎Attentionの層間で何を再利用するか
+description: 同じ候補番号を異なる層が読む場合に、Key・ValueやSoftmaxの値まで共有されるわけではないことを計算する。
+domains: [attention, systems]
+aliases: ["indexcache"]
+year: 2026
+originalTitle: "IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse"
+authors: "Yushi Bai, Qian Dong, Ting Jiang, Xin Lv, Zhengxiao Du, Aohan Zeng, Jie Tang, Juanzi Li"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2603.12201v1"}
+identifiers: ['arxiv:2603.12201']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-quest","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse","url":"https://arxiv.org/pdf/2603.12201v1","locator":"§3–4、Full/Shared layers、貪欲な配置探索とmulti-layer distillation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 選ぶための照合が、選んだ後の計算より高くなったら？
+
+DeepSeek Sparse Attentionでは各Queryについて軽量なindexerが全候補から上位k位置を探し、主要なAttentionはそのk個だけを読みます。主要な積がL×kまで減っても、全長の候補を毎層ふるいにかける部分は残ります。IndexCacheは隣接層が似た位置を選ぶことに着目し、indexerを実行するFull層と、直前のFull層が選んだ**位置番号**を借りるShared層に分けます。
+
+| 教育例 | 使う位置番号 | その層の重み | その層のValue | 加重和 |
+|---|---|---|---|---:|
+| Full層 | 2と5 | (.8,.2) | (1,6) | 2 |
+| Shared層 | 同じ2と5 | (.3,.7) | (4,0) | 1.2 |
+
+同じ位置集合でも次の層のQ・K・Vは別に作ります。もし次の層の本来の最重要位置が7なら、借りた集合には入らず誤差が出ます。どの層が独自の索引を必要とするかは、単純な一致率だけでは判断できません。
+
+<Formula tex={String.raw`S_{\ell+1}=S_\ell,\qquad y_{\ell+1}=\sum_{j\in S_\ell}\mathrm{softmax}_{j\in S_\ell}(q_{\ell+1}^\top k_{\ell+1,j})\,v_{\ell+1,j}`} />
+
+著者は重みを凍結した方式では検証用データの言語モデル損失から残すindexerを貪欲に選び、再学習可能な方式では同じ索引を使う各層の注意分布を平均してindexerを蒸留しました。30BのDSAモデルでindexer計算を75%減らし、prefillで最大1.82倍、decodeで最大1.48倍を報告。層の75%のすべての演算を消した値ではありません。レイヤーごとの特徴が変わるため、索引の再利用が安全な頻度はモデルや文脈で異なります。

@@ -1,0 +1,29 @@
+---
+uid: technology:unitb-struct-layer-index-reuse-error
+kind: technology
+title: 隣の層で同じ索引を借りるとき、集合一致率だけで誤差を読めるか
+description: 候補のJaccard係数が同じ二条件で、外れたValueと残る重みが出力差をどう変えるかを比べる。
+domains: [attention, systems]
+aliases: ["shared top-k indices","cross-layer reuse","Jaccard similarity"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-indexcache","reason":"層間の候補共有を訓練なし・蒸留ありで比べる"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2603.12201v1","locator":"§2–4、indexerの類似度と共有方針"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 2件中1件が同じなら、半分正確？
+
+今回の層が本来選ぶ集合をA＝｛1,2｝、前の層から借りる集合をB＝｛1,3｝とします。交差は1、和は3なのでJaccard係数は1/3です。ところがどの位置のValueを取り違えたかにより、同じ係数でも出力への影響は変わります。
+
+| 全スコアは等しい教育例 | V₁ | V₂ | V₃ | A内平均 | B内平均 |
+|---|---:|---:|---:|---:|---:|
+| 不一致の2位置が似る | 0 | 2 | 2 | 1 | 1 |
+| 不一致の2位置が逆向き | 0 | 20 | −20 | 10 | −10 |
+
+<Formula tex={String.raw`J(A,B)=\frac{|A\cap B|}{|A\cup B|},\qquad y_B-y_A=(v_3-v_2)/2\quad\text{（同一スコア）}`} />
+
+実際は次の層にあるQ・Kを使って、借りた集合の中でSoftmaxを取り直します。前の層のAttention出力やValueまで再利用するという意味ではありません。両集合で共通の位置も、正規化分母が変われば係数が変わります。
+
+実装の判断には、層間の集合一致、現在層のスコアでどれだけ質量を保ったか、出力や言語モデル損失の変化、索引を省いた時間を分けて記録します。一致率が高い平均だけでは、小数の重要なQueryで起きる大きい誤差を隠す場合があります。

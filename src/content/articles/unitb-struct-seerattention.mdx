@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-seerattention
+kind: paper
+title: SeerAttentionのゲートは、TokenごとのAttentionと何を別に学ぶか
+description: ブロック対の通行許可と、通過したブロック内部のSoftmaxを分け、密なモデルから教える信号を追う。
+domains: [attention, systems]
+aliases: ["seerattention"]
+year: 2024
+originalTitle: "SeerAttention: Learning Intrinsic Sparse Attention in Your LLMs"
+authors: "Yizhao Gao, Zhichen Zeng, Dayou Du, Shijie Cao, Peiyuan Zhou, Jiaxing Qi, Junjie Lai, Hayden Kwok-Hay So, Ting Cao, Fan Yang, Mao Yang"
+version: "NeurIPS 2025、掲載名 SeerAttention: Self-distilled Attention Gating for Efficient Long-context Prefilling、参照版 arXiv v4"
+publication: {"evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/50e9dbc4ab68d94f15261ddc26c8ca2b-Abstract-Conference.html","type":"会議論文","review":"査読掲載を確認"}
+identifiers: ['arxiv:2410.13276']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-flexprefill","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"SeerAttention: Learning Intrinsic Sparse Attention in Your LLMs","url":"https://arxiv.org/pdf/2410.13276v4","locator":"§3–4、gate distillationとblock-sparse kernel、Llama-3.1-8B-Instruct"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## プロンプトが変わるたびに動く重要領域を安く予測したい
+
+固定の局所窓では、直前の段落だけが必要な問いには合っても、ずっと前の表を参照する問いには弱い場合があります。SeerAttentionはQとKを位置方向に小さいブロックへまとめ、学習可能な軽い変換でブロック間のスコアを作ります。ここでのゲートが予測するのは、実際のValueを足す係数ではなく、元の高解像度Attentionでどの部分を計算すべきかです。
+
+| 8位置を2位置ずつに分割 | 個別のKey数 | ゲートの列数 |
+|---|---:|---:|
+| 4ブロックすべて | 8 | 4 |
+| 上位2ブロックを開く教育例 | 4 | 候補4から2つ |
+
+あるQueryブロックに対し、仮のゲートスコアが(.1,.7,.15,.05)なら上位2個は第2・第3ブロックです。中の4位置へ同じ.7や.15を配るのではなく、元のQとKで各スコアを求めます。因果モデルではさらに未来への位置対を除きます。
+
+<Formula tex={String.raw`G=\phi(\mathrm{pool}(Q))\,\psi(\mathrm{pool}(K))^\top,\qquad G\in\mathbb R^{n_q^{\rm block}\times n_k^{\rm block}}`} />
+
+学習済みモデルへ導入する場合、元の密な注意をブロック単位に集約した信号からゲートを蒸留し、元モデルのパラメータすべてを訓練し直さずに選び方を学べます。原論文はLlama-3.1-8B-Instructでゲート蒸留に0.5B Tokenを使った条件を示し、長文prefillの品質と遅延を比較しました。ゲートが外した必要なブロック内には、後の細かいAttentionが到達できません。ゲート訓練のデータと利用時の文脈の違いも評価対象です。

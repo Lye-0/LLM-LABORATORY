@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-shadowkv
+kind: paper
+title: ShadowKVはKeyとValueを別々に置いてどう長い履歴を読むか
+description: RoPE前Keyの低ランク復元、参照チャンクの選択、CPU上のValueの転送を異なる経路として追う。
+domains: [attention, systems]
+aliases: ["shadowkv"]
+year: 2024
+originalTitle: "ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference"
+authors: "Hanshi Sun, Li-Wen Chang, Wenlei Bao, Size Zheng, Ningxin Zheng, Xin Liu, Harry Dong, Yuejie Chi, Beidi Chen"
+version: "ICML 2025、参照版 arXiv v3"
+publication: {"evidence":"https://proceedings.mlr.press/v267/sun25b.html","type":"会議論文","review":"査読掲載を確認"}
+identifiers: ['arxiv:2410.21465']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-quest","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference","url":"https://arxiv.org/pdf/2410.21465v3","locator":"§3、Fig. 2・5、A100での長文decodeとスループット比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## すべてのKVをGPUへ置くと、同時に受けられる要求が少なくなる
+
+長い生成では各層・各位置のKeyとValueが必要です。全てCPUへ逃がせば保存はできても、新しいTokenのたびに全履歴をGPUへ戻す費用がかかります。ShadowKVはKeyとValueの役割を分けます。位置回転を加える前のKeyを低ランクに近似してGPUで保持し、選ばれた位置のKeyを復元します。一方、ValueはCPUに置き、必要になった範囲だけ転送します。
+
+| 教育例・長さ8、Keyの幅4、rank 1 | GPU側の要素数 | 復元する位置 |
+|---|---:|---|
+| 生Keyの全表 | 8×4＝32 | 全行が既にある |
+| rank 1の二因子 | 8×1＋1×4＝12 | 必要な行を選んで掛ける |
+
+<Formula tex={String.raw`K_{\rm pre}\approx U V^\top,\qquad K_{{\rm rotated},j}=R_j(U_jV^\top)`} />
+
+式のVは低ランク因子名で、AttentionのValueとは別の行列です。位置jのKeyはjの回転を適用して使います。表は因子の個数だけで、選択用の代表、例外チャンク、転送用バッファを含まないため、GPUメモリ全体の節約率にはできません。
+
+## 選ぶ前にすべてのKeyを復元する必要はない？
+
+著者はチャンクを代表する特徴で候補を絞り、代表だけでは近似しにくい少数の例外は静的にGPUへ残します。既にGPU上にあるチャンクを再び選んだときはValueの再転送を避けられます。長い履歴を持つLlama・GLM・Yiなどで、著者はA100で最大3.04倍のスループットを報告しました。保存場所の節約で大きいバッチを使える効果を含むため、単一要求の応答時間が常に同じ倍率で短くなる結果ではありません。選択ミス・低ランク誤差・CPU転送の待ち時間は別々の失敗要因です。

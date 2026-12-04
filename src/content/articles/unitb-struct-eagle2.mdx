@@ -1,0 +1,41 @@
+---
+uid: paper:unitb-struct-eagle2
+kind: paper
+title: EAGLE-2は同じ本数の下書きを、どの枝に使うか
+description: 枝の先の確信度だけでなくそこへ到達する確率を掛け、入力ごとに候補木を組み替える。
+domains: [inference, systems]
+aliases: ["eagle2"]
+year: 2024
+originalTitle: "EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees"
+authors: "Yuhui Li, Fangyun Wei, Chao Zhang, Hongyang Zhang"
+version: "EMNLP 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","evidence":"https://aclanthology.org/2024.emnlp-main.422/","review":"査読掲載を確認"}
+identifiers: ['arxiv:2406.16858']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-eagle","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees","url":"https://arxiv.org/pdf/2406.16858v2","locator":"§3、動的tree expansionとreranking、3モデル系列・6課題の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import BranchBudget from '../../components/articles/BranchBudget.astro';
+
+## いつも同じ形の木を作ると、どこで予算を無駄にする？
+
+定型句の続きがほぼ決まるときは一本の枝を深く伸ばせます。候補が割れる場所では複数の兄弟を残した方が本体に合う枝を用意しやすくなります。EAGLE-2はEAGLEの下書きモデルが付ける確信度と受理率の関係を調べ、固定木を入力依存の木へ変えました。
+
+<BranchBudget />
+
+| 経路 | 親に達する見積もり | 子の局所確信度 | 経路全体の目安 |
+|---|---:|---:|---:|
+| A→X | .8 | .6 | .48 |
+| B→Y | .2 | .9 | .18 |
+
+Yは局所的にはXより高得点ですが、Bが選ばれる可能性を含めると優先順位は逆です。子だけを検証しても、親が外れていればその語を確定できません。ここでの積は下書きモデルの見積もりで、元モデルが受理する確率の真値ではありません。
+
+<Formula tex={String.raw`\hat p(\mathrm{path})=\prod_{i=1}^{d}q(\hat y_i\mid x,\hat y_{<i})`} />
+
+各深さで有望な経路を展開し、最後に検証するノード数へ絞ります。全ての語彙を深さdまで列挙するのではなく、増やす途中と検証直前の両方で計算に上限を設けます。本体の受理規則まで変える必要はありません。
+
+著者は3系列のLLMと6課題で、通常生成比3.05〜4.26倍、EAGLE-1比で20〜40%高速と報告しました。候補数を同じにした正答率と、木の生成・並べ替え・本体検証をすべて含む実時間は別です。確信度が較正時と大きく異なる領域で同じ木形が望ましいとは限りません。

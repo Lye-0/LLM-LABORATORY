@@ -50,6 +50,11 @@ export const structureAtlas: ResearchMap[] = [
         explanation: 'SPLAは関連研究で、元のAttention統計から候補を近似する手法の一つとしてMoBAを挙げる。SPLAで選ばれなかったブロックは線形近似の残差経路へ入る。ある位置が疎なSoftmaxの候補から外れたとき、最終出力へ至る別の経路があるかを比べられる。',
         evidence: 'https://arxiv.org/html/2601.22379v1',
       },
+      {
+        from: 'moba-block-routing', to: 'unitb-struct-xattention', relation: '比較',
+        explanation: '同じブロックの一角だけに大きいスコアがあるとき、MoBAの平均Keyでは他のKeyに薄められることがある。XAttentionは逆対角に取った点で重要度を推定するので、大きい一点が探査位置に含まれるかが効く。比較するのは候補を選ぶ観測法で、両論文を同条件の速度競争として扱うものではない。',
+        evidence: 'https://arxiv.org/pdf/2503.16428v1',
+      },
     ],
   },
   {

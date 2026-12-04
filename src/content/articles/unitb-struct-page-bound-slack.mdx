@@ -1,0 +1,29 @@
+---
+uid: technology:unitb-struct-page-bound-slack
+kind: technology
+title: ページのKey範囲を使った内積の上界はいつ厳密で、いつ緩くなるか
+description: 二本のKeyに共通の範囲を取り、実在しない頂点から生じる過大評価をページ分割で解消する。
+domains: [attention, systems]
+aliases: ["key box bounds","inner product bound","range summaries"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-quest","reason":"新しいQueryで候補ページを選ぶ推論へ進む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2406.10774v2","locator":"§3、Query-Aware Page Selection"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 全成分の最大値を並べると、本物のKeyになる？
+
+あるページにk₁＝(3,4)、k₂＝(1,0)しかないとします。各軸を独立に見ると第1成分は1〜3、第2成分は0〜4。内積を最大化する角は、Queryの符号ごとに変わります。
+
+| Query | 上界に使う角 | 上界 | 実在する最大 |
+|---|---|---:|---:|
+| (2,1) | (3,4) | 10 | 10 |
+| (2,−1) | (3,0) | 6 | 2 |
+
+<Formula tex={String.raw`u(q)=\sum_c\max(q_c\min_i k_{ic},q_c\max_i k_{ic}),\quad \mathrm{slack}=u(q)-\max_iq^\top k_i`} />
+
+同じページでも緩みは0または4です。ここでは二つのKeyを一つずつのページへ分けると、各ページの箱はただの点になり、どのQueryについても上界と真値が一致します。ただし、1 Tokenごとに上下限を調べるなら索引が大きくなり、元のKeyをすべて採点する計算と近づきます。
+
+上界は「計算しなくてもこれ以上にならない」という証明には使えます。既に見つかった実スコアよりページの上界が低ければ、そのページ内に新しい最大はありません。一方、上界の上位ページだけを予算で切る手法では、実スコアを比較していない候補まで排除するため、真の上位が必ず残る保証にはなりません。

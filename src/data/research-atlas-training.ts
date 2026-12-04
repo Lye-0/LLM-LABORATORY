@@ -73,6 +73,11 @@ export const trainingAtlas: ResearchMap[] = [
         explanation: 'FitNetsは幅を縮めた学生を教師より深くする場合まで扱い、中間ヒントとの回帰を初期化に使う。DistilBERTは教師と隠れ幅を揃え、層数を半減させる。蒸留という言葉だけでは、学生の深さや速度を特定できない。',
         evidence: 'https://arxiv.org/pdf/1412.6550v4',
       },
+      {
+        from: 'figtrain-layerdrop', to: 'unitb-struct-layerskip', relation: '比較',
+        explanation: 'どちらも学習で層を確率的に飛ばすが、推論時の目的が違う。LayerDropは選んだ浅い部分モデル自体を使えるようにする。LayerSkipの自己推測復号は浅い層に候補生成を任せた後、同じモデルの深い層を検証に使って回答を確定する。',
+        evidence: 'https://arxiv.org/pdf/2404.16710',
+      },
     ],
   },
 ];

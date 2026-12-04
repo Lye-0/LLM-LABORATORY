@@ -1,0 +1,31 @@
+---
+uid: technology:unitb-struct-tree-depth-position
+kind: technology
+title: 平坦化した候補木で、位置IDとKVの置き場所を区別する
+description: 同じ深さの兄弟へ同じ論理位置を割り当てつつ、別の物理スロットへ保存する例を追う。
+domains: [inference, systems]
+aliases: ["tree attention","tree position IDs","branch isolation"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-specinfer","reason":"候補木を本体が並列検証するときの祖先を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2305.09781","locator":"§4.1、Tree Attention"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 配列の5番目に置いたノードが文章の5番目とは限らない
+
+既に長さ10のprefixがあり、その次の候補A・Bと、それぞれの子AX・BYを同時に検証します。0始まりで考えると、AとBはいずれも同じ「次の位置10」です。ただし値も履歴も違うので同じ物理場所へ上書きしてはいけません。
+
+| ノード | 平坦化した仮スロット | 実系列の位置ID | 見てよい候補祖先 |
+|---|---:|---:|---|
+| A | 0 | 10 | なし |
+| B | 1 | 10 | なし |
+| AXのX | 2 | 11 | A |
+| BYのY | 3 | 11 | B |
+
+<Formula tex={String.raw`\mathrm{pos}(v)=n_{\rm prefix}+\mathrm{depth}(v)-1`} />
+
+ここで最初の候補を深さ1と数えます。RoPEを適用する段階でBに位置11を与えると、本来同じ深さに置くはずの語がずれて、prefixとの相対位相まで変わります。位置IDが正しくても祖先マスクを忘れると、BからAを読めてしまいます。この二つは異なる故障です。
+
+検査は各枝を一本ずつ通常のcausalモデルで評価し、該当する平坦化ノードの出力と一致するか調べます。さらに別枝のTokenだけを書き換え、元の枝の値が動かないかも確かめます。物理スロットの再利用と論理位置・祖先関係を分けると、どこでずれたかを追えます。

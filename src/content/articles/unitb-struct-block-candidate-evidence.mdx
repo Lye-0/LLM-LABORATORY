@@ -1,0 +1,39 @@
+---
+uid: comparison:unitb-struct-block-candidate-evidence
+kind: comparison
+title: 疎Attentionの候補を決める前に、各方式は何を観測できるか
+description: 一点の強いスコアがあるブロックを例に、Keyの範囲・一部の積・学習ゲート・前層の索引を比較する。
+domains: [attention, systems]
+aliases: [sparse attention candidate selection, block importance, candidate recall]
+prerequisites: ['lesson:attention']
+related: [{id: 'paper:unitb-struct-quest', reason: 'Key上界の緩みを確かめる'}, {id: 'paper:unitb-struct-xattention', reason: 'サンプルした積からブロックの重要度を見積もる'}, {id: 'paper:unitb-struct-seerattention', reason: '密なモデルを教師にしてゲートを訓練する'}, {id: 'paper:unitb-struct-indexcache', reason: '前層の位置集合を借りる'}]
+status: published
+sources:
+  - {title: 'Quest', url: 'https://arxiv.org/pdf/2406.10774v2', locator: '§3'}
+  - {title: 'XAttention', url: 'https://arxiv.org/pdf/2503.16428v1', locator: '§3'}
+  - {title: 'SeerAttention', url: 'https://arxiv.org/pdf/2410.13276v4', locator: '§3'}
+  - {title: 'IndexCache', url: 'https://arxiv.org/pdf/2603.12201v1', locator: '§3'}
+---
+
+import SparseProbePatterns from '../../components/articles/SparseProbePatterns.astro';
+
+## 列全体が強い場合と、一点だけ強い場合を見分けられる？
+
+候補決定の前にすべての内積を計算しては、疎化で節約したい計算を先払いしてしまいます。どの少ない情報から候補を選ぶかが各方式の違いです。次の二つのタイルを見比べます。左は列全体、右は一マスだけ重要であると仮定した教育図です。
+
+<SparseProbePatterns mode="probe" />
+
+| 方式 | 選ぶ前に観測するもの | この時点で保証されないもの |
+|---|---|---|
+| Quest | 現在Query、Keyページの各成分の最小・最大 | 高い上界を実現するKeyがページ内に実在するか |
+| XAttention | ブロックの逆対角方向の一部の積・推定質量 | 観測していない位置だけにピークがないか |
+| SeerAttention | 学習したゲートで集約Q・Kを照合したスコア | 訓練時に稀だった特徴が重要なブロックを当てられるか |
+| IndexCacheのShared層 | 直前のFull層で選んだ位置 | 今回の層で重要な位置が変わっていないか |
+
+図の×はXAttentionの小例にだけ対応します。他の方式をこの図に重ねるとき、QuestはQueryごとにKeyページの上界を計算し、SeerAttentionは異なる尺度のブロック表を評価します。IndexCacheはさらに、今回の新しい観測自体を省く層があるという設計です。比較の単位がページ・Queryブロック・層で異なります。
+
+## 同じ「1ページしか読まない」でも何を比べるべき？
+
+一つの強い位置が選択外なら、候補内でどれだけ高精度にSoftmaxしてもそのValueは読めません。一方、選択外のValueが選択内のValueと同じなら、候補の不一致がそのまま出力誤差になるわけでもありません。密参照に対する候補内の確率質量、Valueを集めた結果、最終的な課題の品質を分けて測ります。
+
+Questは主に長文decodeのKV転送を扱い、XAttentionとSeerAttentionは長文prefillの計算を対象とし、IndexCacheはすでに疎なDSAの索引器を対象とします。導入前のモデル、GPU、入力長を揃えていない論文の最大速度を並べても、同じ実行条件での優劣は分かりません。

@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-medusa
+kind: paper
+title: Medusaは一つの隠れ状態から別々の未来位置を提案し、どう一本の回答を選ぶか
+description: 並列Headが提案する二段分の語を木にし、先のHeadが直前の候補を知らない意味を追う。
+domains: [inference, systems]
+aliases: ["medusa"]
+year: 2024
+originalTitle: "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads"
+authors: "Tianle Cai, Yuhong Li, Zhengyang Geng, Hongwu Peng, Jason D. Lee, Deming Chen, Tri Dao"
+version: "ICML 2024、参照版 arXiv v3"
+publication: {"type":"会議論文","evidence":"https://proceedings.mlr.press/v235/cai24b.html","review":"査読掲載を確認"}
+identifiers: ['arxiv:2401.10774']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-hydra","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads","url":"https://arxiv.org/pdf/2401.10774v3","locator":"§2、Medusa heads、tree attention、typical acceptance、Medusa-1/2"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 下書き専用の別LLMを持たずに、候補を数語作りたい
+
+Medusaは元モデルの隠れ状態から複数の軽量Headを分岐させ、異なる未来位置の語彙分布を予測します。別の完全な言語モデルを一個用意する代わりに、Headの上位候補を組み合わせて木を作り、元のモデルでその木を検証します。
+
+| 既知のprefix「庭に」 | 近い未来の候補 | 一つ遠い未来の候補 |
+|---|---|---|
+| 同じ本体の状態を各Headへ | 花、犬 | 咲く、いる |
+
+単純な組合せには「花・咲く」も「犬・咲く」も含まれます。後方Headの予測は「犬」という今回の候補を条件にしていないためです。実際にはすべての組を等しく展開せず、有望な木構造で検証量を制御します。本体側では各枝の正しい祖先を読ませ、その条件での語彙分布で採否を決めます。
+
+<Formula tex={String.raw`q_j(y_{t+j}\mid h_t),\qquad p(y_{t+j}\mid x_{\le t},\hat y_{t+1:t+j-1})`} />
+
+左は追加Headの提案、右は候補履歴を含む検証分布です。確率的生成で検証方式を変えると得られる分布にも違いが生じるので、論文のtypical acceptanceによる高速化と厳密に分布を保つ設定を分けます。
+
+Medusa-1は本体を凍結してHeadを学習し、Medusa-2では本体も合わせて調整します。後者は候補を当てやすくできますが、同じ元チェックポイントの分布を維持した比較とは言えません。著者は複数のLLMサイズとタスクで加速を検証しました。既に大きいバッチで演算器を使い切っていれば、並列候補の追加が無料で処理できるとは限りません。

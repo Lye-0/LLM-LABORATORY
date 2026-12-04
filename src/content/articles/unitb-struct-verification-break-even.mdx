@@ -1,0 +1,29 @@
+---
+uid: technology:unitb-struct-verification-break-even
+kind: technology
+title: 下書きの受理長が伸びても応答が速くならない条件を計算する
+description: 一回の下書き・検証・後片付けを合計し、通常生成の一語あたり時間と同じ単位で比べる。
+domains: [inference, systems]
+aliases: ["speculative speedup","verification latency","break-even acceptance"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-eagle2","reason":"木の大きさを入力に合わせる研究と実時間を比較する"}]
+sources: [{"title":"原典で確かめる","url":"https://aclanthology.org/2024.emnlp-main.422.pdf","locator":"§3–4、木の生成と検証の速度"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 3語まとめて通れば、常に3倍速？
+
+通常生成で1語に10 msかかる状況で、次の二つを比べます。平均確定数には補正語も含め、EOSをまたぐ分を二重に数えないとします。
+
+| 教育例 | 下書き | 本体が並列検証 | 管理 | 平均確定数 | 1語の時間 |
+|---|---:|---:|---:|---:|---:|
+| 小さい木 | 3 ms | 12 ms | 1 ms | 2 | 8 ms |
+| 大きい木 | 6 ms | 24 ms | 2 ms | 3 | 約10.67 ms |
+
+<Formula tex={String.raw`T_{\rm per\ token}=(T_{\rm draft}+T_{\rm verify}+T_{\rm manage})/\mathbb E[N_{\rm committed}]`} />
+
+二番目は1回に確定する語が増えても通常生成より遅くなります。この計算は区間の重なりを省略しています。実際に並行して実行される処理は、個々のカーネルの時間を足すだけでなく全体の経過時間を測ります。不規則なバッチでは総確定Token数で総実時間を割る方法と、利用者ごとの待ち時間の分布も違います。
+
+同じモデル・精度・ハードウェアで、初回prefill、ウォームアップ、EOS停止、バッチサイズ、テキスト長をそろえます。受理率を上げるため検証規則を緩めた場合は、同じ出力分布が必要な比較とは分けます。

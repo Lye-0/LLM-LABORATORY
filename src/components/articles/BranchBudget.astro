@@ -1,0 +1,5 @@
+---
+const rows=[{path:'A',mass:.8},{path:'B',mass:.2},{path:'A → X',mass:.48},{path:'B → Y',mass:.18}];
+---
+<figure>{rows.map(r=><div class="row"><strong>{r.path}</strong><span class="track"><span style={`width:${r.mass*100}%`}></span></span><b>{r.mass.toFixed(2)}</b></div>)}<figcaption>同じ尺度で見た経路全体の確率。Yの局所確信度0.9がXの0.6を上回っていても、その親Bへ達する見積もりが小さい。</figcaption></figure>
+<style>.row{display:grid;grid-template-columns:5rem 1fr 3rem;align-items:center;max-width:32rem;gap:.4rem}.track{height:.8rem;border:1px solid var(--line)}.track span{display:block;height:100%;background:var(--accent)}b{font-variant-numeric:tabular-nums}</style>

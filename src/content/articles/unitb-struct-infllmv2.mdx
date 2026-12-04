@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-infllmv2
+kind: paper
+title: InfLLM-V2は短い文の密Attentionから長文の疎Attentionへどう移るか
+description: 同じ射影で長さに応じた二つの計算を使い、ブロック選択のための圧縮と本体への書き込みを分ける。
+domains: [attention, systems]
+aliases: ["infllmv2"]
+year: 2025
+originalTitle: "InfLLM-V2: Dense-Sparse Switchable Attention for Seamless Short-to-Long Adaptation"
+authors: "Weilin Zhao, Zihan Zhou, Zhou Su, Chaojun Xiao, Yuxuan Li, Yanghao Li, Yudi Zhang, Weilun Zhao, Zhen Li, Yuxiang Huang, Ao Sun, Xu Han, Zhiyuan Liu"
+version: "ICLR 2026、参照版 arXiv v1"
+publication: {"evidence":"https://proceedings.iclr.cc/paper_files/paper/2026/hash/716e60181e1782f5bd0a629033f85310-Abstract-Conference.html","type":"会議論文","review":"査読掲載を確認"}
+identifiers: ['arxiv:2509.24663']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-seerattention","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"InfLLM-V2: Dense-Sparse Switchable Attention for Seamless Short-to-Long Adaptation","url":"https://arxiv.org/pdf/2509.24663v1","locator":"§3.2–3.4、Algorithm 1、short-to-long adaptationと長文・推論評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 短い文章で覚えた射影を、長文用にもう一組作る？
+
+短い文書の学習では密なAttentionの実装が速く、長文だけで疎化したい場合があります。従来の訓練可能な疎Attentionのように複数の経路へ専用の射影を追加すると、短文データで学んだ重みと長文処理の間にずれが生まれます。InfLLM-V2は密なAttentionと同じ射影を生かし、候補ブロックを見つける処理を追加パラメータのない集約で実現する設計です。
+
+| 場面 | 候補を探す処理 | 最終出力に使うもの |
+|---|---|---|
+| 短い文脈 | 全位置が計算可能 | 共有Q/K/Vでの密Attention |
+| 長い文脈 | 小さい集約Keyとスコアで位置ブロックを選ぶ | 選んだ元の位置を含む疎Attention |
+
+例えば4位置のKeyの一成分を(1,3,2,6)とし、幅2・stride 1で平均すれば(2,2.5,4)になります。集約には重なりがあるので、位置3付近の強い特徴が隣接する代表にも影響します。これは候補選択の教育例です。実際の方式は複数段のpoolingとスコアの最大値集約で重要ブロックを探します。圧縮した代表のAttention出力そのものを最終出力へ加える経路と混同しないことが重要です。
+
+<Formula tex={String.raw`\bar k_j=l^{-1}\sum_{i=0}^{l-1} k_{js+i},\quad l:\text{幅},\quad s:\text{stride}`} />
+
+著者の報告では密Attentionとの比較で長文理解の性能を98.1%、推論課題を99.7%保持し、Attention速度は約4倍。これらの百分率は比較対象に対する相対値です。質問ごとに同じ回答を再現した割合ではありません。短い文でも常に疎化した方が速いわけではなく、選択のコストを回収できる長さで適切に切り替えることが設計の一部です。

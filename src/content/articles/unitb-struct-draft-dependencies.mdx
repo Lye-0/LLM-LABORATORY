@@ -1,0 +1,37 @@
+---
+uid: comparison:unitb-struct-draft-dependencies
+kind: comparison
+title: Medusa・Hydra・EAGLE・DFlashは、下書きの2語目を何に条件付けるか
+description: 同じ二つの候補が分岐する例を使い、語、特徴、前の下書き、検証済みの履歴の役割を切り分ける。
+domains: [inference, systems]
+aliases: [draft heads, parallel drafting, speculative decoding comparison]
+prerequisites: ['paper:speculative']
+related: [{id: 'paper:unitb-struct-medusa', reason: '独立した並列Headから木を作る'}, {id: 'paper:unitb-struct-hydra', reason: '手前の候補を次のHeadに渡す'}, {id: 'paper:unitb-struct-eagle', reason: '候補語を条件に特徴を外挿する'}, {id: 'paper:unitb-struct-dflash', reason: 'ブロックを並列に提案する'}]
+status: published
+sources:
+  - {title: 'Medusa', url: 'https://arxiv.org/pdf/2401.10774', locator: '§2'}
+  - {title: 'Hydra', url: 'https://arxiv.org/pdf/2402.05109', locator: '§3'}
+  - {title: 'EAGLE', url: 'https://arxiv.org/pdf/2401.15077', locator: '§3'}
+  - {title: 'DFlash', url: 'https://arxiv.org/pdf/2602.06036', locator: '§3'}
+---
+
+import DraftTreeMask from '../../components/articles/DraftTreeMask.astro';
+
+## 「青い 空」と「白い 雲」を同時に試せるのは、どの段階？
+
+下書きを並列に作れることと、本体で複数の候補を並列に検証できることは別です。次の図は検証する側です。下書きが「白い 空」も提案したなら、それも別の枝にできます。その枝を用意する前に手前の「白い」を読み込めるかどうかが、下書き方式ごとの違いです。
+
+<DraftTreeMask />
+
+| 方式 | 先の位置を提案する前に使う情報 | 何を並列にできるか |
+|---|---|---|
+| Medusa | 同じ本体状態から各距離のHeadが予測 | 複数の未来距離のHead |
+| Hydra | 本体状態と手前の候補 | 同じ深さの枝。深さ方向には候補依存が生じる |
+| EAGLE | 本体の特徴系列と一歩先の選択語。次の特徴を予測 | 候補木の枝の検証。下書き自体は特徴を逐次使用 |
+| DFlash | 本体の文脈特徴と既知のanchor、複数の未確定位置 | 一つのブロックの下書き候補 |
+
+例えば「白い」を得たあと、「白い」で条件付けた方が「雲」を当てやすければ、Hydraの依存は有利かもしれません。一方、もう一歩の下書き計算に時間がかかれば、独立にまとめて提案する方が速い場合もあります。DFlashの並列ブロックは、本体の次語を拡散モデルが無検証で確定する方式ではありません。
+
+## 同じ表に載せる前に、何をそろえる？
+
+教材例で一度に3語確定しても、検証と下書きで通常生成の4語分の時間がかかれば低速です。元モデルのバッチ・温度・受理規則・生成長と、追加モデルやHeadのメモリ、初回処理、確定した語数、実時間をそろえます。元のLLMの分布を保つ必要がある比較では、枝を増やす工夫と、確率的な受理条件を緩める変更を別に扱います。

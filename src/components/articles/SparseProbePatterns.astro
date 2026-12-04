@@ -1,0 +1,10 @@
+---
+interface Props { mode: 'trace' | 'probe' }
+const {mode} = Astro.props;
+const ids=Array.from({length:8},(_,i)=>i);
+const sets=mode==='trace'
+  ? [{name:'共通するKeyの列', on:(i:number,j:number)=>j===1&&j<=i},{name:'2位置前の斜線',on:(i:number,j:number)=>i-j===2}]
+  : [{name:'重要な縦列と探査',on:(_:number,j:number)=>j===2},{name:'1点ピークと探査',on:(i:number,j:number)=>i===0&&j===0}];
+---
+<figure><div class="sets">{sets.map(s=><section><strong>{s.name}</strong><div class="matrix">{ids.flatMap(i=>ids.map(j=><span class:list={[{active:s.on(i,j),sample:mode==='probe'&&i+j===7}]} title={`Q${i}, K${j}`}>{mode==='probe'&&i+j===7?'×':s.on(i,j)?'●':'·'}</span>))}</div></section>)}</div><figcaption>縦はQuery、横はKey。強調色と●は参照パターン。{mode==='trace'?'実際のHeadでは複数の列と斜線を合わせる。':'×は逆対角上の探査点。縦列とは1回交差し、右図の左上のピークとは交差しない。'}</figcaption></figure>
+<style>.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem}.matrix{display:grid;grid-template-columns:repeat(8,1fr);max-width:14rem;gap:1px}.matrix span{text-align:center;font:11px/1.45 system-ui;border:1px solid var(--line)}.active{background:color-mix(in srgb,var(--accent) 38%,transparent)}.sample{outline:1px dashed currentColor;outline-offset:-2px}</style>
