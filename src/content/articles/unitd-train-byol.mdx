@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-byol"
+kind: "paper"
+title: "BYOLは、負例なしでどちらのネットを更新するか"
+description: "二つのビューのオンライン予測・固定した目標・重みの移動平均を一ステップずつ区別する。"
+domains: ["representations","optimization"]
+aliases: ["byol","Bootstrap your own latent: A new approach to self-supervised Learning"]
+year: 2020
+originalTitle: "Bootstrap your own latent: A new approach to self-supervised Learning"
+authors: "Jean-Bastien Grill, Florian Strub, Florent Altché, Corentin Tallec, Pierre H. Richemond, Elena Buchatskaya, Carl Doersch, Bernardo Avila Pires, Zhaohan Daniel Guo, Mohammad Gheshlaghi Azar, Bilal Piot, Koray Kavukcuoglu, Rémi Munos, Michal Valko"
+version: "arXiv v3を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2006.07733"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/f3ada80d5c4ee70142b17b8192b2958e-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitd-train-meanteacher","reason":"EMAをラベル付き教師あり分類と併用する研究"}]
+sources: [{"title":"Bootstrap your own latent: A new approach to self-supervised Learning","url":"https://arxiv.org/pdf/2006.07733v3","locator":"§3–4、Algorithm 1、ImageNet評価"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/f3ada80d5c4ee70142b17b8192b2958e-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 正例を似せるだけなら、全入力に同じ表現を返せば終わりでは？
+
+BYOLは負例を区別する分類問題を作らず、一つの画像を二度変換し、オンライン側の予測器でターゲット側が返す表現を当てます。両者の値を比較する式だけでは、全入力を同じ値にする解も排除できません。重要なのは予測器のある側だけを勾配で学び、もう一方の目標をEMAで追従させる非対称な訓練手順です。
+
+<Matrix corner="一方向の訓練" rows={["ビュー1","ビュー2","勾配を計算した後"]} columns={["通る部分","得るもの","更新経路"]} cells={[["オンラインEncoder・投影・予測器","予測 q","勾配あり"],["ターゲットEncoder・投影","目標 z′","この経路で勾配なし"],["目標側の重み","次回使うTeacher","オンライン重みのEMA"]]} emphasis={[[2],[2],[2]]} caption="二つのビューを交換した対称方向の損失も加える。それぞれの方向で目標側が固定される。" />
+
+教育例で正規化後の予測が(1,0)、目標が(0.6,0.8)なら二乗距離は(1−0.6)²+0.8²=0.8。単位ベクトルなので2−2×内積=2−1.2とも一致します。これは他の画像を遠ざける項を含みません。潜在表現を学んだ後、下流で予測器まで含めて使うのではなくEncoderの表現を取り出します。
+
+ImageNetでラベルを使わず事前学習し、凍結した標準ResNet-50に線形分類器を学習したtop-1は74.3%でした。原論文ではターゲット更新・予測器・拡張を変えた条件も検討しています。この観測は任意のモデルと初期値で定数解への崩壊が数学的に不可能という証明ではありません。

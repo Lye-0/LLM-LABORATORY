@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-projected-gaussian-test"
+kind: "technology"
+title: "平均と分散の検査を通る離散分布を、特性関数で見分ける"
+description: "−1と1の二点分布と標準正規分布を同じ周波数で検査し、有限個の射影が証明できる範囲を読む。"
+domains: ["optimization","data"]
+aliases: ["empirical characteristic function","random projection testing"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-lejepa","reason":"高次元表現を多数の方向へ投影して正則化する"},{"id":"paper:unitd-train-lejeparevisit","reason":"有限の検定と母集団分布の差"}]
+sources: [{"title":"LeJEPA","url":"https://arxiv.org/pdf/2511.08544","locator":"§4、SIGRegと一変量の特性関数検定"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## −1と1が半々でも、平均0・分散1になる
+
+もし一つの方向に投影した値が必ず−1か1なら、標準正規分布と最初の二つのモーメントは同じでも、観測できる値は全く違います。特性関数は周波数tを選び、点xを単位円上の (cos tx, sin tx) に写した平均です。対称な二点分布なら虚部が消え、実部はcos tになります。
+
+<Matrix corner="周波数t" rows={["0","π/2","π"]} columns={["二点分布の実部 cos t","標準正規の実部 exp(−t²/2)"]} cells={[["1","1"],["0","約0.291"],["−1","約0.0072"]]} emphasis={[[],[0,1],[0,1]]} caption="t=0だけを検査すればどの確率分布でも1。複数の周波数を試す理由が見える。" />
+
+高次元では先にzを単位方向uへ投影してx=uᵀzを作ります。有限バッチでは期待値の代わりにサンプル平均を使い、方向と周波数も有限個しか測れません。理論上すべての射影・すべての周波数で一致することと、選んだ点のスコアが小さいことは区別します。座標軸方向の検査だけでは、二成分がいつも同じ値を取るという依存を見逃せます。

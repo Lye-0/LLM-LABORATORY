@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-radial-direction-coupling"
+kind: "technology"
+title: "ベクトルの長さと向きは、どの損失で一緒に学習されるか"
+description: "同じ角度の二組で距離を比較し、コサイン距離と二乗距離、極座標での結合を区別する。"
+domains: ["optimization","data"]
+aliases: ["radial-direction dependence","alignment loss"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-lejeparevisit","reason":"等方ガウス目標が要求する独立性を検討する"}]
+sources: [{"title":"LeJEPA Features Are Not Isotropic, and Should Not Be","url":"https://arxiv.org/pdf/2611.31216","locator":"§3、alignment lossとradius–direction coupling"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 二つのビューの表現が同じ角度だけ離れたら、損失も同じか
+
+zとz′のなす角を60度に固定します。コサイン類似度は0.5のままです。しかし二乗距離では長さも効きます。z=ru、z′=svとし、u,vを単位ベクトルとすれば以下の式です。
+
+<Formula tex={String.raw`\lVert ru-sv\rVert^2=(r-s)^2+2rs(1-u^\top v)`} />
+
+<Matrix corner="r, s" rows={["1, 1","2, 2","1, 2"]} columns={["長さの差の項","角度の項","二乗距離"]} cells={[["0","1","1"],["0","4","4"],["1","2","3"]]} emphasis={[[],[2],[2]]} caption="角度はすべて同じ。長いベクトルどうしの角度のずれほど二乗距離に強く現れる。" />
+
+すべてのベクトルを先に長さ1へそろえれば右辺は2(1−cos θ)になり、元の半径への情報はその距離には入りません。逆に単位化しなければ同じ角度誤差でも半径が大きい例に大きなコストが掛かります。これは訓練後に半径と向きが統計的にどの程度依存するかを決め打ちする結果ではありません。損失がどの変数を結び付けているかを調べたうえで、実データの条件付き分布を測ります。

@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-feature-axis-correlation"
+kind: "technology"
+title: "画像間の類似度と、ビューをまたぐ特徴間の相関を区別する"
+description: "同じ3例の3×2行列から3×3と2×2の積を作り、順序が変わると比較対象が変わることを確かめる。"
+domains: ["optimization","data"]
+aliases: ["cross-view correlation","feature Gram matrix"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-barlow","reason":"特徴×特徴の相関を目的関数に使う"}]
+sources: [{"title":"Barlow Twins","url":"https://arxiv.org/pdf/2103.03230","locator":"§2、式1–2"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 「似ている」のは二つの画像か、二つの特徴か
+
+ビューAの3画像×2特徴を行ごとに(1,0)、(0,1)、(−1,−1)、ビューBを(0,1)、(1,0)、(−1,−1)とします。対応する画像は同じ行番号です。列はすでに中心化されています。
+
+<Matrix corner="Aの特徴×Bの特徴" rows={["Aの第1特徴","Aの第2特徴"]} columns={["Bの第1特徴","Bの第2特徴"]} cells={[["1/2","1"],["1","1/2"]]} emphasis={[[1],[0]]} caption="どの列も長さ√2。例えばA第1列(1,0,−1)とB第2列は同一で、内積2を2で割ると1。" />
+
+ここで作ったのは AᵀB の各要素を対応する列ノルムで割った2×2表です。ビュー間で第1成分と第2成分が入れ替わったことを示します。一方、ABᵀは3×3で、Aのある画像とBの各画像の2次元ベクトルの内積が並びます。ABᵀの左上は(1,0)と(0,1)の内積0です。今はどちらの軸も長さが小さいため手で追えますが、バッチ256・投影幅8,192なら二つの演算でメモリ量もまるで異なります。
+
+行順を両ビューで同じ並びに交換しても、特徴相関の和は変わりません。片側だけの行を交換すると「同じ元画像」という対応が壊れ、その結果は意味が変わります。
