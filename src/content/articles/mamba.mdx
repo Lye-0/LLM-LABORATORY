@@ -1,0 +1,50 @@
+---
+uid: "paper:mamba"
+kind: "paper"
+title: "Mambaは過去の何を状態に残すのか"
+description: "入力で変わる状態更新を3時刻に展開し、固定フィルタと選択的SSMの違いを見る。"
+domains: ["architectures","inference"]
+aliases: ["mamba"]
+year: 2023
+originalTitle: "Mamba: Linear-Time Sequence Modeling with Selective State Spaces"
+authors: "Albert Gu, Tri Dao"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2312.00752"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:kv-cache"]
+related: [{"id":"paper:transformer","reason":"全過去を直接照合する計算と比べる"}]
+sources: [{"title":"Mamba: Linear-Time Sequence Modeling with Selective State Spaces","url":"https://arxiv.org/pdf/2312.00752v2","locator":"§2–4、selective copy・scan・言語モデリング比較"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 全Tokenを保存せずに必要な情報を運ぶ
+
+Attentionは過去の位置に戻って参照できますが、保持するKVは長さとともに増えます。状態空間モデル（SSM）は有限幅の状態を逐次更新します。毎回同じ係数で混ぜると、「今回はノイズなので飛ばす」「このTokenは覚える」を内容で切り替えにくくなります。Mambaはこの選択性を入力依存のパラメータで持たせます。
+
+<Formula tex={String.raw`h_t=\bar A_t h_{t-1}+\bar B_t x_t,\qquad y_t=C_t h_t`} />
+
+実モデルでは入力からB、C、時間刻みΔを作り、Δと状態遷移Aから離散時間の係数を計算します。Bは書き込み方、Cは読み出し方に関わります。隠れ状態は過去の全Tokenを行で並べた表ではなく、各チャネルが持つ有限個の状態です。
+
+## 1成分の記憶を3回だけ更新する
+
+教育用の離散係数です。C=1、初期状態0として、入力は4、9、2の順。中央の9は記憶に残したくないとします。
+
+| 時刻 | 入力 | 旧状態への係数 | 入力への係数 | 新状態 |
+|---|---:|---:|---:|---:|
+| 1 | 4 | 0.5 | 1 | 4 |
+| 2 | 9 | 1 | 0 | 4 |
+| 3 | 2 | 0.5 | 1 | 4 |
+
+固定係数を常に0.5と1にすると、状態は4→11→7.5です。違いは中央のTokenを読んだ時点の書込みにあります。表は選択の効果を見せる極端な係数で、学習済みMambaのΔの実測ではありません。
+
+<CalculationPath steps={[{"label":"時刻1・書込","value":"h＝4"},{"label":"時刻2・保持","value":"入力9の係数0 → h＝4"},{"label":"時刻3・混合","value":"4×0.5＋2＝4"}]} caption="表の3個の新状態を次の時刻へ順送りしたものです。係数は教育用に固定しました。" />
+
+## 再帰なら訓練も一時刻ずつ待つ？
+
+二つの更新を合成すると、前の状態に掛かる係数と加える項の組として再び書けます。この合成の結合性を使って学習中はscanで並列計算できます。著者はGPUの高速な記憶領域で中間値を扱い、巨大な展開状態を低速メモリへ毎回書く費用も抑えました。推論では直前の状態を持ち越します。
+
+選択的コピー課題で内容に応じた選別を調べ、言語モデルでも同規模Transformerと比較しました。著者のMamba-3Bは評価した条件で倍の規模のTransformerに匹敵しました。状態の大きさが固定なので、任意の過去位置を誤差なく取り出せる保証はありません。長さに対する計算量と、長距離の検索精度は別に測ります。

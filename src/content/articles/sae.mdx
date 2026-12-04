@@ -1,0 +1,48 @@
+---
+uid: "paper:sae"
+kind: "paper"
+title: "Sparse Autoencoderはニューロンをどんな辞書で読み替えるのか"
+description: "一つの活性を少数の方向の和で復元し、説明しやすさと介入の違いを確かめる。"
+domains: ["interpretability","representations"]
+aliases: ["sae"]
+year: 2023
+originalTitle: "Sparse Autoencoders Find Highly Interpretable Features in Language Models"
+authors: "Hoagy Cunningham, Aidan Ewart, Logan Riggs, Robert Huben, Lee Sharkey"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2309.08600"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:model-editing"]
+related: [{"id":"paper:lens","reason":"語彙分布を読むProbeと表現を復元する辞書を比べる"}]
+sources: [{"title":"Sparse Autoencoders Find Highly Interpretable Features in Language Models","url":"https://arxiv.org/pdf/2309.08600v3","locator":"§2–4、dictionary learning・解釈評価・IOI介入"}]
+---
+
+import DictionaryPlane from '../../components/articles/DictionaryPlane.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 1個のニューロンに複数の意味が見える
+
+ある成分が文法にも固有名詞にも反応するとき、座標軸だけを見ても役割を言い表しにくくなります。本論文は言語モデルの活性サンプルを集め、少数の特徴で各サンプルを再構成する辞書を外側から学習しました。元モデルを別タスクにFine-tuningする操作ではありません。
+
+<Formula tex={String.raw`f=\operatorname{ReLU}(Mx+b),\qquad \hat x=M^\top f`} />
+<Formula tex={String.raw`L=\|x-\hat x\|_2^2+\lambda\|f\|_1`} />
+
+原論文の符号化器と復号器は重みを共有し、Mの各行を単位ノルムに正規化します。符号化器は隠れ幅dから辞書サイズkへ、復号器はkからdへ写します。kをdより大きくしても、1サンプルで使う方向は少なくしたい。そのため再構成誤差に加えて活性のL1量に罰則を掛けます。辞書の列の大きさを制御しないと、列を大きく・係数を小さくするだけで罰則を逃れられます。
+
+## 辞書のどの列が使われた？
+
+2次元の教育例で、復号側の行列Mᵀの列（符号化側のMの行）を横、縦、右上の3本とします。右上の単位方向は (1,1)/√2。入力 (1,1) は横と縦の係数を1ずつ足しても、右上を√2倍しても復元できます。
+
+| 表現 | 使った列 | 二乗誤差 | 係数のL1和 |
+|---|---:|---:|---:|
+| 横＋縦 | 2 | 0 | 2 |
+| 右上だけ | 1 | 0 | √2 |
+
+λが正なら後者の目的値が低くなります。この算数だけで右上が「人名」を表すとは分かりません。その特徴が強く発火する実例を集め、見ていない文脈にも説明が当てはまるか調べます。
+
+<DictionaryPlane />
+
+## 特徴を消したらモデルは変わる？
+
+著者は学んだ特徴の解釈しやすさを元のニューロン等と比較し、間接目的語を識別するIOI課題では特徴への介入で振る舞いへの寄与も調べました。観測では相関、介入では変更後の出力差を見るので証拠の種類が変わります。再構成値を元モデルへ戻すだけで誤差によって予測が変わり得るため、介入と再構成のみの対照が必要です。疎な辞書が得られても、一つの人間的概念にただ一つの列が対応する保証はありません。

@@ -1,0 +1,46 @@
+---
+uid: "paper:chinchilla"
+kind: "paper"
+title: "同じ学習予算なら、モデルとデータのどちらを増やすか"
+description: "等しい計算量にある複数の組合せを比較し、Chinchillaの予測と大規模な検証を区別する。"
+domains: ["data","optimization","evaluation"]
+aliases: ["chinchilla"]
+year: 2022
+originalTitle: "Training Compute-Optimal Large Language Models"
+authors: "Jordan Hoffmann, Sebastian Borgeaud, Arthur Mensch, Elena Buchatskaya, Trevor Cai, Eliza Rutherford, Diego de Las Casas, Lisa Anne Hendricks, Johannes Welbl, Aidan Clark, Tom Hennigan, Eric Noland, Katie Millican, George van den Driessche, Bogdan Damoc, Aurelia Guy, Simon Osindero, Karen Simonyan, Erich Elsen, Jack W. Rae, Oriol Vinyals, Laurent Sifre"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2203.15556"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:data-evaluation"]
+related: [{"id":"paper:transformer","reason":"計算予算を使うモデルの構造へ戻る"}]
+sources: [{"title":"Training Compute-Optimal Large Language Models","url":"https://arxiv.org/pdf/2203.15556v1","locator":"§3の3通りの推定、§4のChinchillaとGopherの比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 重みを増やしたモデルがいつも勝つ？
+
+訓練に使う計算量が固定なら、大きいモデルを選ぶほど読めるTokenが少なくなります。Chinchilla論文は「モデルを大きくすると改善するか」から、「同じ計算予算で得られる最小の損失はどの組合せか」へ問いを変えました。
+
+<Formula tex={String.raw`C\approx 6ND`} />
+
+密なTransformerの主要項に対する近似で、Nはパラメータ数、Dは訓練Token数です。定数6はForwardとBackwardを含む概算。系列長や構造によって無視した項の寄与は変わります。
+
+## 等しい予算上で三つの候補を作る
+
+教育例では積NDを24にそろえます。ここでの単位は説明用です。
+
+| N | D | 積 | 懸念 |
+|---:|---:|---:|---|
+| 2 | 12 | 24 | モデル容量が小さい |
+| 4 | 6 | 24 | 中間の配分 |
+| 8 | 3 | 24 | 重みに対して訓練例が少ない |
+
+この表の数字だけでは最適点を決められません。各候補を適切なスケジュールで学習し、同じ分布で損失を比較する必要があります。著者は多くの小〜中規模実験を行い、固定モデルの学習曲線、等計算量の曲線、NとDの両方を使う損失関数の当てはめという複数の推定で確かめました。
+
+予算を増やす場合、NとDをおおむね同じ割合で増やすという推定が得られました。NとDをともに2倍にすれば計算量は約4倍です。これは「固定予算で両方を2倍にできる」という意味ではありません。
+
+## 小規模の曲線から予測した配分は大きいモデルでも通る？
+
+著者はGopherに近い計算予算を、280BパラメータのGopherと異なる配分で使いました。70BのChinchillaに約1.4兆Tokenを与え、多くの下流評価でGopherを上回りました。MMLUは67.5%でした。推論では重みの小さいモデルが有利になり得ます。ただし学習時の損失を最小にする配分と、生涯の推論回数やデータ収集費まで入れた最安の配分は一致するとは限りません。

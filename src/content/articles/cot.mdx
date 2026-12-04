@@ -1,0 +1,43 @@
+---
+uid: "paper:cot"
+kind: "paper"
+title: "途中の計算を書いた例題で、次の回答はどう変わるのか"
+description: "同じ文章題と同じ重みで、答えだけの例示と途中過程を含む例示を比較する。"
+domains: ["reasoning","evaluation"]
+aliases: ["cot"]
+year: 2022
+originalTitle: "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models"
+authors: "Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, Ed Chi, Quoc Le, Denny Zhou"
+version: "arXiv v6（初出年で分類）"
+identifiers: ["arxiv:2201.11903"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:chat-template","lesson:sampling"]
+related: [{"id":"paper:consistency","reason":"複数の途中経路から答えを集約する"}]
+sources: [{"title":"Chain-of-Thought Prompting Elicits Reasoning in Large Language Models","url":"https://arxiv.org/pdf/2201.11903v6","locator":"§2–4、Table 2、算術・常識・記号推論とアブレーション"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 新しい課題を解かせるのに、重みを更新する必要はある？
+
+論文のChain-of-Thought promptingでは、質問と最終解答の組に加えて、短い途中過程を少数の例題に含めます。新しい問題でも同じ形式で過程と答えを生成させます。ここで変えるものは入力コンテキストです。推論時に例題へ勾配を流す手法ではありません。
+
+## 「3袋に4個ずつ、そこから2個配る」を二つの条件で比べる
+
+| 入力に含めるお手本 | 新しい問題に対して生成する対象 |
+|---|---|
+| 類題と答えだけ | 例「10」 |
+| 類題、計算の理由、答え | 例「はじめに3×4＝12個。そこから2個配るので10個」 |
+
+手作りの例です。二番目の条件では「12個」という中間結果が、残りを計算する時点の入力列に含まれます。モデルは一度に完成した説明を選んでいるわけではありません。
+
+<Formula tex={String.raw`P(r,a\mid x)=P(r\mid x)\,P(a\mid x,r)`} />
+
+xは例題と質問、rは途中の文章、aは最終解答。通常の自己回帰生成と同様、rの各Tokenも前のTokenに条件付けて生成します。途中で袋数を読み違えれば、首尾一貫して見える説明から誤った答えにも到達します。
+
+## 長く書けば効果が出るのか？
+
+著者は算術・常識・記号操作の課題と複数のモデル規模で、標準のfew-shot例示と比較しました。PaLM 540Bでは8個の途中過程付き例題を用いた設定でGSM8Kの正解率が通常の例示の17.9%から56.9%へ改善しました。算術式だけを与える条件や、説明の代わりに長さだけを増やす対照でも検討しています。効果はモデル規模や課題で異なり、小さいモデルでは正しい過程を生成できないこともあります。
+
+評価では回答の抽出規則を固定し、最終答えと途中式の正しさを別々に確認します。出力された文章は観測できる生成列です。それがモデル内部の因果的な処理の逐語記録であるという検証は、この比較からは得られません。

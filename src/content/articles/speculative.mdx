@@ -1,0 +1,43 @@
+---
+uid: "paper:speculative"
+kind: "paper"
+title: "投機的デコードは外れた候補をどう直せば分布を保てるのか"
+description: "2種類のTokenで採択と補正を数え、大きいモデルを何回呼ぶかが変わる理由を追う。"
+domains: ["inference","systems"]
+aliases: ["speculative"]
+year: 2022
+originalTitle: "Fast Inference from Transformers via Speculative Decoding"
+authors: "Yaniv Leviathan, Matan Kalman, Yossi Matias"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2211.17192"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:sampling","lesson:kv-cache"]
+related: [{"id":"paper:nucleus","reason":"出発点となるサンプリング分布を確認する"}]
+sources: [{"title":"Fast Inference from Transformers via Speculative Decoding","url":"https://arxiv.org/pdf/2211.17192v2","locator":"§2–3、Algorithm 1、T5モデルの速度比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 小さいモデルに下書きさせる
+
+大きいモデルで1 Tokenずつ生成すると、重みを順に何度も読む必要があります。小さいモデルなら安く候補列を作れます。大きいモデルには既知の候補列をまとめて入力できるので、各候補位置の「その前までが正しい場合の分布」を1回で評価できます。問題は、小さいモデルの癖が最終出力に混ざらないようにすることです。
+
+## 一致したTokenだけ残せばよい？
+
+教育用に大モデルの分布p=(0.6,0.4)、下書きの分布q=(0.8,0.2)をA、Bの順とします。単に下書きを採用するとAが多すぎます。
+
+<Formula tex={String.raw`a(x)=\min(1,p(x)/q(x))`} />
+
+| 候補 | 提案確率 | 条件付き採択率 | そのまま出る確率 |
+|---|---:|---:|---:|
+| A | 0.8 | 0.75 | 0.6 |
+| B | 0.2 | 1 | 0.2 |
+
+残り0.2はAを棄却した分。ここで大モデルpから無条件に引き直すとAまで増えてしまいます。足りない確率だけを補うため、正の差 max(p−q,0) を正規化します。この例は (0,0.2) なので必ずB。合計はA＝0.6、B＝0.4となり目標に一致します。
+
+## 列の途中で外れた後は？
+
+最初に棄却された位置で補正Tokenを選び、それ以降の下書きは捨てます。元の候補を前提に作った後続分布を、異なる接頭辞で再利用できないからです。候補がすべて通った場合は大モデルの最後の分布からもう1個生成できます。分布が等しくても、個々の乱数で出る文字列まで同一になる必要はありません。
+
+原論文はT5-XXLを対象に、追加訓練や構造変更をせずに標準T5Xより約2〜3倍の生成高速化を示しました。下書きが高価だったり採択率が低ければ利益は小さくなります。候補長を増やすと一度に通る可能性は増えても、外れた後に捨てる計算も増えます。実装では確率補正と、棄却位置より後のKV Cacheの扱いを同じ位置で切り替えます。

@@ -1,0 +1,50 @@
+---
+uid: "paper:rag"
+kind: "paper"
+title: "RAGは複数の検索文書を、どの時点で混ぜるのか"
+description: "二つの文書と二つのTokenで、系列単位・Token単位の周辺化を手計算する。"
+domains: ["external","inference"]
+aliases: ["rag"]
+year: 2020
+originalTitle: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"
+authors: "Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel, Sebastian Riedel, Douwe Kiela"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2005.11401"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits","lesson:first-generation"]
+related: [{"id":"lesson:data-evaluation","reason":"検索の成功と回答の正しさを別々に評価する"}]
+sources: [{"title":"Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks","url":"https://arxiv.org/pdf/2005.11401v4","locator":"§2、RAG-Sequence・RAG-Token、§4のopen-domain QA"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 重みの記憶だけでは新しい事実を差し替えにくい
+
+Lewisらは、質問から関連するWikipediaの文章を検索する部分と、その文章を読んで回答を生成する部分を組み合わせました。原論文の特徴は、複数の検索結果を単にPromptへ連結するのではなく、「どの文書が正解生成に役立ったか」を潜在変数として確率を混ぜることです。
+
+## 2文書が別々のTokenを得意とすると？
+
+教育用に検索確率をどちらも0.5とします。目標回答が2 Tokenのときの条件付き生成確率を並べます。2番目の確率は同じ正解1 Token目を入力したときの値です。
+
+| 文書 | 正解1個目 | 正解2個目 | 2個とも生成 |
+|---|---:|---:|---:|
+| A | .9 | .2 | .18 |
+| B | .3 | .8 | .24 |
+
+RAG-Sequenceは一つの文書で回答全体を説明し、その候補について和を取ります。上では0.5×0.18＋0.5×0.24＝0.21。RAG-Tokenは各位置で文書を混ぜるので、1個目に0.6、2個目に0.5、積は0.30です。
+
+<Formula tex={String.raw`p_{\rm seq}=\sum_z p(z|x)\prod_t p(y_t|x,z,y_{<t})`} />
+<Formula tex={String.raw`p_{\rm tok}=\prod_t\sum_z p(z|x)p(y_t|x,z,y_{<t})`} />
+
+和と積の順序が変わると、文書Aで前半、文書Bで後半を説明する可能性も入ります。RAG-Tokenでもこの式の検索分布は入力xから得ており、Tokenごとに検索器を必ず再実行するという意味ではありません。
+
+<CalculationPath steps={[{"label":"検索","value":"AとBを各0.5で取得"},{"label":"文書別に系列を採点","value":"Aでは0.18、Bでは0.24"},{"label":"系列単位で混合","value":"0.5×0.18＋0.5×0.24＝0.21"}]} caption="RAG-Sequenceの例。RAG-Tokenでは中央の系列積を作る前に、位置ごとに文書の和を取ります。" />
+
+## 正解文書のIDがなくても何を更新できる？
+
+質問エンコーダが作るベクトルと文書の埋め込みで候補を選び、候補ごとに生成器を計算します。回答の尤度が高くなる文書へ検索器の重みが移るよう、質問側と生成器を学習します。原論文では文書エンコーダと索引を固定しました。Top-kに正解の根拠が入らなければ、候補内の重み付けだけでは回復できません。
+
+著者はopen-domain QAや事実検証等を評価し、三つのopen-domain QAで当時の比較手法を上回りました。流暢な回答を出しても根拠文書が正しいとは限りません。実装では検索で根拠が入った割合、入ったときの回答精度、文書更新後の振る舞いを分けて評価します。

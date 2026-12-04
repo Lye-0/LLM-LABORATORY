@@ -1,0 +1,43 @@
+---
+uid: "paper:adamw"
+kind: "paper"
+title: "AdamWはなぜ重みの減衰を勾配から分けるのか"
+description: "同じ大きさの重みに異なる勾配履歴があるとき、減衰量がどう変わるかを比べる。"
+domains: ["optimization","posttraining"]
+aliases: ["adamw"]
+year: 2017
+originalTitle: "Decoupled Weight Decay Regularization"
+authors: "Ilya Loshchilov, Frank Hutter"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:1711.05101"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:scale-training"]
+related: [{"id":"paper:adam","reason":"一・二次モーメントの計算へ戻る"}]
+sources: [{"title":"Decoupled Weight Decay Regularization","url":"https://arxiv.org/pdf/1711.05101v3","locator":"§2、Algorithm 2、§4の画像分類比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 「大きい重みに罰を与える」と「重みを縮める」は同じ？
+
+SGDで二乗ノルムの罰則をLossに足すと、勾配にλwが加わります。素のSGDでは次の式に整理でき、更新ごとに重みを一定割合だけ縮める見方と一致します。
+
+<Formula tex={String.raw`w-\eta(g+\lambda w)=(1-\eta\lambda)w-\eta g`} />
+
+ところがAdamは勾配に成分別の尺度補正を掛けます。罰則を勾配に足せば、罰則由来の信号にもこの補正がかかり、さらにOptimizerの履歴にも入ります。これが原論文の出発点です。
+
+## 同じ値2の二つの成分を、どれだけ縮める？
+
+違いを切り出す教育例として、今の適応的な倍率を成分ごとに1と0.1に固定し、データ勾配は0、学習率0.1、λ=0.2とします。これは履歴全体を再計算するAdamの実行ログではありません。
+
+| 方式 | 成分1の縮小量 | 成分2の縮小量 | 次の値 |
+|---|---:|---:|---|
+| 罰則勾配にも倍率を適用 | .1×1×.4＝.04 | .1×.1×.4＝.004 | (1.96,1.996) |
+| 独立した減衰項 | .1×.2×2＝.04 | 同じ.04 | (1.96,1.96) |
+
+AdamWではタスクの勾配でmとvを作り、減衰を別に適用します。実装を読むときは、Lossに罰則を足しているのか、Optimizerが重みに直接減衰を適用するのかを区別します。両方を同時に指定すると二つの効果が重なります。「独立」は減衰が適応的な勾配補正から独立する意味で、学習率や更新回数が累積減衰に無関係という意味ではありません。
+
+## 実験では何を比較した？
+
+著者らは画像分類で学習率と減衰の設定を変え、AdamのL2正則化、分離した減衰、SGD系を比較しました。CIFAR-10等では減衰の分離でAdamの汎化が改善する条件を示しました。ウォームリスタートを組み合わせたAdamWRの結果もあるので、AdamW単独の効果と分けて読みます。LLMのNormゲインやバイアスをどのParameter groupに含めるかは別の設計判断です。

@@ -1,0 +1,44 @@
+---
+uid: "paper:bert"
+kind: "paper"
+title: "BERTは次の語を予測せずに、なぜ両側の文脈を学べるのか"
+description: "一つの語を隠し、見える入力と損失を取る位置を分離して考える。"
+domains: ["architectures","representations"]
+aliases: ["bert"]
+year: 2018
+originalTitle: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+authors: "Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1810.04805"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:loss"]
+related: [{"id":"paper:transformer","reason":"元のEncoderと因果Decoderの役割を比べる"}]
+sources: [{"title":"BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding","url":"https://arxiv.org/pdf/1810.04805v2","locator":"§3、事前学習課題、§4・Table 2、§5のablation"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 穴の右側を見たいのに、正解の語が見えてしまう
+
+左から次の語を当てる言語モデルは、右側にある証拠を同じ位置の予測に使えません。BERTは双方向のTransformer Encoderへ文全体を入れ、一部のTokenを予測対象に選んで、その元のIDを当てます。各位置に必ず次Tokenのラベルを置く学習とは違います。
+
+## 何を隠し、どこに勾配を掛ける？
+
+教育例は「朝／に／茶／を／飲む」。位置2を選び、入力を「朝／に／[MASK]／を／飲む」にします。位置2のHidden Stateは「飲む」を含めて参照できます。そこから語彙方向へスコアを作ります。
+
+<Formula tex={String.raw`L=-\log p_\theta(\text{茶}\mid \text{corrupted input})`} />
+
+正解「茶」の確率が0.25なら損失は約1.386です。Logitsの形が [1,5,V] でも、この例で直接損失を取る位置は1個。他の位置はAttentionを通じて予測に寄与するので、入力側の勾配まで0になるわけではありません。
+
+原論文では入力Tokenの15%を予測対象に選び、その中の80%を[MASK]、10%をランダムToken、10%を元のままにしました。「元のまま」も予測対象です。全位置の15%すべてが[MASK]になるわけではありません。さらに2文が続いているかを判定するNext Sentence Predictionも訓練しました。
+
+<CalculationPath steps={[{"label":"予測位置を選ぶ","value":"茶（元の正解ID）"},{"label":"入力を壊す","value":"朝／に／[MASK]／を／飲む"},{"label":"損失を取る","value":"位置2の P(茶)＝0.25 → 1.386"}]} caption="同じ位置の元のIDを復元します。左右の語は見えていても、この位置の入力では元の語を隠しています。" />
+
+## 下流課題には何を付ける？
+
+文の分類なら先頭の[CLS]の表現からクラスを予測できます。質問応答の抽出なら文中の各位置を開始・終了位置として採点します。事前学習済みの全表現を活かし、出力部分を課題に合わせてFine-tuningします。
+
+著者はGLUEやSQuADなどで事前学習とFine-tuningを評価しました。SQuAD v1.1で報告したtest F1の93.2は、追加のTriviaQAを使うBERT-Largeアンサンブル設定です。単一モデルであらゆる質問に93.2%正答したという値ではありません。両側を見られる性質は穴埋めや理解に役立ちますが、そのまま左から連続生成する因果モデルの訓練目的にはなりません。

@@ -1,0 +1,50 @@
+---
+uid: "paper:alibi"
+kind: "paper"
+title: "ALiBiは距離をどのスコアから引くのか"
+description: "同じ内容スコアの3位置を並べ、Headごとの傾きが参照割合をどう変えるかを計算する。"
+domains: ["position","attention"]
+aliases: ["alibi"]
+year: 2021
+originalTitle: "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation"
+authors: "Ofir Press, Noah A. Smith, Mike Lewis"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2108.12409"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:position","lesson:attention"]
+related: [{"id":"technology:rotary-position","reason":"QとKを回転する位置表現と比べる"}]
+sources: [{"title":"Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation","url":"https://arxiv.org/pdf/2108.12409v2","locator":"§3、§4、長さ外挿の言語モデル比較"}]
+---
+
+import ProbabilityChart from '../../components/articles/ProbabilityChart.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 学習時より先の位置を扱うには？
+
+絶対位置ごとに学習する表は、訓練で見なかった位置の行を使いにくくなります。ALiBiは位置ベクトルを入力に加える操作を省き、各HeadのAttentionスコアへ距離に比例する負の値を足します。先の位置でも距離さえ分かれば同じ規則を適用できます。
+
+## 内容が同じ3個のKeyで距離だけを変える
+
+因果AttentionでQuery位置を2、Key位置を0、1、2とします。教育用に全ての内容スコアを2、傾きmを0.5に固定します。
+
+<Formula tex={String.raw`s_{ij}=q_i k_j^\top/\sqrt d-m(i-j),\quad j\le i`} />
+
+| Key位置 | 距離 | 加算後のスコア | Softmax後 |
+|---:|---:|---:|---:|
+| 0 | 2 | 1 | 0.186 |
+| 1 | 1 | 1.5 | 0.307 |
+| 2 | 0 | 2 | 0.506 |
+
+たとえば位置0の割合は exp(1) を3位置の指数の和で割った値です。補正前はすべて3分の1でした。近い位置が常に勝つわけではありません。距離2の内容スコアが4なら補正後は3で、現在位置の2を上回ります。未来への参照禁止はこの減点とは別にMaskで行います。
+
+<ProbabilityChart labels={["位置0","位置1","位置2"]} series={[{name:"内容だけ",values:[1/3,1/3,1/3]},{name:"距離の減点後",values:[0.1863,0.3072,0.5065]}]} caption="左端を0%、棒いっぱいを100%とした教育例です。遠い位置から近い位置へ参照割合が移ります。" />
+
+## なぜHeadごとに傾きを変える？
+
+急な傾きは近い文脈を強く優先し、緩やかな傾きなら遠くの内容も競えます。著者はHeadごとに異なる傾きを固定しました。実装では距離の表をHead別にスケールし、Softmax前のスコアへブロードキャストします。Q/Kの成分そのものを変えるRoPEと、位置が効く場所を比較できます。
+
+## 2倍の長さで何が確かめられた？
+
+著者の13億パラメータモデルは長さ1,024で学習し、長さ2,048で評価した際、2,048で学習した正弦波位置表現モデルと同等のPerplexityを達成しました。この比較で学習は11%速く、メモリも11%少なく済みました。短く学習できる利点と、長い入力を評価するときの計算費は区別します。遠方の情報を正しく検索できるかは、平均Perplexityだけでは判断できません。

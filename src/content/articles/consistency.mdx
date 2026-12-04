@@ -1,0 +1,46 @@
+---
+uid: "paper:consistency"
+kind: "paper"
+title: "Self-Consistencyではなぜ最もありそうな1本を選ばないのか"
+description: "同じ答えに到達する別経路の確率を足す考え方を、投票の数値例で確かめる。"
+domains: ["reasoning","inference","evaluation"]
+aliases: ["consistency"]
+year: 2022
+originalTitle: "Self-Consistency Improves Chain of Thought Reasoning in Language Models"
+authors: "Xuezhi Wang, Jason Wei, Dale Schuurmans, Quoc Le, Ed Chi, Sharan Narang, Aakanksha Chowdhery, Denny Zhou"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2203.11171"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:sampling","lesson:evaluation"]
+related: [{"id":"paper:cot","reason":"一つの途中過程を生成する条件へ戻る"}]
+sources: [{"title":"Self-Consistency Improves Chain of Thought Reasoning in Language Models","url":"https://arxiv.org/pdf/2203.11171v4","locator":"§2–3、Table 1、サンプル数・復号条件の比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 一番ありそうな手順と、一番支持される答え
+
+ある文章題に3通りの経路があると仮定します。単独で最も確率の高い経路は誤っていても、別々の妥当な手順が同じ正答へ集まることがあります。
+
+| 教育用の経路 | 経路の確率 | 最終答え |
+|---|---:|---|
+| まとめて計算 | 0.36 | 12 |
+| 二つに分けて計算 | 0.32 | 10 |
+| 逆算して確かめる | 0.32 | 10 |
+
+1本だけの最大は12、同じ答えの確率を足すと10が0.64です。実際のgreedy decodingは各位置で最大のTokenを選ぶ手続きなので、系列全体の最大確率経路まで保証するものでもありません。
+
+<Formula tex={String.raw`P(a\mid x)=\sum_r P(r,a\mid x)`} />
+
+## 全経路を列挙できないなら？
+
+Self-Consistencyでは同じ例題・質問で複数の途中過程をサンプリングし、各列から最終答えを抽出します。たとえば5回で「10, 12, 10, 10, 12」なら10が3票。基本の集約は文章全体の一致ではなく、正規化した最終答えの票数です。「10個」と「10」を別票にするかどうかも評価に効きます。
+
+サンプル数が少ないと結果は揺れます。生成温度を下げすぎて全て同じ系列になると、同じ誤りにも全票が入ります。モデルを再学習したり、採点用の別モデルで正しい経路を選ぶことは基本手順に含まれません。
+
+## 正解率は何と比較した値？
+
+著者は算術・常識推論で、単一のChain-of-Thoughtによる復号と比べました。原論文はGSM8Kで17.9ポイント、SVAMPで11.0ポイントの改善を報告しています。これは全回答に対する正解率の差で、1本の生成がそれだけ賢くなったことを示す値ではありません。サンプルを増やした分のToken数と時間を含めて比較する必要があります。
+
+応用する際は同じ質問群で1本と複数本を比較し、票が割れる問いと、全経路が同じ誤答に集まる問いを分けて調べます。多数決の支持率を、そのまま校正済みの正答確率として使うことはできません。

@@ -1,0 +1,48 @@
+---
+uid: "paper:mla"
+kind: "paper"
+title: "DeepSeek-V2のMLAは何をKV Cacheに保存するのか"
+description: "復元前の潜在ベクトルを保存し、位置情報を別経路へ分ける理由を追う。"
+domains: ["inference","attention","moe"]
+aliases: ["mla"]
+year: 2024
+originalTitle: "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model"
+authors: "DeepSeek-AI, Aixin Liu, Bei Feng, Bin Wang, Bingxuan Wang, Bo Liu, Chenggang Zhao, Chengqi Dengr, Chong Ruan, Damai Dai, Daya Guo, Dejian Yang, Deli Chen, Dongjie Ji, Erhang Li, Fangyun Lin, Fuli Luo, Guangbo Hao, Guanting Chen, Guowei Li, H. Zhang, Hanwei Xu, Hao Yang, Haowei Zhang, Honghui Ding, Huajian Xin, Huazuo Gao, Hui Li, Hui Qu, J. L. Cai, Jian Liang, Jianzhong Guo, Jiaqi Ni, Jiashi Li, Jin Chen, Jingyang Yuan, Junjie Qiu, Junxiao Song, Kai Dong, Kaige Gao, Kang Guan, Lean Wang, Lecong Zhang, Lei Xu, Leyi Xia, Liang Zhao, Liyue Zhang, Meng Li, Miaojun Wang, Mingchuan Zhang, Minghua Zhang, Minghui Tang, Mingming Li, Ning Tian, Panpan Huang, Peiyi Wang, Peng Zhang, Qihao Zhu, Qinyu Chen, Qiushi Du, R. J. Chen, R. L. Jin, Ruiqi Ge, Ruizhe Pan, Runxin Xu, Ruyi Chen, S. S. Li, Shanghao Lu, Shangyan Zhou, Shanhuang Chen, Shaoqing Wu, Shengfeng Ye, Shirong Ma, Shiyu Wang, Shuang Zhou, Shuiping Yu, Shunfeng Zhou, Size Zheng, T. Wang, Tian Pei, Tian Yuan, Tianyu Sun, W. L. Xiao, Wangding Zeng, Wei An, Wen Liu, Wenfeng Liang, Wenjun Gao, Wentao Zhang, X. Q. Li, Xiangyue Jin, Xianzu Wang, Xiao Bi, Xiaodong Liu, Xiaohan Wang, Xiaojin Shen, Xiaokang Chen, Xiaosha Chen, Xiaotao Nie, Xiaowen Sun, Xiaoxiang Wang, Xin Liu, Xin Xie, Xingkai Yu, Xinnan Song, Xinyi Zhou, Xinyu Yang, Xuan Lu, Xuecheng Su, Y. Wu, Y. K. Li, Y. X. Wei, Y. X. Zhu, Yanhong Xu, Yanping Huang, Yao Li, Yao Zhao, Yaofeng Sun, Yaohui Li, Yaohui Wang, Yi Zheng, Yichao Zhang, Yiliang Xiong, Yilong Zhao, Ying He, Ying Tang, Yishi Piao, Yixin Dong, Yixuan Tan, Yiyuan Liu, Yongji Wang, Yongqiang Guo, Yuchen Zhu, Yuduan Wang, Yuheng Zou, Yukun Zha, Yunxian Ma, Yuting Yan, Yuxiang You, Yuxuan Liu, Z. Z. Ren, Zehui Ren, Zhangli Sha, Zhe Fu, Zhen Huang, Zhen Zhang, Zhenda Xie, Zhewen Hao, Zhihong Shao, Zhiniu Wen, Zhipeng Xu, Zhongyu Zhang, Zhuoshu Li, Zihan Wang, Zihui Gu, Zilin Li, Ziwei Xie"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:2405.04434"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:linear"]
+related: [{"id":"paper:ainslie-gqa","reason":"Head共有と低ランク圧縮の違いを比べる"}]
+sources: [{"title":"DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model","url":"https://arxiv.org/pdf/2405.04434v5","locator":"§2.1 Multi-head Latent Attention、Appendix D.2"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## Headを残したままCacheを細くしたい
+
+GQAは同じグループのQueryがKとVを共有します。DeepSeek-V2のMulti-head Latent Attention（MLA）は別の方向から同じ転送問題に迫ります。過去の各位置について、Head別のK/Vを生成できる小さい潜在ベクトルを保存します。各Headは異なる復元重みを使えます。
+
+<Formula tex={String.raw`c_t=W^{DKV}h_t,\quad k_{t,i}^{C}=W_i^{UK}c_t,\quad v_{t,i}^{C}=W_i^{UV}c_t`} />
+
+## 1個保存して2種類の値を読む
+
+位置tの入力を2成分 (2,1)、圧縮重みを1行2列 (1,−1) にすると、潜在値cは1です。教育用にK復元をHeadごとに倍率2、−3、V復元を倍率4、5とします。
+
+| 保存・復元 | 過去位置tでの値 |
+|---|---|
+| 保存する内容成分 | c＝1 |
+| Head 0が使うK、V | 2、4 |
+| Head 1が使うK、V | −3、5 |
+
+Queryを3とすればHead 0との内積は3×(2×1)＝6。先に3×2を計算してからcと掛けても同じです。一般にも qᵀWc は (Wᵀq)ᵀc なので、内容側の復元をQuery側に吸収できます。V側も加重和が線形なので、潜在値を混ぜてから投影できます。圧縮幅が小さい分、生成できるK/Vの組には低ランクの制約が掛かります。
+
+<CalculationPath steps={[{"label":"入力 h","value":"(2,1)"},{"label":"圧縮・Cache c","value":"(1,−1)·h＝1"},{"label":"内容側の復元","value":"Head 0 → K=2, V=4 ／ Head 1 → K=−3, V=5"}]} caption="内容経路の計算。実装でこれに加えて保持する位置用Keyは次節で扱います。" />
+
+## RoPEの位置成分はなぜ別に持つ？
+
+過去位置ごとに異なる回転を復元重みの後に掛けると、上のように一定の重みをまとめにくくなります。著者は内容を扱う部分から回転位置成分を分け、QueryとKeyの位置成分で別の内積を作ります。推論時のCacheには潜在ベクトルに加え、位置用のKeyも必要です。表の「1個」は内容経路だけの小例です。
+
+DeepSeek-V2の報告はMoEを含む全モデルの学習と評価です。著者はDeepSeek 67Bとの比較でKV Cacheの93.3%削減と最大生成スループット5.76倍を報告しました。前者は保存量、後者はモデル構成と実行条件を含むシステム性能です。MLAだけを交換した効果と全モデル比較を混同しないよう、Appendix D.2のAttention方式比較も読み合わせます。

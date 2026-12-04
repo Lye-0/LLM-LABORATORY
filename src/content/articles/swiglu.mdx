@@ -1,0 +1,46 @@
+---
+uid: "paper:swiglu"
+kind: "paper"
+title: "SwiGLUはMLPのどちらの枝に活性化を掛けるのか"
+description: "入力を2回投影して成分ごとに掛ける意味と、比較時に中間幅を小さくする理由を追う。"
+domains: ["mlp","architectures"]
+aliases: ["swiglu"]
+year: 2020
+originalTitle: "GLU Variants Improve Transformer"
+authors: "Noam Shazeer"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2002.05202"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:model-editing"]
+related: [{"id":"lesson:transformer-block","reason":"QwenのMLPをブロックの中で追う"}]
+sources: [{"title":"GLU Variants Improve Transformer","url":"https://arxiv.org/pdf/2002.05202v1","locator":"§2–4、GLU変種・モデル寸法と事前学習比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 入力で通過量を変える
+
+通常のFFNは入力を広い中間表現へ写し、非線形変換を施して元の幅に戻します。GLU系列では同じ入力から二つの中間ベクトルを作り、一方で他方を成分ごとに調整します。論文はSigmoidゲートの他にReLU、GELU、Swishなどを試し、TransformerのFFNで比較しました。
+
+<Formula tex={String.raw`u=W_u x,\quad g=W_g x,\quad h=u\odot(g\,\sigma(g)),\quad y=W_d h`} />
+
+括弧内の積も成分ごとです。Swishの係数を1としたこの関数をSiLUとも呼びます。ゲート値は負にも1より大きくもなれるため、二者択一で経路を閉じるスイッチではありません。
+
+## 2成分の中間結果を手で追う
+
+入力幅1・中間幅2とし、入力1を二つの重みに掛けて u=(3,4)、g=(0,1) が得られる値を選びます。最後の行列は1行2列の (1,1) とします。
+
+| 操作 | 成分0 | 成分1 |
+|---|---:|---:|
+| ゲート投影 g | 0 | 1 |
+| SiLU(g) | 0 | 約0.731 |
+| uとの積 | 0×3＝0 | 0.731×4＝2.924 |
+
+出力は2成分の和で約2.924です。二つの枝を連結して4成分にする処理はありません。Qwenの自作MLPではgate_projとup_projの出力が同じshapeになること、down_projの入力がこの積であることを確認できます。
+
+## 投影を増やしただけで成績が上がった？
+
+同じ入力幅dで通常FFNの中間幅をfとすると、バイアスを除く重み数は2df。ゲート型で幅をhとすると3dhです。したがって h≈2f/3 として比較すれば、重み数と主要な積和量を近づけられます。例としてd=3、f=6なら通常は36個、ゲート型でもh=4で36個です。
+
+著者はT5系のモデルでこの予算調整を行い、事前学習の損失と転移後の成績を調べました。Table 1では通常の中間幅3,072に対してゲート型は2,048。524,288 step時のC4評価用データのlog-perplexityはReLU 1.677、GEGLU 1.633、SwiGLU 1.636でした（小さいほど良い）。既存モデルの学習済み活性化だけを差し替える実験は、各変種を学習して比較した原論文と条件が異なります。

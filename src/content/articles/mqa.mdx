@@ -1,0 +1,46 @@
+---
+uid: "paper:mqa"
+kind: "paper"
+title: "MQAは生成のたびに何を読み直す量を減らすのか"
+description: "Headごとの読出しと、Queryが共有するKVの書込みを分けてCache容量を計算する。"
+domains: ["inference","attention"]
+aliases: ["mqa"]
+year: 2019
+originalTitle: "Fast Transformer Decoding: One Write-Head is All You Need"
+authors: "Noam Shazeer"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1911.02150"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:attention-heads"]
+related: [{"id":"paper:ainslie-gqa","reason":"共有をグループ単位に緩める提案と比べる"}]
+sources: [{"title":"Fast Transformer Decoding: One Write-Head is All You Need","url":"https://arxiv.org/pdf/1911.02150v1","locator":"§2–4、incremental decodingの計算と速度・品質比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 1個だけ生成するのに、なぜメモリが忙しい？
+
+過去のTokenのKとVをCacheに入れれば投影のやり直しは省けます。それでも新しいQueryを照合するために、過去のKとVを各層で読みます。Shazeerの着眼点は、過去を長く保持するほど大きくなるこの読出しです。訓練時に全文をまとめて処理する場合と、1 Tokenずつ生成する場合では演算と転送の比が変わります。
+
+## 「書くHeadが一つ」でQueryは何本残る？
+
+教育用に4 Query Head、3位置、Head幅2、バッチ1とします。通常のMHAは各位置の4組のK/Vを記録します。MQAではK投影とV投影をそれぞれ1本にして、同じ組を4本のQueryから読みます。
+
+| 1層の量 | MHA | MQA |
+|---|---:|---:|
+| Kの保存要素 | 4×3×2＝24 | 1×3×2＝6 |
+| Vを含めた保存要素 | 48 | 12 |
+| 今のQueryが過去を採点する回数 | 4×3＝12 | 4×3＝12 |
+
+<Formula tex={String.raw`y_h=\operatorname{softmax}(q_h K^\top/\sqrt{d})V`} />
+
+ここでKとVは3行2列、各Queryは1行2列。hはQueryだけに付きます。同じ本棚から探しても検索語が違えば選ぶ項目が違うように、Queryの方向次第で同じVに異なる重みが付きます。共有KVを物理的に4回コピーして保存すれば、このCache節約を失います。
+
+## MHAのCacheを後から1組だけ残せる？
+
+MHAの各Headは別々の重みで学習されているため、1組を残しても残りのHeadと同じ計算にはなりません。原論文では共有する構造を持つモデルを学習し、機械翻訳や言語モデルで品質と増分デコード速度を調べました。著者のTable 2ではTPUv2 1台、バッチ1,024、系列長128のgreedy復号で、出力Tokenあたりに均したDecoder時間が46から3.8マイクロ秒へ減少しました。これは1要求が次のTokenを待つ時間とは違います。品質の比較では小さな低下も観察されました。学習済みMHAから共有モデルを作る手順は後続のGQA論文が扱います。
+
+## 手元の測定では何を固定する？
+
+同じ生成長、バッチ、精度、ハードウェアで1 Tokenあたりの時間を比較します。演算数や全モデルの重みまで4分の1になるわけではありません。大きなバッチで重み読出しの費用を分散できる状況と、小バッチで基盤重みの転送が支配的な状況とでは効果が変わります。

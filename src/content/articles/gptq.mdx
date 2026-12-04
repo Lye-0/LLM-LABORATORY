@@ -1,0 +1,46 @@
+---
+uid: "paper:gptq"
+kind: "paper"
+title: "GPTQは一つの重みを丸めた後、どこで誤差を取り戻すのか"
+description: "較正入力を通した出力誤差から、まだ量子化していない列へ補正を移す。"
+domains: ["compression","optimization"]
+aliases: ["gptq"]
+year: 2022
+originalTitle: "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"
+authors: "Elias Frantar, Saleh Ashkboos, Torsten Hoefler, Dan Alistarh"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2210.17323"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:quantization","lesson:linear"]
+related: [{"id":"paper:smoothquant","reason":"活性化側の難しさを移す方式と比べる"}]
+sources: [{"title":"GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers","url":"https://arxiv.org/pdf/2210.17323v2","locator":"§3–5、OBQからの高速化・Algorithm 1・OPT/BLOOM評価"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 各重みを一番近い値へ丸めれば十分？
+
+モデルを再訓練できないとき、重要なのは重みの数値の差だけでなく、その差が実際の入力に掛かったときの出力です。GPTQは少量の較正入力Xを使い、線形層ごとに量子化前後の出力を近づけます。Xの列はサンプル、行は入力成分です。
+
+<Formula tex={String.raw`\min_{\widehat W}\|WX-\widehat W X\|_F^2,\qquad H\propto XX^\top`} />
+
+## 2列が似た働きをするとき
+
+教育例は1出力、2入力。重みを (0.6,0.4)、較正入力を列ベクトル (1,1) とします。出力は1。最初の重みを1に丸めると出力が0.4増えます。残りの重みを0.4から0へずらせば、そのサンプルで出力は1に戻ります。
+
+| 段階 | 重み | 入力 (1,1) での出力 |
+|---|---|---:|
+| 元 | (0.6,0.4) | 1.0 |
+| 1列だけ固定 | (1,0.4) | 1.4 |
+| 残りを補正 | (1,0) | 1.0 |
+
+上の1サンプルだけではHは特異で逆行列を取れません。表は補償の直感です。実アルゴリズムでは多くの入力の相関、対角へのdamping、逆Hessian情報のCholesky分解を利用します。確定した列は元に戻さず、未確定の列の値を更新してから次を丸めます。多数の列をブロックでまとめて処理することで、誤差補正のメモリ転送を減らします。
+
+<CalculationPath steps={[{"label":"候補の列を固定","value":"w₁を0.6→1"},{"label":"出力誤差を見積もる","value":"同じ入力で1.0→1.4"},{"label":"残りの列を補正","value":"w₂を0.4→0、出力1.0"}]} caption="補正は未確定の列に渡します。較正時の1入力に対する図で、他の入力の出力一致は保証しません。" />
+
+## 較正していない入力では？
+
+入力が (1,−1) なら元は0.2、補償後は1です。同じ重みでも入力分布次第で誤差は異なります。著者らはOPTやBLOOMで低ビット化後のPerplexity等を比較し、175B級でも3〜4ビットへの訓練後量子化が可能なことを示しました。専用カーネルでの高速化も別に測定しています。実装を比べるときは、ビット幅・グループサイズ・較正データ・対象ハードウェアを固定します。
