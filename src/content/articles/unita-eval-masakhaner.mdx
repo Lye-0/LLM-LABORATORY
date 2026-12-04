@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-masakhaner"
+kind: "paper"
+title: "MasakhaNERで人名や地名の「始まりと終わり」を比べる"
+description: "10のアフリカ言語で注釈付きニュースを整備し、種類と境界がともに合うかを検査する。"
+domains: ["evaluation","data"]
+aliases: ["masakhaner","MasakhaNER: Named Entity Recognition for African Languages"]
+year: 2021
+originalTitle: "MasakhaNER: Named Entity Recognition for African Languages"
+authors: "David Ifeoluwa Adelani, Jade Abbott, Graham Neubig, Daniel D’souza, Julia Kreutzer, Constantine Lignos, Chester Palen-Michel, Happy Buzaaba, Shruti Rijhwani, Sebastian Ruder, Stephen Mayhew, Israel Abebe Azime, Shamsuddeen Hassan Muhammad, Chris Chinenye Emezue, Joyce Nakatumba-Nabende, Perez Ogayo, Aremu Anuoluwapo, Catherine Gitau, Derguene Mbaye, Jesujoba Alabi, Seid Muhie Yimam, Tajuddeen Rabiu Gwadabe, Ignatius Ezeani, Rubungo Andre Niyongabo, Jonathan Mukiibi, Verrah Akinyi Otiende, Iroro Orife, Davis David, Samba Ngom, Tosin Adewumi, Paul Rayson, Mofetoluwa Adeyemi, Gerald Muriuki, Emmanuel Anebi, Chiamaka Chukwuneke, Nkiruka Odu, Eric Peter Wairagala, Samuel Oyerinde, Clemencia Siro, Tobius Saul Bateesa, Temilola Oloyede, Yvonne Wambui, Victor Akinode, Deborah Nabagereka, Maurice Katusiime, Ayodele Awokoya, Mouhamadane Mboup, Dibora Gebreyohannes, Henok Tilaye, Kelechi Nwaike, Degaga Wolde, Abdoulaye Faye, Blessing Kudzaishe Sibanda, Orevaoghene Ahia, Bonaventure F. P. Dossou, Kelechi Ogueji, Thierno Ibrahima DIOP, Abdoulaye Diallo, Adewale Akinfaderin, Tendai Marengereke, Salomey Osei"
+version: "Transactions of the Association for Computational Linguistics 2021 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.tacl-1.66/"}
+identifiers: ["doi:10.1162/tacl_a_00416","acl:2021.tacl-1.66"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MasakhaNER: Named Entity Recognition for African Languages","url":"https://aclanthology.org/2021.tacl-1.66.pdf","locator":"§3–5、Tables 2–5、ニュースの実体注釈・監督学習と転移"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xlmr","reason":"言語をまたぐ事前学習と、各言語の評価をつなぐ"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 単語を訳せても、どこまでが一つの組織名かは別の問題
+
+ニュースを検索するとき「青 空 大学」が一つの組織名か、「青」と「空」が普通の語かで記録が変わります。固有表現抽出は入力の文中から名前の範囲と種類を返す仕事です。MasakhaNERは10のアフリカ言語について、その言語のニュースを人が読んで注釈し、学習・評価できる資源を作りました。日本語の分かち書きで仕組みを示します。
+
+<EvaluationMarks axes={["青","空","大学","は","木村","を招く"]} rows={[{"label":"正解","cells":[{"text":"B-ORG","focus":true},{"text":"I-ORG","focus":true},{"text":"I-ORG","focus":true},"O",{"text":"B-PER","focus":true},"O"]},{"label":"予測","cells":["B-ORG","I-ORG","O","O","B-PER","O"]}]} caption="Bは固有表現の先頭、Iは続き、Oは外。語5/6のラベルが正しくても、完全一致する固有表現は2件中1件。" />
+
+「青 空」と「青 空 大学」は両方がORGでも境界が違います。図では正解2件・予測2件・完全一致1件なので、実体単位の適合率・再現率・F1はいずれも0.5。Token単位の正解率5/6とは異なる問いに答えます。
+
+## 評価用の名前はどこから来た？
+
+原典は人名、地名、組織、日時を注釈し、複数人の合意や、各言語での監督学習・言語間転移を調べています。Table 3ではアムハラ語の訓練・開発・テストは1,750・250・500文、ハウサ語は1,903・272・545文です。文章数と、一文に複数入る固有表現の個数を分けて集計します。
+
+同じ表記の名前を訓練中に見たか、文字や形態をどの程度処理できるか、転移元にも同じ注釈種類があったかで結果は変わります。他のWikipedia由来データに日時タグが無い例も原典で説明されています。ニュースの各言語の成績から、日常会話を含む全分野の固有表現抽出を判定することはできません。

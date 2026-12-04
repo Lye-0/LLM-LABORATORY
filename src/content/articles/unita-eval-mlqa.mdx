@@ -1,0 +1,37 @@
+---
+uid: "paper:unita-eval-mlqa"
+kind: "paper"
+title: "MLQAで質問の言語と答えを抜き出す言語を分ける"
+description: "7言語の対応する質問と記事から、質問理解・記事読解・翻訳された回答位置を区別する。"
+domains: ["evaluation","data"]
+aliases: ["mlqa","MLQA: Evaluating Cross-lingual Extractive Question Answering"]
+year: 2019
+originalTitle: "MLQA: Evaluating Cross-lingual Extractive Question Answering"
+authors: "Patrick Lewis, Barlas Oguz, Ruty Rinott, Sebastian Riedel, Holger Schwenk"
+version: "Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.653/"}
+identifiers: ["doi:10.18653/v1/2020.acl-main.653","acl:2020.acl-main.653"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MLQA: Evaluating Cross-lingual Extractive Question Answering","url":"https://aclanthology.org/2020.acl-main.653.pdf","locator":"§2–5、multi-way alignment、cross-lingual transferとG-XLT"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xnli","reason":"同じ内容を言語間で対応させる別課題を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 聞きたい言語で根拠が書かれているとは限らない
+
+フランス語で「いつ開いた？」と尋ね、根拠の文章は英語の「The hall opened in 1998.」かもしれません。抽出型QAは与えられた記事の中の区間を返します。出力は記事側の「1998」でよく、質問側の言語で自由な説明を書く課題とは異なります。MLQAは英語だけでQAを学習したとき、この処理が別言語にも転移するかを測ります。
+
+<EvaluationMarks axes={["英語記事","別言語の記事"]} rows={[{"label":"英語質問","cells":[{"text":"同一言語の基準","focus":true},"質問と言語が異なる区間を抽出"]},{"label":"別言語の質問","cells":["言語をまたいで英語の区間を抽出",{"text":"同じ別言語での転移","focus":true}]}]} caption="行は質問の言語、列は根拠記事の言語。右下では質問・記事は同じ言語でも、訓練が英語なら転移になる。" />
+
+## 文章を単純に全文翻訳しないのはなぜ？
+
+著者は複数言語のWikipediaにある対応しやすい文を利用して、同じ事実について独立に書かれた段落を結びます。質問を翻訳しても回答文字列の位置は記事によって異なるため、各言語の文中に回答区間を対応させます。開館日が先頭に来る言語もあれば末尾に来る言語もあり、英語の開始・終了位置をコピーするだけでは失敗します。全問が全言語で揃う必要はありません。
+
+## 数字を読む前にどのセルを測ったか確認する
+
+7言語で英語は12,000件超、ほかの各言語は5,000件超、一つの問題は平均して約4言語に対応します。著者は学習言語の成績に比べ、対象言語へ転移したときの低下を観察しました。言語AとBを公平に一問ずつ比べるには両方に存在する問題IDも点検します。回答が意味的に正しくても記事にない表記を生成すれば、区間一致の評価では点を落とすことがあります。
+
+Table 5でMultilingual-BERTの英語F1は77.7、スペイン語は64.3、同じ行の完全一致率は65.2と46.6でした。語の一部だけ合ってもF1に寄与する一方、完全一致には正規化後の回答全体の一致が要ります。

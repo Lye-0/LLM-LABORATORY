@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-strategyqa"
+kind: "paper"
+title: "StrategyQAでYes/Noの前に隠れている問いを出す"
+description: "二択の答え、必要な中間事実、事実をつなぐ手順を分けて、見かけの正解と推論を比較する。"
+domains: ["evaluation","data"]
+aliases: ["strategyqa","Did Aristotle Use a Laptop? A Question Answering Benchmark with Implicit Reasoning Strategies"]
+year: 2021
+originalTitle: "Did Aristotle Use a Laptop? A Question Answering Benchmark with Implicit Reasoning Strategies"
+authors: "Mor Geva, Daniel Khashabi, Elad Segal, Tushar Khot, Dan Roth, Jonathan Berant"
+version: "Transactions of the Association for Computational Linguistics 2021 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.tacl-1.21/"}
+identifiers: ["doi:10.1162/tacl_a_00370","acl:2021.tacl-1.21"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Did Aristotle Use a Laptop? A Question Answering Benchmark with Implicit Reasoning Strategies","url":"https://aclanthology.org/2021.tacl-1.21.pdf","locator":"§2–5、question decomposition、evidence paragraphs、humanとbaseline"}]
+prerequisites: []
+related: [{"id":"paper:eval-hotpotqa","reason":"複数根拠で答える仕組みと見比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 質問文の中に途中の検索語がない
+
+「この展示室に横幅85cmの箱を、横にしたまま入口から通せるか」と尋ねます。答えはYesかNoでも、質問文だけでは決まりません。この架空例では入口の有効幅を調べ、箱の幅と比べる必要があります。StrategyQAが調べるのは、このように必要な調査や判断の手順が元の質問に明示されない問いです。
+
+<EvaluationMarks axes={["調べる下位の問い","見つけた事実","次の判断"]} rows={[{"label":"1","cells":["入口の有効幅は？",{"text":"80 cm","focus":true},"箱の85 cmと同じ単位"]},{"label":"2","cells":["姿勢は変えられる？",{"text":"横にしたまま","focus":true},"回転による短縮を除く"]},{"label":"3","cells":["通れる？","85 > 80",{"text":"No","focus":true}]}]} caption="架空の条件で、比較が必要な中間事実を明示。原論文の問題そのものではない。" />
+
+もし入口の資料が90cmなら、最後の判断だけがYesに反転します。単に「大きい箱の質問にはNoが多い」と学習したモデルは、この変更についてこられません。中間事実を探すこと、二つを組み合わせること、Yes/Noを出すことを別々に点検する意味があります。
+
+## どんな教師と評価を用意したのか
+
+著者は人が書いた2,780問に、下位の問いへの分解と根拠段落を整備しました。答えを予想しやすい表面的な問いは除くようデータ収集も工夫しています。比較では元の問いだけで解く場合、分解や根拠を与える場合などを分けます。人の正解率87%に対し報告時の強いモデルはおよそ66%でした。
+
+一つの問いに同じ結論へ至る複数の手順が存在し得ます。二択正解だけから正しい根拠を使ったとは言えず、人の分解と文字通り一致しないから誤推論とも限りません。資料を差し替える反実仮想の例は、この二つを学習者自身が区別するためのものです。

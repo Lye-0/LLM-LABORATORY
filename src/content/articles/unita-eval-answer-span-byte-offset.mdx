@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-answer-span-byte-offset"
+kind: "technology"
+title: "回答区間の文字位置とUTF-8バイト位置を取り違えない"
+description: "日本語を含む文字列を一例に、半開区間から答えを復元し、質問と本文の変換で位置がずれる理由を調べる。"
+domains: ["evaluation"]
+aliases: ["byte offset","UTF-8 span","回答バイト範囲"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-tydiqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TyDi QA: A Benchmark for Information-Seeking Question Answering in Typologically Diverse Languages","url":"https://aclanthology.org/2020.tacl-1.30.pdf","locator":"§3、minimal answerの原文UTF-8バイト範囲"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ答えなのに開始位置が2にも4にもなる
+
+本文を `A駅は東` とし、答えを「は東」とします。Pythonの文字列でUnicodeコードポイントを数えるとAが0、駅が1、はが2、東が3です。UTF-8にするとAは1バイトで、残りの漢字・ひらがなは各3バイトです。
+
+<EvaluationMarks axes={["A","駅","は","東"]} rows={[{"label":"コードポイント範囲","cells":["0–1","1–2",{"text":"2–3","focus":true},{"text":"3–4","focus":true}]},{"label":"UTF-8バイト範囲","cells":["0–1","1–4",{"text":"4–7","focus":true},{"text":"7–10","focus":true}]}]} caption="右端を含まない半開区間。答えは文字列上で[2,4)、バイト列上で[4,10)。" />
+
+バイト位置で注釈された答えを得るには、同じ原文をUTF-8バイト列へ変換し、4以上10未満を取り出してデコードします。バイト位置を文字列へそのまま渡すと、この例では文字数が4なので空になります。バイト範囲がマルチバイト文字の途中を指していれば、デコードの失敗や置換文字が手がかりになります。
+
+## Tokenに直す前に、生の範囲を検査する
+
+モデルがToken単位の開始・終了を返しても、データの注釈単位は独立です。原文、切り出した文字列、正解文字列をまず突き合わせます。前処理で空白を削ったりUnicodeの正規化を変えたりすると、後ろの位置も移動します。原文と加工文の対応を保存し、回答が複数箇所に出る場合は最初の文字列一致で教師位置を決めないようにします。

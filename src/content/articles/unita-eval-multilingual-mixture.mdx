@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-multilingual-mixture"
+kind: "technology"
+title: "多言語コーパスで抽出確率と再読回数を計算する"
+description: "混合比の指数から少数言語を引く頻度を求め、データ量を増やした場合との違いを数える。"
+domains: ["evaluation"]
+aliases: ["language sampling exponent","multilingual mixture sampling","言語抽出温度"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xlmr","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Unsupervised Cross-lingual Representation Learning at Scale","url":"https://aclanthology.org/2020.acl-main.747.pdf","locator":"§3–4、多言語混合のαによる標本抽出"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 似ていても「新しい文」と「同じ文の再利用」は違う
+
+大小二つのコーパスに900文と100文があるとします。1,000文を抽出するとして、元の分布に比例する方法から、小さな言語を重視する方法に変えると、どの文を何度読むことになるでしょうか。
+
+<EvaluationMarks axes={["大言語の抽出確率","小言語の抽出確率","小言語1文あたり期待抽出回数"]} rows={[{"label":"α=1","cells":["900/1000","100/1000","1回"]},{"label":"α=0.5","cells":["30/(30+10)",{"text":"10/(30+10)","focus":true},{"text":"2.5回","focus":true}]},{"label":"α=0","cells":["1/2","1/2","5回"]}]} caption="各言語の中で均等に復元抽出し、合計1,000回読む教育例。実際の一文を必ず2.5回読むという意味ではない。" />
+
+件数nに対して重みをnのα乗にし、全言語の重みの和で割ります。α=0.5では小言語の出現回数の期待値は1,000×0.25＝250、これを100文で割ると2.5です。大言語は750/900≒0.83回。同じ予算なら少数言語が入る席の分だけ他言語が減ります。
+
+## 比較時に分母をそろえる
+
+上は一文を一単位にした計算です。1,000 Tokenの訓練を比べるなら、文の長さ、分割後のToken数、バッチの組み方も調べます。αだけではモデル内の共有知識や少数言語の精度は求まりません。重複・データ品質・語彙・モデル容量を別に追います。

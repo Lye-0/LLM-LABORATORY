@@ -1,0 +1,39 @@
+---
+uid: "paper:unita-eval-rouge"
+kind: "paper"
+title: "ROUGEでは要約のどの欠落が分子から消えるか"
+description: "同じ候補を語、長い部分列、順序を保つ語対で読み、参照要約の情報がどこまで残ったかを比較する。"
+domains: ["evaluation","data"]
+aliases: ["rouge","ROUGE: A Package for Automatic Evaluation of Summaries"]
+year: 2004
+originalTitle: "ROUGE: A Package for Automatic Evaluation of Summaries"
+authors: "Chin-Yew Lin"
+version: "Text Summarization Branches Out 2004 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/W04-1013/"}
+identifiers: ["acl:W04-1013"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ROUGE: A Package for Automatic Evaluation of Summaries","url":"https://aclanthology.org/W04-1013.pdf","locator":"§2–6、ROUGE-N/L/W/S、DUC 2001–2003での人手評価"}]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unita-eval-bleu","reason":"候補側の精度と参照側の再現率の分母を比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一行へ短くしても、要所は残ったか
+
+原文から短い要約を作るとき、原文の全単語を繰り返すことを高品質とはできません。そこでROUGEは人が選んだ参照要約と候補を照合します。ROUGE-Nは特定の長さの語列、ROUGE-Lは順序を保った共通部分列、ROUGE-Wは連続した一致のまとまり、ROUGE-Sは間を飛ばせる語対に注目します。一つの「ROUGE値」とだけ書くと、どの関係を採点したか失われます。
+
+## 残った語を結ぶと指標の違いが見える
+
+参照は「工場 が 生産 を 再開」、候補は「工場 が 再開」。一語単位では候補の3語はすべて参照内にあります。参照に含まれる5語に照らすと3/5です。
+
+<EvaluationMarks axes={["工場","が","生産","を","再開"]} rows={[{"label":"参照","cells":[{"text":"1","focus":true},{"text":"2","focus":true},"3","4",{"text":"5","focus":true}]},{"label":"候補との対応","cells":[{"text":"1","focus":true},{"text":"2","focus":true},"—","—",{"text":"3","focus":true}]}]} caption="上段は参照位置、下段は対応する候補位置。最長共通部分列は連続していなくても、左から右へ「工場→が→再開」の3語を結べる。" />
+
+参照のbigramは4個あり、候補の「工場 が」は一致する一方、「が 再開」は参照では隣接していません。ROUGE-2再現率は1/4。最長共通部分列を使えば3語の順序の保存を検出できます。逆順に並べれば語の集合が同じでも結果が変わります。
+
+## 検査の単位はどこか
+
+著者は複数年のDUCの要約と人の評価を利用し、指標の種類や要約長などの違いを比較しました。DUC 2004の大規模な要約評価でもパッケージの複数の尺度が利用されました。報告に使うのが再現率、適合率、または両方を合わせたF値かを指定し、複数参照の扱いと文の分割もそろえます。
+
+元の文章の事実と矛盾する語を一つ足しても、大部分の語が一致したまま高くなる場合があります。抜けた内容の候補は見付けられても、原文にない因果関係や数字を追加していないかは別に確かめます。

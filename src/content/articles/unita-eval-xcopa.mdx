@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-xcopa"
+kind: "paper"
+title: "XCOPAで「原因を選べ」と「結果を選べ」を見分ける"
+description: "同じ出来事から因果の向きを変え、二つの候補を11言語でどのように検証するかを追う。"
+domains: ["evaluation","data"]
+aliases: ["xcopa","XCOPA: A Multilingual Dataset for Causal Commonsense Reasoning"]
+year: 2020
+originalTitle: "XCOPA: A Multilingual Dataset for Causal Commonsense Reasoning"
+authors: "Edoardo Maria Ponti, Goran Glavaš, Olga Majewska, Qianchu Liu, Ivan Vulić, Anna Korhonen"
+version: "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.185/"}
+identifiers: ["doi:10.18653/v1/2020.emnlp-main.185","acl:2020.emnlp-main.185"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"XCOPA: A Multilingual Dataset for Causal Commonsense Reasoning","url":"https://aclanthology.org/2020.emnlp-main.185.pdf","locator":"§3–5、翻訳の文化的調整、Table 3–5、transfer settings"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xnli","reason":"文間の論理関係と日常の因果らしさを区別する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二つとも関連していても向きが逆なら選べない
+
+「庭の土がぬれた」を見て、「雨が降った」と「靴に泥がついた」を思いついたとします。単に出来事との話題の近さで選ぶと、どちらももっともらしい。XCOPAが問うのは、与えられた二候補のうち、**指定された向き**にもっともらしいつながりを作るものです。
+
+<EvaluationMarks axes={["雨が降った","庭の土がぬれた","靴に泥がついた"]} rows={[{"label":"原因を尋ねる","cells":[{"text":"選ぶ","focus":true},"出発点","下流の出来事"]},{"label":"結果を尋ねる","cells":["上流の出来事","出発点",{"text":"選ぶ","focus":true}]}]} caption="教育例。同じ三つの出来事でも、質問の向きによって判定対象が変わる。" />
+
+この例で「雨が降れば土がぬれる」は理解できても、土がぬれていれば必ず雨が降ったと論理的に証明できるわけではありません。ホースで水をまいた可能性があります。評価は指定された二択の**相対的なもっともらしさ**です。全問で等確率に二択すれば期待正解率は50%です。
+
+## なぜ言語を増やすだけでは済まないか
+
+英語のCOPAに基づく項目を、資源の少ない言語を含む11言語へ展開します。翻訳者が直訳すると不自然になる物・制度・生活習慣をどう扱ったかも調べます。言語ごとの多数意見との一致を調べ、ラベルの違いが文章理解の失敗に由来するのか、背景知識に由来するのかを検討します。
+
+著者は多言語事前学習モデルを直接使う転移と、翻訳を利用する転移を分けて比較し、検証した範囲では翻訳に基づく条件が強いことを報告しました。対訳辞書や少量コーパスで未学習言語に適応する実験もあります。二択正解率だけではモデルが同じ因果説明を持つことや、日常語の全場面に一般化できることは分かりません。

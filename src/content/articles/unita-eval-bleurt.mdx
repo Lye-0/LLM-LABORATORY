@@ -1,0 +1,39 @@
+---
+uid: "paper:unita-eval-bleurt"
+kind: "paper"
+title: "BLEURTは、人手で採点していない文から評価器の下準備をどうするか"
+description: "参照と候補を一緒に符号化し、合成した擬似教師で学んだ後に、人手評価へ合わせる二段階を追う。"
+domains: ["evaluation","posttraining"]
+aliases: ["bleurt","BLEURT: Learning Robust Metrics for Text Generation"]
+year: 2020
+originalTitle: "BLEURT: Learning Robust Metrics for Text Generation"
+authors: "Thibault Sellam, Dipanjan Das, Ankur Parikh"
+version: "Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.704/"}
+identifiers: ["doi:10.18653/v1/2020.acl-main.704","acl:2020.acl-main.704","arxiv:2004.04696"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"BLEURT: Learning Robust Metrics for Text Generation","url":"https://aclanthology.org/2020.acl-main.704.pdf","locator":"§2–4、合成摂動と擬似教師、WMTおよびWebNLG 2017での評価"}]
+prerequisites: ["paper:bert"]
+related: [{"id":"paper:eval-bertscore","reason":"固定した特徴の対応と学習する得点の違い"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 評価者の人数を増やさずに、採点器に多様な誤りを見せたい
+
+参照訳との文字一致だけでは、意味を保った書き換えや、形だけ近い誤りを区別しにくい場合があります。BLEURTは参照と候補のペアをBERTに読ませ、最終的に人の判断に近い連続値を返す評価モデルです。評価される生成器の重みを変えるのではなく、その出力を受け取る**別のモデル**を訓練します。
+
+## 一つの参照から異なる教師信号を作る
+
+<EvaluationMarks axes={["候補例","どの信号が変化するか"]} rows={[{"label":"参照：船が港に着いた","cells":["船が港に着いた",{"text":"一致","focus":true}]},{"label":"語を削る","cells":["船が着いた","港の情報が消える"]},{"label":"言い換えの例","cells":["船は入港した","表現は変化・意味は近い"]}]} caption="教材例。同じ基準文でも削除や言い換えで文字列指標と意味に関わる指標が異なる反応を示し得る。表の判断は著者が手で与えたラベルではない。" />
+
+著者はマスクを埋め直す処理、削除、逆翻訳などで多数のペアを合成し、既存指標や意味に関するモデルの出力等を擬似ラベルとして予測する中間学習を行います。ペアをまとめて入力するとToken間の関係を参照でき、文章対の表現から回帰ヘッドが得点を出します。複数の擬似ラベルを当てることが、人手採点そのものと一致するわけではありません。最後に実際の人の評点で調整し、何を「良い」と呼ぶかを合わせます。
+
+## 評価器の良さを何で測る？
+
+論文ではWMTの人手評価とWebNLG 2017などで相関を比較し、合成データを使う中間学習を外した場合も調べました。とくに評価時の生成器・品質の分布が学習時と異なる状況を検討することで、人手データへの当てはまりだけでは分からない効果を測ります。
+
+出力値を翻訳が正しい事後確率と読み替えることはできません。学習した言語・領域と違う入力、特定の数字の誤り、評価器が未経験の生成方法に対しては、人手判断との関係を改めて確認します。各文の相関と、システムごとに平均した相関も分けます。
+
+Table 2のWMT17・独→英で、人手評点とのPearson相関はBLEURTが0.792、同じ大きさで合成データの事前学習を省いた版が0.757でした。ここで比較するのは翻訳文の正解率ではなく、採点結果と人手評点がどの程度一緒に上下するかです。

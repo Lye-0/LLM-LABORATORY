@@ -1,0 +1,7 @@
+---
+interface Props { unit:string; max:number; rows:{label:string; value:number; note?:string}[]; caption:string }
+const {unit,max,rows,caption}=Astro.props;
+---
+<figure>{rows.map(r=><div class="row"><strong>{r.label}</strong><div class="track"><i style={{width:(100*r.value/max)+'%'}}/></div><b>{r.value}{unit}</b>{r.note&&<small>{r.note}</small>}</div>)}
+<figcaption>{caption}</figcaption></figure>
+<style>.row{display:grid;grid-template-columns:minmax(6rem,1fr) minmax(4rem,2fr) auto;gap:.25rem .55rem;align-items:center;margin:.5rem 0}.track{border:1px solid var(--line);background:var(--surface)}i{height:.72rem;display:block;background:var(--accent)}small{grid-column:1/-1;color:var(--muted)}strong,b{font-size:.9rem}@media(max-width:550px){.row{grid-template-columns:minmax(0,1fr) auto}.row strong{grid-column:1/-1}}</style>

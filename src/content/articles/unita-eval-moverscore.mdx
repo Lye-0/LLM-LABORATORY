@@ -1,0 +1,41 @@
+---
+uid: "paper:unita-eval-moverscore"
+kind: "paper"
+title: "MoverScoreで一つの単語の意味を複数の相手へ配る"
+description: "文脈埋め込み間の距離を運送費とみなし、参照文と生成文の意味の分配を対応させる。"
+domains: ["evaluation"]
+aliases: ["moverscore","MoverScore: Text Generation Evaluating with Contextualized Embeddings and Earth Mover Distance"]
+year: 2019
+originalTitle: "MoverScore: Text Generation Evaluating with Contextualized Embeddings and Earth Mover Distance"
+authors: "Wei Zhao, Maxime Peyrard, Fei Liu, Yang Gao, Christian M. Meyer, Steffen Eger"
+version: "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP) 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D19-1053/"}
+identifiers: ["doi:10.18653/v1/D19-1053","acl:D19-1053"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MoverScore: Text Generation Evaluating with Contextualized Embeddings and Earth Mover Distance","url":"https://aclanthology.org/D19-1053.pdf","locator":"§2–4、Earth Mover’s Distance、要約・翻訳・画像説明・データからの文章生成"}]
+prerequisites: []
+related: [{"id":"paper:eval-bertscore","reason":"独立に近い語を選ぶ場合と、質量を配分する場合の違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 単語が分かれても意味を照合したい
+
+候補文が「愛犬」、参照文が「飼っている犬」と書いていれば、一語と一語の完全一致だけを数えても内容の重なりを拾えません。著者は文脈に依存する埋め込みで各語や語のまとまりを表し、文と文の距離を、意味の重みを移す費用として定義しました。翻訳器や要約器の出力を採点する段階で使います。
+
+## 各行から何を送り、各列でいくら受け取るか
+
+教育例は候補側に二つの意味単位A・B、参照側にもX・Yを置きます。単位の重みは文ごとに合計1です。費用行列のA→XとB→Yは0、A→YとB→Xはいずれも2とします。Aの重み0.75をすべてXへ送ろうとしても、Xの受取量は0.50です。
+
+<EvaluationMarks axes={["Xが受け取る","Yが受け取る","送り出す合計"]} rows={[{"label":"A","cells":[{"text":"0.50（費用0）","focus":true},{"text":"0.25（費用2）","focus":true},"0.75"]},{"label":"B","cells":["0",{"text":"0.25（費用0）","focus":true},"0.25"]},{"label":"列の合計","cells":["0.50","0.50","1.00"]}]} caption="枠を付けた3マスが最小費用の運び方。AからYへ送る0.25にだけ費用がかかる。" />
+
+全費用は0.50×0＋0.25×2＋0.25×0＝0.50です。BからXへ余分に送ると、同じ量だけAからYにも余分に送る必要があり、費用が増えます。この行・列の制約があるので、両単語が同じ一語を自分の最近傍として自由に使う方式と結果が異なります。
+
+## 実際のモデルは語の重みと距離をどこから作る？
+
+著者はIDFで単位の重要度を決め、全体を正規化して重みにします。コーパス内で頻出する語が長い文を支配しにくくなります。文脈化した表現から単位間の距離を作り、輸送費が小さいほど二つの文の分布が近いと評価します。候補がm単位、参照がn単位なら距離と輸送量はいずれもm×nです。著者は単語と連続する語のまとまりを使う条件なども比較しています。
+
+## 何を確認したのか
+
+論文は翻訳、要約、画像説明、データからの文章生成で、人の判定にどの程度対応するかを調べました。WMT 2017の翻訳評価では英語への7言語対を扱います。評価対象、比較するシステム、参照が違えば相関も動きます。距離が小さくても、否定語一つの違いや数字の誤りを見落とす可能性があり、原文の事実が保たれているかは別途点検が必要です。

@@ -1,0 +1,37 @@
+---
+uid: "paper:unita-eval-sacrebleu"
+kind: "paper"
+title: "SacreBLEUはモデルを動かさずに変わる評価条件をどう固定したか"
+description: "同じピリオドを一語に含めるか独立させるかで一致数が変わる。得点を再計算できる条件の記録へつなぐ。"
+domains: ["evaluation","tokenization"]
+aliases: ["sacrebleu","A Call for Clarity in Reporting BLEU Scores"]
+year: 2018
+originalTitle: "A Call for Clarity in Reporting BLEU Scores"
+authors: "Matt Post"
+version: "Proceedings of the Third Conference on Machine Translation: Research Papers 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/W18-6319/"}
+identifiers: ["doi:10.18653/v1/W18-6319","acl:W18-6319","arxiv:1804.08771"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A Call for Clarity in Reporting BLEU Scores","url":"https://aclanthology.org/W18-6319.pdf","locator":"§2–3、Table 2、tokenization・case・reference processingの比較"}]
+prerequisites: ["paper:unita-eval-bleu"]
+related: [{"id":"lesson:data-evaluation","reason":"比較条件として何を固定するか見直す"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ「BLEU 25」なのに別の結果になる
+
+候補文を一度保存して固定しても、用いた参照訳、前処理、区切り方、平滑化などを変えれば採点が動きます。SacreBLEUが扱った中心は生成モデルの改善ではなく、比較のたびに基準側が動く問題です。著者は共有されたテストセットと統一した処理を用い、実行条件を得点と一緒に表示する道具を提案しました。
+
+## 候補と参照の境界の違いを目で追う
+
+<EvaluationMarks axes={["採点に入る候補単語","参照単語","unigram一致"]} rows={[{"label":"揃えて分割","cells":["bus ｜ .","bus ｜ .",{"text":"2 / 2","focus":true}]},{"label":"参照だけ空白分割","cells":["bus ｜ .","bus.","0 / 2"]}]} caption="同じ表記bus.について片側だけ句読点を別Tokenにすると一致が消えるという教育例。原論文報告の1.8点を再現する実験ではない。" />
+
+この表は違いを目立たせた一文のunigramです。コーパス全体では各文をまたいで計数を足し、各次数の値に長さ補正が加わります。元の候補から空白を取ったり、既に分割した文字列へもう一度分割をかけたりすると別の入力になります。評価器が正規の参照と分割設定を管理すれば、モデル出力の変更だけを比較しやすくなります。
+
+## 再現に必要なものを得点と一緒に渡す
+
+論文は同じ翻訳出力でも、調べた一般的な構成の間で最大1.8 BLEUの差を報告しました。差分が1点の研究を並べるときに、モデル由来の差か評価器の差かを確認する必要があります。テストセット名・言語方向・参照数・tokenizer・大小文字・版を復元できる記述に加え、可能なら候補出力も保持します。
+
+同じ署名で一致する得点は同じ設定での計算を確認する材料です。それだけでは候補文が同じ意味か、評価対象が実運用の分布を代表するかは分かりません。SacreBLEUの後のバージョンの既定値を2018年の挙動と同一視せず、どの版で得たかも記録します。

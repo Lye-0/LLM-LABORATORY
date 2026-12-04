@@ -1,0 +1,40 @@
+---
+uid: "paper:unita-eval-comet"
+kind: "paper"
+title: "COMETは翻訳の原文をどのように採点へ戻すか"
+description: "原文、候補訳、参照訳を別々に表現し、その差と組み合わせを人の品質判断へ写す。"
+domains: ["evaluation","representations"]
+aliases: ["comet","COMET: A Neural Framework for MT Evaluation"]
+year: 2020
+originalTitle: "COMET: A Neural Framework for MT Evaluation"
+authors: "Ricardo Rei, Craig Stewart, Ana C. Farinha, Alon Lavie"
+version: "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.213/"}
+identifiers: ["doi:10.18653/v1/2020.emnlp-main.213","acl:2020.emnlp-main.213","arxiv:2009.09025"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"COMET: A Neural Framework for MT Evaluation","url":"https://aclanthology.org/2020.emnlp-main.213.pdf","locator":"§2–4、Estimator・Translation Ranking、人手評価とWMT 2019 Metrics"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unita-eval-bleurt","reason":"参照と候補から学ぶ評価器との入力の違い"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 参照訳に近いだけで、原文の意味を守ったと言える？
+
+原文の数値が「15」で、参照訳が「十五」、候補訳が「50」だったとします。同じ訳文側だけでなく、原文にも接地して比較できれば、誤りを説明する追加の手掛かりがあります。COMETは多言語エンコーダを利用し、原文s・候補h・参照rの関係から人の翻訳評価を予測する枠組みです。
+
+## 三つの文を一つの回帰器へどう渡す？
+
+教育例で対応する文ベクトルの一成分をs＝0.8、h＝0.6、r＝0.7と仮定します。
+<EvaluationMarks axes={["候補との絶対差","候補との要素積"]} rows={[{"label":"原文 s＝0.8","cells":["|0.6−0.8|＝0.2","0.6×0.8＝0.48"]},{"label":"参照 r＝0.7","cells":["|0.6−0.7|＝0.1","0.6×0.7＝0.42"]}]} caption="1成分での演算例。実際には各文の埋め込みベクトルについて差と積を計算する。これらの数をそのまま最終スコアとして足す規則ではない。" />
+
+Estimatorでは、候補・参照の表現と、候補対原文・候補対参照の差や積をつなぎ、学習する層へ渡します。原文と翻訳文は異なる言語なので、共有の多言語表現を使う意義があります。別のTranslation Rankingの構成は人が良いとした候補と劣る候補の順序を教師として扱います。各候補に直接連続値を当てる設定とは、何を教師にしているかが違います。
+
+## 人が付けた順序との一致はどの粒度か
+
+著者らはDirect Assessmentなど複数の人手評価形式を用い、WMT 2019 Metricsの比較などで当時の指標を上回る人評価との相関を報告しました。一文一文の優劣と、多数の文を平均したシステム全体の順位では誤差の影響が異なります。タスク・言語対・人手信号・COMETの重みを指定します。
+
+最新の同名ツールには参照を使わないモデルもありますが、ここで比較しているのは2020年の原論文の構成です。原文を入力したことだけでは、数字や否定の誤りを常に取り出せるとは言えません。原文の数値だけを反転するなど、意図した誤りを作った小試験も役立ちます。
+
+Table 2のWMT19 DARR・独→英では順位の一致を測るKendall型のτがCOMET-RANKで0.202、既定のBERTScoreで0.190です。同じ表の露→英では0.180と0.221で順序が変わります。言語対を外した一つの順位にはできません。

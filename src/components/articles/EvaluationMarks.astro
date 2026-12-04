@@ -1,0 +1,14 @@
+---
+interface Cell { text: string; focus?: boolean }
+interface Props { axes: string[]; rows: { label: string; cells: (string | Cell)[] }[]; caption: string }
+const { axes, rows, caption } = Astro.props;
+---
+<figure><div class="scroller" tabindex="0" role="region" aria-label={caption}>
+  <table><thead><tr><td></td>{axes.map(axis=><th scope="col">{axis}</th>)}</tr></thead>
+  <tbody>{rows.map(({label,cells})=><tr><th scope="row">{label}</th>{cells.map(cell=><td class:list={{active:typeof cell==='object' && cell.focus}}>{typeof cell==='string'?cell:cell.text}</td>)}</tr>)}</tbody></table>
+</div><figcaption>{caption}</figcaption></figure>
+<style>
+  .scroller{width:100%;overflow:auto} table{width:100%;border-spacing:.2rem;font-variant-numeric:tabular-nums}
+  td,th{text-align:center;min-width:2.8rem;padding:.45rem .35rem}th:first-child{text-align:start}
+  td{background:var(--surface);border:1px dashed var(--line)}td.active{border:2px solid var(--accent);font-weight:650;color:var(--accent)}
+</style>

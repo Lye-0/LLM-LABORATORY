@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-conditional-score-directions"
+kind: "technology"
+title: "生成モデルの採点で条件と正解を入れ替える"
+description: "入力と評価対象を交換し、同じ二文でも両方向の採点値が一致しない理由を計算する。"
+domains: ["evaluation"]
+aliases: ["directional generation score","方向付き生成スコア"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-bartscore","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"BARTScore: Evaluating Generated Text as Text Generation","url":"https://proceedings.neurips.cc/paper/2021/file/e4d2b6e6fdeca3e60e0f1a62fee3d9dd-Paper.pdf","locator":"§3、生成方向とscoreの定義"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## AとBが似ているなら順番を交換できる？
+
+「A空港は雪で閉鎖」と「空港が閉鎖」は内容を共有します。しかし、詳しい説明から短い要約を推測することと、要約から「雪」という原因を復元することは違う問いです。採点用のEncoder–Decoderへ条件文を入れ、もう一方を正解の出力系列として尤度を調べると、方向ごとに違う値が生まれます。
+
+<EvaluationMarks axes={["最初の正解Token","次の正解Token","対数の平均"]} rows={[{"label":"詳細→短文","cells":[{"text":"0.8","focus":true},{"text":"0.5","focus":true},"−0.458"]},{"label":"短文→詳細","cells":[{"text":"0.8","focus":true},{"text":"0.1","focus":true},"−1.263"]}]} caption="説明のため出力をどちらも2 Tokenにした仮定値。2番目の確率は最初の正解Tokenを入力済みの条件。" />
+
+前者は ln(0.8×0.5)/2 ≈ −0.458、後者は ln(0.8×0.1)/2 ≈ −1.263。積は文が長いだけでも小さくなりやすいため、この例では予測させたToken数で割ります。Decoder入力を一つずらし、各位置で正解IDの対数確率を拾います。Paddingは有効Token数に含めません。
+
+## 両方向を平均する前に何が失われるか考える
+
+二方向を同じ重みで平均すれば −0.861 です。同じ平均でも、一方だけが極端に低い場合と両方が中程度の場合を区別できなくなります。原文の内容を候補から復元できるかを調べたいなら二方向を別に表示し、参照や原文のどちらを条件にしたかを記録します。採点者のモデルにとって自然な続きを測る点は、事実の真偽を直接検証する操作と異なります。

@@ -1,0 +1,39 @@
+---
+uid: "paper:unita-eval-chrf"
+kind: "paper"
+title: "chrFは同じ語幹を含む二つの綴りをどれだけ近く評価するか"
+description: "文字を窓に通して連続部分の一致を数え、単語単位では失われる部分一致と、再現率を重くする効果を確かめる。"
+domains: ["evaluation","tokenization"]
+aliases: ["chrf","chrF: character n-gram F-score for automatic MT evaluation"]
+year: 2015
+originalTitle: "chrF: character n-gram F-score for automatic MT evaluation"
+authors: "Maja Popović"
+version: "Proceedings of the Tenth Workshop on Statistical Machine Translation 2015 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/W15-3049/"}
+identifiers: ["doi:10.18653/v1/W15-3049","acl:W15-3049"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"chrF: character n-gram F-score for automatic MT evaluation","url":"https://aclanthology.org/W15-3049.pdf","locator":"§2–4、文字1〜6-gram、WMT12–14のsystem/segment-level評価"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-eval-meteor","reason":"語幹を辞書で対応させる方法と区別する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 語の境界を決めずに訳文を比べられるか
+
+屈折や複合語のある言語では、一文字だけ違う二語を単語単位の完全不一致にしてしまう場合があります。chrFはToken IDではなく文字の連続列を使い、複数の長さのn-gramの精度と再現率からF値を作ります。学習するモデルや形態素解析器を必要としないので、参照訳と候補の二つの文字列から計算が始まります。
+
+## 語全体を一票とした場合と比較する
+
+教育用に参照をcats、候補をcatとし、ここだけ文字bigramに制限します。
+
+<EvaluationMarks axes={["ca","at","ts"]} rows={[{"label":"参照 cats","cells":[{"text":"1","focus":true},{"text":"1","focus":true},"1"]},{"label":"候補 cat","cells":[{"text":"1","focus":true},{"text":"1","focus":true},"0"]}]} caption="窓幅2を一文字ずつ動かす。候補の2個はどちらも一致し、参照の末尾tsが欠ける。" />
+
+適合率Pは2/2＝1、再現率Rは2/3。β＝1なら2PR/(P＋R)＝0.8です。β＝3で再現率を強く見る場合は10PR/(9P＋R)≒0.690。残っていない末尾に、より厳しい値がつきます。実際のchrFでは複数次数を使うので、この一つの窓だけの値と区別します。
+
+## どの比較なら言語をまたげる？
+
+著者はWMT12・13・14の機械翻訳で文字6-gramまで使う指標のシステムレベル相関を調べ、WMT14ではセグメント単位でF1と再現率寄りのF3も人の評価と比べました。言語資源が少ない条件でも計算可能という特長と、人間評価との相関がどの言語対でも一定かという問いは別です。
+
+例えば異なる意味の語が似た綴りを共有すれば、文字一致は高くなります。逆に同義の別表記で文字列が異なると低くなります。文字の正規化、空白、大文字小文字、βと最大次数を固定し、言い換えの妥当性は別の物差しと突き合わせます。

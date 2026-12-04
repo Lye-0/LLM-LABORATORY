@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-coqa"
+kind: "paper"
+title: "CoQAの短い答えはなぜ本文からそのまま抜けないことがあるか"
+description: "対話の自由形式回答と根拠を対にし、抽出する範囲と回答の言い換えを区別する。"
+domains: ["evaluation","data"]
+aliases: ["coqa","CoQA: A Conversational Question Answering Challenge"]
+year: 2018
+originalTitle: "CoQA: A Conversational Question Answering Challenge"
+authors: "Siva Reddy, Danqi Chen, Christopher D. Manning"
+version: "Transactions of the Association for Computational Linguistics 2019 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/Q19-1016/"}
+identifiers: ["doi:10.1162/tacl_a_00266","acl:Q19-1016"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"CoQA: A Conversational Question Answering Challenge","url":"https://aclanthology.org/Q19-1016.pdf","locator":"§2–6、7領域の対話、rationale、抽出・生成と人手のF1"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-quac","reason":"質問者の情報と回答形式が異なる対話型QAを比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「兄弟は何人？」の答えを文章のどこから取る？
+
+架空の物語が「兄のケンと妹のユイは毎朝一緒に走る」と書いているとします。「走るのは何人？」に対する「二人」は自然な答えですが、この文字列は本文にありません。CoQAは質問と自然な短い回答に加えて、回答の根拠になった本文の範囲も収録します。この二つを分けることで、抜き出して終わる質問と推論・言い換えを必要とする質問を同じ対話内で扱えます。
+
+<EvaluationMarks axes={["質問","回答の根拠","返す語句"]} rows={[{"label":"第1ターン","cells":["誰が走る？",{"text":"兄のケンと妹のユイ","focus":true},"ケンとユイ"]},{"label":"第2ターン","cells":["何人？",{"text":"同じ二つの名前","focus":true},"二人"]},{"label":"第3ターン","cells":["いつ？",{"text":"毎朝","focus":true},"毎朝"]}]} caption="独自例。根拠の文字列、過去の問い、生成する答えがそれぞれ別の情報を担う。" />
+
+## 根拠を当てても、回答が合うとは限らない
+
+数え方を誤れば正しい名前の範囲を選んでも「三人」を返します。逆に、直前の問いから答えを推測して本文を読まず「二人」を返すこともできます。著者は抜き出しと生成を組み合わせる系や履歴を使う系を評価し、回答の語の一致を人の回答と比較しました。この評価値は、モデルが注目した根拠の正しさを直接測るものではありません。
+
+## 同じ文体だけで訓練・評価しない
+
+著者は約8,000対話・127,000問を7領域から収集し、学習で見る領域と評価のみの領域を含めました。報告時の最良システムのF1は65.4%、人は88.8%で、差は23.4ポイントです。語の重なりを基にしたF1なので、正しい言い換えでも表記の違いが得点に残ります。新しい言語や長い対話への転移はこの差から直接決まりません。

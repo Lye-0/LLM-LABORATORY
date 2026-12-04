@@ -1,0 +1,39 @@
+---
+uid: "paper:unita-eval-bartscore"
+kind: "paper"
+title: "BARTScoreで「どちらの文章からどちらを予測するか」を選ぶ"
+description: "Encoderへ与える文章とDecoderが採点する文章の向きを交換し、条件付き確率が表す問いを追う。"
+domains: ["evaluation"]
+aliases: ["bartscore","BARTScore: Evaluating Generated Text as Text Generation"]
+year: 2021
+originalTitle: "BARTScore: Evaluating Generated Text as Text Generation"
+authors: "Weizhe Yuan, Graham Neubig, Pengfei Liu"
+version: "Advances in Neural Information Processing Systems 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2021/hash/e4d2b6e6fdeca3e60e0f1a62fee3d9dd-Abstract.html"}
+identifiers: ["arxiv:2106.11520"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"BARTScore: Evaluating Generated Text as Text Generation","url":"https://proceedings.neurips.cc/paper/2021/file/e4d2b6e6fdeca3e60e0f1a62fee3d9dd-Paper.pdf","locator":"§3–5、式1、生成方向、Table 1以降の観点別評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-comet","reason":"学習した回帰器を使う評価と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 要約器の出力を、別の生成モデルが読み直す
+
+記事を要約するシステムが「大雨で列車が停止した」と答えました。人の参照要約との一致のほかに「元記事を読んだモデルが、この答えを書くのは自然か」という問いを立てられます。BARTScoreは、すでに学習されたEncoder–DecoderモデルBARTを文章の採点者として使います。評価時には採点したい文を一語ずつモデルに予測させます。
+
+## 方向を入れ替えると採点対象が変わる
+
+<EvaluationMarks axes={["Encoderが読む","Decoderへ順に与える正解","確かめる観点"]} rows={[{"label":"原文→候補","cells":[{"text":"記事","focus":true},{"text":"システムの要約","focus":true},"記事から候補を支持できるか"]},{"label":"参照→候補","cells":["人の要約","システムの要約","候補を参照から言いやすいか"]},{"label":"候補→参照","cells":["システムの要約","人の要約","参照の内容が候補から言いやすいか"]}]} caption="左列が条件、中央列が確率を測る文章。右列はその方向を使う動機であり、真偽の保証ではない。" />
+
+教育例でDecoderが正解2 Tokenへ順に0.5、0.25の確率を割り当てたとします。自然対数で長さ平均をとれば、(ln 0.5＋ln 0.25)/2 ≈ −1.040です。確率を掛けた0.125は長さに依存するため、何で集計するかをそろえます。2番目では1番目の正解Tokenを条件に使います。文章を自由生成させて一致を数える操作は不要です。原論文の式1はTokenごとの重みを含みます。
+
+## 生成モデルに何が加わったか
+
+著者は学習済みBARTをそのまま使う条件に加え、要約や言い換えのデータによる調整、自然言語のプロンプトを条件に追加する方法を検討しました。各方向やモデル変種がどの観点の人手判定と合うかを比較し、16データセット・7観点にまたがる22評価設定のうち16設定で当時の比較法と同等以上の結果を報告しました。正解率16/22という意味ではなく、人の評価との対応についての設定単位の集計です。
+
+## 高い点でも読み直すべき箇所
+
+よくある自然な言い回しには、内容が誤っていても高い確率が付く可能性があります。原文→候補で採点した一つの値から、抜けた情報や反対の方向のスコアを決定できません。出典との一致や網羅性など、知りたい観点を先に決めて入力方向と参照を選びます。
