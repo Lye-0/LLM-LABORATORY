@@ -347,6 +347,7 @@
 論文	専用	interpretability	2023	paper:sae	Sparse Autoencoderはニューロンをどんな辞書で読み替えるのか	/papers/sae/	https://arxiv.org/pdf/2309.08600v3
 論文	専用	interpretability	2025	paper:sae-benchmark	SAEBenchは、同じ活性を復元する二つの辞書をどう見分けるか	/papers/sae-benchmark/	https://proceedings.mlr.press/v267/karvonen25a.html
 論文	専用	evaluation	2026	paper:sae-evaluation-reliability	SAEの得点が0.01上がったとき、辞書が改善したと言えるか	/papers/sae-evaluation-reliability/	https://arxiv.org/html/2605.18229v1
+論文	専用	normalization	2019	paper:scalenorm-radius	ScaleNormは、隠れ状態の向きを保って何を学習するのか	/papers/scalenorm-radius/	https://aclanthology.org/2019.iwslt-1.17.pdf
 論文	専用	compression	2022	paper:smoothquant	SmoothQuantは外れ値の難しさをどちらへ移すのか	/papers/smoothquant/	https://arxiv.org/pdf/2211.10438v7
 論文	専用	foundations	2017	paper:softmax-output-rank	語彙が多いとき、幅の小さい出力層はどんな分布を作れないか	/papers/softmax-output-rank/	https://arxiv.org/pdf/1711.03953v4
 論文	専用	foundations	2016	paper:sparsemax-projection	合計を1にしながら、いくつかのAttention重みをちょうど0にする	/papers/sparsemax-projection/	https://proceedings.mlr.press/v48/martins16.html
@@ -851,13 +852,18 @@
 論文	専用	evaluation	2023	paper:unitc-train-conformallm	正しい文章を一つ以上含むまで、LLMの候補集合をどう作るか	/papers/unitc-train-conformallm/	https://arxiv.org/pdf/2306.10193v2
 論文	専用	evaluation	2022	paper:unitc-train-conformalrisk	Conformal Risk Controlは、正解を含んだか以外の損失をどう抑えるか	/papers/unitc-train-conformalrisk/	https://arxiv.org/pdf/2208.02814v4
 論文	専用	optimization	2020	paper:unitc-train-der	Dark Experience Replayは、昔の正解ラベルのほかに何を保存するか	/papers/unitc-train-der/	https://arxiv.org/pdf/2004.07211v2
+論文	専用	optimization	2019	paper:unitc-train-effectiven	クラスの件数をそのまま逆数にせず、有効サンプル数で重み付けする理由	/papers/unitc-train-effectiven/	https://arxiv.org/pdf/1901.05555v1
 論文	専用	optimization	2026	paper:unitc-train-entropykd	EOPDは、先生も迷っている位置でどの信号を増やすか	/papers/unitc-train-entropykd/	https://arxiv.org/pdf/2603.07079v3
+論文	専用	optimization	2025	paper:unitc-train-eslm	ESLMは、文章を先に選ぶことと、その中のTokenを選ぶことをどう組み合わせるか	/papers/unitc-train-eslm/	https://arxiv.org/pdf/2505.19893v2
 論文	専用	optimization	2016	paper:unitc-train-ewc	EWCは、前の課題で大事だった重みをどれだけ動かすか	/papers/unitc-train-ewc/	https://arxiv.org/pdf/1612.00796v2
 論文	専用	optimization	2021	paper:unitc-train-fishmerge	Fisher Mergingは、なぜ重みごとに平均の比率を変えるか	/papers/unitc-train-fishmerge/	https://arxiv.org/pdf/2111.09832v2
+論文	専用	optimization	2017	paper:unitc-train-focalloss	Focal Lossは、簡単な背景の数が多すぎる問題をどう抑えるか	/papers/unitc-train-focalloss/	https://arxiv.org/pdf/1708.02002v2
+論文	専用	data	2025	paper:unitc-train-freqpretrain	語彙を大きくしたとき、どの単語が全体損失を押し下げるか	/papers/unitc-train-freqpretrain/	https://arxiv.org/pdf/2508.15390v3
 論文	専用	optimization	2026	paper:unitc-train-functionaltsv	F-TSVは、重みでは直交する二つの方向をなぜ入力上で測り直すか	/papers/unitc-train-functionaltsv/	https://arxiv.org/pdf/2611.35082v1
 論文	専用	optimization	2017	paper:unitc-train-gem	GEMは新しい課題の勾配をどこへ曲げるか	/papers/unitc-train-gem/	https://arxiv.org/pdf/1706.08840v6
 論文	専用	optimization	2023	paper:unitc-train-gkd	GKDは、生徒が参照訳から外れた後に何を教師から学ぶか	/papers/unitc-train-gkd/	https://arxiv.org/pdf/2306.13649v3
 論文	専用	optimization	2025	paper:unitc-train-llmmergestudy	合成モデルの「成功」は、元モデルと最良の専門家のどちらを超えたことか	/papers/unitc-train-llmmergestudy/	https://arxiv.org/pdf/2511.21437v2
+論文	専用	optimization	2020	paper:unitc-train-logitadjust	頻出クラスへの偏りを、なぜlogitから対数頻度を引いて調整できるか	/papers/unitc-train-logitadjust/	https://arxiv.org/pdf/2007.07314v2
 論文	専用	optimization	2016	paper:unitc-train-lwf	Learning without Forgettingは、昔の入力がないとき何を教師にするか	/papers/unitc-train-lwf/	https://arxiv.org/pdf/1606.09282v3
 論文	専用	optimization	2023	paper:unitc-train-minillm	MiniLLMは、生徒が高く見積もった悪い続きをどう罰するか	/papers/unitc-train-minillm/	https://arxiv.org/pdf/2306.08543v6
 論文	専用	evaluation	2026	paper:unitc-train-nonmonorisk	損失が単調に下がらないとき、リスクの保証に何を使えるか	/papers/unitc-train-nonmonorisk/	https://arxiv.org/pdf/2602.20151v1
@@ -866,6 +872,7 @@
 論文	専用	evaluation	2020	paper:unitc-train-precal	BERTの自信は、学習した分野を離れても信頼できるか	/papers/unitc-train-precal/	https://arxiv.org/pdf/2003.07892v3
 論文	専用	evaluation	2020	paper:unitc-train-raps	RAPSは、正解を含む予測集合が大きくなりすぎるのをどう抑えるか	/papers/unitc-train-raps/	https://arxiv.org/pdf/2009.14193v5
 論文	専用	architectures	2022	paper:unitc-train-rebasin	Git Re-Basinは、同じ働きをするニューロンをどう揃えるか	/papers/unitc-train-rebasin/	https://arxiv.org/pdf/2209.04836v6
+論文	専用	optimization	2024	paper:unitc-train-rhoone	Rho-1は、難しいTokenのうち何を学習目標に残すか	/papers/unitc-train-rhoone/	https://arxiv.org/pdf/2404.07965v4
 論文	専用	optimization	2026	paper:unitc-train-rklguarantees	教師の一語の確率と語彙全体を知ることは、いつ違うのか	/papers/unitc-train-rklguarantees/	https://arxiv.org/pdf/2610.30844v2
 論文	専用	optimization	2016	paper:unitc-train-seqkd	系列蒸留では、教師が選んだ「一文」をどうやって次語の教師に変えるか	/papers/unitc-train-seqkd/	https://arxiv.org/pdf/1606.07947v4
 論文	専用	optimization	2022	paper:unitc-train-soup	Model Soupsは、複数の予測器を一つの重みへどうまとめるか	/papers/unitc-train-soup/	https://arxiv.org/pdf/2203.05482v3
@@ -906,6 +913,37 @@
 論文	専用	representations	2021	paper:unitc-vocab-unktransfer	未知文字をまとめてUNKにしてしまう多言語モデルの入口を作り直す	/papers/unitc-vocab-unktransfer/	https://aclanthology.org/2021.emnlp-main.800.pdf
 論文	専用	foundations	2018	paper:unitc-vocab-vmfout	次語を語彙IDではなく単位球上の方向として予測する	/papers/unitc-vocab-vmfout/	https://arxiv.org/pdf/1812.04616
 論文	専用	tokenization	2024	paper:unitc-vocab-zett	ZeTTで、初めて渡すTokenizerの埋め込み表をその場で作る	/papers/unitc-vocab-zett/	https://arxiv.org/pdf/2405.07883
+論文	専用	position	2024	paper:unitd-struct-contextual-count	単語数ではなく、区切りや対象語だけを数えて位置を作るCoPE	/papers/unitd-struct-contextual-count/	https://arxiv.org/pdf/2405.18719v2
+論文	専用	compression	2026	paper:unitd-struct-forward-free-pruning	入力を一度も流さず、重みの関係から削る層を選ぶと何が見える？	/papers/unitd-struct-forward-free-pruning/	https://arxiv.org/pdf/2609.09883v2
+論文	専用	position	2024	paper:unitd-struct-fourier-position	一成分対に一つの周波数を割り当てるだけで、学習した信号を説明できる？	/papers/unitd-struct-fourier-position/	https://arxiv.org/pdf/2412.17739v4
+論文	専用	compression	2019	paper:unitd-struct-head-mask-sensitivity	Headを一つずつ止めると、同じ数のHeadでも役割は同じか	/papers/unitd-struct-head-mask-sensitivity/	https://arxiv.org/pdf/1905.10650v3
+論文	専用	position	2026	paper:unitd-struct-headwise-rope	Headによって、同じ周波数・同じ注意の鋭さを使うべきか	/papers/unitd-struct-headwise-rope/	https://arxiv.org/pdf/2607.19363v3
+論文	専用	compression	2023	paper:unitd-struct-llm-pruner-dependency	一個のニューロンを削ると、別のどの重み行・列も削る必要がある？	/papers/unitd-struct-llm-pruner-dependency/	https://arxiv.org/pdf/2305.11627v3
+論文	専用	compression	2024	paper:unitd-struct-minitron-family	一つの15Bモデルから複数サイズを作る費用を、どこから数える？	/papers/unitd-struct-minitron-family/	https://arxiv.org/pdf/2407.14679v2
+論文	専用	compression	2023	paper:unitd-struct-mlp-fluctuation-pruning	MLPの成分を削るとき、平均的な出力をバイアスで補えるか	/papers/unitd-struct-mlp-fluctuation-pruning/	https://arxiv.org/pdf/2312.11983v1
+論文	専用	position	2023	paper:unitd-struct-nope-algorithmic	位置ベクトルを足さないDecoderでも順序を利用できる理由	/papers/unitd-struct-nope-algorithmic/	https://arxiv.org/pdf/2305.19466v2
+論文	専用	position	2024	paper:unitd-struct-nope-sharpness	NoPEで文脈を伸ばすと、なぜ一つの重要語に集中しにくくなる？	/papers/unitd-struct-nope-sharpness/	https://arxiv.org/pdf/2404.12224v2
+論文	専用	compression	2026	paper:unitd-struct-pruning-objective-search	「不要な層」の順位は、何を保存したいかで入れ替わる？	/papers/unitd-struct-pruning-objective-search/	https://arxiv.org/pdf/2604.24938v3
+論文	専用	position	2023	paper:unitd-struct-randomized-position-ids	短い訓練列のまま、離れた位置番号に出会わせる	/papers/unitd-struct-randomized-position-ids/	https://arxiv.org/pdf/2305.16843v1
+論文	専用	position	2026	paper:unitd-struct-rope-dependency-width	拾いたい依存が広いほど遅い回転が合う、という条件を調べる	/papers/unitd-struct-rope-dependency-width/	https://arxiv.org/pdf/2607.07678v1
+論文	専用	position	2025	paper:unitd-struct-rope-retrieval-dimensions	遠くにある同じ内容を検索するとき、速く回る次元が使いにくい理由	/papers/unitd-struct-rope-retrieval-dimensions/	https://arxiv.org/pdf/2502.11276v1
+論文	専用	position	2026	paper:unitd-struct-rove-value-rotation	照合の点数だけでなく、受け取るValueの向きにも距離を持たせる	/papers/unitd-struct-rove-value-rotation/	https://arxiv.org/pdf/2606.11275v2
+論文	専用	compression	2023	paper:unitd-struct-sheared-llama	目標の形に切りそろえた後、学び直すデータの割合も調整する	/papers/unitd-struct-sheared-llama/	https://arxiv.org/pdf/2310.06694v2
+論文	専用	compression	2024	paper:unitd-struct-shortgpt-block-influence	Transformerブロックの入口と出口が似る層から丸ごと外す	/papers/unitd-struct-shortgpt-block-influence/	https://arxiv.org/pdf/2403.03853v3
+論文	専用	compression	2024	paper:unitd-struct-slicegpt-rotation	座標を回してからまるごと一方向を落とすSliceGPT	/papers/unitd-struct-slicegpt-rotation/	https://arxiv.org/pdf/2401.15024v2
+論文	専用	compression	2019	paper:unitd-struct-specialized-head-gates	翻訳モデルの専門化したHeadは、疎なゲートを学習すると最後まで残るか	/papers/unitd-struct-specialized-head-gates/	https://arxiv.org/pdf/1905.09418v2
+論文	専用	position	2020	paper:unitd-struct-untied-position	単語と絶対位置を足してから内積を取ると、どんな交差項が生まれる？	/papers/unitd-struct-untied-position/	https://arxiv.org/pdf/2006.15595v4
+論文	専用	systems	2024	paper:unitd-systems-coat	COATで、Adamの履歴をFP8の使いやすい範囲へ写してから保存する	/papers/unitd-systems-coat/	https://arxiv.org/pdf/2410.19313
+論文	専用	systems	2025	paper:unitd-systems-fp4all	FP4訓練で、ForwardとBackwardの丸め方を変える理由	/papers/unitd-systems-fp4all/	https://arxiv.org/pdf/2505.19115
+論文	専用	systems	2018	paper:unitd-systems-fp8chunk	8bitの積を足すとき、小さい加算項はどこで消える？	/papers/unitd-systems-fp8chunk/	https://arxiv.org/pdf/1812.08011
+論文	専用	systems	2022	paper:unitd-systems-fp8formats	FP8の8 bitを指数と仮数のどちらに配る？	/papers/unitd-systems-fp8formats/	https://arxiv.org/pdf/2209.05433
+論文	専用	systems	2023	paper:unitd-systems-fp8lm	FP8-LMで、行列積の入力から勾配・状態・通信へ8bitを広げる	/papers/unitd-systems-fp8lm/	https://arxiv.org/pdf/2310.18313
+論文	専用	systems	2024	paper:unitd-systems-fp8trillion	長いFP8学習でSwiGLUの外れ値が遅れて現れるのはなぜか	/papers/unitd-systems-fp8trillion/	https://arxiv.org/pdf/2409.12517
+論文	専用	systems	2023	paper:unitd-systems-microscale	Microscalingで、一つの指数を小さなブロック全体に共有する	/papers/unitd-systems-microscale/	https://arxiv.org/pdf/2310.10537
+論文	専用	systems	2026	paper:unitd-systems-mpadam	M+Adamで、足しても丸め落ちる重みと、掛けてもゼロから動けない重みを更新する	/papers/unitd-systems-mpadam/	https://arxiv.org/pdf/2607.10611
+論文	専用	systems	2026	paper:unitd-systems-pretrainmx	MXFP4のどこで学習が崩れるかを、三つの行列積から切り分ける	/papers/unitd-systems-pretrainmx/	https://arxiv.org/pdf/2605.09825
+論文	専用	systems	2026	paper:unitd-systems-quartet2	Quartet IIで、4bitの勾配推定の平均とばらつきを同時に考える	/papers/unitd-systems-quartet2/	https://arxiv.org/pdf/2601.22813
+論文	専用	systems	2025	paper:unitd-systems-unitfp8	µnit Scalingで、訓練の前からFP8に適した値の尺度を設計する	/papers/unitd-systems-unitfp8/	https://arxiv.org/pdf/2502.05967
 論文	専用	foundations	2019	paper:wide-linearized-training	初期重みで接線を引くだけで、学習後の予測をどこまで追えるか	/papers/wide-linearized-training/	https://arxiv.org/pdf/1902.06720
 論文	専用	foundations	2021	paper:width-aware-transfer	小さいモデルで選んだ学習率を、幅の大きなモデルへどう移すか	/papers/width-aware-transfer/	https://arxiv.org/pdf/2203.03466v2
 論文	専用	position	2022	paper:xpos-length-extrapolation	xPosは回転したQとKの内積に、距離の減衰をどう作るか	/papers/xpos-length-extrapolation/	https://aclanthology.org/2023.acl-long.816.pdf
@@ -988,6 +1026,7 @@
 技術事典	専用	evaluation	—	technology:paired-bootstrap	同じ質問集合で得たモデル間の差に幅を付ける	/reference/technologies/paired-bootstrap/	—
 技術事典	専用	systems	—	technology:pipeline-bubble	パイプライン並列の空き時間を図で読む	/reference/technologies/pipeline-bubble/	—
 技術事典	専用	inference	—	technology:prefix-caching	接頭辞Cacheを別の要求で安全に使い回せる範囲	/reference/technologies/prefix-caching/	—
+技術事典	専用	normalization	—	technology:radial-tangent-gradients	ベクトルを正規化すると、どの方向の勾配が残るか	/reference/technologies/radial-tangent-gradients/	—
 技術事典	専用	external	—	technology:reciprocal-rank-fusion	Reciprocal Rank Fusionで異なる検索器の順位を合わせる	/reference/technologies/reciprocal-rank-fusion/	—
 技術事典	専用	inference	—	technology:repetition-penalty	反復ペナルティは正負のLogitsにどう作用する？	/reference/technologies/repetition-penalty/	—
 技術事典	専用	evaluation	—	technology:retrieval-mrr	検索の最初の正解と、正解文書の回収率を分ける	/reference/technologies/retrieval-mrr/	—
@@ -1221,13 +1260,18 @@
 技術事典	専用	evaluation	—	technology:unitc-train-confidence-resolution	同じ正解率でも、確率による点数と校正誤差は何を区別するか	/reference/technologies/unitc-train-confidence-resolution/	—
 技術事典	専用	evaluation	—	technology:unitc-train-conformal-order	適合予測の分位点では、なぜnでなくn+1を掛けるのか	/reference/technologies/unitc-train-conformal-order/	—
 技術事典	専用	evaluation	—	technology:unitc-train-coverage-vs-size	予測集合の被覆率と、役に立つ絞り込みを別々に測る	/reference/technologies/unitc-train-coverage-vs-size/	—
+技術事典	専用	optimization	—	technology:unitc-train-effective-frequency-limit	クラス頻度の「逆数」と「有効数の逆数」はどこで差が開くか	/reference/technologies/unitc-train-effective-frequency-limit/	—
 技術事典	専用	optimization	—	technology:unitc-train-episodic-reservoir	容量Kのメモリで、ずっと前の例にも同じ保存確率を与える	/reference/technologies/unitc-train-episodic-reservoir/	—
+技術事典	専用	optimization	—	technology:unitc-train-focal-gradient	予測確率から作った損失の倍率は、勾配も同じ倍率にするか	/reference/technologies/unitc-train-focal-gradient/	—
 技術事典	専用	optimization	—	technology:unitc-train-forgetting-matrix	忘却量は、あるタスクの過去最高値と最終値からどう測るか	/reference/technologies/unitc-train-forgetting-matrix/	—
 技術事典	専用	optimization	—	technology:unitc-train-functional-update-energy	同じ大きさの重み差分でも、入力に対する変化が違うのはなぜか	/reference/technologies/unitc-train-functional-update-energy/	—
 技術事典	専用	optimization	—	technology:unitc-train-loss-interpolation-barrier	重みを結ぶ線の途中に損失の壁があるかを測る	/reference/technologies/unitc-train-loss-interpolation-barrier/	—
 技術事典	専用	optimization	—	technology:unitc-train-merge-coordinate-alignment	重み行列を交換するとき、どの軸を一緒に動かすか	/reference/technologies/unitc-train-merge-coordinate-alignment/	—
 技術事典	専用	optimization	—	technology:unitc-train-prefix-occupancy	正しい次語を教える接頭辞は、どの頻度で生徒に現れるか	/reference/technologies/unitc-train-prefix-occupancy/	—
+技術事典	専用	optimization	—	technology:unitc-train-selected-loss-denominator	選んだTokenの損失を、元の位置数と採用位置数のどちらで割るか	/reference/technologies/unitc-train-selected-loss-denominator/	—
 技術事典	専用	optimization	—	technology:unitc-train-sequence-kl-chain	系列KLを次語KLに分けると、どのモデルの履歴で平均するか	/reference/technologies/unitc-train-sequence-kl-chain/	—
+技術事典	専用	optimization	—	technology:unitc-train-token-mask-backprop	Tokenの損失をゼロにした位置へ、なぜ勾配が戻るのか	/reference/technologies/unitc-train-token-mask-backprop/	—
+技術事典	専用	data	—	technology:unitc-train-word-loss-decomposition	平均損失の改善を、頻出語と希少語の寄与へ分ける	/reference/technologies/unitc-train-word-loss-decomposition/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-character-search-carry	ストリーミング分割で、最後に出たIDをすぐ確定してよいか	/reference/technologies/unitc-vocab-character-search-carry/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-conditional-normalizer	文脈ごとの正規化定数は、どこに消えるのか	/reference/technologies/unitc-vocab-conditional-normalizer/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-encoding-collision-floor	同じ入力列に潰れた二つの表記は、どこまで識別できる？	/reference/technologies/unitc-vocab-encoding-collision-floor/	—
@@ -1243,6 +1287,21 @@
 技術事典	専用	tokenization	—	technology:unitc-vocab-roundtrip-canonicality	Token列の往復変換で、正準性を検査する	/reference/technologies/unitc-vocab-roundtrip-canonicality/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-sphere-density-vocab-mass	球面の方向密度から、どの語が選ばれるかまでの距離	/reference/technologies/unitc-vocab-sphere-density-vocab-mass/	—
 技術事典	専用	tokenization	—	technology:unitc-vocab-target-support-gradient	予測確率が0の正解語にも、学習信号は届く？	/reference/technologies/unitc-vocab-target-support-gradient/	—
+技術事典	専用	compression	—	technology:unitd-struct-cosine-skip-blindspot	ブロックの入出力の向きが似ていても、重要な差はどこに残る？	/reference/technologies/unitd-struct-cosine-skip-blindspot/	—
+技術事典	専用	compression	—	technology:unitd-struct-family-cost-baseline	小型モデル一つを作る費用と、モデル系列すべての費用を分ける	/reference/technologies/unitd-struct-family-cost-baseline/	—
+技術事典	専用	position	—	technology:unitd-struct-fractional-index-lookup	文脈のカウントが1.25なら、位置表の何行を読む？	/reference/technologies/unitd-struct-fractional-index-lookup/	—
+技術事典	専用	compression	—	technology:unitd-struct-head-mask-weight-shapes	Headを無効にした実験を、小さい投影行列へ移すには？	/reference/technologies/unitd-struct-head-mask-weight-shapes/	—
+技術事典	専用	position	—	technology:unitd-struct-mask-induced-index	因果マスクだけで位置の手掛かりが生まれる場合と生まれない場合	/reference/technologies/unitd-struct-mask-induced-index/	—
+技術事典	専用	compression	—	technology:unitd-struct-mean-compensation-covariance	二つの成分を同時に消して平均で補ったら、誤差は足し算になる？	/reference/technologies/unitd-struct-mean-compensation-covariance/	—
+技術事典	専用	position	—	technology:unitd-struct-position-cross-terms	位置ベクトルを足したときに生じる四つの内積を、一項ずつ読む	/reference/technologies/unitd-struct-position-cross-terms/	—
+技術事典	専用	compression	—	technology:unitd-struct-projection-basis-surgery	残差の座標を回したまま隣接する重みを直さないと何が壊れる？	/reference/technologies/unitd-struct-projection-basis-surgery/	—
+技術事典	専用	position	—	technology:unitd-struct-relative-value-frame	Valueを回したまま足す場合と、Queryの座標系へ戻す場合を比べる	/reference/technologies/unitd-struct-relative-value-frame/	—
+技術事典	専用	position	—	technology:unitd-struct-rotary-chord-distance	周波数を半分にしたとき、隣の位置との距離は厳密に半分か	/reference/technologies/unitd-struct-rotary-chord-distance/	—
+技術事典	専用	systems	—	technology:unitd-systems-binade-ulp	浮動小数点の刻みは、2のべき乗をまたぐとどう変わるか	/reference/technologies/unitd-systems-binade-ulp/	—
+技術事典	専用	systems	—	technology:unitd-systems-chunk-sum-swamping	長い内積で小さい項が累積から消えたかを調べる	/reference/technologies/unitd-systems-chunk-sum-swamping/	—
+技術事典	専用	systems	—	technology:unitd-systems-group-scale-outlier	大きい一要素が、同じブロックの小さい活性を消す条件	/reference/technologies/unitd-systems-group-scale-outlier/	—
+技術事典	専用	systems	—	technology:unitd-systems-linear-backward-precision	同じLinear層の三つの積で、丸め誤差がどのTensorへ戻るか	/reference/technologies/unitd-systems-linear-backward-precision/	—
+技術事典	専用	systems	—	technology:unitd-systems-unbiased-update-spread	平均が同じ低精度の更新を、二乗誤差でも比べる	/reference/technologies/unitd-systems-unbiased-update-spread/	—
 技術事典	専用	optimization	—	technology:warmup-schedule	ウォームアップと減衰を更新回数で読む	/reference/technologies/warmup-schedule/	—
 技術事典	既存教材参照	inference	—	topic:engines	推論エンジンとツール	/topics/engines/	—
 技術事典	既存教材参照	systems	—	topic:formats	モデルの保存形式	/topics/formats/	—
