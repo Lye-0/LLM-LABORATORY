@@ -1,0 +1,12 @@
+---
+const rows = [
+  ['元の入力', '2', '3', '5'],
+  ['供給側の入力', '7', '1', '8'],
+  ['第1変数だけ交換', '7 ← 供給側', '3 ← 元の入力', '10'],
+];
+---
+<figure><table><caption>二つの変数の和を返す教育用の因果モデル</caption>
+  <thead><tr><th>実行</th><th>左の変数</th><th>右の変数</th><th>出力</th></tr></thead>
+  <tbody>{rows.map((r,i)=><tr class:list={[{swap:i===2}]}><th>{r[0]}</th>{r.slice(1).map(x=><td>{x}</td>)}</tr>)}</tbody>
+</table><figcaption>交換の教師値10は元の答え5とも供給側の答え8とも異なる。どちらの入力の何を移したかを色つきの行で読める。</figcaption></figure>
+<style>figure{margin:1.5rem 0;overflow-x:auto}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:700;margin-bottom:.7rem}th,td{text-align:left;padding:.55rem;border-bottom:1px solid currentColor}.swap{background:color-mix(in srgb,currentColor 10%, transparent)}figcaption{margin-top:.7rem}</style>

@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-distributed-alignment
+kind: paper
+title: DASはどの向きの成分を別入力から移すのか
+description: 隠れ状態を直交回転して一部を交換し、元の座標へ戻すまでを2次元で追う。
+domains: [interpretability, representations]
+aliases: ["distributed-alignment"]
+year: 2023
+originalTitle: "Finding Alignments Between Interpretable Causal Variables and Distributed Neural Representations"
+authors: "Atticus Geiger, Zhengxuan Wu, Christopher Potts, Thomas Icard, Noah D. Goodman"
+version: "arXiv、参照版 arXiv v4"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2303.02536v4"}
+identifiers: ['arxiv:2303.02536']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-subspace-illusion","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"Finding Alignments Between Interpretable Causal Variables and Distributed Neural Representations","url":"https://arxiv.org/pdf/2303.02536v4","locator":"DAS algorithm、distributed representations、interchange intervention accuracy"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの概念が斜めの方向にあったら
+
+ニューロンを1個ずつ取り替える探索では、二成分に均等に広がる変数を丸ごと移せない。DASは対応を探す際にモデル自体を固定し、直交変換など対応側のパラメータを学習する。回転後の指定範囲だけを供給側の値に替え、残りを元の入力から引き継ぐ。
+
+<Formula tex={String.raw`h'=h+uu^\top(s-h),\qquad \|u\|=1`} />
+
+教育例で h=(1,1)、s=(3,1)、u=(1,1)/√2 とする。差 (2,0) の方向uへの射影は (1,1)。交換後は (2,2) であり、元の座標のどちらかを置き換えた値とは異なる。u方向の成分は供給側と一致し、直交方向は元のままである。
+
+## 対応をどう選び、どこで検証するか
+
+高水準モデルが予測する介入後の正解を使い、交換後の出力が合うように向きを調整する。著者は個別のニューロン集合を総当たりする探索が見落とした分散表現を捉える例を示した。学習していない入力対でも評価し、介入前から正解だった件数と分けると対応の意味が明瞭になる。それでも出力を操作できる向きが自然な入力で常用されるかは、別の対照を要する。

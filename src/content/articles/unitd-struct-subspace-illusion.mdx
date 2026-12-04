@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-subspace-illusion
+kind: paper
+title: 出力を操れる方向は、自然な計算でも使われているか
+description: 部分空間への移植が普段は静かな経路を作動させる反例を考える。
+domains: [interpretability, representations]
+aliases: ["subspace-illusion"]
+year: 2023
+originalTitle: "Is This the Subspace You Are Looking for? An Interpretability Illusion for Subspace Activation Patching"
+authors: "Aleksandar Makelov, Georg Lange, Neel Nanda"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2311.17030v2"}
+identifiers: ['arxiv:2311.17030']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-hidden-pathway-diagnostic","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"Is This the Subspace You Are Looking for? An Interpretability Illusion for Subspace Activation Patching","url":"https://arxiv.org/pdf/2311.17030v2","locator":"数学的反例、IOI、事実想起とrank-1編集"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 介入の成功に潜む別解
+
+ある特徴を入れ替えると期待した答えになる。それでも、その特徴が通常の入力でその場所から読まれているとは限らない。射影は複数の元座標を混ぜるため、入力差にはなかった成分まで作れる。
+
+<Formula tex={String.raw`s-h=(2,0),\quad u=(1,1)/\sqrt2,\quad uu^\top(s-h)=(1,1)`} />
+
+教育例で、自然な入力の第2成分は常にゼロ、下流は第2成分が正のときだけ別経路を使うとする。差を丸ごと移すと第2成分は0のまま。斜めの方向だけ動かすと1になり、休んでいた経路が応答する。期待した出力が出ても介入時にだけ成立する説明かもしれない。
+
+## 反例を実モデルで検査する
+
+著者は数理例のほか、間接目的語の識別と事実想起で、部分空間パッチが同様の誤認を招き得ることを示した。rank-1編集がうまくいく場所と、もともと知識を使う場所が一致しない問題にも接続する。個々の介入が誤りという結論ではない。介入後の下流経路の変化を自然な対照例と比べる理由を与える。

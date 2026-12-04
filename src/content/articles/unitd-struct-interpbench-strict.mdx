@@ -1,0 +1,36 @@
+---
+uid: paper:unitd-struct-interpbench-strict
+kind: paper
+title: InterpBenchは既知の回路を残したまま重みを学習する
+description: 対象回路の交換テストと、回路外を交換しても挙動が変わらないテストを組み合わせる。
+domains: [interpretability, representations]
+aliases: ["interpbench-strict"]
+year: 2024
+originalTitle: "InterpBench: Semi-Synthetic Transformers for Evaluating Mechanistic Interpretability Techniques"
+authors: "Rohan Gupta, Iván Arcuschin, Thomas Kwa, Adrià Garriga-Alonso"
+version: "NeurIPS 2024 Datasets and Benchmarks、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2407.14494v3"}
+identifiers: ['arxiv:2407.14494']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-interchange-training","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"InterpBench: Semi-Synthetic Transformers for Evaluating Mechanistic Interpretability Techniques","url":"https://arxiv.org/pdf/2407.14494v3","locator":"SIIT、TracrとIOI、回路発見評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## プログラムから作った重みと学習した重みの間
+
+手で組んだ回路は正解を知れるが、重みが疎で見つけやすい。ふつうに学習すると重みは自然になるが、どの回路が正解かが分からなくなる。InterpBenchでは、回路の入出力以外に介入したときの制約もつけて学習する。
+
+|入れ替える部位|教師として期待する結果|
+|---|---|
+|指定回路の変数|対応する高水準変数を交換した答え|
+|回路の外の候補部位|元の入力の答え|
+
+足し算例で元の答え5、供給側から左の値を移した答え10なら、回路内の交換には10を教える。回路外のある部位を交換して8になった場合は、通常の入出力5を正しく出せていても訓練信号が生じる。この追加の制約がStrict IITである。
+
+## 発見器はどの正解と比較したか
+
+著者はTracrで得た対象回路を保持しながらネットワークを学習し、間接目的語識別のようなより大きな回路にも適用した。こうして作成したモデルで既存の回路発見手法を比較した。訓練対象の介入で一致したことと、任意の自然言語モデルの全経路が特定できたことは異なる。対象ノードの粒度と採点する辺の集合を揃える必要もある。

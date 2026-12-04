@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-ravel-disentanglement
+kind: paper
+title: RAVELで「属性だけを移せたか」を二方向から測る
+description: 一つの属性を変更する能力と、別の属性を保つ能力を同じ介入で調べる。
+domains: [interpretability, representations]
+aliases: ["ravel-disentanglement"]
+year: 2024
+originalTitle: "RAVEL: Evaluating Interpretability Methods on Disentangling Language Model Representations"
+authors: "Jing Huang, Zhengxuan Wu, Christopher Potts, Mor Geva, Atticus Geiger"
+version: "ACL 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2402.17700v2"}
+identifiers: ['arxiv:2402.17700']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-distributed-alignment","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"RAVEL: Evaluating Interpretability Methods on Disentangling Language Model Representations","url":"https://arxiv.org/pdf/2402.17700v2","locator":"RAVEL、cause/isolation metrics、Llama2-7B"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 変更したい答えと保ちたい答えを先に決める
+
+教育例として、都市Aの国はX・言語はL、都市Bの国はY・言語はMとする。Aの内部表現のうち「国」に対応すると仮定した成分だけBから移す。国を問う答えがYになっても、都市そのものをBへ丸ごと置換しているなら同じ結果になる。そこで言語の質問もする。言語がLに保たれていれば、属性の分離を支持するもう一つの証拠がある。
+
+|介入後の回答例|国の変更|言語の保存|
+|---|---|---|
+|Y・M|成功|失敗|
+|X・L|失敗|成功|
+|Y・L|成功|成功|
+
+## 二つの軸を使って表現を探す
+
+RAVELは複数の実体と属性を使い、変更を起こす評価と他属性を保つ評価を組み合わせる。著者のMDASは複数の因果基準を目的に含め、分散した成分の対応を学ぶ。Llama2-7Bを対象とした比較でMDASが有利だった。元から属性の答えを知らない組では、介入の成否と知識の有無が混ざる。どの実体対・質問表現・測定対象で結果を得たかと合わせて読む。

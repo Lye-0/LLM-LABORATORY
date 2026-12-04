@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-attribute-isolation-grid
+kind: technology
+title: 一つの属性を変えた時、別の属性が残った割合を読む
+description: 変更と保持の二つの指標から、両方に成功した事例数を読み誤らない。
+domains: [interpretability, representations]
+aliases: ["attribute-isolation-grid"]
+status: published
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-ravel-disentanglement","reason":"原典で介入の設計と評価指標を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2402.17700","locator":"因果介入と解釈手法の検証"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+ある実体の国の情報だけを別の実体から移す。100対で国を変えられたのが80対、言語を元どおり保てたのが70対だとする。この二つの割合だけでは「両方できた対」は決まらない。
+
+<Formula tex={String.raw`\max(0,80+70-100)\le |C\cap I|\le \min(80,70)`} />
+
+国と言語で失敗が重ならなければ50件、言語の成功がすべて国の成功に含まれれば70件。平均75%も積56%も、両方成功した実測値ではない。二つの質問を同じ対で評価した表を保存すれば同時達成率を計算できる。異なる母集団の質問を使う場合は、その違いも明記する。

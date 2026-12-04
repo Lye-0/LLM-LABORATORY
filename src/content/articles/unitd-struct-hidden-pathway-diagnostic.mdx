@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-hidden-pathway-diagnostic
+kind: paper
+title: 期待した答えが別経路から出たことを検出できるか
+description: 通常入力では静かな経路を実際に埋め込み、介入の診断指標を正解つきで評価する。
+domains: [interpretability, representations]
+aliases: ["hidden-pathway-diagnostic"]
+year: 2026
+originalTitle: "Right Answer, Wrong Mechanism: Detecting Pernicious Divergence in Causal Interventions"
+authors: "Beiming Liu, Minjie Chen"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2609.39243v2"}
+identifiers: ['arxiv:2609.39243']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-subspace-illusion","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"Right Answer, Wrong Mechanism: Detecting Pernicious Divergence in Causal Interventions","url":"https://arxiv.org/pdf/2609.39243v2","locator":"§4–7、HPC、in-range pathwayの限界"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 成功した介入の中に、仕込んだ近道を混ぜる
+
+介入後に正しいラベルが返った場合だけを集めても、それが普段の計算を使ったかは分からない。著者はGPT-2 smallのタスクに、自然なベンチマーク入力では静かな人工経路を植えた。介入のあとでこの経路を使ったかを、モデルの構成から調べられる。
+
+## 介入場所からの距離と、下流で仕事をした成分
+
+教育例で常にゼロのユニットが、介入した時だけ3を出し、最終スコアへ2倍で書くとする。出力差7のうち、このユニットを通常範囲のゼロへ戻して6が失われれば、その変更が効いた証拠になる。HPCは自然な実行で同じ出力を取る場合の範囲へ下流ユニットを制限し、介入の決定がどれだけ失われるかを調べる。入力の近傍距離だけを測る方法と異なり、どの段階で決定が壊れたかを検査する。
+
+## 何を検出できなかったか
+
+72条件・100,800介入の人工経路実験で、介入地点の距離指標のAUROCは.35–.47。単一ユニットの通常範囲を外れる経路でHPCは.99以上だったが、全ユニットが個別の範囲内に留まるケースでは失敗した。自然なモデルで未知の経路を同じ率で見つけられるという測定ではない。複数ユニットの同時パターンが自然かという問いが残る。
