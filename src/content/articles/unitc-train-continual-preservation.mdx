@@ -1,0 +1,25 @@
+---
+uid: "comparison:unitc-train-continual-preservation"
+kind: "comparison"
+title: "昨日の課題を忘れにくくするには、入力・出力・重みの何を残すか"
+description: "同じ分類器の翌日の更新を、古い入力へのアクセスと保存できる情報をそろえて比較する。"
+domains: ["optimization","representations"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-ewc","reason":"終了時の座標感度"},{"id":"paper:unitc-train-synintel","reason":"学習軌道の寄与"},{"id":"paper:unitc-train-gem","reason":"タスク別勾配"},{"id":"paper:unitc-train-agem","reason":"平均した参照勾配"},{"id":"paper:unitc-train-lwf","reason":"新入力での旧応答"},{"id":"paper:unitc-train-der","reason":"保存時のロジット"},{"id":"paper:unitc-train-tinyreplay","reason":"小さなメモリから再学習"}]
+sources: [{"title":"Dark Experience for General Continual Learning","url":"https://arxiv.org/pdf/2004.07211","locator":"§2–4、Table 2"},{"title":"Gradient Episodic Memory","url":"https://arxiv.org/pdf/1706.08840","locator":"§3、タスク別勾配制約"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 昨日A/Bを見分けたモデルへ、今日C/Dの例が届いた
+
+新しい例に合わせて重みを更新すると、古い例の決定境界も動きます。何を手元に残すかで、今日の訓練で観測できる誤差が違います。過去の例を無制限に再訓練できる場合と、個人情報や容量の理由で旧入力そのものを保持できない場合を区別します。
+
+<Matrix corner="方法" rows={["EWC / SI","LwF","ER","DER / DER++","GEM / A-GEM"]} columns={["引き継ぐもの","今日の入力","保とうとする量"]} cells={[["旧重み・重要度","新例","重要な座標の値"],["旧モデルの応答を新例上で取得","新例","新例に対する旧予測"],["旧入力とラベル","新例と保存例","保存例の正解"],["旧入力と過去ロジット（++はラベルも使う）","新例と保存例","保存時に近い出力"],["旧入力とラベル","新例と保存例","旧メモリの損失を増やしにくい方向"]]} emphasis={[[2],[2],[2],[2],[2]]} caption="共通の逐次分類問題。各手法が実際に観測する情報を比較したもので、異なる論文の精度順位を並べたものではない。" />
+
+もし昨日の例がAをまだ最大と予測できていて、過去はA/Bロジットが(3,2)、今は(3,−2)なら、argmaxの正否は同じでもロジット二乗差は16です。ERの分類損失とDERの出力差は違う方向に働くことがあります。一方、新しい例Cしか使えないLwFでは、その昨日の例の値そのものを調べられません。EWCは昨日の例への点数を直接測る代わりに、重みのずれを座標別に罰します。
+
+末尾で検証したい量は、保存例の損失だけではありません。昨日の未使用テスト例での精度、新しいC/Dの精度、学習区間をまたぐ忘却量を通して比較します。さらに保存する例数に加え、ロジットの幅、パラメータ別の統計、過去タスク別の逆伝播回数も計算予算に含めると、実用上可能な選択肢が変わります。

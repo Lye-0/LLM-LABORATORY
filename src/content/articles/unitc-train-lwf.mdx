@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-train-lwf"
+kind: "paper"
+title: "Learning without Forgettingは、昔の入力がないとき何を教師にするか"
+description: "新しい画像を古い分類器に先に通し、その応答を保ちながら別のラベルを学習する二つの経路を追う。"
+domains: ["optimization","representations"]
+aliases: ["lwf","Learning without Forgetting"]
+year: 2016
+originalTitle: "Learning without Forgetting"
+authors: "Zhizhong Li, Derek Hoiem"
+version: "arXiv v3を参照。IEEE TPAMI 2018（オンライン2017）掲載。初回投稿年で分類"
+identifiers: ["arxiv:1606.09282"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1109/TPAMI.2017.2773081"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-der","reason":"旧入力とそのロジットを保存できる場合"}]
+sources: [{"title":"Learning without Forgetting","url":"https://arxiv.org/pdf/1606.09282v3","locator":"§3、Algorithm 1、Table 1。初出は2016年"},{"title":"IEEE TPAMI 2018（オンライン2017） 掲載記録","url":"https://doi.org/10.1109/TPAMI.2017.2773081","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 鳥の種類を追加したいが、元の画像セットをもう使えない
+
+共有する画像ネットの前半に、もとの物体を分類する出力と新しい鳥の種類を分類する出力を付けることを考えます。新しいラベルだけで前半を更新すると、古い出力の受け取る特徴が変わります。Learning without Forgettingは新しい訓練画像を**更新前**のネットにも通し、その画像上の旧タスクの応答を保存します。
+
+<Matrix corner="同じ新画像" rows={["更新前","更新中・旧ヘッド","更新中・新ヘッド"]} columns={["出すもの","比較先"]} cells={[["旧クラス 犬0.25・鳥0.75","保存する"],["旧クラス 犬0.55・鳥0.45","当時の0.25/0.75"],["新クラス スズメ0.6・ツバメ0.4","真のラベル スズメ"]]} emphasis={[[],[1],[1]]} caption="教育例。新クラスの正解がスズメでも、旧クラスの正解ラベルを人手で用意したわけではない。" />
+
+新ヘッドでは正解IDとの分類損失、旧ヘッドでは温度でなだらかにした旧応答と現在の分布との蒸留損失を使います。どちらからも共有部へ勾配が届き、特徴を変更できる一方、古い分類器の基準が急に変わるのを抑えます。古いネットを新入力のラベル付けのために使った後は、過去画像全体を訓練に混ぜる必要はありません。
+
+## 新しい画像だけで旧機能を保てる範囲
+
+二つのモデルが新データ上では同じ値を返しても、そこから遠い旧データ上で一致するとは限りません。鳥の写真をすべて手書き数字に替えれば、旧物体分類のふるまいを十分に試せないかもしれません。原論文のAlexNetでImageNetからCUBへ移るTable 1(a)ではLwFの旧/新の指標が54.7/57.7、通常の微調整の行はLwFに対して−3.8/−0.7と表記されました。表の差分値を絶対精度と取り違えないようにします。ImageNetからMNISTへ移した対照も調べており、両方の性能を保持できるかは新旧タスクの距離に依存します。

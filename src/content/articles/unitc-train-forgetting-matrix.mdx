@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-forgetting-matrix"
+kind: "technology"
+title: "忘却量は、あるタスクの過去最高値と最終値からどう測るか"
+description: "学習後の時点を行、評価タスクを列に置き、最後の平均精度・忘却・後方転移を別々に計算する。"
+domains: ["optimization","representations"]
+aliases: ["backward transfer","forgetting matrix"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-gem","reason":"原論文のACCとBWTを見る"},{"id":"paper:unitc-train-tinyreplay","reason":"過去最高精度から測るforgetting"}]
+sources: [{"title":"Gradient Episodic Memory for Continual Learning","url":"https://arxiv.org/pdf/1706.08840","locator":"§2、ACC / BWT / FWT"},{"title":"On Tiny Episodic Memories in Continual Learning","url":"https://arxiv.org/pdf/1902.10486","locator":"評価指標とTable 1"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## タスクAは、学習を終えたときより一度良くなり、その後また下がった
+
+一つのモデルがA、B、Cを順に学び、各区切りで固定の各テストセットを評価します。訓練直後のAは80点、Bを学んだあとAが90点、CのあとAが75点なら、直後からの変化は−5点、過去最高からの低下は15点です。二つの数は同じ失敗を測っていません。
+
+<Matrix corner="学習済みの最後" rows={["A","B","C"]} columns={["テストA","テストB","テストC"]} cells={[["80","—","—"],["90","70","—"],["75","65","85"]]} emphasis={[[],[0],[0,1,2]]} caption="時点を行、対象タスクを列とする教育例。未習タスクの測定を省略したためforward transferはこの表だけからは計算できない。" />
+
+最終平均精度は (75+65+85)/3=75点。忘却を「最終時点より前の最高値−最終値」と定義し、以前の課題を等重みで平均すると [(90−75)+(70−65)]/2=10点です。GEMの後方転移BWTは「最後−当該タスクを学習した直後」を過去課題で平均するので [(75−80)+(65−70)]/2=−5点。途中の正の転移を見落とすと、単に負号が逆だと誤解します。
+
+実験では課題IDを推論時に渡したか、全クラスから選ばせたか、テスト集合の大きさで重み付けしたかを併記します。過去最高より後でさらに改善した場合の負のforgettingを0に切る定義もあるため、研究間を比べるときは式を先にそろえます。

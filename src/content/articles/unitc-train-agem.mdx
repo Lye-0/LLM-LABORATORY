@@ -1,0 +1,40 @@
+---
+uid: "paper:unitc-train-agem"
+kind: "paper"
+title: "A-GEMが過去の勾配を一つにまとめると、どの制約が消えるか"
+description: "平均勾配を使う解析的な射影を計算し、課題別に制約するGEMと同じ点で比べる。"
+domains: ["optimization","foundations"]
+aliases: ["agem","Efficient Lifelong Learning with A-GEM"]
+year: 2018
+originalTitle: "Efficient Lifelong Learning with A-GEM"
+authors: "Arslan Chaudhry, Marc'Aurelio Ranzato, Marcus Rohrbach, Mohamed Elhoseiny"
+version: "arXiv v2を参照。ICLR 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1812.00420"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf/68b34388f383ea8919ffc158ee58a351da811add.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-gem","reason":"過去の各課題を別々に保護する制約と比べる"}]
+sources: [{"title":"Efficient Lifelong Learning with A-GEM","url":"https://arxiv.org/pdf/1812.00420v2","locator":"§3–4、Appendix D、Table 2"},{"title":"ICLR 2019 掲載記録","url":"https://openreview.net/pdf/68b34388f383ea8919ffc158ee58a351da811add.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import GradientHalfPlane from '../../components/articles/GradientHalfPlane.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 過去に課題を100個学んでいたら、毎ステップすべて見直すのか
+
+課題ごとの制約を作るGEMは、過去タスクが増えるほど各参照勾配の計算・保持が重くなります。A-GEMは過去の複数タスクの保存例からミニバッチを一つ取り、一回の逆伝播で参照勾配rを計算します。現在の勾配gとこの一本を比べるため、衝突した場合の射影を解析的に書けます。
+
+<GradientHalfPlane averaged />
+
+## 平均で合意しても、一つのタスクは悪化し得る
+
+旧課題の例の勾配が (1,0) と (0,1) で等しい重みなら r=(0.5,0.5)。新しい勾配 (−1,2) との内積は+0.5で、編集せずそのまま通します。旧課題1との内積は−1なので、−ηgを適用すればその損失には増加方向です。課題ごとの条件なら(0,2)へ変えた同じ例で、平均を守る代価を読めます。
+
+<Formula tex={String.raw`g'=g-\frac{g^\top r}{r^\top r}\,r\quad(g^\top r<0)`} />
+
+例えば g=(−3,1) では内積−1、rの二乗長0.5なので、(−3,1)+2×(0.5,0.5)=(−2,2)。確かにrとの内積は0になり、元のgのうちrに垂直な成分を残します。参照勾配がゼロなら内積も負にならず、この分母で割る分岐に入りません。
+
+原論文は過去課題への一回の提示を想定した効率と精度を測定し、GEMに対して約100倍の高速化・約10分の1のメモリという実験条件を報告しました。Appendix DのTable 2では記憶している訓練例上の最悪課題の忘却にGEMの利点が出る条件も示しています。数値の比率はGPUやタスク数によらない理論倍率ではなく、参照バッチの例が偏るとどのタスクの勾配が強く反映されるかも変わります。
