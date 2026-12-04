@@ -1,0 +1,39 @@
+---
+uid: paper:acdc-circuit-discovery
+kind: paper
+title: ACDCは予測を保つ経路を、どの辺を外して探すのか
+description: 一つのHead全体を消す介入と、一つの下流入力への寄与を置換する介入を比べ、KLの増分から残す辺を決める。
+domains: [interpretability, representations]
+aliases: [ACDC, automated circuit discovery, edge patching]
+year: 2023
+originalTitle: 'Towards Automated Circuit Discovery for Mechanistic Interpretability'
+authors: 'Arthur Conmy, Augustine Mavor-Parker, Aengus Lynch, Stefan Heimersheim, Adrià Garriga-Alonso'
+version: 'NeurIPS 2023掲載版、arXiv初投稿2023年4月。'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://proceedings.neurips.cc/paper_files/paper/2023/hash/34e1dbe95d34d7ebaf99b9bcaeb5b2be-Abstract-Conference.html'}
+identifiers: ['arxiv:2304.14997']
+status: published
+experiment: not-run
+prerequisites: ['technology:activation-patching']
+related: [{id: 'paper:eval-ioi', reason: '人名の予測を支える経路に介入した実験へ戻る'}]
+sources: [{title: 'ACDC 掲載版', url: 'https://proceedings.neurips.cc/paper_files/paper/2023/hash/34e1dbe95d34d7ebaf99b9bcaeb5b2be-Abstract-Conference.html', locator: '§2–4、Algorithm 1、Greater-Than回路とリセットモデルの対照'}]
+---
+
+import AcdcEdgeSelection from '../../components/articles/AcdcEdgeSelection.astro';
+
+## Headが必要だと分かれば、その役割は決まる？
+
+同じAttention Headの出力が、ある層では別HeadのKeyを作る入力に、別の層ではMLPの入力に寄与します。Head全体を止めると両方の経路が変わります。ACDCではモデルを送信側・受信側のノードとそれらの辺に分け、特定の振る舞いを保つためにどの接続が必要か、出力に近い側から順に調べます。対象は元の学習済みモデルの計算です。
+
+正しい予測を引き出す入力と、それに対応して手掛かりを変えた入力を用意します。後者の実行で得た活性を保存し、除いた辺では、前者の実行時にもその保存値を受信側へ渡します。他の受信側へ送る同じノードの値は別に扱えます。元モデルの出力分布と置換後の分布の距離を、複数の入力ペアで平均します。
+
+## どのスコアを前後で比較する？
+
+<AcdcEdgeSelection />
+
+図の数値は教育例です。すでにいくつかの辺を除いた回路で、元モデルとの平均KLが0.010とします。B→Rの置換を追加すると0.013。増加は0.003で閾値0.010未満なので、以後もB→Rを除きます。次にA→Rまで置換したら0.036となり増加は0.023。今回の置換を取り消します。基準は毎回ゼロに戻さず、直前までに採用した回路でのKLを使います。
+
+この方式では二つの辺が似た働きをしていれば、先に試した方が不要と判定されることがあります。検査順や閾値、置換に使う入力を変えた対照を取り、抽出した回路を別の入力でも試す必要があります。得られた部分グラフに「年号の上二桁を読む」などの解釈を与える作業も別に残ります。
+
+## 何を自動化できた？
+
+著者は既に人手で調べられた振る舞いを対象に検査しました。GPT-2 SmallのGreater-Than課題では、約32,000の候補辺から68本を選び、選ばれた辺は人手の回路に含まれ、既知の5種の部品を回収しました。これは既知回路の全辺を回収した割合が100%という測定ではありません。比較するグラフの粒度、再現したい予測分布、課題を変えれば、同じモデルから異なる経路が得られます。

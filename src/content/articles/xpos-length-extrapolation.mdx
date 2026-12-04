@@ -1,0 +1,42 @@
+---
+uid: paper:xpos-length-extrapolation
+kind: paper
+title: xPosは回転したQとKの内積に、距離の減衰をどう作るか
+description: QueryとKeyに逆向きの倍率を掛けると位置差だけが残る。短い訓練列と長い評価列で、位置変換とブロックマスクの役割を分ける。
+domains: [position, attention]
+aliases: [xPos, LEX Transformer, attention resolution]
+year: 2022
+originalTitle: 'A Length-Extrapolatable Transformer'
+authors: 'Yutao Sun, Li Dong, Barun Patra, Shuming Ma, Shaohan Huang, Alon Benhaim, Vishrav Chaudhary, Xia Song, Furu Wei'
+version: 'ACL 2023掲載版。arXiv初投稿は2022年12月20日。'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://aclanthology.org/2023.acl-long.816/'}
+identifiers: ['arxiv:2212.10554','doi:10.18653/v1/2023.acl-long.816']
+status: published
+experiment: not-run
+prerequisites: ['technology:rotary-position']
+related: [{id: 'paper:arch-roformer', reason: '二つの回転行列から距離の回転を導く'}]
+sources: [{title: 'A Length-Extrapolatable Transformer 掲載版', url: 'https://aclanthology.org/2023.acl-long.816.pdf', locator: '§3・Fig. 3、§4 Tables 2–5、PG22'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import XposEnvelope from '../../components/articles/XposEnvelope.astro';
+
+## 訓練時より遠いKeyが初めて現れたら？
+
+RoPEは成分対ごとにQとKを回し、その内積に位置差を反映します。しかし回転は周期的で、遠い位置で角度が再び近づくこともあります。短い列で学習したときに見なかった距離まで、回転から得る寄与が同じ振幅で続きます。著者は近接した距離のAttentionスコアを見分ける尺度をattention resolutionと呼び、長さを延ばしたときにも距離の区別を保つ設計を調べました。
+
+## 二つの絶対位置の倍率から、なぜ距離だけが残る？
+
+一つの成分対だけを取り出し、1位置進んだときの倍率を a（0より大きく1以下）と書きます。論文の次元別の減衰率と基準長をこのaにまとめます。位置mのQueryを回した後でaのm乗、位置nのKeyを回した後でaの−n乗を掛けます。内積を取れば、回転成分の寄与全体にaの位置差乗が掛かります。
+
+<Formula tex={String.raw`(a^m R_mq)^\top(a^{-n}R_nk)=a^{m-n}q^\top R_{n-m}k,\qquad m\ge n`} />
+
+<XposEnvelope />
+
+図の距離3を例に、Query位置を5、Key位置を2から、それぞれ8、5へずらしてみます。どちらも倍率の積は0.8³＝0.512。同じ位置差なら絶対位置をずらしても同じです。内積が負なら減衰でゼロへ近づいて数値は上がり得るので、位置ごとの最終Softmax確率が必ず遠方ほど小さくなるという性質ではありません。他の成分対やTokenの内容も足し合わされます。
+
+## 訓練と推論で何を変えた？
+
+LEX Transformerでは位置変換に加え、長い入力を評価する際にブロック単位の因果Attentionを使います。訓練中は短い列で通常の因果マスクを使い、推論時には文脈を重なる形で区切り、重なったK/Vを再利用します。xPosは許された組に付けるスコアを変え、マスクは候補として許す組を変えます。
+
+著者は訓練長1,024でPG22を評価しました。Table 4ではLEXのPPLは長さ1,024で26.59、8,192で24.89。回転を除く条件ではそれぞれ37.11、34.50でした。Table 2の長文での他モデルとの差には推論マスクも関わるため、位置変換の効果を見るには同じ論文内の要素を外す比較を読む必要があります。この設定のPPLは、長い文書から任意の記号を完全に取り出せる確率を測った値ではありません。

@@ -1,0 +1,42 @@
+---
+uid: paper:eap-integrated-gradients
+kind: paper
+title: EAP-IGはどの入力の勾配で、回路の辺を順位付けするか
+description: 一点で傾きが消える例を5点で検算し、既知回路との重なりと予測を保つ性能を分けて評価する。
+domains: [interpretability, evaluation]
+aliases: [EAP-IG, edge attribution patching, integrated gradients, faithfulness]
+year: 2024
+originalTitle: 'Have Faith in Faithfulness: Going Beyond Circuit Overlap When Finding Model Mechanisms'
+authors: 'Michael Hanna, Sandro Pezzelle, Yonatan Belinkov'
+version: 'arXiv v2。2024年3月初投稿。'
+publication: {type: 'プレプリント', review: '査読状況未確認', evidence: 'https://arxiv.org/abs/2403.17806v2'}
+identifiers: ['arxiv:2403.17806']
+status: published
+experiment: not-run
+prerequisites: ['paper:acdc-circuit-discovery', 'lesson:autograd']
+related: [{id: 'technology:activation-patching', reason: '実際の置換実験と一次近似の意味を比べる'}]
+sources: [{title: 'Have Faith in Faithfulness 第2版', url: 'https://arxiv.org/html/2403.17806v2', locator: '§2–4、式3、Fig. 3、GPT-2 Smallの6課題'}]
+---
+
+import EdgeGradientPath from '../../components/articles/EdgeGradientPath.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 数万本の辺を、すべて実際に置換して調べる？
+
+辺ごとの置換を一回ずつ試すと、候補数に応じてモデルを実行する費用が増えます。Edge Attribution Patching（EAP）は、送信側の活性が置換でどれだけ変わるかを求め、受信側の入力に対する損失勾配との内積で効果を近似します。勾配は一度の逆伝播で多くの辺の評価に利用できます。ただし、実行した入力の近くで損失が平らなら、大きな置換の影響を見落とします。
+
+## 一点の傾きがゼロのとき、離れた入力ではどうなる？
+
+<EdgeGradientPath />
+
+一成分の教育例で、clean入力の z＝1 を対照入力の0へ置換するとします。損失は0から1へ増えますが、z＝1での微分は0です。そこで0から1へ5等分し、右端の0.2、0.4、0.6、0.8、1で微分すると順に−1.6、−1.2、−0.8、−0.4、0。平均−0.8に置換差−1を掛けると＋0.8になります。端点だけの0から改善しても、5点の近似値は厳密な変化1と同じではありません。
+
+<Formula tex={String.raw`\text{score}_{u\to v}=(a_u^{\rm corrupt}-a_u^{\rm clean})^\top\frac1m\sum_{k=1}^m\nabla_{a_v} L\!\left(E_{\rm corrupt}+\tfrac{k}{m}(E_{\rm clean}-E_{\rm corrupt})\right)`} />
+
+実モデルでは文章を文字列として混ぜる代わりに、対応するTokenの入力Embeddingを混ぜて順伝播し、各点で**受信側v**に対する勾配を求めます。掛ける差は**送信側u**の両端の活性差です。上の一成分例は両者を同じ変数にした場合で、一般の非線形ネットワークの辺の効果が、この積分で厳密に得られることを保証しません。
+
+## 「同じHeadを選んだ」を何で確かめ直す？
+
+著者はGPT-2 Smallで6課題を比較し、混合点数m＝5を使いました。順位上位の辺から回路を作り、外側を置換したまま振る舞いを測ります。元モデルのclean・対照の性能が b と b′、部分回路の性能が m′ なら、保持した割合は (m′−b′)/(b−b′) です。同じノード集合を選んでも、その間で残した辺が違えば保持率は変わります。
+
+Fig. 3ではGreater-ThanやCapital-CountryでEAP-IGの回路の方がEAPより忠実な条件がありました。一方、IOIでLogit差を使った比較では実際のパッチングに基づく回路は約0.8超を回復し、両近似法は約0.6にとどまる範囲がありました。評価には課題、指標、残した辺数、対照入力を明記し、勾配近似の順位を因果効果の実測として扱わないことが重要です。

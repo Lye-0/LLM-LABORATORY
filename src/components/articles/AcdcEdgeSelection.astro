@@ -1,0 +1,16 @@
+---
+const trials=[{label:'B → R を試す',before:.010,after:.013,keep:false},{label:'A → R を試す',before:.013,after:.036,keep:true}];
+---
+<figure><div class="trials">{trials.map(t=><section>
+  <b>{t.label}</b>
+  <svg viewBox="0 0 195 93" role="img" aria-label={t.label}>
+    <path d="M28 23L128 46" stroke={t.keep?'var(--amber)':'var(--accent)'} stroke-width="2" stroke-dasharray={t.keep?'4 2':'none'}/>
+    <path d="M28 73L128 46" stroke={t.keep?'var(--muted)':'var(--amber)'} stroke-width="2" stroke-dasharray="4 2"/>
+    <circle cx="24" cy="22" r="13"/><circle cx="24" cy="73" r="13"/><circle cx="140" cy="46" r="15"/>
+    <text x="24" y="26">A</text><text x="24" y="77">B</text><text x="140" y="50">R</text>
+  </svg>
+  <span>KLの増分　{(t.after-t.before).toFixed(3)}</span>
+  <strong>{t.keep?'Aの経路を残す':'Bの経路を外す'}</strong>
+</section>)}</div>
+<figcaption>Receiver Rへの入力を辺単位で置換する例。橙の破線がいま試す辺、灰色の破線は既に置換された辺です。閾値0.010。右図は左図で決めた結果を引き継ぎます。</figcaption></figure>
+<style>.trials{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem}.trials section{display:grid;text-align:center;border:1px solid var(--line);padding:.6rem}svg{width:100%;max-width:17rem;margin:auto}circle{fill:var(--surface);stroke:var(--muted)}text{fill:var(--text);text-anchor:middle;font-size:13px}</style>
