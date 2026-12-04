@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-label-preserving-transform"
+kind: "technology"
+title: "データ拡張で、同じラベルを保つ場合と出力も変える場合を分ける"
+description: "文章・画像の変換を、入力と正解がどのように対応するかで比較し、一貫性項を置ける条件を確かめる。"
+domains: ["optimization","data"]
+aliases: ["label preservation","equivariance","augmentation consistency"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-udatrain","reason":"言い換えを未ラベルの学習に使う"},{"id":"paper:unitd-train-fixmatch","reason":"弱い変換から強い変換への目標を作る"}]
+sources: [{"title":"Unsupervised Data Augmentation for Consistency Training","url":"https://arxiv.org/pdf/1904.12848","locator":"§2、label-preserving augmentationと品質比較"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 画像を反転したら、答えは同じか
+
+「猫が写っているか」と「猫が左右どちらにいるか」では同じ左右反転の意味が違います。前者はラベルを保持します。後者は左と右を入れ替えた目標を作らなければなりません。「入力に変化を加えても同じ予測を出させる」という要求は、課題に対して正当化する必要があります。
+
+<Matrix corner="同じ操作でも" rows={["猫の有無・水平反転","猫の左右・水平反転","評価文の言い換え","評価文の否定を反転"]} columns={["変換前ラベル","望まれる変換後目標"]} cells={[["猫あり","猫あり"],["左0.8、右0.2","左0.2、右0.8"],["肯定","意味を保存すれば肯定"],["肯定","内容に応じて否定へ変化"]]} emphasis={[[],[1],[],[1]]} caption="同じ画像・同じ分類器でも、出力ラベルが位置を含むかによって整合させる教師分布が入れ替わる。" />
+
+変換前の目標が (0.8,0.2)、変換後の生徒が (0.3,0.7) なら、正しい反転目標は (0.2,0.8)。元目標をそのまま採ると生徒を逆方向へ学習させます。物体検出の座標ならラベルIDだけでなく矩形の位置も動かします。正解の対応を予測できない変換は、この一貫性条件を使うデータから除外するか、別の課題として扱います。

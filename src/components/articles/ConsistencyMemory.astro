@@ -1,0 +1,10 @@
+---
+interface Props { weights?: boolean }
+const {weights=false}=Astro.props;
+const col=weights?['Studentの重み','EMA教師の重み','その重みで推論']:['今回の予測','正規化前の蓄積','補正した予測'];
+const values=weights?[['初期','0','0','0'],['更新1','2','1','1'],['更新2','−2','−0.5','0']]:[['初期','—','0','—'],['訪問1','0.8','0.4','0.8'],['訪問2','0.4','0.4','0.533']];
+---
+<figure><figcaption>{weights?'学習で更新した重みから、別の推論器を更新':'同じ訓練例を再訪したとき、その例の教師値を更新'}</figcaption><div class="grid">
+<b></b>{col.map(x=><b>{x}</b>)}{values.map(row=>row.map((v,i)=><span class:list={[i===2&&'memory']}>{v}</span>))}</div>
+<p>{weights?'EMA係数0.5。右欄は入力1のReLU出力。二つのStudent出力を平均した値とは限らない。':'EMA係数0.5、初期値0。2回目の蓄積0.4を 1−0.5² で割ると0.533。右欄は二択の第1クラスだけを表示。'}</p></figure>
+<style>figure{padding:1rem;border:1px solid var(--line);margin:1rem 0}figcaption{font-weight:700}.grid{display:grid;grid-template-columns:minmax(2rem,.55fr) repeat(3,minmax(0,1fr));margin-top:.65rem}.grid>*{padding:.3rem .15rem;text-align:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.memory{background:var(--surface);color:var(--accent)}p{margin:.6rem 0 0;color:var(--muted)}</style>

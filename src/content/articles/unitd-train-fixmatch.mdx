@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-fixmatch"
+kind: "paper"
+title: "FixMatchは、弱い変換で決めたクラスをなぜ強い変換で当てさせるか"
+description: "未ラベルの予測を採用するしきい値と、逆伝播する側の確率を別の列に置いて計算する。"
+domains: ["optimization","data"]
+aliases: ["fixmatch","FixMatch: Simplifying Semi-Supervised Learning with Consistency and Confidence"]
+year: 2020
+originalTitle: "FixMatch: Simplifying Semi-Supervised Learning with Consistency and Confidence"
+authors: "Kihyuk Sohn, David Berthelot, Chun-Liang Li, Zizhao Zhang, Nicholas Carlini, Ekin D. Cubuk, Alex Kurakin, Han Zhang, Colin Raffel"
+version: "arXiv v2を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2001.07685"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2020/hash/06964dce9addb1c5cb5d6e3d9838f733-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-train-udatrain","reason":"分布ごと一致させる方法と比較"},{"id":"paper:unitd-train-mixmatch","reason":"ソフトな擬似ラベルの方法"}]
+sources: [{"title":"FixMatch: Simplifying Semi-Supervised Learning with Consistency and Confidence","url":"https://arxiv.org/pdf/2001.07685v2","locator":"§2–4、式4、Table 2、RAとCTA"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.neurips.cc/paper/2020/hash/06964dce9addb1c5cb5d6e3d9838f733-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 自分の予測を自分の正解にして、どうして勾配が出るか
+
+同じ未ラベル画像を、弱く変換した入力と強く変換した入力に分けます。一方の推論は何のクラスを学ぶかを**決める**ために使い、もう一方はそのクラスを予測できたかを**採点する**ために使います。両側で同じモデルを使っても、一方は更新を返さない固定ID、他方には更新が返る予測値です。
+
+<Matrix corner="未ラベル例" rows={["A","B"]} columns={["弱い側の予測","閾値0.95","強い側の予測","損失"]} cells={[["(0.97,0.03)","第1クラス採用","(0.6,0.4)","−ln 0.6≈0.511"],["(0.9,0.1)","見送り","(0.7,0.3)","0"]]} emphasis={[[3],[3]]} caption="教育例。原論文の未ラベル損失は未ラベルバッチ全体で平均するので、2件で約0.255。採用数だけで割ると異なる重みになる。" />
+
+弱い変換ではクラスが予測できても、強い拡張では見た目が変わってしまうため損失が正になります。ラベル付きデータの分類損失も足し、適当な一クラスへ全例をそろえる解を防ぐ足場とします。固定しきい値は初期の誤りを抑えますが、モデルが特定クラスにだけ自信を持ち始めたときは、未ラベルの採用例も偏るかもしれません。
+
+原論文Table 2のCIFAR-10・Wide ResNet-28-2、5つのデータ分割では、40ラベルの誤り率がRandAugment版で13.81%、CTAugment版11.39%でした。250ラベルではどちらも5.07%。信頼度0.95は採用された擬似ラベルの正解率95%を保証するものではなく、拡張の種類やラベル付き例の選び方でも結果が変わります。

@@ -1,0 +1,36 @@
+---
+uid: "paper:unitd-train-temporalensemble"
+kind: "paper"
+title: "ラベルがない同じ例の、昨日と今日の予測をどう教師にするか"
+description: "訓練例ごとの移動平均と初期値の補正を計算し、二つのノイズ付き予測を比べる方法との差を読む。"
+domains: ["optimization","data"]
+aliases: ["temporalensemble","Temporal Ensembling for Semi-Supervised Learning"]
+year: 2016
+originalTitle: "Temporal Ensembling for Semi-Supervised Learning"
+authors: "Samuli Laine, Timo Aila"
+version: "arXiv v3を参照。ICLR 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1610.02242"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/pdf/1610.02242"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:train-rdrop","reason":"同時刻の異なるDropout出力を比べる訓練"}]
+sources: [{"title":"Temporal Ensembling for Semi-Supervised Learning","url":"https://arxiv.org/pdf/1610.02242v3","locator":"Algorithm 2、§3–4、Table 1、入力拡張あり・なし"},{"title":"ICLR 2017 掲載記録","url":"https://arxiv.org/pdf/1610.02242","locator":"正式書誌・掲載形態"}]
+---
+
+import Memory from '../../components/articles/ConsistencyMemory.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## ラベルのない画像にも、学習の目標を作れるか
+
+画像に微小な平行移動を加えたりDropoutを使ったりしても、同じ物体のクラスは通常は変わりません。Π-modelは二つのノイズ付きForwardで同じ例の予測分布が大きく離れないよう訓練します。Temporal Ensemblingは、その場で出したもう一度の予測の代わりに、過去の学習時点で同じ訓練例に出した予測を使います。ラベル付きの例からは従来の教師あり分類損失も計算します。
+
+<Memory />
+
+<Formula tex={String.raw`\begin{aligned}Z_i^{(t)}&=\alpha Z_i^{(t-1)}+(1-\alpha)p_i^{(t)}\\\widehat Z_i^{(t)}&=\frac{Z_i^{(t)}}{1-\alpha^t}\end{aligned}`} />
+
+図の第1クラスの2回目の補正値は0.4/0.75≈0.533。未補正の値だけだと、初期のゼロが予測に混ざって分布の総和が1になりません。ベクトル全体に同じ補正を掛けます。Studentは過去平均を固定した教師として、現在のノイズ付き予測との距離を下げます。これは過去の重みを平均して推論する方式とは異なり、例のIDごとにクラス数ぶんの値を保持します。
+
+原論文Table 1のCIFAR-10・4,000ラベル・入力拡張ありでは、教師ありのみでテスト誤り34.85%、Π-model 12.36%、Temporal Ensembling 12.16%（10回平均）でした。未ラベル例を含めた全5万画像に対する結果です。過去目標は学習済みではなく更新途上の予測なので初期は不安定です。論文は一貫性損失の重みを徐々に上げます。二つの予測が一致しても、正解クラスに一致するとは限りません。

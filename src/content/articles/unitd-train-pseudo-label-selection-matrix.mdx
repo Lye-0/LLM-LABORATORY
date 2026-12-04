@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-pseudo-label-selection-matrix"
+kind: "technology"
+title: "擬似ラベルを何件採れたかと、そのラベルが正しいかを分ける"
+description: "真のクラスが分かる監査用の小標本で、採用率・採用例の正解率・クラス別再現率の分母を比較する。"
+domains: ["optimization","data"]
+aliases: ["pseudo-label precision","acceptance rate","SSL"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-fixmatch","reason":"最大確率の固定しきい値"},{"id":"paper:unitd-train-flexmatch","reason":"クラス別の採用基準"}]
+sources: [{"title":"FixMatch","url":"https://arxiv.org/pdf/2001.07685","locator":"§2、§5のthresholding分析"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## しきい値を下げてラベルが増えたことは、何の改善を意味するか
+
+通常の未ラベル例には真のクラスがないので、採用件数を数えることはできても、正誤は直接数えられません。ここでは別にラベル付けした監査用100例を用意し、訓練と同じ採用規則を評価したとします。
+
+<Matrix corner="真のクラス" rows={["A・80件","B・20件","全体"]} columns={["Aとして採用","Bとして採用","見送り"]} cells={[["60","2","18"],["5","8","7"],["65","10","25"]]} emphasis={[[0],[1],[]]} caption="真のBは20件。Bとして正しく訓練へ供給できたのは8件。一方、Bとして採った10件のうち正しいのは8件。" />
+
+全体の採用率は75/100、採用例の擬似ラベル精度は(60+8)/75≈90.7%。Bの擬似ラベルのprecisionは8/10=80%、真のBが正しい擬似ラベルで採られる割合は8/20=40%です。高い全体精度が稀なクラスへの十分な信号を保証しないことが分かります。しきい値を下げた実験では、どのセルへ何件追加されたかを比較します。
+
+実際に正解を知らない訓練ストリームでは、最大確率のヒストグラムやクラス別の採用数は代理指標です。事後に評価する少量のラベル付き標本が偏っていれば、precisionの推定も偏ります。

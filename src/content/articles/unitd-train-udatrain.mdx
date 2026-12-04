@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-udatrain"
+kind: "paper"
+title: "UDAは、ラベルのない文を言い換えて何を学ばせるか"
+description: "元の文の予測を固定した目標にし、意味を保った変換後の分布とKLで揃える。"
+domains: ["optimization","data"]
+aliases: ["udatrain","Unsupervised Data Augmentation for Consistency Training"]
+year: 2019
+originalTitle: "Unsupervised Data Augmentation for Consistency Training"
+authors: "Qizhe Xie, Zihang Dai, Eduard Hovy, Minh-Thang Luong, Quoc V. Le"
+version: "arXiv v6を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:1904.12848"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/44feb0096faa8326192570788b38c1d1-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-train-temporalensemble","reason":"ノイズによる一貫性学習の先行手法"}]
+sources: [{"title":"Unsupervised Data Augmentation for Consistency Training","url":"https://arxiv.org/pdf/1904.12848v6","locator":"§2–4、back-translation、Table 2のYelp-5"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/44feb0096faa8326192570788b38c1d1-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 意見のラベルを用意できなくても、言い換え前後で答えが同じだと分かる
+
+「この映画はよかった」を別の言語へ訳してから元の言語へ戻し、「この作品は素晴らしかった」となれば、表記が変わっても肯定という特徴は保たれるはずです。Unsupervised Data Augmentationは元入力の予測分布を教師として止め、強く変換した入力で同じクラス分布を返せるようにします。人手ラベルを使える訓練例は別の教師あり損失へ入れます。
+
+<Matrix corner="同じ未ラベル文" rows={["元の文","変換後","教師を外側にしたKL"]} columns={["肯定","否定","訓練での役割"]} cells={[["0.9","0.1","固定する目標"],["0.6","0.4","ここから勾配を戻す"],["0.9 ln(0.9/0.6)","0.1 ln(0.1/0.4)","合計 約0.226 nat"]]} emphasis={[[],[],[2]]} caption="教育例。教師側が肯定90%でも、人手が確かめた正解ラベルではない。" />
+
+質の高い強い変換を使うほど、予測の偶然の一致だけでは損失を下げにくくなり、多様な言い回しにまたがる規則を学ぶ機会になります。原論文ではテキストにback-translation等、画像にRandAugmentを使い、低信頼度の訓練信号の除外や目標分布の調整も検討しました。「よかった」を「よくなかった」に変えた例へ同じラベルを課せば、変換が目標を壊します。特に否定・数量・主体が変わっていないかは課題に応じて確認します。
+
+Table 2のYelp-5で2.5kの教師付き例を使う半教師あり条件は、拡張なしの誤り50.80%、単語置換43.38%、逆翻訳41.35%でした。650kの教師付き学習列は別条件です。未ラベル数を増やすだけの効果ではなく、どの摂動でクラスが保たれるかを比べた実験として読めます。
