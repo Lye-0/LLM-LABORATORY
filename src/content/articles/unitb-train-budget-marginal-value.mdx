@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-budget-marginal-value"
+kind: "technology"
+title: "推論Tokenを一つの質問へ追加する価値をどう比べるか"
+description: "正解率の増加を配点と追加費用で割り、各質問の最終精度を単純に並べる場合と比較する。"
+domains: ["optimization","representations"]
+aliases: ["marginal utility","test-time allocation","compute budget"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-ration","reason":"配点付きの共通予算でモデルが配分できるかを見る"}]
+sources: [{"title":"Thinking Hard, Not Smart","url":"https://arxiv.org/abs/2608.07968","locator":"§2–4、shared token budgetと価値の違い"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 残り100 Tokenは、精度の一番低い問題へ使うべきか？
+
+使う判断には「今どれだけ難しいか」だけでなく「追加するとどれほど良くなるか」が要ります。2問を同じ精度と費用の尺度で比べます。
+
+<Matrix corner="質問" columns={["配点","現在→追加後の正解率","追加費用","1 Tokenあたりの期待点"]} rows={["A","B"]} cells={[["2","0.4→0.7","100","0.006"],["5","0.70→0.76","25","0.012"]]} emphasis={[[3],[3]]} caption="Bは正解率の伸び0.06が小さくても、5点×0.06÷25で単位費用の価値が高い。これは正解を知る前の確率として与えた教育例。" />
+
+追加量が連続的で限界利益が減少する設定なら、次の小さい単位をこの価値で比較できます。予算を分割できない場合、比の最大だけを選ぶ貪欲法は全体最適を保証しません。例えば残り100でBに25を使えば、残り75にはAの100単位の操作を入れられません。
+
+正解後のログから各問題の利得を測ることと、実行前に未知問題の利得を予測することを区別します。推定器を育てる際は、同じ問に複数の予算を与えた保持データを使い、新しい問で実際の総点と消費を測ります。

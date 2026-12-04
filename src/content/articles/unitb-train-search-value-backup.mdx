@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-search-value-backup"
+kind: "technology"
+title: "探索木で一回成功したとき、親の価値をどう更新するか"
+description: "訪問回数と価値和を別々に更新し、単純な最大値保存との違いを計算する。"
+domains: ["optimization","representations"]
+aliases: ["Monte Carlo backup","visit count","MCTS value"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-rap","reason":"世界モデルの想定結果を使う場合へ進む"},{"id":"paper:unitb-train-lats","reason":"外部観測がある場合と比較する"}]
+sources: [{"title":"Reasoning with Language Model is Planning with World Model","url":"https://aclanthology.org/2023.emnlp-main.507/","locator":"§3、MCTSの選択・展開・back-propagation"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 1回の成功で、その枝は必ず有望になったか？
+
+教育例で、各探索が終わったときに成功1・失敗0を返し、選ばれた各辺へ平均を記録します。ある枝は過去に2回訪問、1回成功でした。もう一回の成功を観測します。
+
+<Matrix corner="記録" columns={["訪問数N","値の合計W","平均Q=W/N","過去最大"]} rows={["更新前","成功1を追加","さらに失敗0"]} cells={[["2","1","0.5","1"],["3","2","0.667","1"],["4","2","0.5","1"]]} emphasis={[[2],[2],[2]]} caption="最大値だけなら3行とも1。平均では成功経験と失敗経験の双方が残る。新規試行のない兄弟へ同じ成功を無条件には加算しない。" />
+
+親の行動を選ぶ規則は、Qに探索のボーナス等を足す場合があります。Qが低い枝を選ぶ理由が探索なのか、評価値の誤りなのかを区別します。上の教育例は平均バックアップであり、実装が用いる途中報酬の合成、割引、最大/平均の定義によって数は変わります。
+
+言語モデルの世界予測で得た成功は外部の正解ではない場合があります。更新回数が多く数が安定しても、元の評価器が系統的に誤れば木全体がその誤りに収束できます。

@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-lats"
+kind: "paper"
+title: "LATSが実行結果を探索木へ戻すと、何が変わるか"
+description: "同じ問題から分かれた行動の試行・外部観測・反省を、モデルの自己評価から区別する。"
+domains: ["reasoning","systems"]
+aliases: ["lats","Language Agent Tree Search Unifies Reasoning Acting and Planning in Language Models"]
+year: 2023
+originalTitle: "Language Agent Tree Search Unifies Reasoning Acting and Planning in Language Models"
+authors: "Andy Zhou, Kai Yan, Michal Shlapentokh-Rothman, Haohan Wang, Yu-Xiong Wang"
+version: "arXiv v3を参照。ICML 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2310.04406"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/zhou24r.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-rap"]
+related: [{"id":"paper:eval-reflexion","reason":"失敗からの反省を次の試行に使う方法と比べる"}]
+sources: [{"title":"Language Agent Tree Search Unifies Reasoning Acting and Planning in Language Models","url":"https://arxiv.org/pdf/2310.04406v3","locator":"§3–4、Figure 1、HumanEval・WebShop実験"},{"title":"ICML 2024 掲載記録","url":"https://proceedings.mlr.press/v235/zhou24r.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 行動を「うまくいきそう」と評することと、試して結果を見ること
+
+LATSはLMによる候補行動、環境からの観測、値の評価、探索の過去の成績を木のノードに結びます。一つの失敗を見て終えるのではなく、失敗から得た情報を別の枝の提案へ返します。文章の自然さだけで採用する方法と、外部で実行して初めて分かる条件を区別します。
+
+<Matrix corner="架空の検索課題" columns={["試した候補","観測","次の試行への情報"]} rows={["枝1","枝2","再探索"]} cells={[["題名だけで検索","同名の本が2冊","出版年が不足"],["題名と著者で検索","該当1冊","候補と一致"],["古い枝へ戻る","先の反省を再利用","年を加えて検査"]]} emphasis={[[1],[1],[2]]} caption="観測は環境から得た結果。自己採点器による『おそらく1冊』という予想とは違う。実際に使える観測や再試行の可否は環境次第。" />
+
+選択では高い値を得た枝と試行数の少ない枝のバランスを取り、展開では別の行動をサンプルします。得た評価を親へ戻し、次回どこを試すかを変えます。探索した複数経路を合わせて最終応答を一つ提出するので、pass@1でも内部で一回しかサンプルしていないとは限りません。
+
+著者はHumanEvalでGPT-4のpass@1 92.7%、WebShopでGPT-3.5の平均スコア75.9などを報告しました。前者はプログラム、後者は模擬ショッピングで、単位が異なります。追加のモデル呼び出しと環境試行を含み、標準の一回生成と同じ費用の評価ではありません。

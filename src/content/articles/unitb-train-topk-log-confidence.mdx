@@ -1,0 +1,23 @@
+---
+uid: "technology:unitb-train-topk-log-confidence"
+kind: "technology"
+title: "上位k語の負の対数確率を平均すると、どの分布が「自信あり」になるか"
+description: "選んだ1語だけの確率、エントロピー、上位集合を均等に平均する量を同じ二語で比較する。"
+domains: ["optimization","representations"]
+aliases: ["DeepConf confidence","top-k negative log-probability","trace confidence"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-deepconf","reason":"区間から思考列の採点へつなげる"}]
+sources: [{"title":"Deep Think with Confidence","url":"https://arxiv.org/abs/2508.15260","locator":"§2–3、token confidenceの定義"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 分布が尖ると値が大きくなる自信スコアとは？
+
+DeepConfのTokenレベルの量は上位k候補の負の対数確率の均等平均です。実際にサンプルされたToken一個の驚きや、各語をその確率で重み付けしたエントロピーと同じ量ではありません。
+
+<Matrix corner="教育例・二語、k=2" columns={["最大確率","上位2語の負のlnの均等平均","エントロピー(nat)"]} rows={["(0.5,0.5)","(0.9,0.1)"]} cells={[["0.5","0.693","0.693"],["0.9","(0.105＋2.303)/2＝1.204","約0.325"]]} emphasis={[[1],[1,2]]} caption="分布が偏ると珍しい側の大きな−lnが均等平均を引き上げる。エントロピーでは珍しい側に掛ける確率自体が小さい。" />
+
+kが1ならこの数は単に最大確率の負のlogであり、上の二行の方向が逆になります。kを固定し、どの定義をどちら向きの確信度として使ったかを保存します。区間にわたり値を平均しても、モデルが本当に正しいかは直接分かりません。校正を確かめるには保持した問題で、実正解率や停止で失った正解候補も別に測ります。

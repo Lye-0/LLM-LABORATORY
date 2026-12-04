@@ -1,0 +1,25 @@
+---
+uid: "comparison:unitb-train-reasoning-budget-choices"
+kind: "comparison"
+title: "推論予算を、独立解・逐次改訂・内部反復のどこに使うか"
+description: "同じ問題を追加計算できる状況で、何が前の試行から渡り、どれを利用者へ返せるかを比べる。"
+domains: ["reasoning","systems"]
+aliases: ["test-time compute allocation","parallel vs sequential reasoning"]
+status: "published"
+prerequisites: ["paper:unitb-train-testscale"]
+related: [{"id":"paper:unitb-train-deepconf","reason":"並列候補の選別・途中停止を見る"},{"id":"paper:unitb-train-recurrentdepth","reason":"同じ位置で計算深度を増す方式を見る"}]
+sources: [{"title":"Scaling LLM Test-Time Compute Optimally","url":"https://arxiv.org/abs/2408.03314","locator":"§3–6、revisionとparallel search"},{"title":"Scaling up Test-Time Compute with Latent Reasoning","url":"https://arxiv.org/abs/2502.05171","locator":"Figure 2、recurrent architecture"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 算数にもう一度計算を使うと、何が一つ増えるか？
+
+「12個の箱に4個ずつ」の答えを出す場面を考えます。初稿の誤答が「16」だった場合でも、次に独立に答えを作る、前回の誤答を読んで改訂する、出力前の内部状態をもう一度変換する、の三つは別の操作です。
+
+<Matrix corner="方式" columns={["追加計算へ渡るもの","増えるもの","最後の選択"]} rows={["独立に2解","初稿＋改訂","共有coreを深く"]} cells={[["毎回同じ問題だけ","別の候補解","採点器などで選ぶ"],["問題と初稿16","初稿を読んだ回答","最新または採点で選ぶ"],["問題に対する内部状態","同じ位置の処理段数","最終Headで答えを出す"]]} emphasis={[[1],[0],[1]]} caption="同じ問いでの経路比較。1回の生成・1回の改訂・core一段は計算量の単位が異なり、3行が等FLOPsとは仮定しない。" />
+
+独立な一解の正解率0.6、2本が独立と仮定すると、一度以上正解を含む確率は0.84。でも二択を無作為に選び直せば提出精度は依然0.6です。改訂では2本は独立ではなく、誤答から正解へ戻す率と正答を壊す率を測ります。内部反復の各段は完成候補でないため、段数を独立試行数に入れることはできません。
+
+選び方は失敗理由で変わります。異なる解法の探索と信頼できる採点が有効なら独立候補、誤った途中式を指摘する根拠があれば改訂、外部へ長い思考列を書かずに計算深度を変えるなら対応する訓練済みモデルでの内部反復が候補になります。同じ正答条件・最大待ち時間で、入力の再読・候補採点・最終回答までの実際の費用を測ります。

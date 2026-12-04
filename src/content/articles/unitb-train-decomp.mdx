@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-decomp"
+kind: "paper"
+title: "Decomposed Promptingで、部分問題を誰に任せるか決める"
+description: "分解するモデルが出す処理名・引数と、部分処理から返る答えを分ける。"
+domains: ["reasoning","systems"]
+aliases: ["decomp","Decomposed Prompting: A Modular Approach for Solving Complex Tasks"]
+year: 2022
+originalTitle: "Decomposed Prompting: A Modular Approach for Solving Complex Tasks"
+authors: "Tushar Khot, Harsh Trivedi, Matthew Finlayson, Yao Fu, Kyle Richardson, Peter Clark, Ashish Sabharwal"
+version: "arXiv v2を参照。ICLR 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2210.02406"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf?id=_nGgzQjzaRy"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:eval-leasttomost","reason":"順番に小問を解く方法との違いを見る"}]
+sources: [{"title":"Decomposed Prompting: A Modular Approach for Solving Complex Tasks","url":"https://arxiv.org/pdf/2210.02406v2","locator":"§2–4、Figure 1、multi-hop QAとsymbolic retrieval"},{"title":"ICLR 2023 掲載記録","url":"https://openreview.net/pdf?id=_nGgzQjzaRy","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの長い指示文に、検索から計算まで全部のお手本を入れるか？
+
+DecomPは複雑な問いを、処理の名前と部分問いを持つ呼び出しへ分けます。各部分処理には個別のfew-shot promptを用意でき、情報検索などは外部の手続きに任せることもできます。中心の分解器は結果を受け取って次の部分問いを作ります。
+
+<Matrix corner="架空の時刻表問題" columns={["呼ぶ処理","入力","戻す値"]} rows={["段1","段2","段3"]} cells={[["資料検索","駅A→Bの便","発10:20・着11:05"],["時間差","10:20と11:05","45分"],["回答作成","元の問い＋45分","所要45分"]]} emphasis={[[2],[1,2],[2]]} caption="元質問が「何分か」。最初に資料を取り違えると、差の処理が正確でも最終値は誤る。どこで誤ったかを部分結果から追える。" />
+
+部分問いの解答者を入れ替えられる点が、単一の生成列に長いCoTを書かせる方式との違いです。例えば時間差の演算規則を改善すると、検索用の例まで書き直す必要はありません。一方、処理名や引数が正しい形式でない場合や、分解が必要事実を落とした場合は全体が止まります。
+
+原論文は文字列操作、リストの操作、複数段のQAなどで検証し、open-domain multi-hop QAでは検索を取り込む条件を比較しました。これは新しいモデル重みを訓練してモジュール性を証明した実験ではなく、主にプロンプトと部分処理の構成による改善です。

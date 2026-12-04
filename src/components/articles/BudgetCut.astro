@@ -1,0 +1,10 @@
+---
+const blocks=[{x:18,w:65,name:'候補A',n:3},{x:83,w:88,name:'候補B',n:4},{x:171,w:110,name:'候補C',n:5}];
+---
+<figure><svg viewBox="0 0 310 154" role="img" aria-label="候補Aは3単位、Bは4単位、Cは5単位。累計上限10はCの途中で、完走すれば12単位">
+{blocks.map(b=><g><rect x={b.x} y="43" width={b.w} height="37"/><text x={b.x+b.w/2} y="66" text-anchor="middle">{b.name} · {b.n}</text></g>)}
+<path d="M237 25 V111"/><text x="236" y="19" text-anchor="middle">上限10</text>
+<text x="18" y="104">0</text><text x="82" y="104">3</text><text x="170" y="104">7</text><text x="277" y="104">12</text>
+<text x="12" y="133">厳密停止ならCは未完。完走を許すと＋2。</text></svg>
+<figcaption>長さは教育用の計算単位。上限を同じ10にしても、実際に払った量と選べる完成回答は二つの規則で異なります。</figcaption></figure>
+<style>svg{width:100%;height:auto;max-width:36rem}rect{fill:var(--surface);stroke:var(--accent)}path{fill:none;stroke:var(--amber);stroke-width:2;stroke-dasharray:3 3}text{fill:var(--text);font-size:12px}</style>

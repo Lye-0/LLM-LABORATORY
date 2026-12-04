@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-testscale"
+kind: "paper"
+title: "推論計算を増やすとき、別解を出すか、同じ解答を直すか"
+description: "同じ4回の生成で並列サンプルと逐次修正を比較し、難易度で有効な使い方が変わる理由を読む。"
+domains: ["reasoning","evaluation"]
+aliases: ["testscale","Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters"]
+year: 2024
+originalTitle: "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters"
+authors: "Charlie Snell, Jaehoon Lee, Kelvin Xu, Aviral Kumar"
+version: "arXiv v1を参照。ICLR 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2408.03314"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/1b623663fd9b874366f3ce019fdfdd44-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-best-of"]
+related: [{"id":"paper:unitb-train-ration","reason":"複数質問の間で総予算を分ける設定と比較する"}]
+sources: [{"title":"Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters","url":"https://arxiv.org/pdf/2408.03314v1","locator":"§3–6、revision、process reward search、difficulty-conditioned allocation"},{"title":"ICLR 2025 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/1b623663fd9b874366f3ce019fdfdd44-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 4回モデルを使えるなら、同じ質問へ4回最初から答えればよいか？
+
+独立に解き直すと多様な候補を集められます。一つの解答を直し続ける方式は過去の誤りを利用できますが、初期の前提を引きずる可能性もあります。論文は応答を改善するrevisionと、検証器で候補を探索する方法を調べ、質問難易度によって予算配分を変える考え方を検証しました。
+
+<Matrix corner="生成4回の教育例" columns={["1","2","3","4"]} rows={["完全並列","逐次修正","2候補を各1回修正"]} cells={[["初稿A","初稿B","初稿C","初稿D"],["初稿A","Aを修正","さらに修正","さらに修正"],["初稿A","初稿B","Aを修正","Bを修正"]]} emphasis={[[0,1,2,3],[3],[2,3]]} caption="呼び出し数だけを合わせた図。逐次方式では以前の解答を条件に入れるので、入力長・待ち時間・候補間相関は同じにならない。" />
+
+独立候補なら成功を一度引く確率は増えますが、検証器が選ばなければ精度に結びつきません。逐次修正では成功を直して壊すこともあり得ます。著者は難しさの区分別に最適な構成を検討し、固定のbest-of-Nに対して推論計算効率を改善できる条件を示しました。既知正解で層別化した分析と、実行前に推定できる難易度を混同しないことが重要です。
+
+モデルを大きくする比較も、事前学習FLOPsと利用時の質問数、許される推論予算に依存します。ある計算設定で小さいモデル＋探索が勝っても、すべての難問で追加試行がモデル容量を代替するという結論にはなりません。
