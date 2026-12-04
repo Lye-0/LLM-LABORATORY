@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-relora"
+kind: "paper"
+title: "ReLoRAは、小さなrankを何度も使ってどこに履歴を残すか"
+description: "差分を基盤へ合流してから新しい二行列を学習する。二回のrank 1更新を足すとrank 2になる例で追う。"
+domains: ["optimization","compression"]
+aliases: ["relora","ReLoRA: High-Rank Training Through Low-Rank Updates"]
+year: 2023
+originalTitle: "ReLoRA: High-Rank Training Through Low-Rank Updates"
+authors: "Vladislav Lialin, Namrata Shivagunde, Sherin Muckatira, Anna Rumshisky"
+version: "arXiv v4を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2307.05695"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/d6fdc308a3b0f017f16059e5888f3346-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:hu-lora"]
+related: [{"id":"paper:train-galore","reason":"勾配の履歴を低次元へ移す方法と比較する"}]
+sources: [{"title":"ReLoRA: High-Rank Training Through Low-Rank Updates","url":"https://arxiv.org/pdf/2307.05695v4","locator":"Algorithm 1、Table 2–3、再開時のOptimizerとwarm start"},{"title":"ICLR 2024 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/d6fdc308a3b0f017f16059e5888f3346-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+
+import LowRankGradientTiles from '../../components/articles/LowRankGradientTiles.astro';
+
+## 低rankの差分だけで、最終的に高rankの変更は作れる？
+
+通常のLoRAでは、固定した基盤への差分BAは学習の最後までrank r以下です。ReLoRAでは一定区間ごとに学んだ積を基盤へ足し込み、次の区間は新しい二行列から始めます。一度にOptimizerが追うのは小さな差分でも、過去の更新は基盤の中に残ります。
+
+<LowRankGradientTiles left={[[1,0],[0,0]]} right={[[0,0],[0,1]]} leftLabel="第1区間で合流するΔ₁" rightLabel="第2区間で合流するΔ₂" caption="どちらも1方向だけを変えるrank 1。足すと単位行列になり、二つの独立な方向が残ります。" />
+
+初期の2×2重みを0とします。第1区間は入力(1,0)にだけ応答し、基盤へ合流した後はその応答が保持されます。第2区間は入力(0,1)への応答を加えます。区間ごとの方向が同じなら和のrankは1のままなので、高rankを**表現できること**と、そうした方向を学べることは区別します。
+
+## 何をリセットすれば出力を壊さないか
+
+実効重みW＋BAをWへ移した直後、新しいBAの出力を0にすれば、その瞬間のForwardは変わりません。しかし前区間のAdamのモーメントは古い座標での履歴です。原論文は再初期化に合わせたOptimizer状態の扱いと学習率の再ウォームアップ、最初に通常訓練で足場を作るwarm startを検討します。低rank区間だけを単に反復する処方と同一ではありません。
+
+著者は最大1.3Bの言語モデルで事前学習を比較しました。Table 3の350Mモデルを用いた下流8課題の集約値は、full-rank事前学習73.54、ReLoRA 73.14でした。Table 2の事前学習PPLとは別指標です。実効重み全体の保存、Forward中の活性、区間を切り替える費用は残り、追加パラメータ数だけでピークメモリや経過時間は決まりません。

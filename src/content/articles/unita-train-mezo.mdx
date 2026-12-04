@@ -1,0 +1,48 @@
+---
+uid: "paper:unita-train-mezo"
+kind: "paper"
+title: "MeZOは2回の順伝播から、どう重みを更新するか"
+description: "同じ乱数方向の前後でLossを測り、一度の方向推定と真の勾配の違いをたどる。"
+domains: ["optimization","systems"]
+aliases: ["mezo","Fine-Tuning Language Models with Just Forward Passes"]
+year: 2023
+originalTitle: "Fine-Tuning Language Models with Just Forward Passes"
+authors: "Sadhika Malladi, Tianyu Gao, Eshaan Nichani, Alex Damian, Jason D. Lee, Danqi Chen, Sanjeev Arora"
+version: "arXiv v3を参照。NeurIPS 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2305.17333"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2023/hash/a627810151be4d13f907ac898ff7e948-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-lomo","reason":"逆伝播の最中に勾配を消費する方式と比べる"}]
+sources: [{"title":"Fine-Tuning Language Models with Just Forward Passes","url":"https://arxiv.org/pdf/2305.17333v3","locator":"Algorithm 1、§3、Table 1のOPT-13B"},{"title":"NeurIPS 2023 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2023/hash/a627810151be4d13f907ac898ff7e948-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## モデルを推論に載せられるが、Backwardは載らない
+
+同じ訓練例で少し重みを変え、Lossがどちらに動いたかを観測します。一つずつの重みに試すと巨大モデルでは高価です。MeZOは全重みに同時に一つの乱数方向を与えます。正方向と負方向で2回Forwardするだけで、その方向に沿った傾きが分かります。Backward用に層ごとの中間値を保存する必要がなくなります。
+
+## なぜ2回で、何が分からない？
+
+教育例で重みを (2,1)、Lossを二乗ノルムの半分とします。乱数方向の例を (1,−1)、動かす係数を0.1とすると次の測定になります。
+
+<Matrix corner="測定点" columns={["重み1","重み2","Loss"]} rows={["正側","元の点","負側"]} cells={[["2.1","0.9","2.61"],["2","1","2.50"],["1.9","1.1","2.41"]]} emphasis={[[2],[],[2]]} caption="真ん中の値は仕組みを確かめるための表示。中央差分の計算自体が必要とするのは両端の値だけ。" />
+
+<Formula tex={String.raw`d=\frac{L(w+\epsilon z)-L(w-\epsilon z)}{2\epsilon}`} />
+
+<Formula tex={String.raw`d=\frac{2.61-2.41}{0.2}=1`} />
+
+<Formula tex={String.raw`\widehat g=d z=(1,-1)`} />
+
+真の勾配は (2,1) です。今回の測定で分かるのは、選んだ方向に沿うとLossが増すこと。別方向の成分は一度では決まりません。ランダムな標準正規方向の外積の期待値が単位行列になるため、多方向で平均すると小さい摂動の極限で勾配に対応します。高次元での推定のばらつきや、2回のForwardの計算時間は残ります。
+
+## 巨大な方向ベクトルをどこに置く？
+
+乱数のseedを記録し、摂動を加える、反対側へ移す、元へ戻す、更新する各場面で同じ成分を再生成します。重みを書き換えながら処理するので、モデル全体と同じ大きさの方向を追加保存する必要がありません。二つの測定で使う訓練バッチも揃えます。違う問題のLossを引いてしまうと、重みを動かした効果を読み取れません。
+
+## 原論文が調べた範囲
+
+著者はOPT-13Bと少数の訓練例による11タスクを検討し、Table 1で7タスクについて全重みの勾配学習のスコアから1ポイント以内か、それ以上と報告しました。目的関数の値さえ評価できれば試せるため、微分できない目的も実験しています。逆伝播を外すメモリ上の利点と、与えた時間で安定してタスク性能を得られるかは分けて判断します。

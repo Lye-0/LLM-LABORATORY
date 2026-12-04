@@ -1,0 +1,29 @@
+---
+uid: "technology:unita-train-paired-randomness"
+kind: "technology"
+title: "二つのLossを比べるとき、乱数を揃える理由"
+description: "二つの重み設定の差に、訓練例やDropoutの違いがどれだけ混入するかを測る。"
+domains: ["optimization","systems"]
+aliases: ["common random numbers","paired comparison","共通乱数"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-mezo","reason":"正負の摂動を使う勾配推定へ進む"}]
+sources: [{"title":"Some Guidelines and Guarantees for Common Random Numbers","url":"https://pubsonline.informs.org/doi/10.1287/mnsc.38.6.884","locator":"§1–2、二つのシミュレーション結果の差と共分散"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+
+## 重みを動かした効果だけを測りたい
+
+同じモデルから正・負方向に重みを少しずつ変え、Lossの差を取りたいとします。文章Aが簡単、文章Bが難しいと、それぞれで別々の文章を選んだ結果にはモデルの変化と問題の難易度が混ざります。両側に同じ文章を渡すとどうなるでしょう。
+
+<Matrix corner="同じ訓練例" columns={["正側X","負側Y","差X−Y"]} rows={["A","B"]} cells={[["1.2","1.0","0.2"],["5.2","5.0","0.2"]]} emphasis={[[2],[2]]} caption="教育例。A同士、B同士では差はともに0.2。独立に選ぶと、正側A・負側Bでは−3.8、逆の組なら4.2になる。" />
+
+<Formula tex={String.raw`\mathrm{Var}(X-Y)=\mathrm{Var}(X)+\mathrm{Var}(Y)-2\,\mathrm{Cov}(X,Y)`} />
+
+A・Bを半分ずつ選ぶと、各側の分散は4。独立に選べば共分散0なので差の分散は8です。同じ文章を選べば共分散4なので0になります。差の期待値はどちらも0.2です。両側で大きくなる要因を揃えたことで推定が安定しました。二つの処理の反応が逆方向なら、共有が分散を増やすこともあります。
+
+## 実際の訓練では何を共有する？
+
+同じバッチ、同じ入力加工を使います。確率的演算まで揃えるならseedだけでなく、両側で消費する乱数の順序とShapeも揃える必要があります。二点勾配推定ではさらに、摂動そのものを一つの同じ方向zの正負として作ります。これは同じ直線上で傾きを測るための条件です。各ペアで訓練例を揃えることと、全訓練期間ずっと同じ訓練例を使うことは区別できます。

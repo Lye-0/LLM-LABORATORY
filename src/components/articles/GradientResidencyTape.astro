@@ -1,0 +1,14 @@
+---
+const states=[
+ ['通常 · 出力層の逆伝播',['空','空','完成']],
+ ['通常 · 中間層の逆伝播',['空','完成','保持']],
+ ['通常 · 入力層の逆伝播',['完成','保持','保持']],
+ ['逐次更新 · 出力層',['空','空','使用']],
+ ['逐次更新 · 中間層',['空','使用','解放']],
+ ['逐次更新 · 入力層',['使用','解放','解放']],
+] as const;
+---
+<figure><table><thead><tr><th>逆伝播中の時点</th>{['入力側W₁','中間W₂','出力側W₃'].map(s=><th>{s}</th>)}</tr></thead><tbody>
+{states.map(([name,cells])=><tr><th scope="row">{name}</th>{cells.map(s=><td class:list={{live:['完成','保持','使用'].includes(s)}}>{s}</td>)}</tr>)}</tbody></table>
+<figcaption>教育用の3層。濃いセルはParameterの勾配バッファが必要な区間。同時に必要なバッファの数を見ます。層間を伝わる活性の勾配は別に必要です。</figcaption></figure>
+<style>table{width:100%;border-collapse:separate;border-spacing:.2rem}th,td{padding:.25rem;text-align:center;font-size:.86rem}td{color:var(--muted);border:1px dashed var(--line)}.live{background:var(--surface);border:1px solid var(--accent);color:var(--text);font-weight:700}tr:nth-child(4) th,tr:nth-child(4) td{border-top:2px solid var(--muted)}</style>

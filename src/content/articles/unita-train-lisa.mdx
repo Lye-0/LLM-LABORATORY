@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-lisa"
+kind: "paper"
+title: "LISAで常に学ぶ層と抽選で学ぶ層"
+description: "Embedding・出力Headと途中の層を区別し、抽選が学習機会とピークメモリにどう影響するかを読む。"
+domains: ["optimization","systems"]
+aliases: ["lisa","LISA: Layerwise Importance Sampling for Memory-Efficient Large Language Model Fine-Tuning"]
+year: 2024
+originalTitle: "LISA: Layerwise Importance Sampling for Memory-Efficient Large Language Model Fine-Tuning"
+authors: "Rui Pan, Xiang Liu, Shizhe Diao, Renjie Pi, Jipeng Zhang, Chi Han, Tong Zhang"
+version: "arXiv v4を参照。NeurIPS 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2403.17919"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/687163285b8affc8ee933bdca8e75747-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-badam","reason":"ブロックを一定期間選ぶ別の方法を見る"}]
+sources: [{"title":"LISA: Layerwise Importance Sampling for Memory-Efficient Large Language Model Fine-Tuning","url":"https://arxiv.org/pdf/2403.17919v4","locator":"Algorithm 1、Table 1、層サンプリングに関する分析"},{"title":"NeurIPS 2024 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/687163285b8affc8ee933bdca8e75747-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 少数の層にだけ、勾配と履歴を用意する
+
+LoRAで各層に追加した重みの大きさを調べると、層によって変化の大きさが異なりました。LISAの著者はこの観察から、入力Embeddingと出力Headを常に学習し、途中のDecoder層から決まった数だけを一様に抽出する方法を試しました。選んだ層では通常の重みを更新します。重要度によるサンプリングという名前でも、この実装が毎回中間層の勾配を全件測って順位を付けるわけではありません。
+
+<Matrix corner="期間" columns={["Embedding","層1","層2","層3","層4","Head"]} rows={["①","②","③"]} cells={[["更新","固定","更新","固定","固定","更新"],["更新","固定","固定","固定","更新","更新"],["更新","固定","更新","固定","固定","更新"]]} emphasis={[[0,2,5],[0,4,5],[0,2,5]]} caption="中間4層から1層を選ぶ教育例。同じ層を別の期間に再び引ける。各期間中、毎ステップのForwardは全層を通る。" />
+
+## 3回抽選すれば、各層は必ず学習できる？
+
+一つの中間層に注目します。1期間に外れる確率は3/4。期間間の抽選が独立なら、3期間すべてで外れる確率は (3/4)³＝27/64、約42%です。抽選を繰り返せば対象は広がりますが、少ない期間では偏り得ます。更新対象を増やすと機会は増える一方、同時に保持する勾配やOptimizer状態も増えます。期間の長さも、抽選を何度行えるかを決めます。
+
+## どのくらいメモリが変わった？
+
+原論文Table 1ではLLaMA-2-7B、micro-batch 1、最大長1024の条件で、両端だけが21 GB、さらに中間2層で23 GB、4層で24 GB、全パラメータの学習は59 GBでした。同表のLoRA rank 128も23 GBです。メモリが一致する二方式でも、追加行列のランクと既存層の選択という自由度は異なります。どの設定で未見タスクにも改善が出るかは別途評価が必要です。

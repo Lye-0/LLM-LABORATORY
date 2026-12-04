@@ -1,0 +1,28 @@
+---
+uid: "technology:unita-train-gradient-lifetime"
+kind: "technology"
+title: "勾配バッファの寿命を逆伝播の順番から読む"
+description: "Parameter、保存した活性、勾配、Optimizer履歴のうち、いつ解放できるものかを追う。"
+domains: ["optimization","systems"]
+aliases: ["gradient lifetime","step in backward","post accumulate grad hook"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-lomo","reason":"全体ノルムが必要なときの二段階処理を調べる"}]
+sources: [{"title":"PyTorch公式チュートリアル","url":"https://docs.pytorch.org/tutorials/intermediate/optimizer_step_in_backward_tutorial.html","locator":"post_accumulate_grad_hookとメモリのタイムライン"}]
+---
+
+import GradientResidencyTape from '../../components/articles/GradientResidencyTape.astro';
+
+## Lossを微分した後、すべての勾配を同時に持つ必要はある？
+
+3層のモデルを考えます。Forwardは入力側から進み、Backwardは出力側から進みます。通常の学習ループでは、先に計算し終えた出力側のWeight勾配も、最後にまとめて呼ぶOptimizerの更新までGPUに残ります。図はWeight勾配だけを時系列で数えます。
+
+<GradientResidencyTape />
+
+## 何がピークから減るのか
+
+各層の勾配が100 MBなら、通常は更新の直前に約300 MBが同時に生きます。各Parameterへの勾配の加算が完了した時点でそれを使って更新し、参照を解放できれば、教材の逐次モデルでの同時保持は約100 MB。実機では演算の並行実行や割り当て単位にも左右されます。重み本体、Adamの履歴、まだ微分に使う活性、CUDA allocatorが再利用のため確保している領域は別々に数えます。
+
+## 更新タイミングを動かせる条件
+
+PyTorchのleaf Parameterで、勾配が蓄積された後に呼ぶhookに、そのParameterを参照するOptimizerを対応させると、更新してから勾配を解放できます。複数micro-batchを合計してから更新する学習では、最初のmicro-batchで重みを変えると次の勾配を別のモデルで計算してしまいます。全Parameterを通算した勾配ノルムでクリップする場合も、早い層を更新する時点では後の勾配がまだ分かりません。この二つの依存関係を先に確かめると、タイミングだけを変えて同じ更新を保てるか判断できます。

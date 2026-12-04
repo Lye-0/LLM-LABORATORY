@@ -1,0 +1,40 @@
+---
+uid: "paper:unita-train-badam"
+kind: "paper"
+title: "BAdamで学習するブロックを切り替える"
+description: "順番に更新される重み、常に必要な順伝播、切り替え時に解放されるAdamの状態を区別する。"
+domains: ["optimization","systems"]
+aliases: ["badam","BAdam: A Memory Efficient Full Parameter Optimization Method for Large Language Models"]
+year: 2024
+originalTitle: "BAdam: A Memory Efficient Full Parameter Optimization Method for Large Language Models"
+authors: "Qijun Luo, Hengxu Yu, Xiao Li"
+version: "arXiv v3を参照。NeurIPS 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2404.02827"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/2c570b0f9938c7a58a612e5b00af9cc0-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-lisa","reason":"選択期間と常時更新する層の違いを調べる"}]
+sources: [{"title":"BAdam: A Memory Efficient Full Parameter Optimization Method for Large Language Models","url":"https://arxiv.org/pdf/2404.02827v3","locator":"Algorithm 1、Table 2、消費メモリの内訳"},{"title":"NeurIPS 2024 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/2c570b0f9938c7a58a612e5b00af9cc0-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## すべての層を調整したいとき、いつメモリが足りなくなる？
+
+Adamでは、勾配に加え、過去の勾配の移動平均と二乗の移動平均をParameterごとに保持します。モデルがGPUに載っても、更新の準備が同時に載るとは限りません。BAdamは重みをブロックに分け、一定期間だけ一つのブロックを学習します。対象を切り替えれば、時間をかけてモデル全体に更新が届きます。
+
+## 3ブロックで2回ずつ学習するなら
+
+<Matrix corner="更新区間" columns={["下層 A","中層 B","上層 C"]} rows={["Step 1–2","Step 3–4","Step 5–6"]} cells={[["更新","固定","固定"],["固定","更新","固定"],["固定","固定","更新"]]} emphasis={[[0],[1],[2]]} caption="教育用の固定順。1行が同じブロックを選び続ける期間。重みは三つとも残る。切替時に前ブロックのAdam履歴を解放し、次の履歴を初期化する。" />
+
+Bだけを学習するときも、Aの出力をBへ、Bの出力をCへ渡して予測とLossを作ります。Bへ勾配を戻すには、固定中のCを通る微分も必要です。Cの重みに対する勾配を保持する必要はありません。パラメータ数が同じ3ブロックなら、Adamの2種類の履歴を置く量は全体の約1/3。順伝播の重みと中間値も含むGPUメモリ全体が1/3になるわけではありません。
+
+## 期間を長くするか、頻繁に切り替えるか
+
+同じブロックの期間中はAdamが勾配の傾向を蓄積します。一方、その間は残りのブロックが待ちます。順番や切替間隔が学習の進み方を左右するため、各ステップで全層を更新するAdamと同じ重みにはなりません。
+
+## 実際に1枚のGPUへ何が載った？
+
+Table 2のRTX 3090・Llama 3 8B・バッチ2・系列長728の条件で、BAdamは23.5 GB。内訳にはモデル16.1 GB、勾配0.9 GB、Optimizer状態2.6 GBを含みます。同表のrank 8のLoRAは22.3 GB。両方が24 GBに収まっても、LoRAは追加する低ランク行列、BAdamは選ばれた期間の既存重みを学習します。この比較から、別の系列長のメモリやタスク性能の大小は決まりません。

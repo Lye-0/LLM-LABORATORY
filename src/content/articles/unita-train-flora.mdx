@@ -1,0 +1,43 @@
+---
+uid: "paper:unita-train-flora"
+kind: "paper"
+title: "Floraは勾配をどこまで貯めてから戻すか"
+description: "ミニバッチごとのフル勾配を同じ乱数投影で圧縮し、一回の累積期間で何が共有されるかを見る。"
+domains: ["optimization","systems"]
+aliases: ["flora","Flora: Low-Rank Adapters Are Secretly Gradient Compressors"]
+year: 2024
+originalTitle: "Flora: Low-Rank Adapters Are Secretly Gradient Compressors"
+authors: "Yongchang Hao, Yanshuai Cao, Lili Mou"
+version: "arXiv v2を参照。ICML 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2402.03293"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/hao24a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:train-galore","reason":"SVDから作る部分空間と比較する"}]
+sources: [{"title":"Flora: Low-Rank Adapters Are Secretly Gradient Compressors","url":"https://arxiv.org/pdf/2402.03293v2","locator":"Algorithm 1、§3、T5/XSum Table 1"},{"title":"ICML 2024 掲載記録","url":"https://proceedings.mlr.press/v235/hao24a.html","locator":"正式書誌・掲載形態"}]
+---
+
+
+import LowRankGradientTiles from '../../components/articles/LowRankGradientTiles.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つのバッチを小分けにすると、どのTensorが長居する？
+
+勾配累積ではマイクロバッチを一つずつ逆伝播し、得た勾配を足してから重みを更新します。計算に必要な活性は短い期間で解放できても、累積勾配を重みと同じShapeで持ち続けます。FloraはLoRAの更新をランダム射影として読める条件を調べ、固定した重み差分を学ぶ代わりに、投影した座標で累積やモメンタムを保持します。
+
+## 圧縮して足すのと、足してから圧縮するのは同じ？
+
+<LowRankGradientTiles left={[[2,4],[1,3]]} right={[[0,2],[3,1]]} leftLabel="同じ重みの勾配 G₁" rightLabel="次の勾配 G₂" caption="教育用に右から1列のベクトル(1,0)を掛けると、保存するのはそれぞれ第1列だけです。" />
+
+この教育例では累積状態は(2,1)＋(0,3)＝(2,4)。2バッチで平均し、元の形へ再構成すると、第1列(1,2)、第2列(0,0)です。正確な元の平均では第2列は(3,2)。投影一回で全情報が残るわけではありません。実際のFloraは乱数から投影行列を作ります。
+
+<Formula tex={String.raw`G_i\in\mathbb R^{n\times m}`} />
+
+<Formula tex={String.raw`A\in\mathbb R^{r\times m}`} />
+
+<Formula tex={String.raw`C=\sum_iG_iA^\top\in\mathbb R^{n\times r}`} />
+
+同じ累積期間に同じAを再現できれば、圧縮して足したCを最後にAで戻せます。各マイクロバッチに無関係なAを使うと、別の基底にいる数を同じ槽へ足すことになります。乱数seedを保存するのは巨大な投影そのものを常駐させず、同じ基底を再生成するためです。別の更新区間には違う投影を選べるため、全期間の更新和が単一の固定部分空間に閉じる必要はありません。
+
+Table 1のT5 60M・XSumでは、通常累積のROUGE-Lは26.7、Floraのrank 8は24.6、rank 256は26.5。rankを上げると累積領域の節約と復元精度の交換条件が変わります。無圧縮と同じ勾配を毎回再現する保証や、他の課題でも同じrankで十分という結果ではありません。
