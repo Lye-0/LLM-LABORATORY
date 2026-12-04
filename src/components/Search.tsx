@@ -60,7 +60,8 @@ export default function Search({ facets }: { facets: Facets }) {
     setReady(true);
     return () => window.removeEventListener('popstate', restore);
   }, []);
-  const scope = kind === '本文' ? '' : (catalogScopes[kind] ?? 'all');
+  const scope =
+    kind === '本文' ? '' : Object.hasOwn(catalogScopes, kind) ? catalogScopes[kind] : 'all';
   useEffect(() => {
     if (!ready) return;
     const controller = new AbortController();
@@ -101,11 +102,17 @@ export default function Search({ facets }: { facets: Facets }) {
         if (domain) filters.domain = domain;
         if (year) filters.year = year;
         const result = await pf.search(query, { filters });
-        if (active) setMoreText(result.results.length > limit);
-        const data = await Promise.all(result.results.slice(0, limit).map((r) => r.data()));
-        if (active)
-          setFulltext(
-            data.map((d) => ({
+        if (!active) return;
+        setMoreText(result.results.length > limit);
+        const hits = result.results.slice(0, limit);
+        const entries: Entry[] = [];
+        // Let the first excerpt appear before downloading the rest on slow networks.
+        for (const batch of [hits.slice(0, 1), hits.slice(1)]) {
+          if (!batch.length || !active) break;
+          const data = await Promise.all(batch.map((hit) => hit.data()));
+          if (!active) return;
+          entries.push(
+            ...data.map((d) => ({
               title: d.meta.title ?? '本文の一致',
               description: (d.excerpt ?? '').replace(/<[^>]*>/g, ''),
               url: withBase(d.url),
@@ -113,6 +120,8 @@ export default function Search({ facets }: { facets: Facets }) {
               keywords: '',
             })),
           );
+          setFulltext([...entries]);
+        }
       } catch {
         if (active && kind === '本文') setError('本文索引を取得できませんでした。');
       } finally {

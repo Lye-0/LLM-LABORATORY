@@ -42,6 +42,13 @@
   scroll-margin-top: calc(var(--header) + 1rem);
 }
 
-.reference-frame > .prose, .reference-article .prose {max-width:65rem}
-.reference-frame .prose > p {max-width:60rem}
-.reference-frame > pre {max-width:100%}
+.reference-frame > .prose,
+.reference-article .prose {
+  max-width: 65rem;
+}
+.reference-frame .prose > p {
+  max-width: 60rem;
+}
+.reference-frame > pre {
+  max-width: 100%;
+}

@@ -88,7 +88,7 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
           </section>
         )}
         <h2>原典と参照箇所</h2>
-        <ul>
+        <ul class="article-sources">
           {a.sources.map((s) => (
             <li>
               <a href={s.url}>{s.title}</a> — {s.locator}
@@ -102,6 +102,9 @@ const prerequisites = a.prerequisites.map((id) => byId.get(id)!);
 <style>
   .bibliography {
     margin-block: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .article-sources {
     overflow-wrap: anywhere;
   }
   .bibliography details {
