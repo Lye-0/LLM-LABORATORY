@@ -21,6 +21,17 @@ export const researchMaps: ResearchMap[] = [
   ...trainingAtlas,
   ...evaluationAtlas,
   {
+    slug: 'compare-hidden-representations', domain: 'interpretability',
+    title: '異なるモデルの隠れ状態は、どんな意味で似ているか',
+    question: '共通する変動方向、入力例同士の幾何、接続した後半の予測性能は、それぞれ何を測っているか。',
+    edges: [
+      { from: 'unita-struct-svcca', to: 'unita-struct-cka', relation: '比較',
+        explanation: '同じ入力群で二層を測る。SVCCAは分散を残す次元へ圧縮して相関する方向を探す。線形CKAは入力例同士の中心化した内積の対応を測る。何を座標変換で不変とするかが違う。', evidence: 'https://proceedings.mlr.press/v97/kornblith19a/kornblith19a.pdf' },
+      { from: 'unita-struct-cka', to: 'representation-stitching', relation: '比較',
+        explanation: 'CKAで表現の幾何が似ていても、凍結した後半で特定のタスクを解けるかは別に測れる。接続実験は小さな変換を学習し、未使用例で元の後半の誤り率との差を出す。', evidence: 'https://proceedings.neurips.cc/paper_files/paper/2021/file/01ded4259d101feb739b06c399e9cd9c-Paper.pdf' },
+    ],
+  },
+  {
     slug: 'recurrent-depth-and-equilibrium', domain: 'architectures', title: '共有した層を何回動かし、どの状態を出力するか',
     question: '一つのTokenを決めるまでに追加する内部計算を、どこで止めるか。学習中に保存する量は何で決まるか。',
     edges: [
