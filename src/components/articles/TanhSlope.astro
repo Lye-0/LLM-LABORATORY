@@ -2,7 +2,7 @@
 const xs=Array.from({length:81},(_,i)=>(i-40)/10);
 const sx=(x:number)=>160+33*x,sy=(y:number)=>76-55*y;
 ---
-<figure><svg viewBox="0 0 316 166" role="img" aria-label="tanhは中央で急に変化し両端で飽和する。傾きは0で1、4付近でほぼ0。">
+<figure><svg viewBox="0 0 316 175" role="img" aria-label="tanhは中央で急に変化し両端で飽和する。傾きは0で1、4付近でほぼ0。">
   <path d="M18 76H302 M160 10V145" stroke="var(--line)" fill="none"/>
   <polyline points={xs.map(x=>[sx(x),sy(Math.tanh(x))].join(',')).join(' ')} stroke="var(--accent)" stroke-width="2.6" fill="none"/>
   <polyline points={xs.map(x=>[sx(x),sy(1-Math.tanh(x)**2)].join(',')).join(' ')} stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
