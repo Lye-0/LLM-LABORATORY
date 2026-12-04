@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-softmax-weighted-residual
+kind: technology
+title: 均等平均からのずれで遠方のValue寄与を計算する
+description: 重みが一様なら消える補正項を、等しい平均の二つのQueryで検算する。
+domains: [attention, architectures, evaluation]
+aliases: ["remote mean correction","mean anchor"]
+status: published
+prerequisites: ['lesson:attention', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-efficient-transfer-hybrid","reason":"遠方の平均と全域補正を組み合わせる変換へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2611.31770","locator":"remote mean and global correction"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 遠い範囲を平均するだけで一致するのはいつか
+
+三つのValueを2,5,8とすると均等平均は5。遠方内の重みが(.5,.3,.2)なら実際の合計は4.1。平均のままだと0.9だけ大きく見積もります。
+
+<Formula tex={String.raw`\sum_i a_i v_i-\bar v=\sum_i (a_i-1/n)(v_i-\bar v)\qquad (\sum_i a_i=1)`} />
+
+中央のValue 5は平均と同じなのでこの補正への寄与は0。左は(.5−1/3)×(−3)=−.5、右は(.2−1/3)×3=−.4で合わせて−.9です。重みを逆向き(.2,.3,.5)にすれば＋.9。共有するValue平均は同じでも、補正はQueryによって変わります。
+
+局所と遠方の**両方**にSoftmaxを掛けたとき、遠方内だけで重みが1になるとは限りません。遠方の総質量をmとして切り出してから条件付きのaを作り、出力では遠方の寄与全体にmを掛ける必要があります。

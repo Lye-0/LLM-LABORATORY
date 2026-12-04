@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-distill-then-replace
+kind: paper
+title: 局所蒸留した後、課題を壊しにくいAttention層から順に交換する
+description: 同じ交換数でも選ぶ層で性能が変わるため、作った候補を検証集合で選ぶDtRを読む。
+domains: [attention, architectures, inference]
+aliases: ["distill-then-replace"]
+year: 2026
+originalTitle: "Distill-then-Replace: Efficient Task-Specific Hybrid Attention Model Construction"
+authors: "Xiaojie Xia, Huigang Zhang, Chaoliang Zhong, Jun Sun, Yusuke Oishi"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2601.11667v2"}
+identifiers: ['arxiv:2601.11667']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-lolcats-transfer","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"Distill-then-Replace: Efficient Task-Specific Hybrid Attention Model Construction","url":"https://arxiv.org/pdf/2601.11667v2","locator":"§3–4、blockwise local distillation・greedy replacement、task-specific評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 半分の層を高速な計算に替えるなら、偶数層を選べばよい？
+
+各層で必要とする参照先が同じとは限りません。DtRはまず、元の各全域Attentionブロックに対応する線形側を作り、ブロック単位で振る舞いを蒸留します。そのうえで対象タスクの検証成績を監視し、どの層を置き換えるかを貪欲に選びます。
+
+| 課題正答率の架空例 | 置換なし | L1のみ | L2のみ | L3のみ |
+|---|---:|---:|---:|---:|
+|検証A|90|89|86|88|
+
+最初はL1が有望です。次は「L1を含む既存構成にL2またはL3を追加」した状態を測ります。最初の単独低下は1,4,2点ですが、L1とL3を一緒に替えると必ず3点下がるとは限りません。下層が変わると上層の入力も変わるためです。
+
+原論文は課題固有のハイブリッド構成を作る過程と、固定した交換方針との性能・効率を比較しました。対象の検証集合を使う方式なので、その集合で選んだ後には未使用の評価集合が必要です。検証が偏る場合、別課題でも同じ層が一番交換しやすいという保証はありません。探索に要した評価の費用と、配備済みモデルの推論費用も区別します。

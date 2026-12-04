@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-random-feature-attention
+kind: paper
+title: Softmaxの重みを乱数の特徴内積で近似し、履歴を先に集計する
+description: 近似するのはスコアの指数値で、特徴へ写した後の分子・分母は順序を変えて集計できる。
+domains: [attention, architectures, inference]
+aliases: ["random-feature-attention"]
+year: 2021
+originalTitle: "Random Feature Attention"
+authors: "Hao Peng, Nikolaos Pappas, Dani Yogatama, Roy Schwartz, Noah A. Smith, Lingpeng Kong"
+version: "ICLR 2021、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2103.02143v2"}
+identifiers: ['arxiv:2103.02143']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-cosformer-distance","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"Random Feature Attention","url":"https://arxiv.org/pdf/2103.02143v2","locator":"§2–3、random features・gating、language modeling とMT"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## なぜ指数の計算が重いのか
+
+今のQueryが決まらないと各過去Keyとの内積もexpも決まりません。RFAは指数内積カーネルを有限個のランダム特徴の内積で近似し、Queryに依存しないKey側の合計を先に保存します。論文は正規化されたQ/KとGaussian kernelの関係からランダムな周波数のsin/cos特徴を利用します。
+
+<Formula tex={String.raw`S=\sum_j \phi(k_j)v_j^\top,\quad z=\sum_j\phi(k_j),\qquad y(q)\approx\frac{\phi(q)^\top S}{\phi(q)^\top z}`} />
+
+教育例で特徴をk₁=(1,0), k₂=(0,1)、値を2と8、q=(3,1)と置くと、S=(2,8)、z=(1,1)、出力14/4＝3.5。乱数特徴がすでに算出された後の分配法則を示す例です。これは実際のSoftmaxが必ず3.5を返すとの主張ではありません。有限の特徴で指数値の近似に誤差があり、正規化の分母の誤差も最終出力に入ります。
+
+RFAには以前の集計を入力依存のゲートで弱め、最近の情報を重く扱う拡張もあります。著者は言語モデリングと翻訳で標準Attentionに近い性能と効率を比較しました。個々の過去KVを保存しない利点と、乱数特徴数を増やして状態・演算を大きくする費用が対になっています。

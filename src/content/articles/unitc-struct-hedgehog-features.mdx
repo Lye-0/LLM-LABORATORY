@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-hedgehog-features
+kind: paper
+title: 線形Attentionでも「候補を鋭く選び、順番を保つ」特徴を学ぶ
+description: 順位の一致と分布の鋭さの違いから、Softmaxを模倣する学習可能な特徴写像を説明する。
+domains: [attention, architectures, inference]
+aliases: ["hedgehog-features"]
+year: 2024
+originalTitle: "The Hedgehog & the Porcupine: Expressive Linear Attentions with Softmax Mimicry"
+authors: "Michael Zhang, Kush Bhatia, Hermann Kumbong, Christopher Ré"
+version: "ICLR 2024、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2402.04347v1"}
+identifiers: ['arxiv:2402.04347']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-lolcats-transfer","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"The Hedgehog & the Porcupine: Expressive Linear Attentions with Softmax Mimicry","url":"https://arxiv.org/pdf/2402.04347v1","locator":"§3–4、spikyness・monotonicity、conversion"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一番よく似たKeyを選べても、同じ情報が戻るか
+
+Key AとBのValueが0と10のとき、元の注意(.95,.05)なら出力.5。近似が(.55,.45)でも最良位置はAで一致しますが、出力は4.5に変わります。逆に偏った(.05,.95)は鋭いまま順位を逆にしています。この二つの性質を同時に保つことが問題です。
+
+<Formula tex={String.raw`\tilde a_{ij}=\frac{\phi_Q(q_i)^\top\phi_K(k_j)}{\sum_t\phi_Q(q_i)^\top\phi_K(k_t)}`} />
+
+Hedgehogは既存の単純な線形特徴では難しい鋭さと内積順位の関係を調べ、学習可能な特徴写像で元のSoftmaxに似た注意を得るようにしました。特徴数mでKey側の値を集計できれば、長さTの全ペアを保持せずに推論できます。上例の出力誤差4は、分布の違いがValueの差10へ掛かって現れたものです。
+
+原論文は最初から学習する場合、課題別に微調整済みのTransformerを変換する場合、事前学習LLMから変換して下流へ調整する場合を分けて検査しました。要約課題でのROUGEを含む改善は訓練・調整を含んだ成績で、既存のAttentionを未学習の特徴へ差し替えるだけで同じ結果になるとは限りません。

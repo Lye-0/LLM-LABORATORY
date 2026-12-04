@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-mohawk-mixing
+kind: paper
+title: Softmaxと状態空間モデルを、Tokenが混ざる行列という共通の形で比べる
+description: MOHAWKの混合行列・各ブロックの出力・最終予測という三段階の蒸留を区別する。
+domains: [attention, architectures, inference]
+aliases: ["mohawk-mixing"]
+year: 2024
+originalTitle: "Transformers to SSMs: Distilling Quadratic Knowledge to Subquadratic Models"
+authors: "Aviv Bick, Kevin Y. Li, Eric P. Xing, J. Zico Kolter, Albert Gu"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2408.10189v2"}
+identifiers: ['arxiv:2408.10189']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-lolcats-transfer","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"Transformers to SSMs: Distilling Quadratic Knowledge to Subquadratic Models","url":"https://arxiv.org/pdf/2408.10189v2","locator":"§3、matrix/hidden/end-to-end distillation、Phi-MambaとHybrid Phi-Mamba"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MixingTargets from '../../components/articles/MixingTargets.astro';
+
+## 二つの構造で形が違う重みを、どこで一致させる？
+
+TeacherのAttentionとStudentのSSMでは内部パラメータの形が違います。しかし一つのヘッドやチャネルに着目すると、「過去の入力がどの比率で今の出力に入るか」を系列上の行列として比較できます。因果的なモデルなら未来側のマスを使えません。MOHAWKはこの混合の規則、各ブロックの出力、全体の次語予測の順に目標を移します。
+
+<MixingTargets />
+
+図のTeacher/Studentの注意行の二乗差の和は.5。Valueがともに3なら出力差は0ですが、別のValueなら差が表面化します。混合行列を合わせる段階は、特定の一入力で出力の偶然の一致だけを頼りにしないための足掛かりです。後段で実際の隠れ表現とモデル出力を調整します。
+
+著者はPhi-1.5を元にMamba-2系のPhi-Mambaを3B学習Token、Attentionを一部残すHybrid Phi-Mambaを5B Tokenの設定で蒸留しました。このBは**学習時に読んだToken数**で、Studentのパラメータ数ではありません。Teacherが先に大量の学習をした費用は消えず、蒸留したモデルの有効性も最終課題で個別に評価します。

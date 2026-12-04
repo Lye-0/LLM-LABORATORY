@@ -84,6 +84,17 @@ export const structureAtlas: ResearchMap[] = [
     ],
   },
   {
+    slug: 'attention-transfer-targets',
+    domain: 'attention',
+    title: 'Softmaxのモデルを、履歴を集計する構造へ移す',
+    question: 'どの情報をTeacherから受け取り、どの層に個別の注意を残すか。',
+    edges: [
+      {from:'unitc-struct-hedgehog-features',to:'unitc-struct-lolcats-transfer',relation:'引用',explanation:'Hedgehogのような学習する特徴写像を用いる変換研究を参照し、LoLCATsは注意出力を局所MSEで合わせた後にLoRAで全体を調整する。位置の重みとValueを通った出力の違いを確認する。',evidence:'https://arxiv.org/abs/2410.10254'},
+      {from:'unitc-struct-mohawk-mixing',to:'unitc-struct-lolcats-transfer',relation:'比較',explanation:'MOHAWKはSSMへ混合行列・隠れ状態・全体予測の順に転移する。LoLCATsの局所注意出力はValueの張る方向で元の混合を検査するため、Valueが同じ二位置では重みの違いが見えない。',evidence:'https://arxiv.org/abs/2408.10189'},
+      {from:'unitc-struct-lolcats-transfer',to:'unitc-struct-diffusion-block-linear',relation:'引用',explanation:'ブロック拡散モデルの変換はLoLCATsの局所合わせと全体調整の手順を参照し、活動中の未確定ブロックには正確な注意を残し、以前の確定ブロックを線形な集約で読む。',evidence:'https://arxiv.org/abs/2608.06628'},
+    ],
+  },
+  {
     slug: 'audio-language-interfaces',
     domain: 'multimodal',
     title: '音声の特徴から言語の応答へ、音響コードから次の音へ',

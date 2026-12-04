@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-zoology-associative-recall
+kind: paper
+title: 遠くの一語を覚えたかを、複数の鍵を混ぜた課題で検査する
+description: MQARのデータ生成と自然言語の反復位置別の損失を分け、固定状態とAttentionを比べる。
+domains: [attention, architectures, inference]
+aliases: ["zoology-associative-recall"]
+year: 2023
+originalTitle: "Zoology: Measuring and Improving Recall in Efficient Language Models"
+authors: "Simran Arora, Sabri Eyuboglu, Aman Timalsina, Isys Johnson, Michael Poli, James Zou, Atri Rudra, Christopher Ré"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2312.04927v1"}
+identifiers: ['arxiv:2312.04927']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-random-feature-attention","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"Zoology: Measuring and Improving Recall in Efficient Language Models","url":"https://arxiv.org/pdf/2312.04927v1","locator":"§3–5、natural-language associative recall と MQAR"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの対応を覚えられれば、たくさんの事実も保持できる？
+
+「家→青、橋→赤、船→白」を先に置き、後で「船→？」と「家→？」の両方を別々に問います。どれか一つの値を保存するだけでは、どのKeyを問われても答えることはできません。Zoologyはこのようなmulti-query associative recallを使い、系列長・キー数・状態に使うパラメータなどを変えて検査しました。
+
+|教育用のQuery|正解|単に最後の値を出す場合|
+|---|---|---|
+|船|白|正解|
+|家|青|白を返して誤り|
+|橋|赤|白を返して誤り|
+
+三問中一問に偶然正解できても、入力内の対応表を扱えたとは限りません。ランダムなKey/Valueの組を新しく生成すれば、訓練中に覚えた固定対応を返す効果を切り分けられます。長い文のすべてのTokenのperplexityと、対応の取り出し位置での精度も別々に測ります。
+
+原論文は17の言語モデルを事前学習し、対象としたgated convolutionとAttentionの差の大きな部分が、先に文脈に現れた情報を取り出す場面に関連すると報告しました。82%は調べた損失差に対する内訳で、82%の文章が想起問題だけでできているという意味ではありません。合成課題の成功は自由な質問応答能力全体の保証でもありません。

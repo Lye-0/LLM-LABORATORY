@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-cosformer-distance
+kind: paper
+title: 離れた位置の照合を弱めながら、Queryごとの全ペアを作らずに済む理由
+description: 非負な内容の類似度と余弦の位置係数を分解し、近傍を好む性質を計算する。
+domains: [attention, architectures, inference]
+aliases: ["cosformer-distance"]
+year: 2022
+originalTitle: "cosFormer: Rethinking Softmax in Attention"
+authors: "Zhen Qin, Weixuan Sun, Hui Deng, Dongxu Li, Yunshen Wei, Baohong Lv, Junjie Yan, Lingpeng Kong, Yiran Zhong"
+version: "ICLR 2022、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2202.08791v1"}
+identifiers: ['arxiv:2202.08791']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-random-feature-attention","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"cosFormer: Rethinking Softmax in Attention","url":"https://arxiv.org/pdf/2202.08791v1","locator":"§3、non-negativity・cosine reweighting と因果Attention"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 近いTokenをやや優先するなら、全ての距離表を保存する必要がある？
+
+cosFormerはQ/Kの成分にReLUを適用した非負の内積に、距離で弱まる余弦係数を掛けます。もとのSoftmaxを乱数で近似する代わりに、集中する重みを作る線形化可能な別の類似度を設計しました。
+
+<Formula tex={String.raw`s_{ij}=\mathrm{ReLU}(q_i)^\top\mathrm{ReLU}(k_j)\cos\left(\frac{\pi(i-j)}{2M}\right),\quad \cos(a-b)=\cos a\cos b+\sin a\sin b`} />
+
+M=4、距離0と2、内容の内積がともに1なら重み付け前は1と√2/2。和で正規化すると約.586と.414で、遠い方もゼロにはなりません。cosの差を積の和に直すと、Key側の特徴をcos・sin成分に分けて先に集計できるため、全位置のスコア表を必ずしも作る必要がありません。
+
+原論文は想定した位置範囲で余弦が非負になるようMを扱い、自己注意・cross-attention、言語モデルや文理解の条件で既存モデルと比較しました。位置差を使う点はRoPEと共通ですが、元のQ/K二成分の回転によって相対的な内積を作るRoPEとは演算が異なります。

@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-mamba-in-llama
+kind: paper
+title: LLMの一部のAttentionを、学習済み投影を引き継ぐ再帰ブロックに替える
+description: 残すAttention層と置換する層を分け、蒸留の費用と配備時のKV削減を読み分ける。
+domains: [attention, architectures, inference]
+aliases: ["mamba-in-llama"]
+year: 2024
+originalTitle: "The Mamba in the Llama: Distilling and Accelerating Hybrid Models"
+authors: "Junxiong Wang, Daniele Paliotta, Avner May, Alexander M. Rush, Tri Dao"
+version: "NeurIPS 2024、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2408.15237v4"}
+identifiers: ['arxiv:2408.15237']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-mohawk-mixing","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"The Mamba in the Llama: Distilling and Accelerating Hybrid Models","url":"https://arxiv.org/pdf/2408.15237v4","locator":"§3–5、hybrid distillation と hardware-aware speculative decoding"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## Teacherの重みを受け継げば、Attentionをただ消すより有利か
+
+AttentionのQ/K/V投影は入力を異なる役割の成分に変換します。著者はこの投影を再利用して再帰的なSSM側を初期化し、選んだ層を置き換え、元Transformerの振る舞いを蒸留しました。すべての注意を同時に消去する必要はなく、一部の層には過去の個々の位置を読む経路を残せます。
+
+| 8層を仮定した模式例 | 残る層の種類 | 履歴長を2倍にしたとき |
+|---|---|---|
+|元モデル|8層ともAttention|各層の履歴KVが増える|
+|1/4を保持|Attention 2層、再帰6層|2層のKVは増え、6層は固定幅状態|
+|すべて置換|再帰8層|個別KVの代わりに各層の状態を保持|
+
+元モデルで一部のKVを除去しただけでは、捨てた計算を補う状態の重みはできません。投影の再利用は出発点で、蒸留後に初めて元の予測をどれだけ保てたか検査できます。
+
+原論文は元のAttentionの1/4を残すモデルでchatと一般課題を評価し、学習規模の大きく異なる既存のハイブリッドモデルとも比較しました。さらにSSM状態を使うspeculative decodingを提案しています。構造変換で保存するKVが減ることと、複数候補を検証する復号による速度向上は別の工夫で、両方を同じ削減率として掛け合わせることはできません。

@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-efficient-transfer-hybrid
+kind: paper
+title: 逆伝播を使わず、局所注意と遠方の補正を少数例で校正する
+description: 凍結モデルの窓外を平均＋補正で表し、新しいパラメータだけを合わせるETを読む。
+domains: [attention, architectures, inference]
+aliases: ["efficient-transfer-hybrid"]
+year: 2026
+originalTitle: "ET: Efficient Transfer from Softmax to Hybrid Attention"
+authors: "Guangfu Guo, Xiaoqian Lu, Linsey Pang, Weiran Yao, Haolin Chen, Long Cheng, Kunpeng Liu"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2611.31770v1"}
+identifiers: ['arxiv:2611.31770']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-distill-then-replace","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"ET: Efficient Transfer from Softmax to Hybrid Attention","url":"https://arxiv.org/pdf/2611.31770v1","locator":"§3、shared keys・remote mean・alternating least squares、DeiT評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 学習済みの視覚Transformerを、教師の正解ラベルなしで変換できる？
+
+ETは局所と共有Keyへの正確なSoftmaxに、遠方のValue平均を基準とするグローバルな線形補正とゲートを組み合わせます。元の重みを凍結し、少数の無ラベル入力で元の演算結果を観測して、新追加のパラメータを交互最小二乗で校正します。
+
+遠方の二つのValueが2と8なら、平均は5。あるQueryで元モデルが.25,.75を付けるなら出力6.5なので、均等に読んだ5からの補正は＋1.5。逆のQueryが.75,.25なら3.5で補正は−1.5です。同じ遠方平均を使ってもQuery依存の補正が役に立つ理由です。この二値例は論文の共有状態・ゲートを一つのスカラーに置き換えています。
+
+<Formula tex={String.raw`\sum_j a_j v_j=\bar v+\sum_j(a_j-1/n)v_j,\qquad \sum_j a_j=1`} />
+
+これは遠方内で確率を正規化したときの恒等式です。実モデルでは局所経路との混合や共有Keyの扱いもあるので、この分解だけでTeacherのすべてのスコアを知れるわけではありません。
+
+原論文はDeiT-S/BのImageNet-1Kで79.64%・81.55% top-1、参照したSoftmaxモデルとの差が0.25ポイント以内となった条件を報告しました。ラベルによるモデル全体の再学習が不要でも、校正入力、Teacherの出力、最小二乗の計算は必要です。これは画像Encoderでの測定であり、自己回帰LLMの生成速度が同じだけ向上するという結果ではありません。
