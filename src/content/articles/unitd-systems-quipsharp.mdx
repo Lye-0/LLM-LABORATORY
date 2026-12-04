@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-quipsharp"
+kind: "paper"
+title: "QuIP#で、8方向をまとめて格子上のコードへ写す"
+description: "Hadamardで重みの集中を崩し、ベクトル全体を同時に表すE8ベースのコードブックと補正学習を組み合わせる。"
+domains: ["systems","inference","tokenization"]
+aliases: ["quipsharp","QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks"]
+year: 2024
+originalTitle: "QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks"
+authors: "Albert Tseng, Jerry Chee, Qingyao Sun, Volodymyr Kuleshov, Christopher De Sa"
+version: "ICML 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/tseng24a.html"}
+identifiers: ["arxiv:2402.04396"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks","url":"https://arxiv.org/pdf/2402.04396","locator":"randomized Hadamard transform・E8 lattice codebook・fine-tuning"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:train-quip","reason":"QuIPのincoherence処理へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## なぜ1成分ずつ近い値に丸めるだけではないのか
+
+各成分を別々に丸めると、確保した符号を直交した細かい格子点へ配ります。分布が球形に近ければ、複数成分を一緒に表す点群で、同じ予算でも異なる領域の被覆を選べます。QuIP#はランダムHadamard変換で大きな重みの集中を緩和し、対称性のある8次元格子E8に基づくコードブックを使います。
+
+<EvaluationMarks rowHeading="教育用の2次元入力" axes={["候補コード","二乗距離"]} rows={[{"label":"(0.6,0.6)","cells":["(1,0)","0.16＋0.36＝0.52"]},{"label":"同じ入力","cells":["(0.5,0.5)",{"text":"0.01＋0.01＝0.02","focus":true}]}]} caption="点群の選び方を見るだけの二次元例。右の点を選べるコードブックが、全域でも有利と主張する例ではない。" />
+
+著者は重みだけを低bit化する条件で、元のQuIPに対する前処理の高速化、格子コードの効率的な復号、量子化後のfine-tuningによる忠実度の改善を調べました。E8の充填の性質と、符号化したLLMの回答精度の保証は別の主張です。

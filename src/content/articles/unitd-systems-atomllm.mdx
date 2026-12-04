@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-atomllm"
+kind: "paper"
+title: "Atomで、少数の外れチャネルを分離し、残りを低bitの行列積へ載せる"
+description: "バッチの大きなLLMサービスで、外れ値保護とGPUの4bit演算をどこで両立させるかを読む。"
+domains: ["systems","inference","tokenization"]
+aliases: ["atomllm","Atom: Low-bit Quantization for Efficient and Accurate LLM Serving"]
+year: 2023
+originalTitle: "Atom: Low-bit Quantization for Efficient and Accurate LLM Serving"
+authors: "Yilong Zhao, Chien-Yu Lin, Kan Zhu, Zihao Ye, Lequn Chen, Size Zheng, Luis Ceze, Arvind Krishnamurthy, Tianqi Chen, Baris Kasikci"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2310.19102"}
+identifiers: ["arxiv:2310.19102"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Atom: Low-bit Quantization for Efficient and Accurate LLM Serving","url":"https://arxiv.org/pdf/2310.19102","locator":"mixed precision・fine-grained quantization・serving benchmark"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-qserve","reason":"W4A8KV4の対象と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一本だけ桁の違うチャネルがあると、何が粗くなる？
+
+ある入力行が(1,−1,0.5,20)なら、全群を一つの少ない整数段階で表すと20に合わせて他が粗くなります。Atomは外れチャネルを処理しやすい順へ移し、主要部分と例外の精度を使い分けつつ、細かい粒度の量子化・カーネルを用いて4bit演算を活用します。
+
+<EvaluationMarks axes={["元の座標","扱いの教育例","残る問題"]} rows={[{"label":"1,−1,0.5","cells":["通常の値","低bitでまとめて処理","群内の丸め誤差"]},{"label":"20","cells":["外れたチャネル",{"text":"別の精度で扱う","focus":true},"移動・追加演算"]}]} caption="教育例。入力軸を並べ替えるときは対応する重みの軸にも同じ並べ替えを施す。" />
+
+多数の要求をまとめると重みを共有でき、メモリ帯域だけでなく行列積の演算性能も重要になります。原論文の4bit weight/activationサービングでは同じレイテンシ目標のもと、FP16比較で最大7.73倍、INT8比較で2.53倍のend-to-end throughputを報告しました。小batchの一要求の時間と同じ値ではありません。

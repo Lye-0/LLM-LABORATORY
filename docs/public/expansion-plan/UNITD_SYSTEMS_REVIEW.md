@@ -23,3 +23,9 @@ Triton初期論文、TVM、Tensor Comprehensions、Ansor、TensorIR、ROLLER、W
 Outlines、オートマトン合成、DOMINO、XGrammar/2、Grammar-Aligned Decoding、PICARD、NeuroLogic、Earley状態刈込み、拡散モデルの有限状態制約、検査器の機械検証の11論文・6技術。既刊の有限状態Tokenizerと全文字列の条件付けを起点に、parser、語彙mask、元の確率分布、構文と意味の正答を区別した。
 
 独立担当が有効な二つのID列、blue,の一Tokenが色名と区切りを消費する例、局所A＝0.5と有効完了後A＝0.8の専用図、拡散の位置同時分布0.24/0.38、位置の違うEarley状態を再計算した。6技術でも完了済みXYがEOS/Zの両方を許す場合、異なる括弧stack、集合が同数でも余分な9と不足4がある場合、独立位置で有効なABとBAの合計0.18を確認。MDX・表示式を検証した。有限のテスト例、形式証明、実行性能は別に扱う。
+
+## 5　推論時の軽量な重み・活性・履歴
+
+SqueezeLLM、QuIP#、FLUTE、FP6-LLM、LUT-GEMM、QServe、Atom、QQQ、QuaRot、SpinQuant、TurboQuantの11論文・5技術。既刊GPTQ・QuIP・SmoothQuantとリンクし、保存bit数、Tensor Coreが積に使う精度、両者をつなぐ復号や並べ替えを分けた。ThreeBitPackingは8コード24 bitを三つのByteに並べ、2番と5番が境界をまたぐことを示す。
+
+独立担当は6bit×4＝3 B、符号01で−2＋3＝1、感度により同じ重み誤差で損失増加が0.01対0.10、回転後も内積4、同じMSEでQuery誤差が0.1/0、rankと累積を含む各Shapeを検算した。5技術では実効3.625 bit、入力から作るLUTの損益分岐n＝4、回転後の丸めを戻すと(√2,0)、Cauchy–Schwarz上限0.5に達する向きと直交を確認。原論文の実際のGPU条件と教材の理想Byte数を分離した。MDX・表示式を検証済み。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-turboquant"
+kind: "paper"
+title: "TurboQuantで、ベクトルの復元と内積の推定を別々に扱う"
+description: "回転後の成分量子化と残差の1bit補正を分け、KVや検索で必要な誤差の意味を読む。"
+domains: ["systems","inference","tokenization"]
+aliases: ["turboquant","TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate"]
+year: 2025
+originalTitle: "TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate"
+authors: "Amir Zandieh, Majid Daliri, Majid Hadian, Vahab Mirrokni"
+version: "ICLR 2026掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2026/hash/5c802ef38ab6e366c2ea06eee554c088-Abstract-Conference.html"}
+identifiers: ["arxiv:2504.19874"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate","url":"https://arxiv.org/pdf/2504.19874","locator":"MSE quantizer・QJL residual・KV/近傍検索評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-quarot","reason":"座標への集中を回転で減らす考え方と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 復元のMSEが小さければ、どのQueryのスコアもよいのか
+
+Keyの復元誤差が(0.1,0)と(0,0.1)なら二乗ノルムはどちらも0.01。しかしQuery=(1,0)で読むと前者は0.1、後者は0の内積誤差です。著者は無作為回転で高次元ベクトルの各成分の分布を扱いやすくしてscalar量子化を行い、さらに内積を不偏に推定する構成では、残差に1bitの量子化射影を組み合わせました。
+
+<EvaluationMarks axes={["誤差の向き","誤差二乗ノルム","Query=(1,0)の誤差"]} rows={[{"label":"横向き","cells":["(0.1,0)","0.01",{"text":"0.1","focus":true}]},{"label":"縦向き","cells":["(0,0.1)","0.01","0"]}]} caption="AttentionはまずKeyとQueryの内積、それから確率で加重したValueに依存する。復元誤差一つでは出力を特定できない。" />
+
+論文はビット数と歪みの情報理論的下界に対する解析と、KV cache量子化・近傍検索の実験を示しました。3.5 bit/channelで測定した条件で品質を維持した結果は、あらゆるLLM・文脈長・課題で無損失であるという意味ではありません。ランダム回転と残差補正はベクトル量子化の既存研究にもつながるので、単一の実装の速度と理論上の主張を区別します。

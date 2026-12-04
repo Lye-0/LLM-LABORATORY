@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-packed-crossing-index"
+kind: "technology"
+title: "3bitコードの何番目がByte境界をまたぐかを計算する"
+description: "コード番号から開始Byteとシフト量を求め、バイト数の切り上げと最後の余りを確かめる。"
+domains: ["systems","inference"]
+aliases: ["bit packing","sub-byte offset"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-flutelut","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Fast Matrix Multiplications for Lookup Table-Quantized LLMs","url":"https://arxiv.org/pdf/2407.10960","locator":"offline restructuringとunpacking"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+コードiの開始bitは3i、開始Byteはその8による整数商、Byte内の開始位置は余りです。3個のbitが必要なので余りが6または7なら二つ目のByteまで参照します。
+
+<EvaluationMarks axes={["コード番号i","開始bit","Byteと余り","必要なByte"]} rows={[{"label":"先頭","cells":["0","0","0, 0","0のみ"]},{"label":"一つ目の越境","cells":["2","6","0, 6",{"text":"0と1","focus":true}]},{"label":"二つ目の越境","cells":["5","15","1, 7",{"text":"1と2","focus":true}]},{"label":"次の組","cells":["8","24","3, 0","3のみ"]}]} caption="番号は0始まり。bitをどちらから詰めるかとは独立に、Byteの境界自体は同じ位置。" />
+
+10個なら30 bitで4 Byte必要で、終端には2 bit余ります。効率よくロードするためのアラインメントやグループ別パディングがあれば、配列全体の使用量はこの下限を超えます。コードを先に並べ替える実装では、元の重みの添字との対応も復元できるようにします。

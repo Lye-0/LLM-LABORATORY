@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-rotation-quantization-order"
+kind: "technology"
+title: "回転と丸めの順序を替えると、なぜ元へ戻した値が変わるのか"
+description: "逆変換で戻せる操作と丸めの不可逆な操作を、二次元のベクトルで分けて計算する。"
+domains: ["systems","inference"]
+aliases: ["noncommuting quantization","orthogonal quantization"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-quarot","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs","url":"https://arxiv.org/pdf/2404.00456","locator":"function invarianceと回転後の量子化"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+入力(1,0)を45°回転すると(1/√2,1/√2)です。ここでは各座標を最寄り整数へ丸める単純な量子化を仮定します。回転単体は長さを保存しますが、量子化を挟んでも同じとは限りません。
+
+<EvaluationMarks axes={["丸めの時の座標","丸め結果","元の座標系に戻すと"]} rows={[{"label":"回転なし","cells":["(1,0)","(1,0)",{"text":"(1,0)","focus":true}]},{"label":"45°回転あり","cells":["(0.707,0.707)","(1,1)",{"text":"(√2,0)","focus":true}]}]} caption="回転後に丸めたこの例では誤差がむしろ増える。適切な方向はデータ分布・格子・scaleによる。" />
+
+全精度で等価な向きの中から、量子化後の損失を改善する向きを選ぶ理由がここにあります。出力軸を回す場合は次の層の入力変換にも吸収する必要があり、任意の非線形の前後へ自由に移すことはできません。

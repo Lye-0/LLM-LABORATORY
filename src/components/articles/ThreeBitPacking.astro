@@ -1,0 +1,5 @@
+---
+const words=Array.from({length:3},(_,byte)=>Array.from({length:8},(_,i)=>Math.floor((8*byte+i)/3)));
+---
+<figure class="bitpack"><figcaption>8個の3bitコードを24 bitへ詰めたとき、どの値がByte境界をまたぐか</figcaption><div class="pack">{words.map((word,byte)=><div><b>Byte {byte}</b><div class="bits">{word.map(code=><span class:list={[code===2||code===5?'split':'']}>{code}</span>)}</div></div>)}</div><small>セルは1 bit、数字はコードの通し番号。2番の上位または下位の1 bitは次のByteにあり、5番もByte 1と2にまたがる。実装のbit順に応じてどの側のbitかは変わる。</small></figure>
+<style>.pack{display:flex;flex-wrap:wrap;gap:1rem;margin:.6rem 0}.bits{display:grid;grid-template-columns:repeat(8,1.05rem)}.bits span{font: .8rem monospace;text-align:center;padding:.3rem 0;border:1px solid var(--line)}.bits .split{color:var(--accent);border-color:var(--accent)}figcaption{font-weight:700}</style>

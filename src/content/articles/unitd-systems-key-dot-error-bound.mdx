@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-key-dot-error-bound"
+kind: "technology"
+title: "KVを量子化したとき、Keyの誤差はどのQueryで大きく見える？"
+description: "Cauchy–Schwarzの上界と実際の向きによる差を、注意スコアを計算する2成分で具体化する。"
+domains: ["systems","inference"]
+aliases: ["key quantization error","inner product distortion"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-turboquant","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate","url":"https://arxiv.org/pdf/2504.19874","locator":"MSEとinner product distortion"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+復元誤差δ＝(0.3,0.4)の長さは0.5です。Attentionのスケーリングを入れる前のスコア誤差はq・δ。長さ1のQueryでも、どの方向を向くかで異なります。
+
+<EvaluationMarks axes={["Query","内積の誤差","意味"]} rows={[{"label":"同じ向き","cells":["(0.6,0.8)","0.18＋0.32＝0.5",{"text":"上界に到達","focus":true}]},{"label":"直交","cells":["(−0.8,0.6)","−0.24＋0.24＝0","影響が見えない"]}]} caption="標準のscaled dot productではさらに√dで割る。この誤差はSoftmax前のlogitで、Attention出力の誤差そのものではない。" />
+
+一般に絶対誤差は‖q‖‖δ‖以下です。近隣候補の元スコアが僅差なら、同じ上界でも順位が変わり得ます。一方、Value側の誤差は仮に重みを固定すれば重み付きの足し算に入ります。KeyとValueの双方を低bit化する実験では、この二つの経路を分けると品質差を説明しやすくなります。

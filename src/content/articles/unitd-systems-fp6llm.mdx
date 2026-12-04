@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-fp6llm"
+kind: "paper"
+title: "FP6-LLMで、6bit重みをTensor Coreが使える形に戻す"
+description: "ぴったりByte境界に入らない重みを分割保存し、タイルを読みながら復元して積を実行する仕組みを追う。"
+domains: ["systems","inference","tokenization"]
+aliases: ["fp6llm","FP6-LLM: Efficiently Serving Large Language Models Through FP6-Centric Algorithm-System Co-Design"]
+year: 2024
+originalTitle: "FP6-LLM: Efficiently Serving Large Language Models Through FP6-Centric Algorithm-System Co-Design"
+authors: "Haojun Xia, Zhen Zheng, Xiaoxia Wu, Shiyang Chen, Zhewei Yao, Stephen Youn, Arash Bakhtiari, Michael Wyatt, Donglin Zhuang, Zhongzhu Zhou, Olatunji Ruwase, Yuxiong He, Shuaiwen Leon Song"
+version: "USENIX ATC 2024掲載研究の著者本文（会議題はQuant-LLM）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/system/files/atc24-xia.pdf"}
+identifiers: ["arxiv:2401.14112"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FP6-LLM: Efficiently Serving Large Language Models Through FP6-Centric Algorithm-System Co-Design","url":"https://arxiv.org/pdf/2401.14112","locator":"TC-FPx・weight prepacking・dequantization pipeline"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-flutelut","reason":"3bitのlookup tableと別の復号経路を比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 6bit命令のないGPUで、6bitの重みを使うとは？
+
+メモリには少ないbitで保存し、積の直前にGPUが扱える広い形式へ復元すれば、重みの転送は減らせます。ただし変換自体も命令と時間を使います。TC-FPxは不規則な幅のbitを読みやすい区画に整理し、分解して運んだ部分をカーネル内部で戻し、積の処理と組み合わせました。
+
+<EvaluationMarks axes={["4個の重みの保存","総bit","Byte"]} rows={[{"label":"6bitを密に詰める","cells":["4×6","24",{"text":"3","focus":true}]},{"label":"16bitをそのまま保存","cells":["4×16","64","8"]}]} caption="教育例。各重みの算術を必ず6bitの専用乗算器で行っていることにはならない。" />
+
+著者はLLaMA-70Bの推論を単一GPUで扱い、FP16比較で規格化した推論throughputが1.69–2.65倍になった条件を報告。GPUの世代や復号の実装、小バッチかどうかで、転送削減と変換コストのバランスが変わります。

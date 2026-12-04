@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-lut-build-amortization"
+kind: "technology"
+title: "入力ごとに表を作っても、何列で使い回せば得になる？"
+description: "重みのLUTと、入力から作る部分内積のLUTの寿命を分け、表構築費用の損益分岐を求める。"
+domains: ["systems","inference"]
+aliases: ["input-dependent LUT","lookup amortization"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-lutgemm","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"LUT-GEMM: Quantized Matrix Multiplication based on LUTs for Efficient Inference in Large-Scale Generative Language Models","url":"https://arxiv.org/pdf/2206.09557","locator":"LUT computation・reuse"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+教育用に、入力ベクトルが来るたびに部分和の表を作る費用を12単位、通常の出力一列の計算を5単位、LUTを使えば2単位とします。共有する列数をnとすれば費用は通常5n、表を使う方式12＋2nです。
+
+<EvaluationMarks axes={["共有列数n","通常","表＋lookup","差"]} rows={[{"label":"少ない","cells":["2","10","16","通常が6少ない"]},{"label":"同額","cells":["4","20","20","0"]},{"label":"多い","cells":["8","40","28",{"text":"表が12少ない","focus":true}]}]} caption="4列で同額。表の作成が一度限りか、入力Tokenごとに必要かで計算が変わる。" />
+
+重みだけから作ったコードブックは複数入力に使えても、入力の符号付き和を保存したLUTは次の入力で値を作り直します。実機では表がレジスタやshared memoryへ収まるか、複数スレッドのlookupが同じ資源に集中しないかも確認します。

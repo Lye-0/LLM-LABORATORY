@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-spinquant"
+kind: "paper"
+title: "SpinQuantで、量子化後によく働く回転を学習する"
+description: "実数計算で等価な複数の座標系が、丸め後には異なる予測を返す理由を追う。"
+domains: ["systems","inference","tokenization"]
+aliases: ["spinquant","SpinQuant: LLM quantization with learned rotations"]
+year: 2024
+originalTitle: "SpinQuant: LLM quantization with learned rotations"
+authors: "Zechun Liu, Changsheng Zhao, Igor Fedorov, Bilge Soran, Dhruv Choudhary, Raghuraman Krishnamoorthi, Vikas Chandra, Yuandong Tian, Tijmen Blankevoort"
+version: "ICLR 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/e5b1c0d4866f72393c522c8a00eed4eb-Abstract-Conference.html"}
+identifiers: ["arxiv:2405.16406"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SpinQuant: LLM quantization with learned rotations","url":"https://arxiv.org/pdf/2405.16406","locator":"rotation parameterization・calibration optimization・評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-quarot","reason":"回転で関数を保存する基礎へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 等価な回転なら、どれを選んでも4bitの精度は同じ？
+
+元モデルと同じ関数を持つ回転の集合でも、固定された量子化の格子に対してデータが並ぶ向きは変わります。SpinQuantは回転を無作為に一つ選ぶ代わりに、校正データの目的を使って量子化後の予測に有利な向きを学びました。
+
+<EvaluationMarks axes={["回転前の入力と重み","量子化前の内積","丸め後に検査するもの"]} rows={[{"label":"軸に沿う座標","cells":["x=(1,0), w=(1,0)","1","一部の成分へ集中"]},{"label":"45°回転","cells":["両者(1/√2,1/√2)",{"text":"1","focus":true},"各成分の丸め誤差が2項で合計"]}]} caption="丸め格子を指定する前にはどちらが良いかは決まらない。実験では多数のチャネルと校正文で選ぶ。" />
+
+著者はランダム回転の選択だけで下流zero-shot成績が最大13ポイント違う条件を観測。LLaMA-2 7Bの重み・活性・KVを4bitにした評価で、フル精度基準との差を2.9ポイントまで縮めたと報告しました。校正用の文章と異なる分布でも同じ優位が保たれるかは別途検査します。

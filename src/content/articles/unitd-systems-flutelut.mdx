@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-flutelut"
+kind: "paper"
+title: "FLUTEで、3bitのコードを毎回ほどいて行列積を遅くしない"
+description: "重みのオフライン並べ替えとLUTの複製・ベクトル化で、低bitの不揃いな境界を処理する。"
+domains: ["systems","inference","tokenization"]
+aliases: ["flutelut","Fast Matrix Multiplications for Lookup Table-Quantized LLMs"]
+year: 2024
+originalTitle: "Fast Matrix Multiplications for Lookup Table-Quantized LLMs"
+authors: "Han Guo, William Brandon, Radostin Cholakov, Jonathan Ragan-Kelley, Eric P. Xing, Yoon Kim"
+version: "Findings of EMNLP 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.findings-emnlp.724/"}
+identifiers: ["acl:2024.findings-emnlp.724","arxiv:2407.10960"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Fast Matrix Multiplications for Lookup Table-Quantized LLMs","url":"https://arxiv.org/pdf/2407.10960","locator":"offline packing・lookup table access・kernel measurements"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tritonil","reason":"タイルで積を計算する基礎へ戻る"}]
+---
+
+import ThreeBitPacking from '../../components/articles/ThreeBitPacking.astro';
+
+## 3 bitの重みを1 Byteずつ読めばよい？
+
+3bitコードを詰めるとByte境界と一致しません。小さく保存できても、実行時に各コードをばらばらに取り出し、LUTを読む操作が多ければ、削減した帯域の分を取り戻せません。FLUTEは固定された重みを推論前にGPUが使う順へ再配置し、タイル内での復号・行列積を融合します。
+
+<ThreeBitPacking />
+
+LUTのベクトル化・複製はshared memoryの帯域制約を緩めますが、追加の領域も要ります。論文はbatch size 32未満・group size 128などで既存GEMMカーネルに対し2–4倍の速度を報告しました。前処理は一度で済む固定重み向けで、全生成時間の短縮は他の層の比率にも依存します。

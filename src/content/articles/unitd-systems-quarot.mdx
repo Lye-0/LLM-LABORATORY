@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-quarot"
+kind: "paper"
+title: "QuaRotで、モデルの関数を保ちながら外れ値を複数の成分へ散らす"
+description: "残差・FFN・Attentionの対応する重みに回転を吸収し、量子化前の等価性と4bit化後の誤差を分ける。"
+domains: ["systems","inference","tokenization"]
+aliases: ["quarot","QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs"]
+year: 2024
+originalTitle: "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs"
+authors: "Saleh Ashkboos, Amirkeivan Mohtashami, Maximilian L. Croci, Bo Li, Pashmina Cameron, Martin Jaggi, Dan Alistarh, Torsten Hoefler, James Hensman"
+version: "NeurIPS 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/b5b939436789f76f08b9d0da5e81af7c-Abstract-Conference.html"}
+identifiers: ["arxiv:2404.00456"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs","url":"https://arxiv.org/pdf/2404.00456","locator":"computational invariance・Hadamard・W4A4KV4評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:smoothquant","reason":"scale移動と直交回転を比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 向きを替えれば、重みを変えても答えは同じ？
+
+直交行列RならRᵀR=Iです。入力と、入力を読む重みを対応する逆向きに変換すれば、高精度演算で同じ内積を得られます。このうち量子化に不利な軸に集中した値を散らす回転をTransformerの適切な境界へ入れるのがQuaRotです。
+
+<EvaluationMarks axes={["元の2成分","回転後の2成分","内積"]} rows={[{"label":"入力 x","cells":["(4,0)","(2√2,2√2)","—"]},{"label":"重み w","cells":["(1,0)","(1/√2,1/√2)",{"text":"4","focus":true}]}]} caption="ここでは同じ直交座標へ両方を写して内積を取る。回転によって最大成分は4から約2.83に減る。" />
+
+成分ごとの丸めは回転に対して不変ではないので、回転してから丸めた方が誤差を小さくできる場合があります。非線形層をまたいでどこへでも回転を動かせるわけではなく、重みへ吸収する箇所と実行時に必要な変換を区別します。LLaMA2-70Bの4bit構成でWikiText-2 perplexity差が最大0.47、zero-shot成績を99%維持したと著者は報告しました。
