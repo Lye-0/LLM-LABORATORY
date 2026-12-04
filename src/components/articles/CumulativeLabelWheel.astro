@@ -1,0 +1,13 @@
+---
+interface Props { regularized?: boolean }
+const {regularized=false}=Astro.props;
+const masses=[.5,.25,.15,.06,.04];
+const ranks=['A','B','C','D','E'];
+let total=0;
+const rows=masses.map((m,i)=>{total+=m;let penalty=regularized?Math.max(0,i-1)*.1:0;
+return {token:ranks[i],m,score:total+penalty,penalty};});
+---
+<figure><figcaption>{regularized?'上位2位を超えた後に、順位ごとの罰則を足す':'順位を下ると、その候補までに通過する確率が増える'}</figcaption>
+{rows.map(row=><section><strong>{row.token}</strong><div class="bar"><i style={`width:${(row.score-row.penalty)/1.3*100}%`}></i>{row.penalty>0&&<b style={`width:${row.penalty/1.3*100}%`}></b>}</div><small>{row.score.toFixed(2)}</small></section>)}
+<p>左端0。実線色は先頭からの累積質量。{regularized?'斜線は順位罰則。値が1を超えても、罰則込みのスコアとして使えます。':'右端の数字はここまでの質量です。'}境界のランダム化を省いた教育例です。</p></figure>
+<style>figure{padding:1rem;border:1px solid var(--line);margin:1rem 0}figcaption{font-weight:700;margin-bottom:.65rem}section{display:grid;grid-template-columns:1.6rem 1fr 3rem;gap:.5rem;align-items:center;margin:.35rem 0}.bar{display:flex;background:var(--surface);border:1px solid var(--line);height:1rem}.bar i{background:var(--accent)}.bar b{background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 5px)}p{margin:.65rem 0 0;color:var(--muted)}</style>

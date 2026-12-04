@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-coverage-vs-size"
+kind: "technology"
+title: "予測集合の被覆率と、役に立つ絞り込みを別々に測る"
+description: "簡単な群と難しい群に分け、全体の被覆率が同じでも集合の大きさと群別正答の差が残る例を計算する。"
+domains: ["evaluation","foundations"]
+aliases: ["marginal coverage","prediction set efficiency"]
+status: "published"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitc-train-raps","reason":"集合サイズを小さくする工夫"},{"id":"paper:unitc-train-aps","reason":"入力に応じた予測集合を構成する"}]
+sources: [{"title":"Uncertainty Sets for Image Classifiers","url":"https://arxiv.org/pdf/2009.14193","locator":"§3、coverageとsize別の評価"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 90%を含む集合なら、どちらも同じ使いやすさか
+
+100例中80例は見やすい画像、20例は難しい画像とします。各入力に対してラベル一つとは限らない候補集合を返し、正解が含まれたかどうかを数えます。平均集合サイズは正解より先に計算できる量ですが、被覆率には正解が必要です。
+
+<Matrix corner="教育例" rows={["方式A・簡単80件","方式A・難しい20件","方式B・簡単80件","方式B・難しい20件"]} columns={["正解を含む件数","集合サイズ"]} cells={[["80","常に1"],["10","常に4"],["72","常に3"],["18","常に3"]]} emphasis={[[0],[0],[0],[0]]} caption="どちらも90/100を被覆。難しい群の被覆率はAが50%、Bが90%。" />
+
+方式Aの平均サイズは (80×1+20×4)/100=1.6、Bは3です。採用担当者が読む候補数の少なさではAに利点がありますが、難しい画像を誤るコストが高ければBの性質も重要です。逆にすべてのラベルを返せば被覆は100%でも、候補の絞り込みに役立ちません。
+
+群ごとの被覆を報告することで、誤りが集中する利用条件を把握できます。ただし少数群20例で得た実測90%と、将来の同じ群で90%を統計的に保証したことは別です。条件付き保証が必要なら、群の定義、校正データ数、適用する方法を検討します。

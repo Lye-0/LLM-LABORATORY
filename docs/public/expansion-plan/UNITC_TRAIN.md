@@ -24,3 +24,7 @@ Sequence-Level KD、GKD、MiniLLM、EOPD（ICML 2026）、多教師の平均目�
 ## C05　逐次学習で忘れにくくする方法
 
 EWC、Synaptic Intelligence、GEM、A-GEM、LwF、DER、Tiny Episodic Memoriesの7論文と、忘却行列、reservoir samplingの2技術。異なる保存条件に対する比較で学習軌道・過去例・ロジット・勾配を接続。GradientHalfPlaneは同じ(-1,2)に対し、旧課題が個別に定める象限と、平均した一つの半平面を比較。独立読者は更新の負号、SIの寄与0.4、DERの二乗距離10、最終75・忘却10・BWT−5、各標本の残存確率1/2を再計算。849ページの検証用サイトをビルド。C担当33教材×4条件（132表示）で合格。実測値は原典からの引用であり、学習を再実行した数値ではない。
+
+## C06　確率校正と保証のある候補集合
+
+既刊Guoらの温度スケーリングは再利用。新6論文では事前学習Transformerの分野内外校正、APS、RAPS、Conformal Risk Control、Conformal Language Modeling、単調性を要求しない2026年原稿を扱った。3技術は有限標本の分位点、集合の被覆とサイズ、二値Brier score。比較では同じ4件に確率・候補集合・見送りを適用。CumulativeLabelWheelで累積確率と順位罰則を同じ棒に表示した。独立読者は9校正例で95%なら10番目の順位が必要、難群の被覆50%と90%、Brier 0.2425、CRC補正の0.20、εとδの役割を検算。859ページの隔離ビルド。320pxでの集合の失敗式を短い集合記号に直し、C担当43教材×4条件（172表示）を再検証した。
