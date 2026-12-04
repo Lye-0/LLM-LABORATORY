@@ -1,0 +1,12 @@
+<figure>
+  <svg viewBox="0 0 440 150" role="img" aria-label="下限6の集合には下限8の集合が含まれる。点8は下限8の集合の一部。点5は外。">
+    <g stroke="currentColor" fill="none"><path d="M50 114H415"/>{[5,6,7,8,9,10].map((n,i)=><path d={`M${80+i*54} 110v9`}/>)}</g>
+    {[5,6,7,8,9,10].map((n,i)=><text x={80+i*54} y="139" text-anchor="middle">{n}</text>)}
+    <path d="M134 36H401l-8-6m8 6-8 6" fill="none" stroke="#9274c7" stroke-width="4"/>
+    <path d="M242 69H401l-8-6m8 6-8 6" fill="none" stroke="#3aa68e" stroke-width="4"/>
+    <circle cx="134" cy="36" r="5" fill="#9274c7"/><circle cx="242" cy="69" r="5" fill="#3aa68e"/>
+    <text x="8" y="41">6個以上</text><text x="8" y="74">8個以上</text>
+  </svg>
+  <figcaption>整数の個数を数直線上に置いた教育例。8個以上の点は全て6個以上の範囲内にあります。</figcaption>
+</figure>
+<style>figure{margin:1rem 0}svg{display:block;width:min(100%,32rem);margin:auto}text{fill:currentColor;font-size:15px}figcaption{margin-top:.5rem}</style>

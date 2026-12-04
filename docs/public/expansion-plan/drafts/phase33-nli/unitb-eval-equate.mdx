@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-eval-equate"
+kind: "paper"
+title: "EQUATEで数量の関係を、数字が登場する文の含意として検査する"
+description: "値・単位・対象・不等号を合わせてから判定し、算術が正しくても意味を取り違える例を追う。"
+domains: ["evaluation","data"]
+aliases: ["equate","EQUATE: A Benchmark Evaluation Framework for Quantitative Reasoning in Natural Language Inference"]
+year: 2019
+originalTitle: "EQUATE: A Benchmark Evaluation Framework for Quantitative Reasoning in Natural Language Inference"
+authors: "Abhilasha Ravichander, Aakanksha Naik, Carolyn Rose, Eduard Hovy"
+version: "Proceedings of the 23rd Conference on Computational Natural Language Learning (CoNLL) 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/K19-1033/"}
+identifiers: ["doi:10.18653/v1/K19-1033","acl:K19-1033"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"EQUATE: A Benchmark Evaluation Framework for Quantitative Reasoning in Natural Language Inference","url":"https://aclanthology.org/K19-1033.pdf","locator":"§2–5、5種類の評価集合、9 NLI systems、Q-REAS"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-finqa","reason":"数値の式と出典資料を結ぶ方法を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import QuantityIntervals from '../../components/articles/QuantityIntervals.astro';
+
+## 数字が違うから矛盾、とは限らない
+
+<QuantityIntervals />
+
+「青い箱を少なくとも8個運んだ」から「少なくとも6個運んだ」は含意されます。「ちょうど8個」なら可能でも確定しません。「青い箱は5個だけ」は同じ対象と期間なら矛盾です。文字列としての8と6は違っても、許される範囲を考えると判定できます。
+
+<EvaluationMarks axes={["前提で許される個数","仮説の範囲","関係"]} rows={[{"label":"少なくとも6","cells":["8以上","6以上",{"text":"全て含まれる","focus":true}]},{"label":"ちょうど8","cells":["8以上","8のみ","一部だけ重なる"]},{"label":"ちょうど5","cells":["8以上","5のみ",{"text":"交わらない","focus":true}]}]} caption="教育例では非負の整数個数。数字が人員数や別期間の箱数なら同じ数直線で比較しない。" />
+
+原典のQ-REASは数量を抜き出し、比較可能な対象や単位を見たうえで式を組み立て、数量上の関係を検査します。文中のすべての数をむやみに加算するのでなく、「どの量が何を数えるか」をそろえます。言葉で表される例外や関係を見落とせば、計算が正しくても答えを間違えます。
+
+著者は9つのNLIモデルと数量を記号操作する基準法を評価しました。Q-REASは数的推論が中心の試験で強みを示す一方、言語的な推論で弱い条件がありました。算術の得点と意味理解を別に診断する動機であり、単純に計算器へ置き換えれば全課題が改善するという結果ではありません。

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-mnli"
+kind: "paper"
+title: "MultiNLIで既知の文体と未学習の文体へ推論が移るかを見る"
+description: "前提・仮説の三択は同じまま、会話や文章ジャンルの構成を変えて成績を読む。"
+domains: ["evaluation","data"]
+aliases: ["mnli","A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference"]
+year: 2017
+originalTitle: "A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference"
+authors: "Adina Williams, Nikita Nangia, Samuel R. Bowman"
+version: "Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers) 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/N18-1101/"}
+identifiers: ["doi:10.18653/v1/N18-1101","acl:N18-1101"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference","url":"https://aclanthology.org/N18-1101.pdf","locator":"§2–4、10 genres、matched/mismatchedとモデル評価"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-snli","reason":"画像説明を出発点にした三択の設計に戻る"},{"id":"paper:unita-eval-xnli","reason":"同じ形式の問いを言語間で対応づける"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 簡潔な画像説明だけで学んだ推論は、会話でも機能するか
+
+「乗客が走った」は短い場面でも、会話では「彼が走ったと思う？」のような問いや仮定が入ります。「走った」という語が出たという理由だけで「彼は走った」を含意とはできません。MultiNLIは多様な英語のジャンルから前提を取り、同じ含意・矛盾・中立の形式で応用範囲を広げました。
+
+<EvaluationMarks axes={["訓練に同じジャンルがある？","評価で切り分けたいもの"]} rows={[{"label":"matchedの新しい例","cells":[{"text":"ある","focus":true},"学習で見た文体の中で未知の文を読めるか"]},{"label":"mismatchedの新しい例","cells":[{"text":"ない","focus":true},"別ジャンルの言い回しへ移れるか"]}]} caption="matchedも訓練と同じ文を再出題する意味ではない。個別の文は評価用に分かれる。" />
+
+例えば条件文「もし館長が帰れば会議を始める」と「会議を始めた」は、仮定と実行済みの区別を要求します。日常会話、書き言葉、小説などでこの種の表現の頻度が変われば、全体の正解率も構成で変わります。未知ジャンルへの低下を測るときには、ラベル比率や平均文長も照合します。
+
+原典は書き言葉・話し言葉の10ジャンル、約43.3万例を収録し、SNLIで使われたモデルを評価しました。未知ジャンルの得点が近いことだけでどんな領域にも頑健とは言えません。モデルが前提との本当の関係を読めたかは、役割入替や否定などを統制した個別テストも組み合わせて確認します。

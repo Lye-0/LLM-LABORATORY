@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-stressnli"
+kind: "paper"
+title: "NLIのストレステストで否定・単語の重なり・表記の揺れを一つずつ変える"
+description: "元のラベルを維持する変更と、意味の比較を必要とする新しい問いを分け、劣化の原因を調べる。"
+domains: ["evaluation","data"]
+aliases: ["stressnli","Stress Test Evaluation for Natural Language Inference"]
+year: 2018
+originalTitle: "Stress Test Evaluation for Natural Language Inference"
+authors: "Aakanksha Naik, Abhilasha Ravichander, Norman Sadeh, Carolyn Rose, Graham Neubig"
+version: "Proceedings of the 27th International Conference on Computational Linguistics 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/C18-1198/"}
+identifiers: ["acl:C18-1198"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Stress Test Evaluation for Natural Language Inference","url":"https://aclanthology.org/C18-1198.pdf","locator":"§3–5、competence・distraction・noise tests、6モデルの分析"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-hans","reason":"統語的近道に特化した試験と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一つの平均値に混ざる三種類の失敗
+
+教育例「箱の中は全て青い。箱の中に赤いものがある」は両立しません。仮説の語尾に無関係な同語反復を足す、文字を一つ打ち違える、色の意味そのものを変える場合、モデルに求める対応は異なります。原典はNLIを推論能力、注意をそらす要素、入力ノイズなどに分け、自動的に生成できるテストを作りました。
+
+<EvaluationMarks axes={["何を変える","正解への期待","失敗から疑うこと"]} rows={[{"label":"余分な同語","cells":["本筋と無関係な表現","元ラベル維持","単語重複への依存"]},{"label":"入力ノイズ","cells":["軽い綴りの誤り","意味が保たれる範囲で同じ","語形変化への弱さ"]},{"label":"意味関係","cells":["数量や反対語","新条件を読んで判定","必要な推論の不足"]}]} caption="変換後に人が別の意味へ読む場合、ラベル保存とみなすとテスト側の誤りになる。" />
+
+元の100問で80問正解、意味保存版で65問正解でも、15問だけが新たに誤ったとは限りません。どのIDで答えが変わったかを対応させ、特定の変換で失敗した例を読み直します。
+
+著者は6つの文エンコーダ型モデルで検査し、通常の得点に隠れた現象別の弱点を調べました。この結果は作成した摂動への感度で、現実の入力にその現象が何割含まれるかを測るものではありません。
