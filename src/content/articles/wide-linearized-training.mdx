@@ -1,0 +1,41 @@
+---
+uid: paper:wide-linearized-training
+kind: paper
+title: 初期重みで接線を引くだけで、学習後の予測をどこまで追えるか
+description: 二つの重みの積を展開し、関数をパラメータについて一次化したときに失う項を明示する。
+domains: [foundations, optimization, architectures]
+aliases: [linearized training, wide neural networks, Taylor expansion, 線形化]
+year: 2019
+originalTitle: Wide Neural Networks of Any Depth Evolve as Linear Models Under Gradient Descent
+authors: Jaehoon Lee, Lechao Xiao, Samuel S. Schoenholz, Yasaman Bahri, Roman Novak, Jascha Sohl-Dickstein, Jeffrey Pennington
+version: NeurIPS 2019採録版
+identifiers: ['arxiv:1902.06720']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.neurips.cc/paper_files/paper/2019/hash/0d1a9651497a38d8b1c3871c84528bd4-Abstract.html'}
+status: published
+experiment: not-run
+prerequisites: ['paper:neural-tangent-kernel']
+sources: [{title: 'Wide Neural Networks of Any Depth Evolve as Linear Models Under Gradient Descent', url: 'https://arxiv.org/pdf/1902.06720', locator: '§2–3、パラメータの一次化と幅の極限、Fig. 3–4'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 予測を一次化する軸は、入力か重みか
+
+入力は固定し、初期パラメータからの移動量を説明変数にします。初期出力を残し、初期の微分に重みの移動量を掛けて足したモデルを作ります。入力を変えれば初期出力も初期の微分も変わるので、こうして作ったモデルが入力に対して線形になる必要はありません。
+
+<Formula tex={String.raw`f_{\rm lin}(x;\theta)=f(x;\theta_0)+J_{\theta_0}(x)(\theta-\theta_0)`} />
+
+## 何を省いたかを一つの積で見る
+
+入力1が二つのスカラー重みを順に通り、出力がabになるとします。初期値(a,b)＝(1,2)で、aをu、bをvだけ動かします。真の出力 (1＋u)(2＋v)＝2＋2u＋v＋uv。一次近似で抜けたのは、両方が一緒に変わる効果uvです。
+
+<EvaluationMarks axes={['真の出力','一次近似','差 uv']} rows={[
+  {label:'u＝0.1, v＝0.2',cells:['2.42','2.40',{text:'0.02',focus:true}]},
+  {label:'u＝0.5, v＝1',cells:['4.50','4.00',{text:'0.50',focus:true}]}
+]} caption="両方の移動量を5倍にすると、二次の差は25倍。ここでは同じ移動量で比較しており、別々に学習した二つの軌跡を同一と仮定していません。" />
+
+## 学習の軌跡を比べるには、勾配も固定する？
+
+固定するのは予測関数のパラメータ微分Jです。損失の微分は、そのときの予測と正解に応じて毎回変わります。したがって一次化したモデルでも複数の学習ステップが必要です。元モデルを学習すればJも更新されるため、初期値をそろえて同じデータで最適化した二つの予測が、時間とともにどれだけ離れるかを比較できます。
+
+著者は十分広いネットワークが適切な条件で初期値付近の一次モデルに従うことを解析し、有限幅でも訓練・テストの予測を照合しました。Fig. 4はCIFAR-10、チャネル幅1,024の残差ネットワークを二乗損失・momentum付きSGDで学習した比較です。二つの予測の一致は、データに関する情報が各入力の初期微分に含まれ得ることと両立します。幅を広くした実用LLMがどんな訓練方式でも特徴を変えなくなる、という一般化はできません。

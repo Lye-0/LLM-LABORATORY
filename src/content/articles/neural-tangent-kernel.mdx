@@ -1,0 +1,46 @@
+---
+uid: paper:neural-tangent-kernel
+kind: paper
+title: 一つの学習例で重みを更新すると、別の例の予測はどれだけ動くか
+description: パラメータ方向の勾配を行に並べ、例どうしの内積が予測の連動を決めることを手計算する。
+domains: [foundations, optimization, representations]
+aliases: [Neural Tangent Kernel, NTK, 接線カーネル, gradient features]
+year: 2018
+originalTitle: 'Neural Tangent Kernel: Convergence and Generalization in Neural Networks'
+authors: Arthur Jacot, Franck Gabriel, Clément Hongler
+version: NeurIPS 2018採録版
+identifiers: ['arxiv:1806.07572']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://papers.neurips.cc/paper_files/paper/2018/hash/5a4be1fa34e62bb8a6ec6b91d2462f5a-Abstract.html'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'technology:input-direction-derivative']
+related: [{id: 'paper:wide-linearized-training', reason: '初期パラメータで固定した近似と実モデルの学習を比較する'}]
+sources: [{title: 'Neural Tangent Kernel', url: 'https://arxiv.org/pdf/1806.07572', locator: '§3–5、パラメータ勾配の核と無限幅での学習、二乗損失'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 教師信号を与えていない例の出力まで変わる理由
+
+一つのモデルが質問Aと質問Bの両方に答えていると、Aで学習した後のBのLogitも動きます。二つの質問が同じ重みを使うからです。どちらの重みをどう使うかを表す**出力のパラメータ微分**を比べれば、ごく小さい更新が他の例へ伝わる量を計算できます。
+
+スカラー出力を一つ観察し、更新対象を二つの重みに限ります。教育例では、Aの出力の微分は (1,2)、Bは (2,0)。Aに対する二乗損失を予測誤差の二乗の半分とし、目標が予測より1大きいとします。学習率0.1の勾配降下で、重みは (0.1,0.2) だけ動きます。
+
+<EvaluationMarks axes={['Aを学習','Bを学習']} rows={[
+  {label:'Aの出力',cells:[{text:'1×1＋2×2＝5',focus:true},'1×2＋2×0＝2']},
+  {label:'Bの出力',cells:[{text:'2×1＋0×2＝2',focus:true},'2×2＋0×0＝4']}
+]} caption="各マスは二つの例の出力の微分の内積。左列に学習率0.1と誤差1を掛ければ、Aで学習した直後のA・Bの一次近似の増分は0.5と0.2になります。" />
+
+## 例×パラメータから、例×例の行列を作る
+
+N個の例とP個の重みについて、各例の微分を行に並べたJは N×P。出力変化はJと重み変化の積、重み変化はJの転置と出力側の損失勾配から求まります。つなげると予測の動きに次の核が現れます。
+
+<Formula tex={String.raw`K=JJ^\top,\qquad \dot f=-K\nabla_f L`} />
+
+対角はその例が自分の教師信号にどれだけ反応するか。対角以外は二例の連動で、負なら片方を上げる更新がもう一方を下げ得ます。内積自体は正解ラベルを見ずに計算でき、予測の動く向きと量を決めるときに損失勾配を掛けます。
+
+## どこが原論文の主張か
+
+有限幅でも今の重みにおける接線カーネルは定義できます。ただし学習するとJも変わります。著者は適切に初期化・スケールした全結合ネットワークについて、層の幅を大きくする極限で核が決定論的な値に近づき、学習中も一定になる条件を示しました。二乗損失で核を固定すると、正の固有値が大きい方向の誤差ほど速く減ります。有限の実モデルで計算した最初の表が、任意の学習率・学習期間に正確であり続けるという結果ではありません。
+
+この例は**入力に対する微分**から画像やTokenの変化を調べる計算と区別してください。ここで列に並べたのは重みです。また、LLMの語彙全体を対象にすれば出力の軸も加わり、巨大な核を実際に全て保存するには費用がかかります。
