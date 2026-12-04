@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-evidence-set-completeness"
+kind: "technology"
+title: "必要な文の組が一つでもそろったかを調べる"
+description: "代わりの十分な証拠がある場合に、部分的な文の一致を完全な根拠の取得と区別する。"
+domains: ["evaluation"]
+aliases: ["complete evidence set","代替根拠集合"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-fever","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"FEVER: a Large-scale Dataset for Fact Extraction and VERification","url":"https://aclanthology.org/N18-1074.pdf","locator":"§4–5、完全な根拠集合を使う採点"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正解の証拠に三文が登録されていたら、全部が必須？
+
+主張を証明する経路が二つあるとします。A文とB文の**両方**を読むか、C文が一文で直接証明します。正解を全候補文の一つの一覧に平らにすると、「Aだけでよい」「A・B・C全てが必要」のどちらとも誤解され得ます。
+
+<EvaluationMarks axes={["A","B","C","完全な経路"]} rows={[{"label":"候補1","cells":["有","無","無","なし"]},{"label":"候補2","cells":["有","有","無",{"text":"AとB","focus":true}]},{"label":"候補3","cells":["無","無","有",{"text":"Cだけで十分","focus":true}]},{"label":"候補4","cells":["無","有","無","なし"]}]} caption="集合内はAND、異なる集合の間はOR。最初に完成したどれかの集合があれば根拠の条件を満たす。" />
+
+各正解集合について「その全ての文IDが予測集合に含まれるか」を調べ、その結果のどれかが真かを取り出します。ラベルも要求する指標では、予測集合が十分でもラベルが誤ればその問は不正解です。
+
+全文書を提出すれば多数の正解文が混ざるため、最大提出件数や証拠の適合率を併記します。また、未登録でも妥当な証拠経路があり得るので、一致しなかった例を人が読むときには資料の版や同義文も調べます。

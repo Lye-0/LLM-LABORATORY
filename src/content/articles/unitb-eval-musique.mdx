@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-eval-musique"
+kind: "paper"
+title: "MuSiQueで前の答えが本当に次の問いに必要な連鎖を作る"
+description: "単一の問いを組み合わせたとき、後半だけで答えられる近道を検査する。"
+domains: ["evaluation","data"]
+aliases: ["musique","♫ MuSiQue: Multihop Questions via Single-hop Question Composition"]
+year: 2021
+originalTitle: "♫ MuSiQue: Multihop Questions via Single-hop Question Composition"
+authors: "Harsh Trivedi, Niranjan Balasubramanian, Tushar Khot, Ashish Sabharwal"
+version: "Transactions of the Association for Computational Linguistics 2022 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.tacl-1.31/"}
+identifiers: ["doi:10.1162/tacl_a_00475","acl:2022.tacl-1.31"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"♫ MuSiQue: Multihop Questions via Single-hop Question Composition","url":"https://aclanthology.org/2022.tacl-1.31.pdf","locator":"§3–6、single-hop composition・disconnected reasoning filter、2–4 hop"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-iirc","reason":"文中の手掛かりでリンク先を選ぶ課題と比較する"}]
+---
+
+
+import LinkedAnswerPath from '../../components/articles/LinkedAnswerPath.astro';
+
+## 二つの質問を連結するだけでは二段の推論にならない
+
+架空の単問「青劇場を設計したのは誰？」の答えがソラで、別の単問「ソラが生まれた町は？」の答えが南町だとします。二番目のソラを元の問いで置き換えると「青劇場の設計者が生まれた町は？」となり、設計者名が最終質問から消えます。
+
+<LinkedAnswerPath start="青劇場" relation="設計者を特定する" bridge="ソラ" question="この人物の出生地の資料を開く" target="南町" evidence="青劇場の資料には設計者がソラ、人物の資料にはソラは南町生まれと記載されている。" caption="ソラを明示して問えば、劇場の資料を省いて答えられる。その近道を除くことが作問の鍵。" />
+
+もし二段目の候補段落が一つだけで、そこに町名も一つしかなければ、前段の設計者が分からなくても当てられます。MuSiQueは単問のつなぎ方を作り、分解された部分だけから答えを出せる組をフィルタで減らしました。手掛かりが欠けた場合を判別する課題もあるため、常に近くの固有名詞を返す方式を点検できます。
+
+原典はおよそ25,000の2〜4段問題を複数の連鎖・分岐構造から構成しました。正解ラベルと数値だけでなく、一段ずつ必要になる参照先を追えることが読解上の焦点です。フィルタで一つの基準モデルの近道を消せても、他モデルが未知の近道を見つけない保証はありません。

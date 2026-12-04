@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-program-execution-collision"
+kind: "technology"
+title: "違う計算でも同じ答えになるとき、式をどう検査するか"
+description: "対照入力で一つのセルだけを変え、元の資料における偶然の正解と演算の正しさを区別する。"
+domains: ["evaluation"]
+aliases: ["execution collision","計算プログラムの検査"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-finqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"FinQA: A Dataset of Numerical Reasoning over Financial Data","url":"https://aclanthology.org/2021.emnlp-main.300.pdf","locator":"§3–5、execution accuracyとprogram accuracyの区別"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 予測した数値が正解なら、使った式も正しい？
+
+前年2、今年4の架空資料で「差は？」と聞くと、4−2も4/2も2です。この一問だけを実行して値が正しければ、引き算をすべきところで割り算した誤りが隠れます。
+
+<EvaluationMarks axes={["前年","今年","差の式","比の式"]} rows={[{"label":"元資料","cells":["2","4",{"text":"2","focus":true},{"text":"2","focus":true}]},{"label":"今年だけ変更","cells":["2","6",{"text":"4","focus":true},"3"]},{"label":"前年だけ変更","cells":["1","4",{"text":"3","focus":true},"4"]}]} caption="元の入力では二つの式が衝突。変更後は問われた差の値と比の値が分かれる。" />
+
+検証時に引数の由来を記録すると、違う場所の同じ値を取った間違いも見つけられます。合計a+bとb+aのように、式が異なっても意図上同値な場合があります。正解プログラムの文字列一致だけを強制すると、この同値解まで落とします。
+
+教育例の摂動を実データに持ち込む場合は、本文に書かれた合計や割合も更新し、資料内の矛盾を作らないようにします。単位が異なる足し引きを許すプログラムは、いくつかの試験入力で偶然合っても適切とは言えません。

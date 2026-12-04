@@ -1,0 +1,33 @@
+---
+uid: "paper:unitb-eval-qasper"
+kind: "paper"
+title: "QASPERで論文への問いと、答えを支える段落を分ける"
+description: "タイトルと要旨から生まれた問いに本文で答え、独立した根拠の取りこぼしも検査する。"
+domains: ["evaluation","data"]
+aliases: ["qasper","A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers"]
+year: 2021
+originalTitle: "A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers"
+authors: "Pradeep Dasigi, Kyle Lo, Iz Beltagy, Arman Cohan, Noah A. Smith, Matt Gardner"
+version: "Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.naacl-main.365/"}
+identifiers: ["doi:10.18653/v1/2021.naacl-main.365","acl:2021.naacl-main.365"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers","url":"https://aclanthology.org/2021.naacl-main.365.pdf","locator":"§2–4、質問者と回答者の分離、根拠・回答形式と実験"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-naturalquestions","reason":"長い根拠と短い答えを比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 概要を読んで気になることは、概要に答えがあるとは限らない
+
+架空の論文要旨が「翻訳器の速度が2倍」と報告しています。「その速度はどの長さ・バッチ条件で測った？」は要旨から自然に生じますが、答えを得るには実験節と図の注釈へ移動する必要があります。QASPERは質問者に論文のタイトルと要旨を見せて問いを作り、別の人に論文全体を読んで回答と証拠を付けてもらいました。
+
+<EvaluationMarks axes={["要旨","実験条件の段落","実験結果の注釈"]} rows={[{"label":"見つかる事実","cells":["速度2倍",{"text":"文長128","focus":true},{"text":"batch=1","focus":true}]},{"label":"この問いに十分？","cells":["不足","長さのみ","二つを合わせて十分"]}]} caption="架空の論文から、同じ質問の回答「文長128、バッチ1」を支える二つの断片を特定する。" />
+
+モデルが「128、1」を返せば答え文字列は合い得ます。しかし自分の記憶から推測して根拠段落を取り違えた場合、根拠の検査には失敗します。本文に必要な条件が明記されていない場合には、よくある値で埋める代わりに回答できないと判断する形式も含まれます。
+
+## 一つの段落を検索すれば十分か
+
+原典は1,585本のNLP論文に対する5,049問を収録しました。本文の分析では、テキストだけが根拠の質問のうち55.5%の回答が複数段落にまたがります。図表の根拠や、抽出的な回答と自由記述も区別します。全文を渡したモデルの得点と正しい根拠を与えたモデルの得点は、使える情報の条件が異なります。モデルが特定の分野で論文を理解できるかを判断するには、根拠へ届いたか、そこから問いに沿って答えたかを分けます。

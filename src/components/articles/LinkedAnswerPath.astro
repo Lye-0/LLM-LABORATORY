@@ -1,0 +1,30 @@
+---
+interface Props {
+  start: string;
+  relation: string;
+  bridge: string;
+  question: string;
+  target: string;
+  evidence: string;
+  caption: string;
+}
+const { start, relation, bridge, question, target, evidence, caption } = Astro.props;
+---
+<figure>
+  <div class="graph">
+    <section><small>手元の資料</small><strong>{start}</strong><span>{relation}</span></section>
+    <span class="arrow" aria-hidden="true">→</span>
+    <section><small>次の検索キー</small><strong>{bridge}</strong><span>{question}</span></section>
+    <span class="arrow" aria-hidden="true">→</span>
+    <section><small>根拠を読んだ結果</small><strong>{target}</strong><details><summary>根拠を開く</summary><p>{evidence}</p></details></section>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+<style>
+ figure {margin:1.3rem 0}
+ .graph {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:.55rem;align-items:center}
+ section {display:grid;gap:.45rem;border:1px solid var(--line,currentColor);padding:.8rem;min-width:0}
+ small,.arrow {color:var(--accent,currentColor)}
+ figcaption {margin-top:.6rem}
+ @media(max-width:620px){.graph {grid-template-columns:1fr}.arrow {justify-self:center;transform:rotate(90deg)}}
+</style>

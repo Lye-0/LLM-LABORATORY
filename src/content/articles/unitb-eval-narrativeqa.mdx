@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-narrativeqa"
+kind: "paper"
+title: "NarrativeQAであらすじの問いを物語全体の出来事へ戻す"
+description: "質問と原文の言い回しが一致しにくい長文読解で、登場人物と出来事の順序を保つ。"
+domains: ["evaluation","data"]
+aliases: ["narrativeqa","The NarrativeQA Reading Comprehension Challenge"]
+year: 2017
+originalTitle: "The NarrativeQA Reading Comprehension Challenge"
+authors: "Tomáš Kočiský, Jonathan Schwarz, Phil Blunsom, Chris Dyer, Karl Moritz Hermann, Gábor Melis, Edward Grefenstette"
+version: "Transactions of the Association for Computational Linguistics 2018 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/Q18-1023/"}
+identifiers: ["doi:10.1162/tacl_a_00023","acl:Q18-1023"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"The NarrativeQA Reading Comprehension Challenge","url":"https://aclanthology.org/Q18-1023.pdf","locator":"§2–5、summary-based collection、全文/要約の比較"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-quoref","reason":"離れた箇所で同じ人物を結ぶ読解を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## あらすじを読んだ人の質問に、小説本文から答える
+
+「誰がなぜ鍵を返した？」という問いには、鍵を無くした場面、拾った場面、返した動機の記述が必要かもしれません。元の小説だけを見て質問を書くと答えの前後の表現を借りやすい。NarrativeQAは長い本や映画脚本とそれらの要約を用意し、作問者は要約を読んで自然な質問と回答を書きます。評価ではモデルが全文から同じ問いに答える設定を作れます。
+
+<EvaluationMarks axes={["前半","中盤","終盤"]} rows={[{"label":"鍵の所在","cells":["ミナが落とした",{"text":"ソラが拾った","focus":true},"ミナへ戻る"]},{"label":"人物の動機","cells":["ソラは恩を受けた","—",{"text":"恩を返したいと語る","focus":true}]},{"label":"必要な答え","cells":["—","誰が：ソラ","なぜ：お礼のため"]}]} caption="独自の時系列。単に「鍵」が多い文を返しても、誰となぜの両方には答えられない。" />
+
+あらすじでは「恩返し」と一語でも、本文では登場人物の会話や行動として語られます。そこで質問と表現がほぼ同じ区間を抜く方式は不利になります。逆に要約だけを与えれば不要な場面が取り除かれているため、物語から手掛かりを探す難しさも変わります。
+
+原論文は46,765問の質問回答を収集し、要約と原文を使う読解・生成モデルを人と比較しました。自由回答では正しい別表現を語の一致が取り逃がす場合があります。長文条件で成績が低くても、文脈枠、場面の検索、人物照応、最終表現のどこが原因かは、質問ごとの根拠を調べて判断します。

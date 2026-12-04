@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-finqa"
+kind: "paper"
+title: "FinQAで答えの数値と、それを作った計算プログラムを比べる"
+description: "財務資料のセルと文章を取り出し、演算の順番、値の単位、実行結果とプログラムの評価を区別する。"
+domains: ["evaluation","data"]
+aliases: ["finqa","FinQA: A Dataset of Numerical Reasoning over Financial Data"]
+year: 2021
+originalTitle: "FinQA: A Dataset of Numerical Reasoning over Financial Data"
+authors: "Zhiyu Chen, Wenhu Chen, Charese Smiley, Sameena Shah, Iana Borova, Dylan Langdon, Reema Moussa, Matt Beane, Ting-Hao Huang, Bryan R. Routledge, William Yang Wang"
+version: "Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.emnlp-main.300/"}
+identifiers: ["doi:10.18653/v1/2021.emnlp-main.300","acl:2021.emnlp-main.300"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FinQA: A Dataset of Numerical Reasoning over Financial Data","url":"https://aclanthology.org/2021.emnlp-main.300.pdf","locator":"§3–5、program/retriever、executionとprogram accuracy、Table 2"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-m3tqa","reason":"表のセルを答える問いと計算する問いを比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 増加額と増加率は同じ二つのセルからどう作る？
+
+前年の売上が80、今年が100（百万円）とします。差は20百万円、伸び率は前年を基準として25%。同じ表の同じセルを正しく取っても、何で割るかを誤れば「20%」というもっともらしい答えになります。FinQAでは専門家が問い・数値回答だけでなく、計算過程をプログラムとして注釈します。
+
+<EvaluationMarks axes={["命令","入力","結果"]} rows={[{"label":"1","cells":["subtract","100, 80",{"text":"20","focus":true}]},{"label":"2","cells":["divide","直前の20, 前年80",{"text":"0.25","focus":true}]},{"label":"表示","cells":["百分率への変換","0.25",{"text":"25%","focus":true}]}]} caption="原典の演算列の発想を示す独自例。パーセント表示を本体と別に描いた。" />
+
+プログラムを実行すれば、数字を言い当てるだけの出力と、順序を追える計算を分けて調べられます。偶然、別のセルが同じ80だった場合は間違った根拠や式でも実行値が一致します。逆に同じ意味の式が異なる表記を取る場合もあり、プログラムの正しさをどこまで同値と認めるかも必要です。
+
+著者は財務文書のテキストと表に対応する8,281問を整備し、関連する行や文を選ぶRetrieverと演算を生成する部分を評価しました。著者のシステムの実行精度65.05%は、資料全体の自由な文章回答の正確さではありません。評価の際には原典のプログラム精度も参照し、資料選択の誤りと数式の誤りを区別します。

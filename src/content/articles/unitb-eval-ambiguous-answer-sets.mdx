@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-ambiguous-answer-sets"
+kind: "technology"
+title: "複数の解釈に対応する答えを集合として比較する"
+description: "妥当な別解釈と、同じ答えの表記違いを区別し、出し過ぎ・取りこぼしを数える。"
+domains: ["evaluation"]
+aliases: ["ambiguous answer set","複数解釈のQA"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-ambigqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"AmbigQA: Answering Ambiguous Open-domain Questions","url":"https://aclanthology.org/2020.emnlp-main.466.pdf","locator":"§3–4、複数の解釈とanswer prediction"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二つの年は別の答えか、別表記か？
+
+架空の問い「劇場はいつ開いた？」は旧館の1950年と新館の2005年の両方に解釈できるとします。「昭和25年」は1950年の別表記で、解釈が三つに増えたわけではありません。
+
+<EvaluationMarks axes={["旧館1950","新館2005","余分な候補","得点を落とす理由"]} rows={[{"label":"候補A","cells":["有","無","なし","新館を見落とす"]},{"label":"候補B","cells":["有（昭和25年）","有","2012年","余分な候補"]},{"label":"候補C","cells":["有","有","なし",{"text":"二つの解釈を満たす","focus":true}]}]} caption="表記を正規化し、解釈の異なる答えを区別してから数える独自例。" />
+
+候補Aの適合率1・再現率1/2、候補Bは2/3・1。Bの「2012年」について正当な別解釈と資料があれば、不要な候補という判断自体も再検討します。単に出力文字列を多くすれば高得点になる指標は、この区別を捉えません。
+
+解釈を指定する書き直しも求めるなら、答えと対にして保存します。「開館はいつ？」を二度繰り返すモデルは、値の集合が合っていても旧館・新館のどちらに対応するか説明できません。

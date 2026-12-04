@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-hover"
+kind: "paper"
+title: "HoVerで複数ページの証拠がそろったかを測る"
+description: "支持判定に必要な最大4ページの関係を考え、全ての根拠と正しいラベルがそろう割合を数える。"
+domains: ["evaluation","data"]
+aliases: ["hover","HoVer: A Dataset for Many-Hop Fact Extraction And Claim Verification"]
+year: 2020
+originalTitle: "HoVer: A Dataset for Many-Hop Fact Extraction And Claim Verification"
+authors: "Yichen Jiang, Shikha Bordia, Zheng Zhong, Charles Dognin, Maneesh Singh, Mohit Bansal"
+version: "Findings of the Association for Computational Linguistics: EMNLP 2020 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.findings-emnlp.309/"}
+identifiers: ["doi:10.18653/v1/2020.findings-emnlp.309","acl:2020.findings-emnlp.309"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"HoVer: A Dataset for Many-Hop Fact Extraction And Claim Verification","url":"https://aclanthology.org/2020.findings-emnlp.309.pdf","locator":"§3–5、2/3/4-hop graphs、HoVer scoreとoracle判定"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-fever","reason":"証拠つきの主張検証の基礎に戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 関連するページを一つ見つけたところで探索をやめると？
+
+教育例の主張「青館と赤館の設計者は同じ町の出身だ」を確かめます。青館と赤館からそれぞれ設計者を知り、二人の人物記事から出身地を読みます。一本の長い鎖ではなく、二本の経路が最後の比較で合流します。
+
+<EvaluationMarks axes={["建物の資料","人物の資料","最後に比べる値"]} rows={[{"label":"左の経路","cells":["青館→ソラ","ソラの出生地",{"text":"北町","focus":true}]},{"label":"右の経路","cells":["赤館→リナ","リナの出生地",{"text":"東町","focus":true}]}]} caption="同じ町という主張は反証される。一方の出生地を読まなければ、二つの町が等しいかは決められない。" />
+
+4ページ中3ページを見つけたという75%の資料回収率と、問いに必要な証拠を全て入手したかは別です。情報の片側を落とせば、その問いについての証拠完備率は0/1。似た名前の別人の出生地を見つけても、検索先と元の建物の関係まで読まなければ比較は成立しません。
+
+原典は約26,000の主張を作り、2〜4段の異なる推論構造を組みました。開発セットで完全な証拠と正しいラベルを満たした基準系は14.9%。全ての証拠を渡したときの判定精度81.2%とは分母の意味が違います。前者の低さが、全て推論部分の失敗だったとは判断できません。
