@@ -16,6 +16,8 @@ import MlpDownColumns from './articles/MlpDownColumns.astro';
 import EditProjectionPlane from './articles/EditProjectionPlane.astro';
 import InductionShift from './articles/InductionShift.astro';
 import TwoLayerRoute from './articles/TwoLayerRoute.astro';
+import RecurrentGateStrip from './articles/RecurrentGateStrip.astro';
+import PatchGram from './articles/PatchGram.astro';
 import LoraPaths from './articles/LoraPaths.astro';
 import XposEnvelope from './articles/XposEnvelope.astro';
 import BigBirdMasks from './articles/BigBirdMasks.astro';
@@ -36,6 +38,8 @@ import VocabHeadPaths from './articles/VocabHeadPaths.astro';
 import EquilibriumSteps from './articles/EquilibriumSteps.astro';
 
 const illustrations = {
+  'visual-patch-teachers': [PatchGram,'同じ回転をかけたパッチの内積を読む','/papers/unitc-struct-dino-v3-gram/'],
+  'recurrent-gate-dependencies': [RecurrentGateStrip,'二つの時刻を通って残った記憶の大きさ','/reference/compare/methods/unitc-struct-recurrent-dependencies/'],
   'input-token-attribution': [TwoLayerRoute,'入力へ戻る二経路の積と容量を分けて読む','/reference/compare/methods/unitb-struct-input-attribution/'],
   'recurrent-depth-and-equilibrium': [EquilibriumSteps,'同じ更新を反復する場合と、その固定点を解く場合','/papers/deep-equilibrium-state/'],
   'context-head-functions': [InductionShift,'以前の同じ語と、続きの語がある位置を分ける','/papers/unitb-struct-induction-heads/'],

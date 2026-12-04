@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-dino-crops
+kind: paper
+title: 同じ画像の別の切り抜きから、一致する表現を学ぶDINO
+description: ラベルを使わない自己蒸留で、Teacherの更新と分布の崩壊を防ぐ工夫を分けて読む。
+domains: [multimodal, architectures, representations]
+aliases: ["dino-crops"]
+year: 2021
+originalTitle: "Emerging Properties in Self-Supervised Vision Transformers"
+authors: "Mathilde Caron, Hugo Touvron, Ishan Misra, Hervé Jégou, Julien Mairal, Piotr Bojanowski, Armand Joulin"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2104.14294v2"}
+identifiers: ['arxiv:2104.14294']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-dino-v2-features","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"Emerging Properties in Self-Supervised Vision Transformers","url":"https://arxiv.org/pdf/2104.14294v2","locator":"Fig. 2、centering/sharpening とmulti-crop・linear evaluation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 写っている物の名前を与えず、共通する情報を学ばせるには？
+
+一枚の鳥の写真から全身を含む切り抜きと翼の周辺だけの小さな切り抜きを作ります。Teacherは大きい切り抜き、Studentは複数のビューを受け取り、**同じ画像の異なるビュー**で予測分布が一致するように学びます。元の画素の位置ごとの復元損失とは違います。
+
+<Formula tex={String.raw`p_T=\mathrm{softmax}((z_T-c)/\tau_T),\qquad L=-\sum_k p_{T,k}\log p_{S,k}`} />
+
+cはTeacher出力の移動平均に基づく中心、τは分布の鋭さを調節する温度。二候補のlogit差が1なら温度1で高い側.731、温度.5では.881です。常に同じ候補を選ぶ偏りと、すべて一様に返して一致する解を避けるため、centeringとsharpeningを組み合わせます。Teacher重みはStudentを指数移動平均して更新し、教師側には今のlossの勾配を通しません。
+
+著者はViTのパッチにシーンのまとまりが見えることなどを観察し、ViT-BaseではImageNetのlinear evaluationで80.1% top-1を報告しました。この成績は凍結した表現の上に分類器を学ぶ評価で、自己蒸留の出力候補がそのまま物体の正解ラベルという意味ではありません。切り抜きから主要な物体が消えるケースもあり、すべてのビューの不変性が望ましいかは用途次第です。

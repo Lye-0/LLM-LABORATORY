@@ -84,6 +84,29 @@ export const structureAtlas: ResearchMap[] = [
     ],
   },
   {
+    slug: 'visual-patch-teachers',
+    domain: 'multimodal',
+    title: '画像パッチに与える教師が、画素・コード・局所関係へ分かれる',
+    question: '一つの隠れ領域にどんな正解を与え、画像全体と異なるどの情報を保つか。',
+    edges: [
+      {from:'unitc-struct-mae-visible-patches',to:'unitc-struct-beit-visual-tokens',relation:'比較',explanation:'どちらも隠れた位置を予測するが、MAEは画素の回帰、BEiTは画像Tokenizerが返したコードIDの分類を使う。画像が同じでも予測Headの出力次元とLossの正解が違う。',evidence:'https://arxiv.org/abs/2111.06377'},
+      {from:'unitc-struct-beit-visual-tokens',to:'unitc-struct-ibot-patch-teacher',relation:'比較',explanation:'BEiTの固定コードと、iBOTが更新しながら使うTeacher分布を比べる。後者は画像全体の別ビュー間の自己蒸留と、パッチ単位の同じ位置での蒸留を両方含む。',evidence:'https://arxiv.org/abs/2111.07832'},
+      {from:'unitc-struct-ibot-patch-teacher',to:'unitc-struct-dino-v2-features',relation:'併用',explanation:'DINOv2はiBOT型のパッチ単位の目的と、DINOの画像全体の自己蒸留を組み合わせる。CLS出力1本と空間の各位置の特徴を異なる下流評価で読む。',evidence:'https://arxiv.org/abs/2304.07193'},
+      {from:'unitc-struct-dino-v2-features',to:'unitc-struct-dino-v3-gram',relation:'改良',explanation:'DINOv3では長時間の学習で局所特徴の整合性が劣化する挙動を調べ、早期Teacherのパッチ間のGramを保つ項を加える。全局所特徴の値をそのまま固定する制約とは異なる。',evidence:'https://arxiv.org/abs/2508.10104'},
+    ],
+  },
+  {
+    slug: 'recurrent-gate-dependencies',
+    domain: 'architectures',
+    title: 'ゲートが前状態を待つ範囲と、学習時の並列化',
+    question: '共有するセルの中で、全座標を待つ行列積、座標内の更新、入力だけから決まる係数を区別する。',
+    edges: [
+      {from:'unitc-struct-gru-lstm-study',to:'unitc-struct-minimal-gates',relation:'比較',explanation:'従来のGRUやLSTMでは前状態がゲートと候補を決める。minGRU/minLSTMでは、入力のみから係数を用意することで時刻ごとの一次変換を並列に合成できる。',evidence:'https://arxiv.org/abs/2410.01201'},
+      {from:'unitc-struct-qrnn-pooling',to:'unitc-struct-sru-cell',relation:'比較',explanation:'いずれも入力に依存する重い演算をまとめられるが、QRNNの畳み込みゲートは入力系列から作れ、SRUのゲートには座標ごとの前状態が入る。各ゲートがいつ計算できるかを比べる。',evidence:'https://arxiv.org/abs/1709.02755'},
+      {from:'unitc-struct-sru-cell',to:'unitc-struct-minimal-gates',relation:'比較',explanation:'SRUで前状態によってゲートが変化する場合、保持係数そのものを全時刻分先に確定できない。minGRUの入力依存のゲートなら、入力が全て既知の訓練時に区間の変換を先に構成できる。',evidence:'https://arxiv.org/abs/2410.01201'},
+    ],
+  },
+  {
     slug: 'input-token-attribution',
     domain: 'interpretability',
     title: '注意行列から、元の入力語が予測したクラスへ届く過程を追う',

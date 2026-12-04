@@ -1,0 +1,8 @@
+---
+const show = new Set([0,6,9,15]);
+---
+<figure><svg viewBox="0 0 365 176" role="img" aria-label="4×4パッチのうち位置0、6、9、15だけが見える。MAE Encoderにはこの4位置、Decoderでは16位置を復元する。">
+ {Array.from({length:16},(_,i)=><g><rect x={8+Math.floor(i%4)*30} y={17+Math.floor(i/4)*29} width="27" height="26" fill={show.has(i)?'var(--accent)':'var(--surface)'} stroke="var(--line)"/>{show.has(i)&&<text fill="var(--bg)" x={21+i%4*30} y={35+Math.floor(i/4)*29} text-anchor="middle">{i}</text>}</g>)}
+ <g fill="var(--text)"><text x="146" y="30">可視の入力位置</text><text x="146" y="55">0・6・9・15</text><text x="146" y="91">通常のViTでは16行</text><text x="146" y="113">MAEのEncoderでは4行</text><text x="10" y="157">隠れた12位置の教師は、手法ごとに画素やコードIDが異なる。</text></g>
+</svg><figcaption>一枚の同じ画像を16位置に区切った教育例。色のある4枚は見える入力、残りは隠れ位置。マスク前の画像から正解を用意できます。</figcaption></figure>
+<style>svg{display:block;width:min(100%,36rem)}text{font:12px system-ui}</style>

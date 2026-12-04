@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-qrnn-pooling
+kind: paper
+title: 行列積を先に並列計算し、時刻をまたぐ処理を要素積に絞る
+description: 因果畳み込みで候補とゲートを用意し、軽いプーリングで系列を進めるQRNNを読む。
+domains: [architectures, representations, inference]
+aliases: ["qrnn-pooling"]
+year: 2016
+originalTitle: "Quasi-Recurrent Neural Networks"
+authors: "James Bradbury, Stephen Merity, Caiming Xiong, Richard Socher"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1611.01576v2"}
+identifiers: ['arxiv:1611.01576']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-sru-cell","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"Quasi-Recurrent Neural Networks","url":"https://arxiv.org/pdf/1611.01576v2","locator":"§2、masked convolution と f/fo/ifo pooling"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import RecurrentGateStrip from '../../components/articles/RecurrentGateStrip.astro';
+
+## 文章の全Tokenは訓練時にそろっているのに、なぜ待つ？
+
+前の隠れ状態を次の大きな行列積の入力に使うと、各時刻の行列積を順に実行する必要があります。QRNNは近傍の入力Tokenを因果畳み込みに通し、全時刻の候補zとゲートfをまとめて計算します。その後に残る時刻方向の仕事は各成分ごとの掛け算と足し算です。
+
+<Formula tex={String.raw`c_t=f_t\odot c_{t-1}+(1-f_t)\odot z_t`} />
+
+<RecurrentGateStrip />
+
+f=.75なら元の状態4と新しい候補0から3、次がf=.5で候補8なら5.5になります。前の状態に密な行列を毎回掛けません。フィルタの時間幅を増やせば、現在のゲートや候補を作る際に直前のTokenも直接使えます。因果畳み込みは将来の語を参照しません。
+
+原論文は言語モデル、感情分類、文字単位の翻訳で積層LSTMなどと評価し、比較条件によって最大16倍の速度を報告しました。訓練で全入力位置の畳み込みを並列化できることと、1語ずつ生成する際に未知の将来入力をまとめて計算できることは異なります。

@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-xlstm-memory
+kind: paper
+title: LSTMの記憶を一つの数から行列に広げると、何を別々に読める？
+description: 指数ゲートと正規化、スカラー状態sLSTMと行列状態mLSTMの二つの変更を分ける。
+domains: [architectures, representations, inference]
+aliases: ["xlstm-memory"]
+year: 2024
+originalTitle: "xLSTM: Extended Long Short-Term Memory"
+authors: "Maximilian Beck, Korbinian Pöppel, Markus Spanring, Andreas Auer, Oleksandra Prudnikova, Michael Kopp, Günter Klambauer, Johannes Brandstetter, Sepp Hochreiter"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2405.04517v2"}
+identifiers: ['arxiv:2405.04517']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-rwkv7-state","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"xLSTM: Extended Long Short-Term Memory","url":"https://arxiv.org/pdf/2405.04517v2","locator":"§2、sLSTM/mLSTM と安定化、言語モデリング評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MatrixStateRead from '../../components/articles/MatrixStateRead.astro';
+
+## 入力を一つの状態へまとめても、質問を変えて違う値を読みたい
+
+xLSTMは従来のLSTMを大規模言語モデルに向けて改変し、指数ゲートとその数値安定化を導入しました。sLSTMはスカラー記憶と正規化用状態を使いつつメモリ間で情報を混ぜます。mLSTMではさらに行列Cに値とキーの外積を書き、Queryで読み分けます。
+
+<Formula tex={String.raw`C_t=f_t C_{t-1}+i_t v_t k_t^\top,\qquad C_t q= f_t C_{t-1}q+i_t v_t(k_t^\top q)`} />
+
+<MatrixStateRead />
+
+図では保持・書込率1で、二つの独立したKey方向に異なる値を書きました。q=(1,0)なら一方のみ、q=(1,1)なら重ね合わせて読みます。実際のmLSTMには正規化の分母と出力ゲートがあるため、図は**読み出し分子**を表します。キーが直交しなければ両方の値が干渉します。
+
+指数ゲートは入力を1より強く書ける半面、数値の範囲が大きくなるので安定化が必要です。さらに、過去状態を使ってゲートを作る構造かどうかにより、系列方向に並列化できるかが変わります。著者はこれらのセルを残差ブロックに積み、言語モデリングと下流評価を大規模化して比較しました。行列の幅を固定したまま文脈長を増やせても、無限個の独立キーを衝突なしで保存できるわけではありません。

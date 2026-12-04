@@ -1,0 +1,26 @@
+---
+uid: technology:unitc-struct-patch-grid-resolution
+kind: technology
+title: ViTで解像度を変えたとき、位置表のどの行を補間する？
+description: CLS用の位置と、二次元の格子を区別し、非正方形へ変更したときの行数を求める。
+domains: [multimodal, architectures]
+aliases: ["position embedding interpolation","patch grid shape"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:tensor']
+related: [{"id":"paper:unitc-struct-vit-patch-projection","reason":"解像度を変える微調整の位置処理へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2010.11929","locator":"§3.2 higher resolution fine-tuning"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 先頭を含め197行の表を17×17に並べ直せるか
+
+224×224画像・パッチ辺16なら14×14＝196の空間位置と先頭CLSで197行です。320×224へ変えれば20×14＝280パッチにCLSを足して281行になります。元の先頭行は座標(0,0)の左上パッチと同じものではありません。
+
+| 操作 | 旧 | 新 |
+|---|---|---|
+|先頭の位置を分離|1×D|1×Dを保つ|
+|残りを格子に戻す|14×14×D|20×14×Dに補間|
+|列へ戻して連結|197×D|281×D|
+
+この手順は学習済みの**絶対位置埋め込み**を空間として扱う場合です。テキストのRoPE、画像の相対位置バイアス、直接2次元の座標から計算する方式は別の設計です。画像の高さと幅を別々に記録し、Token数の平方根だけから格子の形を復元しないことが、横長画像を扱うときに重要です。

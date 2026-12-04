@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-beit-visual-tokens
+kind: paper
+title: 同じ隠れパッチに対し、画素の代わりにvisual Tokenを当てる
+description: 画像を連続ベクトルとして入力する経路と、学習用の離散ラベルを作る別の経路を分ける。
+domains: [multimodal, architectures, representations]
+aliases: ["beit-visual-tokens"]
+year: 2021
+originalTitle: "BEiT: BERT Pre-Training of Image Transformers"
+authors: "Hangbo Bao, Li Dong, Songhao Piao, Furu Wei"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2106.08254v2"}
+identifiers: ['arxiv:2106.08254']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-mae-visible-patches","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"BEiT: BERT Pre-Training of Image Transformers","url":"https://arxiv.org/pdf/2106.08254v2","locator":"§2、masked image modeling、ImageNet fine-tuning"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PatchTargets from '../../components/articles/PatchTargets.astro';
+
+## 学習対象は画像なのに、どこから分類ラベルが来る？
+
+BEiTでは画像に二通りの表現を作ります。ViTに渡すのはパッチの連続ベクトルで、一部をマスクします。同じ元画像を用意済みの画像Tokenizerにも通し、隠した場所の離散visual Token IDを教師にします。モデルが直接回帰する画素の代わりに、コードブック内の候補を選ぶ問題です。
+
+<PatchTargets />
+
+教育例で元のパッチが4種類のコードのうち2番、予測確率が(.1,.6,.2,.1)なら損失は−ln .6≒.511。近い画素でもTokenizerで別コードへ分かれれば別クラスになり、同じコードになる細かな画素差はこの教師だけでは区別できません。
+
+<Formula tex={String.raw`L_i=-\log p_\theta(z_i\mid x_{\rm masked}),\qquad z_i\in\{1,\ldots,K\}`} />
+
+著者はマスクした画像の文脈から視覚コードを回復する事前学習を行い、画像分類・意味セグメンテーションへ転移しました。224サイズのBEiT-BでImageNet-1K微調整後83.2%のtop-1を報告しています。この評価の正解は物体クラスであり、事前学習で視覚コードを当てた割合ではありません。Tokenizerがどんな区別を保存するかは、画素再構成と違う重要な前提です。

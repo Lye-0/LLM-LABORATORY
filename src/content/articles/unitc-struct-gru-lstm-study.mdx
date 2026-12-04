@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-gru-lstm-study
+kind: paper
+title: 同じ系列を、ゲートのないRNN・GRU・LSTMで覚えたら
+description: 以前の状態をどれだけ残すか、読み出す値も制御するかを、比較実験の条件とともに整理する。
+domains: [architectures, representations, inference]
+aliases: ["gru-lstm-study"]
+year: 2014
+originalTitle: "Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling"
+authors: "Junyoung Chung, Caglar Gulcehre, KyungHyun Cho, Yoshua Bengio"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1412.3555v1"}
+identifiers: ['arxiv:1412.3555']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-minimal-gates","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling","url":"https://arxiv.org/pdf/1412.3555v1","locator":"§2–4、音楽・音声系列の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力が一つ加わるごとに、全部を書き換える必要はある？
+
+単純な再帰セルでは毎時刻、新入力と前の状態を行列に通して非線形変換します。重要な値を後に残したいとき、何度も変換を通すと信号が弱くなることがあります。GRUとLSTMでは、加算で情報を持ち越せる経路と、その強さを入力に応じて調節するゲートを使います。
+
+<Formula tex={String.raw`h_t=(1-z_t)h_{t-1}+z_t\tilde h_t,\qquad c_t=f_tc_{t-1}+i_t\tilde c_t,\quad h^{\rm LSTM}_t=o_t\tanh(c_t)`} />
+
+ここではGRUのzを「新しい候補へ移る割合」と定義します。古い値2、候補−1、z=.2なら新状態は1.4。LSTMでは古い記憶2をf=.8で残し、候補−1をi=.6で足すとc=1。出力ゲートo=.5なら読み出す値は約.381です。前者のreset gateは候補を作るとき前の隠れ状態をどれだけ使うかに作用します。LSTMの保持と書込みの係数は必ずしも足して1にはなりません。
+
+著者はパラメータ数を考慮して基本RNN、LSTM、GRUを多声音楽と生音声の系列予測で比較しました。ゲート付きが通常のtanh RNNに有利で、GRUとLSTMの優劣は設定に依存しました。これはGRUの発明論文でも現代の大規模LLMの速度ランキングでもなく、ゲート同士を共通条件で評価した実験です。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-patch-convolution-equivalence
+kind: technology
+title: パッチを展開してLinearに通す操作を、stride付き畳み込みで読む
+description: 同じ小さな画素表に二通りの計算を施し、係数を共有する範囲を確認する。
+domains: [multimodal, architectures]
+aliases: ["patch embedding","stride convolution"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:tensor']
+related: [{"id":"paper:unitc-struct-vit-patch-projection","reason":"ViTの最初の射影と比較する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2010.11929","locator":"patch projection"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ重みをどこに適用しているか
+
+白黒画像の2×4画素を二つの2×2パッチに分けます。上の行は(1,2,5,4)、下の行は(3,4,2,1)。各パッチを行順に並べ、共通の重み(1,0,0,−1)で左右上端・下端の差を取ります。
+
+<Formula tex={String.raw`\begin{pmatrix}1&2&3&4\\5&4&2&1\end{pmatrix}\begin{pmatrix}1\\0\\0\\-1\end{pmatrix}=\begin{pmatrix}-3\\4\end{pmatrix}`} />
+
+行優先で並べたこの重みを2×2のカーネルに戻し、高さ幅のstrideを2として畳み込み（実装上の相互相関）を行えば、出力はやはり−3と4。出力幅DならカーネルもD枚です。
+
+入力にパディングを入れるか、端数の画素を捨てるか、RGBチャネルの並べ順などが違えば数値は一致しません。またこの一致は**入口の線形射影**についてです。後続のViT全体が局所畳み込みと同じ計算になるわけではありません。

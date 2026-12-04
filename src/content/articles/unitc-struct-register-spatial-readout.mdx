@@ -1,0 +1,26 @@
+---
+uid: technology:unitc-struct-register-spatial-readout
+kind: technology
+title: registerを含む列を画像の地図へ戻すとき、どの行を残す？
+description: 空間を持たない行とパッチ行を分け、1行ずれた場合に何が起こるかを確認する。
+domains: [multimodal, architectures]
+aliases: ["nonspatial tokens","register readout"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:tensor']
+related: [{"id":"paper:unitc-struct-vit-registers","reason":"空間外の作業用Tokenを持つViTへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2309.16588","locator":"additional register tokens と dense outputs"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 2×2の画像なのに、Encoderの出力は7行
+
+教育例の並びをCLS、R1、R2、左上、右上、左下、右下と定めます。各行が幅Dの特徴なら、分類ではCLSを使うことがあり、密な予測では最後の4行を2×2×Dへ戻します。残りの3行は学習には参加していても画像の場所そのものを示しません。
+
+| 0始まりの行 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+|行の意味|CLS|R1|R2|左上|右上|左下|右下|
+
+もし従来の「先頭CLSを1行取り除く」実装を流用すると6行が残って形が合いません。さらに先頭の4行だけを取って無理にreshapeすると、R1/R2が上段へ移り、元の下段2行を失います。行数が通っても座標が間違っている例です。
+
+実モデルでは追加Tokenの順序、padding、抽出済み出力がすでにパッチだけかを資料やShapeで確認します。分類精度だけでなく、画像上の物体境界に特徴が戻るかも局所課題で確認します。

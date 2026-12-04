@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-rwkv7-state
+kind: paper
+title: RWKV-7は記憶を足す前に、どの向きの古い値を引く？
+description: 基本のdelta更新を手計算し、削るKeyと書くKeyを分ける一般化を読む。
+domains: [architectures, representations, inference]
+aliases: ["rwkv7-state"]
+year: 2025
+originalTitle: "RWKV-7 \"Goose\" with Expressive Dynamic State Evolution"
+authors: "Bo Peng, Ruichong Zhang, Daniel Goldstein, Eric Alcaide, Xingjian Du, Haowen Hou, Jiaju Lin, Jiaxing Liu, Janna Lu, William Merrill, Guangyu Song, Kaifeng Tan, Saiteja Utpala, Nathan Wilce, Johan S. Wind, Tianyi Wu, Daniel Wuttke, Christian Zhou-Zheng"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2503.14456v2"}
+identifiers: ['arxiv:2503.14456']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{id: 'paper:unitc-struct-xlstm-memory', reason: '外積を足す更新と古い値を訂正する更新を比べる'}, {id: 'paper:arch-rwkv', reason: '以前のRWKVにおける時刻混合と推論時の状態へ戻る'}]
+sources: [{"title":"RWKV-7 \"Goose\" with Expressive Dynamic State Evolution","url":"https://arxiv.org/pdf/2503.14456v2","locator":"§2–3、generalized delta rule、state-tracking と言語モデル評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じキーに二つ目の値を書けば、前の答えはどうなる？
+
+古い値を考えず外積を足すだけなら、過去の値と次の値が加算されます。delta ruleでは、いまそのKeyで読める値と目標との**差**を使って状態を更新します。列で値を持つ表記、単位長Key、更新率βの教育例では次の形です。
+
+<Formula tex={String.raw`S'=S+\beta(v-Sk)k^\top,\qquad S'k=(1-\beta)Sk+\beta v`} />
+
+Key e₁で古い読み出しが4、目標10、β=.5なら、新しい読み出しは7。単に.5×10を加えた9ではありません。e₂はe₁と直交するので、この簡単な更新では以前のままです。
+
+RWKV-7はこの基本例より一般的に、各チャネルで異なる状態ゲートと文脈内の更新率を使い、以前の情報を取り除くKeyと新しい情報を加えるKeyを分けます。Token-shiftなどを含むRWKV系列の層に組み込み、生成では長い履歴を状態へ折り畳みます。原論文は状態追跡課題と多言語・英語の下流課題を調べ、2.9Bモデルを既存3B級と比較しました。状態追跡の表現能力の理論結果と、有限精度で学習したモデルが任意長の手順を正しく解けるかは異なる主張です。

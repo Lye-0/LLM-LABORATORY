@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-liger-weight-transfer
+kind: paper
+title: 学習済みAttentionのKey投影を、再帰状態のゲートへ転用する
+description: Transformerの重みを持ち越し、全Keyとの照合を状態更新に替えたときに必要な再学習を整理する。
+domains: [architectures, representations, inference]
+aliases: ["liger-weight-transfer"]
+year: 2025
+originalTitle: "Liger: Linearizing Large Language Models to Gated Recurrent Structures"
+authors: "Disen Lan, Weigao Sun, Jiaxi Hu, Jusen Du, Yu Cheng"
+version: "ICML 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2503.01496v2"}
+identifiers: ['arxiv:2503.01496']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-griffin-gated-recurrence","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"Liger: Linearizing Large Language Models to Gated Recurrent Structures","url":"https://arxiv.org/pdf/2503.01496v2","locator":"§3、Key projection 再利用、LoRAと層内ハイブリッド"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 全履歴へのSoftmaxを外したら、学習済みの重みはすべて無駄になる？
+
+Ligerは元のLLMが持つKey投影を再利用してゲートを作り、Transformerをゲート付き再帰構造へ変換します。置換後の層にまったく新しい特徴抽出器を積み足す方式と違い、すでに学習した行列を出発点にできます。続いてLoRAを使って新しい計算へ適応させます。
+
+| 段階 | 過去情報の持ち方 | 入力投影の役割 |
+|---|---|---|
+| 元のAttention | 各位置のKey/Valueを保持 | 現在のQueryと過去Keyを照合 |
+| 再帰化した経路 | ゲートで保持・更新する集約状態 | 学習済みのKey投影から更新制御も構成 |
+| LoRAで調整 | 同じ置換後の構造 | 新しい演算の予測誤差を受けて微調整 |
+
+教育例として状態s=6、入力の書き込みb=2とすると、保持率a=.5なら次は5、a=.1なら2.6です。このaを入力から決める行列を用意しても、以前の各KeyへのSoftmaxが計算していた分布を厳密に復元するわけではありません。校正や追加学習の評価が必要です。
+
+原論文はゲートの設計を比較し、局所的Softmaxと再帰的な経路を同じ層内に取り入れるLiger Attentionも検証しました。報告された性能回復は変換・微調整後のモデルでの結果です。追加パラメータなしでゲートを**構成できること**と、学習時にLoRAのパラメータを一切用いないことは異なります。

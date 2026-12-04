@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-writesae
+kind: paper
+title: 再帰キャッシュへ書いた行列を、一つの特徴で置き換えて続きの予測を比べる
+description: WriteSAEが残差ベクトルでなく書込みの外積を学び、後のQueryへの効果を検査する仕組み。
+domains: [interpretability, representations, architectures]
+aliases: ["writesae"]
+year: 2026
+originalTitle: "WriteSAE: Sparse Autoencoders for Recurrent State"
+authors: "Jack Young"
+version: "arXiv、参照版 arXiv v4"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.12770v4"}
+identifiers: ['arxiv:2605.12770']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{id: 'paper:unitc-struct-rwkv7-state', reason: '書き込みを受ける行列状態の実例'}, {id: 'paper:jump-relu-sae', reason: '残差ベクトルに対して辞書を学ぶ場合と比較する'}]
+sources: [{"title":"WriteSAE: Sparse Autoencoders for Recurrent State","url":"https://arxiv.org/pdf/2605.12770v4","locator":"§3–6、rank-1 write atoms・replacement と logit-change 推定"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MatrixStateRead from '../../components/articles/MatrixStateRead.astro';
+
+## 状態を読むだけで、その書き込みが何をしたか分かる？
+
+再帰モデルでは一つのTokenが行列状の差分をキャッシュに書き、後のTokenがそこへQueryを掛けます。残差ストリームで学んだベクトル特徴は、そのまま行列の書込箇所に入れるには形が違います。WriteSAEは密な書き込みを少数のrank-1行列の組で表し、元の書き込みをその一つで置き換えてForwardを続けます。
+
+<MatrixStateRead />
+
+<Formula tex={String.raw`\Delta S=vw^\top,\quad (\Delta S)q=v(w^\top q),\qquad u^\top(\Delta S)q=(u^\top v)(w^\top q)`} />
+
+教育例でv=(2,0), w=(0,1), q=(1,.5)、語彙の方向u=(3,1)なら、キャッシュから読む変化は(1,0)、その方向へのスコア差は3です。途中に一様な保持率.8が一度掛かれば2.4。実モデルでは残りの層・出力正規化などがあるため、これは後のLogit変化の予測式を理解する簡略化です。
+
+著者はGated DeltaNetで、該当位置のnative writeを消すだけの対照と、発火した学習済みatomで代替する条件を比較し、後者が元の最終分布に近い位置を92.4%と報告しました。位置を同じ重みで数えた割合と、atomごとに平均した89.8%は分母が違います。Mamba-2-370Mでも同様の検査を行っています。全書き込みを一つのatomで誤差なく再現した割合でも、次語の正答率でもありません。

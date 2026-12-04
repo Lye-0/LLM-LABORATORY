@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-swin-shifted-windows
+kind: paper
+title: 固定窓を一段ずつずらすと、画像の境界を越えて何が届く？
+description: 全画像の位置を結ぶ費用と、窓の移動・解像度の段階化による経路の違いを読む。
+domains: [multimodal, architectures, representations]
+aliases: ["swin-shifted-windows"]
+year: 2021
+originalTitle: "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows"
+authors: "Ze Liu, Yutong Lin, Yue Cao, Han Hu, Yixuan Wei, Zheng Zhang, Stephen Lin, Baining Guo"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2103.14030v2"}
+identifiers: ['arxiv:2103.14030']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-vit-patch-projection","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"Swin Transformer: Hierarchical Vision Transformer using Shifted Windows","url":"https://arxiv.org/pdf/2103.14030v2","locator":"Fig. 1–4、shifted windows・patch merging、Table 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import ShiftedVisionWindows from '../../components/articles/ShiftedVisionWindows.astro';
+
+## 別の窓にある隣のパッチを読めるようにするには
+
+各位置が画像全体を見ると、パッチ数Nに対して注意スコアはN²個。2×2の窓なら各位置は同じ窓の4位置を読みますが、窓に固定したままだと左右の窓が分断されます。Swinは通常の窓とずらした窓を交互に使い、一段目の別々の窓の信号が二段目で出会えるようにします。
+
+<ShiftedVisionWindows />
+
+4×4位置なら全域のスコアは16²＝256、4つの2×2窓では4×4²＝64。原論文は循環シフトとマスクを使い、画像端をまたぐ人工的な隣接を避けながらバッチ処理をまとめます。窓幅を固定すればスコア数は画像面積に比例しますが、QKV投影・MLPに別の費用があります。
+
+さらにstage間で近傍の2×2を結合し、行数を1/4へ減らしつつ特徴幅を変えます。窓移動は同じ解像度での接続の変更、patch mergingは空間解像度の変更です。分類のほかに検出・セグメンテーションで多段の特徴が使えます。著者のSwin-LではImageNet-22K事前学習を用いる条件でImageNet-1K top-1 87.3%を報告し、他の解像度・データ条件と分けています。

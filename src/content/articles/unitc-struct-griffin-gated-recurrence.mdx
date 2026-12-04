@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-griffin-gated-recurrence
+kind: paper
+title: 最近のTokenは個別に、古い履歴は状態を介して読むGriffin
+description: Hawkの再帰ブロックと、局所Attentionを交ぜたGriffinの情報経路を比べる。
+domains: [architectures, representations, inference]
+aliases: ["griffin-gated-recurrence"]
+year: 2024
+originalTitle: "Griffin: Mixing Gated Linear Recurrences with Local Attention for Efficient Language Models"
+authors: "Soham De, Samuel L. Smith, Anushan Fernando, Aleksandar Botev, George Cristian-Muraru, Albert Gu, Ruba Haroun, Leonard Berrada, Yutian Chen, Srivatsan Srinivasan, Guillaume Desjardins, Arnaud Doucet, David Budden, Yee Whye Teh, Razvan Pascanu, Nando De Freitas, Caglar Gulcehre"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2402.19427v1"}
+identifiers: ['arxiv:2402.19427']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-minimal-gates","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"Griffin: Mixing Gated Linear Recurrences with Local Attention for Efficient Language Models","url":"https://arxiv.org/pdf/2402.19427v1","locator":"Fig. 2、RG-LRUの更新、TPU上の訓練・推論比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 直近の語を直接読みたいが、長文すべてのKVは保ちたくない
+
+Hawkは時刻間の混合にゲート付きの再帰ブロックを使います。Griffinはその一部を窓内のAttentionに置き換え、近くの語を個別に読みつつ、より古い情報を固定サイズの再帰状態を介して残します。ここで「窓外を読めない」と言えるのは局所Attentionの直接の辺についてで、モデル全体ではありません。
+
+| 教育例、現在位置8・窓幅3（自身を含む） | 保持するもの | 位置2への経路 |
+|---|---|---|
+| 局所Attention | 6・7・8のKey/Value | 直接の辺はない |
+| 再帰ブロック | 7までの状態と8の入力 | 保存・忘却を経た集約値 |
+| 両者を積む | ブロックごとの窓または状態 | 先のブロックが運んだ表現も次で読める |
+
+RG-LRUは入力に応じた対角の保持率aを使います。更新に掛かる入力側のスケールには√(1−a²)も含まれ、a=.8なら.6です。この係数は前状態と新入力を単純に.8対.2で補間する規則とは異なります。
+
+著者はTPU-v3で訓練効率を比較し、系列を伸ばして生成する条件でMQAのTransformerに対する速度とメモリの利点を評価しました。Griffinを14B規模まで調べています。Llama-2との報告は学習Token数が異なり、局所窓を採用した効果だけを同じ事前学習条件で分離する比較ではありません。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-state-write-removal
+kind: technology
+title: 同じキーを書き直すとき、差分の加算と値そのものの加算を見分ける
+description: 古い値が既に正しいときと誤っているときで、二つの書き方の挙動を比較する。
+domains: [architectures, representations]
+aliases: ["delta state update","delta rule readback"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-rwkv7-state","reason":"基本形からベクトル更新率への拡張を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2503.14456","locator":"delta rule と generalization"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「このKeyの答えは10」と、二回続けて教える
+
+現在の読み出しをr、目標を10、更新率を.5とします。元の値が4のとき、5を毎回足す方法なら4→9→14。目標と現在値の差の半分を足すなら4→7→8.5です。
+
+<Formula tex={String.raw`r' = r + .5(10-r),\qquad 10-r'=.5(10-r)`} />
+
+差分式は目標に近づくほど追加が小さくなり、すでに10なら何も足しません。行列状態に対するこの単純式がそのまま成立するのは、書き込みにも読み出しにも同じ単位長Keyを使い、他の保持ゲートを1とした場合です。Keyの長さが2なら外積で戻るときに内積4が乗り、同じ係数でも歩幅は変わります。
+
+RWKV-7では古い情報を消す方向と新しい情報を書く方向を分け、次元ごとに異なる係数も使います。教育例のようなスカラーの固定点にいつも単調に収束する更新であるとは限りません。

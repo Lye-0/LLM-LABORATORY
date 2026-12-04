@@ -1,0 +1,28 @@
+---
+uid: technology:unitc-struct-memory-key-crosstalk
+kind: technology
+title: 二つの値を行列に書いたとき、他のKeyの値がどれだけ混じる？
+description: 外積で書く行列記憶を、Keyの角度とノルムで読み解く。
+domains: [architectures, representations]
+aliases: ["memory cross-talk","key interference"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-xlstm-memory","reason":"mLSTMの記憶と読み出しへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2405.04517","locator":"mLSTM matrix memory"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MatrixStateRead from '../../components/articles/MatrixStateRead.astro';
+
+## 二本目のKeyが一本目に少し似ていたら
+
+単位Key k₁=(1,0)、k₂=(.6,.8)へ値v₁=(2,0)、v₂=(0,3)を書きます。保持・入力ゲートと分母を省いた読み出し分子です。
+
+<Formula tex={String.raw`C=v_1k_1^\top+v_2k_2^\top,\qquad Ck_1=v_1+.6v_2=(2,1.8)`} />
+
+欲しかったv₁に、他の値v₂の.6倍が混ざりました。これはk₁とk₂の内積.6に対応します。下図のように直交Keyへ書けば交差項が0になり、列を別々に読み出せます。
+
+<MatrixStateRead />
+
+Keyの向きが同じなら二つの値を線形な一回の読み出しで分けるには別の手掛かりが必要です。実モデルでは忘却や正規化、Keyの学習、追加の層が関わります。値の次元を増やすことと、Key同士を区別できる方向の数を増やすことも別です。
