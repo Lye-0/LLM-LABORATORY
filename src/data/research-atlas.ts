@@ -25,6 +25,7 @@ export const researchMaps: ResearchMap[] = [
     question: '一つ前の区間の情報をどこに残すか。Queryが初めて決まった後でも、昔の一位置を取り出せるか。',
     edges: [
       {from:'arch-compressive-transformer',to:'arch-s4',relation:'比較',explanation:'圧縮した過去区間をAttentionの照合候補に残す場合と、現在の有限幅の状態へ順に混ぜる場合を比べる。S4の状態には別々の入力の寄与が重なり、あとから個別位置を指定して読み出すためのアドレスは保存しない。',evidence:'https://arxiv.org/pdf/2111.00396v3'},
+      {from:'arch-s4',to:'diagonal-state-initialization',relation:'改良',explanation:'S4は対角部分と低ランク補正を組み合わせる。S4DはDSSの観察を受け、対角の各モードの減衰と振動をどう初期化すると長いフィルタを表せるかを検討した。有限次元で任意の補正を外せるという主張ではない。',evidence:'https://proceedings.neurips.cc/paper_files/paper/2022/file/e9a32fade47b906de908431991440f7c-Paper-Conference.pdf'},
       {from:'arch-s4',to:'mamba',relation:'改良',explanation:'固定した状態遷移を時間方向に展開できるS4から、入力ごとに書き込み・読み出し・時間刻みを選ぶ選択的SSMへ。Mambaでは同じ距離にある過去でも、途中の入力に応じて残る量が変わる。',evidence:'https://arxiv.org/html/2312.00752v2'},
       {from:'arch-transformer-xl',to:'arch-compressive-transformer',relation:'改良',explanation:'Transformer-XLの区間再帰は過去区間の隠れ状態を次の区間から参照する。Compressive Transformerでは、直近の記憶から押し出された状態を圧縮記憶に移し、さらに古い区間にも限られた枠を割く。',evidence:'https://arxiv.org/abs/1911.05507'},
       {from:'arch-compressive-transformer',to:'memorizing-transformers',relation:'比較',explanation:'古い状態を要約する場合、圧縮後に元の二つの値を分離できないことがある。外部メモリに個別K/Vを残す方法では、今回の近傍候補から漏れた位置は次回の別のQueryで返る可能性がある。保存量と検索時間を別々に比べる。',evidence:'https://arxiv.org/pdf/2203.08913v1'},

@@ -1,0 +1,20 @@
+---
+const lags = [0, 1, 2, 3, 4];
+const traces = [
+  { name: '減衰だけ', values: lags.map(t => 0.5 ** t), dash: '' },
+  { name: '回転と減衰', values: lags.map(t => 0.8 ** t * Math.cos(Math.PI*t/2)), dash: '5 3' },
+];
+---
+<figure>
+  <svg viewBox="0 0 320 176" role="img" aria-label="一度だけ入力した後、実数モードは1から半減し続け、回転するモードの実部は1、0、−0.64、0、0.4096と推移する。">
+    <path d="M32 20V134M32 80H296" fill="none" stroke="var(--muted)" />
+    <text x="5" y="34">1</text><text x="5" y="84">0</text><text x="2" y="131">−1</text>
+    {traces.map(({values,dash},i) => <g stroke={i?'var(--amber)':'var(--accent)'} fill="none">
+      <polyline points={values.map((v,t)=>[40+60*t,80-49*v].join(',')).join(' ')} stroke-width="2" stroke-dasharray={dash}/>
+      {values.map((v,t)=><circle cx={40+60*t} cy={80-49*v} r={i?3:2} />)}
+    </g>)}
+    {lags.map(t=><text x={40+60*t} y="150" text-anchor="middle">{t}</text>)}<text x="112" y="172">入力からの経過ステップ</text>
+  </svg>
+  <figcaption>実線は毎回半減する成分。破線は1ステップごとに90度回り、長さが0.8倍になる成分の実部です。点が各ステップの値で、線はその対応を示します。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:34rem;margin:auto}text{font:12px system-ui;fill:var(--text)}</style>

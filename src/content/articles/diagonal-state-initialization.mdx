@@ -1,0 +1,49 @@
+---
+uid: paper:diagonal-state-initialization
+kind: paper
+title: S4Dは、混ざらない状態を並べてどう長いフィルタを作るか
+description: 一度だけ入れた信号の減衰と回転を図にして、対角化、記憶の初期化、フィルタの合成の関係を追う。
+domains: [architectures, foundations]
+aliases: [S4D, diagonal SSM, diagonal state spaces, S4D-Lin, S4D-Inv]
+year: 2022
+originalTitle: On the Parameterization and Initialization of Diagonal State Space Models
+authors: Albert Gu, Ankit Gupta, Karan Goel, Christopher Ré
+version: NeurIPS 2022採録PDF（著者順も表紙に従う）
+identifiers: ['arxiv:2206.11893']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.neurips.cc/paper_files/paper/2022/hash/e9a32fade47b906de908431991440f7c-Abstract-Conference.html'}
+status: published
+experiment: not-run
+prerequisites: ['paper:arch-s4']
+related: [{id: 'paper:mamba', reason: '固定のフィルタと入力ごとの選択を比較する'}, {id: 'atlas:long-history', reason: '過去の位置が後の出力に残る方式を比べる'}]
+sources: [{title: 'On the Parameterization and Initialization of Diagonal State Space Models', url: 'https://proceedings.neurips.cc/paper_files/paper/2022/file/e9a32fade47b906de908431991440f7c-Paper-Conference.pdf', locator: '§3–5、対角SSMの計算・初期化と制御実験'}]
+---
+import DiagonalModeTrace from '../../components/articles/DiagonalModeTrace.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 状態同士を結合する行列はどこまで必要か
+
+S4は、系列の各位置で過去を状態に取り込み、訓練では同じ演算を畳み込みとしてまとめます。その効率化には対角部分に低ランクの補正を加えた行列を使いました。先行するDSSは、特定の初期化なら対角部分だけでも良い結果を得ました。そこで著者は、計算の仕方と初期値の選び方を切り分けて調べました。置き換える場所は系列を混ぜる層の内部です。
+
+## 単発の入力を入れると、時間とともに何が出てくる？
+
+初めに1を一度だけ入れ、あとは0とします。一つの離散状態を毎回0.5倍すれば、入力の痕跡は 1、0.5、0.25 と消えていきます。もう一つを複素平面上で90度回しながら0.8倍すると、2ステップ後には負の向きを指します。出力を実数にするため、ここでは回転する状態の実部を読みます。
+
+<DiagonalModeTrace />
+
+二つを重み1で足せば、2ステップ前の入力への係数は0.25−0.64＝−0.39。1ステップ前なら0.5＋0＝0.5です。状態は別々に動いても、最後に足すことで「直前は加え、2ステップ前は引く」フィルタを作れます。図は理解用の値です。
+
+## 対角にするとカーネルの作り方がどう変わる？
+
+N個の状態について、離散化した第n成分の遷移をλ、入力からの書き込みをb、出力への係数をcと書きます。遅れjに対するカーネルは各モードの寄与の和です。実数で書ける場合の式は次の通りです。
+
+<Formula tex={String.raw`K_j=\sum_{n=1}^{N}c_n b_n\lambda_n^{\,j}`} />
+
+各行を一つのモード、各列を遅れ0からL−1としてλのべき乗を並べるとN×Lの表になります。各行に対応する係数を掛けて行方向に足せば長さLのフィルタが得られます。複素モードは共役の対をまとめて実数の出力へ戻せます。論文ではこのVandermonde積による計算、離散化、入力係数を学習するかどうかなどを個別に比較しました。
+
+## 初めから似たモードばかりだったら？
+
+全成分が同じ減衰なら、何本加えても形が同じ曲線の倍率しか変わりません。減衰や振動数に幅があると、異なる時間差に反応するフィルタを組み立てる出発点になります。論文はS4に由来する対角近似が特定の無限状態数の極限で元の振る舞いを再現することを示し、その周波数の特徴から簡単な初期値も検討しました。この極限の結果は、有限個の任意の対角成分がS4を再現するという保証ではありません。
+
+## 実験はどの条件で確かめたか
+
+著者は長い系列を扱う複数課題のLong Range Arenaで約85%の平均を報告しました。Table 2のS4D-Invでは、入力係数を学習する条件でカーネル計算をSoftmax方式からVandermonde方式に替えても、画素を順に読むsCIFARの精度は両方85.37%でした。この比較は計算法を替えた条件です。初期化を自由に替えても同じ性能になることや、すべての系列で最適であることは示していません。
