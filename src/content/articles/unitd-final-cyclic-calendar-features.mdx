@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-final-cyclic-calendar-features
+kind: paper
+title: 曜日や月を、一つの直線より円で表す理由
+description: 二成分が一緒になって周期的な意味を担い、その円上を動かす介入が日付計算にどう効くかを考える。
+domains: [representations, interpretability]
+aliases: ["cyclic-calendar-features"]
+year: 2024
+originalTitle: "Not All Language Model Features Are One-Dimensionally Linear"
+authors: "Joshua Engels, Eric J. Michaud, Isaac Liao, Wes Gurnee, Max Tegmark"
+version: "ICLR 2025、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2405.14860v3"}
+identifiers: ['arxiv:2405.14860']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-number-helix","reason":"表現から読み取った特徴と、介入で確かめられる役割を区別する"}]
+sources: [{"title":"Not All Language Model Features Are One-Dimensionally Linear","url":"https://arxiv.org/pdf/2405.14860v3","locator":"irreducible features、GPT-2/Mistral 7B、介入実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PhaseCircle from '../../components/articles/unitd-final-circle.astro';
+
+## 日曜と月曜が隣り合うことを、数の大小だけで表せるか
+
+月曜0、日曜6と一直線に並べると、6日曜のすぐ次が0月曜という関係が両端で切れる。角度θ=2πj/7を二つの成分 (cosθ,sinθ) にすると、7日進めば元に戻る。二つの値を別々に扱うと曜日を決められない場合がある。たとえばcosθはθと−θを区別できない。
+
+<PhaseCircle />
+
+図は見やすく4分の1周を用いた教育例。加算に伴う位相移動と、二つの表現を算術平均して円の内側へ動かす操作は違う。介入結果を解釈する際にはどちらを入力に渡したかを区別する。
+
+## 円が描けたことと円を計算に使ったこと
+
+著者は一つの候補特徴を独立な成分や同時に現れない低次元特徴に分けられるかという観点を導入した。GPT-2とMistral 7Bの活性でSAEを利用して多次元候補を探し、曜日・月の円状特徴を見つけた。さらにMistral 7BやLlama 3 8Bのカレンダー計算で内部表現へ介入し、出力が意味のある位相に沿って動くかを検査した。円を見やすい平面に投影できたことだけで、すべての日付関連タスクがこの回路を通るとは分からない。

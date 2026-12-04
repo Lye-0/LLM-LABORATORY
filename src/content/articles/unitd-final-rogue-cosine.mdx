@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-final-rogue-cosine
+kind: paper
+title: 数個の座標が、埋め込みの類似度を決めてしまうとき
+description: コサインの各座標の寄与、座標ごとの標準化、元モデルの予測への影響を分ける。
+domains: [representations, interpretability]
+aliases: ["rogue-cosine"]
+year: 2021
+originalTitle: "All Bark and No Bite: Rogue Dimensions in Transformer Language Models Obscure Representational Quality"
+authors: "William Timkey, Marten van Schijndel"
+version: "EMNLP 2021、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2109.04404v1"}
+identifiers: ['arxiv:2109.04404']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-contextual-word-geometry","reason":"表現から読み取った特徴と、介入で確かめられる役割を区別する"}]
+sources: [{"title":"All Bark and No Bite: Rogue Dimensions in Transformer Language Models Obscure Representational Quality","url":"https://arxiv.org/pdf/2109.04404v1","locator":"rogue dimensions、similarity・functional importanceの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 向きが似ているという数字を、座標ごとに開く
+
+二語の隠れ状態が (10,1) と (10,−1) ならコサインは99/101≈.980。第1成分の積が100、第2成分の積が−1。単語を入れ替えても常に第1成分が10付近なら、この高い値を共有するのは意味の近さ以外の理由かもしれない。
+
+<Formula tex={String.raw`\cos(x,y)=\sum_j \frac{x_j y_j}{\|x\|\|y\|}`} />
+
+ここで第1成分を除いてから長さも再計算すればコサインは−1になる。元のスコアの「第1成分だけの寄与を差し引く」操作とは分母が異なる。校正データで座標ごとの平均と標準偏差を推定して標準化する方法なら、多くの入力でほとんど一定のオフセットと尺度差を扱える。標準偏差がゼロの成分の処理も決めておく。
+
+## 指標を支配する座標は、モデルにも重要か
+
+著者はBERT・GPT-2等の文脈化モデルで類似度に1〜3個程度の座標が大きく効く例を見つけ、類似性への影響と、その座標を変えたときのモデルの振る舞いへの影響が一致しないことを示した。解析用の埋め込みを標準化したことと、推論時のLLMの隠れ状態を改造したことは別である。指標を変えた後、人の意味類似性との対応やモデル挙動も別々に確かめる。

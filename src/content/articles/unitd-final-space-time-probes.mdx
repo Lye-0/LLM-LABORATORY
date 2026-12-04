@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-final-space-time-probes
+kind: paper
+title: 地名や人名の隠れ状態から、緯度・経度や年代を読み出せるか
+description: 回帰で学ぶ軸と実際の座標を対照し、場所の記憶・地理的な汎化・モデルの因果利用を区別する。
+domains: [representations, interpretability]
+aliases: ["space-time-probes"]
+year: 2023
+originalTitle: "Language Models Represent Space and Time"
+authors: "Wes Gurnee, Max Tegmark"
+version: "ICLR 2024、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/0a6059857ae5c82ea9726ee9282a7145-Abstract-Conference.html"}
+identifiers: ['arxiv:2310.02207']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-causal-inner-product","reason":"表現から読み取った特徴と、介入で確かめられる役割を区別する"}]
+sources: [{"title":"Language Models Represent Space and Time","url":"https://arxiv.org/pdf/2310.02207v3","locator":"world/US/NYC、3 temporal datasets、ridge regression・rank correlation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## モデル内部に地図がある、とは何を測ることか
+
+文に地名を入れ、その語を処理した位置の隠れ状態を取り出す。緯度・経度を外部からラベルとして与え、モデル本体を固定して小さな線形回帰を学習する。訓練に使わなかった地名を評価すれば、丸暗記する巨大な表と、特徴を組み合わせた読み出しをある程度区別できる。
+
+<Formula tex={String.raw`H\in\mathbb R^{n\times d},\quad Y\in\mathbb R^{n\times 2},\quad \min_{W,b}\|HW+\mathbf1 b^\top-Y\|_F^2+\lambda\|W\|_F^2`} />
+
+都市の経度の真値が10,20,30、予測が5,18,50なら、順位はすべて合う一方、最後には20度の誤差がある。順位相関、座標の誤差、地球上の距離は別の指標である。また国の情報だけから国内の平均位置を返す回帰でも、世界規模ではそこそこ当たりうる。より狭い地理範囲の評価がこの疑問に効く。
+
+## 複数スケールと入力の違いを試した理由
+
+原論文はLlama-2系列で世界・米国・ニューヨーク市内の地理データと、人物・作品・ニュースに関する3つの時間データを調べた。プロンプトを替えた場合や実体の種類の違いも比較し、座標と対応する表現や個別ニューロンを報告した。この結果が直接示すのは読み出し可能性である。経路探索・距離計算を出力するときにもその方向を使うかは、別の入力や介入で調べる。

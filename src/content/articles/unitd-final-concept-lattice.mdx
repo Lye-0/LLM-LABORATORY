@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-final-concept-lattice
+kind: paper
+title: 属性を満たす語の集合から、概念の束を取り出す
+description: 半空間の判定、条件を追加した交わり、二つの概念を包む結びを具体的な対象で読む。
+domains: [representations, interpretability]
+aliases: ["concept-lattice"]
+year: 2026
+originalTitle: "The Lattice Representation Hypothesis of Large Language Models"
+authors: "Bo Xiong"
+version: "ICLR 2026、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2603.01227v3"}
+identifiers: ['arxiv:2603.01227']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-categorical-polytope","reason":"表現から読み取った特徴と、介入で確かめられる役割を区別する"}]
+sources: [{"title":"The Lattice Representation Hypothesis of Large Language Models","url":"https://arxiv.org/pdf/2603.01227v3","locator":"Formal Concept Analysis、closure、WordNet subhierarchies"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import Lattice from '../../components/articles/unitd-final-lattice.astro';
+
+## 一つの方向から、概念間の関係へ
+
+各語の埋め込みに属性方向を掛けてしきい値を越えたら属性を持つと判定する。単独の二値分類ができても、「属性AかつBを持つもの」や「両方の概念を含む最小の上位概念」はまだ与えられていない。著者は対象と属性の関係を形式概念分析へ渡し、閉じた対象集合とそれらの包含関係を扱う。
+
+<Lattice />
+
+## 共通の上位概念が単純な集合和を超える例
+
+図で羽と泳ぐを同時に満たす対象はアヒル。逆に二つの集合を合わせるとアヒル・鷹・鮭となるが、この3者に共通する登録属性はない。共通属性をすべて満たす対象へ戻ると猫も含む全対象になる。これが**和集合の閉包**であり、このデータでの結びである。生物学の一般則ではなく、二属性しか記録しない教育用表が定める構造である。
+
+<Formula tex={String.raw`E_a=\{w:u_a^\top h_w\ge t_a\},\quad E_{a\land b}=E_a\cap E_b`} />
+
+原論文は線形しきい値と半空間の交差から得る格子構造を形式化し、属性方向が線形独立な場合の標準形を示した。WordNet部分階層の実験は語の埋め込みにこの構造の証拠があるかを検査する。語彙・属性が増えると閉包も変わり得るし、言語モデルが推論時に実際にこの図を構築することまでは示さない。

@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-final-cosine-component-influence
+kind: technology
+title: コサインへの寄与と、一座標を除いた効果を分ける
+description: 似て見える二つの表現の内積を各軸へ分け、除去後の再正規化を計算する。
+domains: [interpretability, representations]
+aliases: ["cosine-component-influence"]
+status: published
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-rogue-cosine","reason":"入力対の設計と実モデルの測定条件を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2109.04404","locator":"表現の幾何・介入の設計"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+x=(3,1)、y=(3,−1)なら長さはともに√10、コサインは.8。第1軸の元スコアへの寄与は9/10=.9、第2軸は−1/10=−.1。全寄与の和が.8となる。
+
+<Formula tex={String.raw`\cos(x_{-j},y_{-j})=\frac{x^\top y-x_jy_j}{\sqrt{\|x\|^2-x_j^2}\sqrt{\|y\|^2-y_j^2}}`} />
+
+第1軸を除く前後の差を予測するなら式の分母も変える。残るのは1と−1で、コサインは−1、したがって変化は−1.8。元の寄与.9とは同じ量でない。除去後の片方がゼロならコサインは定義されない。この計算は埋め込み同士の指標の感度であり、その座標をモデルへ戻して続きを生成したときの損失や正答率は別の実験で測る。

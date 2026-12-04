@@ -1,0 +1,7 @@
+<figure><svg viewBox="0 0 390 230" role="img" aria-label="概念外延の包含。上が全対象、左は羽を持つもの、右は泳ぐもの、下は両方をもつアヒル。">
+ <path d="M195 40 L90 107 L195 175 L300 107 Z"/>
+ <g><text x="195" y="23">全対象：アヒル・鷹・鮭・猫</text><text x="74" y="128">羽：アヒル・鷹</text>
+ <text x="302" y="128">泳ぐ：アヒル・鮭</text><text x="195" y="202">羽 ＆ 泳ぐ：アヒル</text></g>
+ <g>{[[195,40],[90,107],[300,107],[195,175]].map(([cx,cy])=><circle cx={cx} cy={cy} r="5"/>)}</g>
+</svg><figcaption>二属性だけを記録した教育用データ。下向きに条件を足すと該当する対象は減る。上側で二つを包む最小の概念には、属性がどちらもない猫も入る。</figcaption></figure>
+<style>figure{margin:1.3rem 0}svg{width:min(100%,37rem)}path{fill:none;stroke:currentColor}circle,text{fill:currentColor}text{font:14px system-ui;text-anchor:middle}</style>

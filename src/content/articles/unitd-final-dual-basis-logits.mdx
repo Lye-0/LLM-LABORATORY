@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-final-dual-basis-logits
+kind: technology
+title: 隠れ状態の基底を替えても、語のLogitを保てる理由
+description: 表現を伸ばした軸に対し、語彙の読み出しへ逆向きの変換を施す。
+domains: [interpretability, representations]
+aliases: ["dual-basis-logits"]
+status: published
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-causal-inner-product","reason":"入力対の設計と実モデルの測定条件を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2311.03658","locator":"表現の幾何・介入の設計"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+一つの語のLogitをwᵀhとし、どちらも列ベクトルで書く。隠れ空間を正則行列Aによりh'=Ahと表し直す。元の出力を保存する条件は w'ᵀAh=wᵀh がどのhにも成り立つこと。そこでw'=A⁻ᵀwとする。
+
+<Formula tex={String.raw`w'^\top h'=w^\top A^{-1}Ah=w^\top h`} />
+
+h=(1,2)、w=(3,4)ならLogitは11。第1軸だけ2倍するAを使うとh'=(2,2)、w'=(1.5,4)でやはり11。一方hと(1,0)のコサインは1/√5から1/√2に変わる。予測上同じモデルで素朴な幾何の値が変わることに注意する。これは出力側との対を変える等価な座標表現で、既存モデルの一層だけhを2倍すれば出力が保たれるという改造法ではない。

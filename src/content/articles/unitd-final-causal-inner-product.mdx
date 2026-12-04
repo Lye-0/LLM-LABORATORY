@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-final-causal-inner-product
+kind: paper
+title: 概念が「向き」と言えるのは、どの空間と内積で測った時か
+description: 単語の出力ベクトルと文脈の隠れ状態を区別し、反事実ペアが確率比に及ぼす変化をたどる。
+domains: [representations, interpretability]
+aliases: ["causal-inner-product"]
+year: 2023
+originalTitle: "The Linear Representation Hypothesis and the Geometry of Large Language Models"
+authors: "Kiho Park, Yo Joong Choe, Victor Veitch"
+version: "ICML 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2311.03658v2"}
+identifiers: ['arxiv:2311.03658']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-categorical-polytope","reason":"表現から読み取った特徴と、介入で確かめられる役割を区別する"}]
+sources: [{"title":"The Linear Representation Hypothesis and the Geometry of Large Language Models","url":"https://arxiv.org/pdf/2311.03658v2","locator":"§2–4、causal inner product・反事実ペア"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二語のどちらを言いやすいかは何で決まるか
+
+最終層の文脈表現hと語彙行列の行wを内積すると次語のLogitになる。バイアスを省略した二語a,bの対数オッズは hᵀ(wₐ−wᵦ)。同じ文脈ではSoftmaxの分母が消える。著者は他の関連属性を保ち目的の変数だけ変わる反事実の単語ペアを考え、その差の方向を出力側の表現として定義する。文脈に加えて予測を動かす**入力側の方向**とは、まず役割を区別する。
+
+<Formula tex={String.raw`\log\frac{p(a\mid h+v)}{p(b\mid h+v)}-\log\frac{p(a\mid h)}{p(b\mid h)}=v^\top(w_a-w_b)`} />
+
+教育例で差が(2,0)、文脈へ加える値が(.5,1)なら変化量は1、オッズはe倍になる。文脈の第1軸を2倍し、出力側の第1軸を半分にしても全語のLogitは同じ。だが通常の距離や角度は尺度の選び方で変わる。図上で二方向が垂直という観察が、いつモデルの意味づけと結び付くのかが問題になる。
+
+## 何を根拠に内積を決めるか
+
+論文は因果的に分離できる概念間の関係を用いて内積を制約し、仮定の下で出力表現の共分散を使う計量を導く。著者は反事実ペアから方向を作り、探針とステアリングに結び付ける実験を示した。出力の違う任意の二語が適切な反事実対になるわけではない。語の頻度・文法・意味まで同時に変える例を集めれば、測定する方向にも複数の属性が混ざる。
