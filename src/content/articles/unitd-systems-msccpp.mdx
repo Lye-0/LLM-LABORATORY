@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-msccpp"
+kind: "paper"
+title: "MSCCL++で、GPUのデータ移動・通知・計算を小さな操作から組み立てる"
+description: "標準collectiveと、ワークロードに合わせた通信カーネルの間をつなぐ抽象化を読む。"
+domains: ["systems","optimization"]
+aliases: ["msccpp","MSCCL++: Rethinking GPU Communication Abstractions for AI Inference"]
+year: 2025
+originalTitle: "MSCCL++: Rethinking GPU Communication Abstractions for AI Inference"
+authors: "Changho Hwang, Peng Cheng, Roshan Dathathri, Abhinav Jangda, Saeed Maleki, Madan Musuvathi, Olli Saarikivi, Aashaka Shah, Ziyue Yang, Binyang Li, Caio Rocha, Qinghua Zhou, Mahdieh Ghazimirsaeed, Sreevatsa Anantharamu, Jithin Jose"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2504.09014"}
+identifiers: ["doi:10.1145/3779212.3790188","arxiv:2504.09014"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MSCCL++: Rethinking GPU Communication Abstractions for AI Inference","url":"https://arxiv.org/pdf/2504.09014","locator":"通信抽象・domain-specific language・collective/inference比較"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-sccl","reason":"合成した通信計画を実行する層との関係を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## GPU同士が同じバッファを見るとき、転送完了を誰が知らせる？
+
+GPUプログラムでは送る、受けるだけでなく「いつ相手の書込みが終わったか」「どこまでの値を読み始めてよいか」が計算結果に関わります。MSCCL++は性能を隠さない低い層の通信抽象、特化アルゴリズムを記述する手段、標準的なcollectiveの実装を提供し、利用者が必要な水準から組み合わせられるようにしました。
+
+<EvaluationMarks axes={["送信側","受信側","成立する条件"]} rows={[{"label":"最初のchunk","cells":["領域0を書込","待つ","まだ読む前"]},{"label":"通知完了","cells":["次chunkの準備",{"text":"領域0を使う","focus":true},"対応する書込みが可視"]},{"label":"再利用","cells":["領域0を上書き","消費完了を通知","未読部分を壊さない"]}]} caption="転送の実体と制御通知を分けた教育例。実際のチャネルと順序規則は機材・ライブラリの契約に従う。" />
+
+著者は比較対象に対する幾何平均の速度比を、collectiveで1.7倍、AI推論ワークロードで1.2倍と報告しました。同じ研究でも、通信単体に得た短縮がアプリ全体へそのまま乗らないことが分かります。小さい同期やデータを消費するカーネルまで含めて対象を固定して読みます。

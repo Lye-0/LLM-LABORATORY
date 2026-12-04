@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-schedule-swap-payback"
+kind: "technology"
+title: "劣化リンクを避ける通信計画へいつ切り替えるかを計算する"
+description: "新しい計画による一回の節約と、切り替え・再合成の固定費を故障の持続時間に照らす。"
+domains: ["systems","optimization"]
+aliases: ["schedule adaptation","gray failure amortization"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-mccl","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MCCL: Measurement-based Collective Communication Library","url":"https://arxiv.org/pdf/2610.17091","locator":"measurement・hot-swap・resynthesis"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+遅いリンクを通る古い計画は反復ごとに10 ms、新しい計画なら7 msとします。計画切替で12 ms停止したなら、1回3 msの節約が何回続けば埋め合わせられるかを見ます。
+
+<EvaluationMarks axes={["残る反復","節約できる通信時間","切替費を引いた利益"]} rows={[{"label":"短い揺れ","cells":["2","6 ms","−6 ms"]},{"label":"境界","cells":["4","12 ms","0"]},{"label":"持続する劣化","cells":["10","30 ms",{"text":"18 ms","focus":true}]}]} caption="再合成を背景で実行できるという仮定。訓練を止めて計画を作るならその分も固定費に加える。" />
+
+通信時間の短縮が別の計算に隠れていてステップ自体が変わらなければ、3 ms丸ごとを利益には数えられません。持続時間の推定が外れる場合もあるため、測定の雑音としきい値の意味を記録します。

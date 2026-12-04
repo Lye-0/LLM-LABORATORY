@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-communication-critical-deadline"
+kind: "technology"
+title: "通信の完了を急ぐべき層を、次の計算の開始時刻から判定する"
+description: "帯域を変えずに順序だけで待ちを減らす例と、後で必要な層を遅らせすぎる条件を追う。"
+domains: ["systems","optimization"]
+aliases: ["gradient communication priority","consumer deadline"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-p3","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Priority-based Parameter Propagation for Distributed DNN Training","url":"https://arxiv.org/pdf/1905.03960","locator":"layer slicingとpriority scheduling"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+回線は一度に一つの転送だけを処理します。パケットAは4 ms、Bは1 msで両方時刻0に準備済み。次の計算はBを時刻1、Aを時刻8に必要とします。合計5 msはどちらの順でも変わりません。
+
+<EvaluationMarks axes={["Bの到着","B待ち","Aの到着","A待ち"]} rows={[{"label":"A→B","cells":["5 ms",{"text":"4 ms","focus":true},"4 ms","0"]},{"label":"B→A","cells":["1 ms","0","5 ms","0"]}]} caption="到着時刻と利用期限の差が負なら待ちは0。通信が全て終わる時刻だけの集計では二方式は同じ。" />
+
+Bの利用時刻がもっと後ならこの優先化の利益は消えます。大きなAをすでに送信中なら途中で割り込める粒度が別に必要です。次のForwardに影響する待ちと、集団通信そのもののバイト数・時間を分離して測れます。

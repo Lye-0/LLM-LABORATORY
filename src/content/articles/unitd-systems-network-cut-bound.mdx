@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-network-cut-bound"
+kind: "technology"
+title: "何本のリンクがあっても、装置群の境界を渡る必要量から時間の下限が決まる"
+description: "ネットワークを二つに分け、方向別の帯域と最小限の通信Byteをそろえて計算する。"
+domains: ["systems","optimization"]
+aliases: ["cut bandwidth","communication lower bound"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-sccl","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Synthesizing Optimal Collective Algorithms","url":"https://arxiv.org/pdf/2008.08708","locator":"link capacitiesとcollective schedule"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+GPU群LとRの間に、LからRへ各5 GB/sのリンクが2本あるとします。両側の内部リンクがいくら速くても、RはL由来の異なる情報60 MBを受け取らないと出力を決められないなら、このカットだけで6 ms以上かかります。
+
+<EvaluationMarks axes={["L→R帯域","必須の情報","時間下限"]} rows={[{"label":"2本とも独立","cells":["10 GB/s","60 MB",{"text":"6 ms","focus":true}]},{"label":"1本停止","cells":["5 GB/s","60 MB","12 ms"]},{"label":"逆方向のリンクのみ増設","cells":["10 GB/sのまま","60 MB","6 msのまま"]}]} caption="十進単位。必要データ量はcollectiveの種類による。事前集約で圧縮できる内容なら全元データを横切ると仮定しない。" />
+
+この下限に達する計画が必ず存在するわけではありません。段ごとの依存・リンク起動や、もう一つの遅いカットでさらに延びます。カットの帯域は設計案を評価する物差しで、実機測定を代替するthroughputではありません。

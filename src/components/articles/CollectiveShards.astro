@@ -1,0 +1,5 @@
+<figure><svg viewBox="0 0 450 175" role="img" aria-label="GPU 0の(1,2)とGPU 1の(3,4)を座標ごとに足し、途中では4と6を別のGPUが担当。最後に両方が(4,6)。">
+<g fill="none" stroke="var(--line)"><path d="M77 48L208 48L362 48 M77 122L208 122L362 122"/></g>
+<g fill="none" stroke="var(--accent)" stroke-width="2"><path d="M77 48L208 122 M77 122L208 48 M218 48L359 122 M218 122L359 48"/></g>
+<g text-anchor="middle"><text x="66" y="22">各々の入力</text><text x="209" y="22">担当する和</text><text x="366" y="22">全員の結果</text><text x="48" y="53">(1,2)</text><text x="48" y="127">(3,4)</text><text x="212" y="43">4</text><text x="212" y="142">6</text><text x="390" y="53">(4,6)</text><text x="390" y="127">(4,6)</text><text x="139" y="165">reduce-scatter</text><text x="298" y="165">all-gather</text></g></svg><figcaption>横の線は同じrankで保持する寄与、斜線はrankをまたぐ寄与。前半は同じ添字を足し、後半は出来上がった和を配る。</figcaption></figure>
+<style>svg{width:min(100%,35rem);height:auto;display:block}text{fill:var(--text);font:14px system-ui}figcaption{color:var(--muted)}</style>

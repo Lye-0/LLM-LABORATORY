@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-shortring"
+kind: "paper"
+title: "SHORTCUTで、all-reduceの途中に光接続を変える費用はいつ回収できる？"
+description: "近くの隣へ送るリングと、遠い相手への交換段を持つrecursive doublingを、距離・段数・切替時間に分けて読む。"
+domains: ["systems","optimization"]
+aliases: ["shortring","SHORTCUT: In-Collective Topology Reconfiguration for Low-Latency AllReduce"]
+year: 2025
+originalTitle: "SHORTCUT: In-Collective Topology Reconfiguration for Low-Latency AllReduce"
+authors: "Sarah-Michelle Hammer, Anton Juerss, Stefan Schmid"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2510.03491"}
+identifiers: ["arxiv:2510.03491"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SHORTCUT: In-Collective Topology Reconfiguration for Low-Latency AllReduce","url":"https://arxiv.org/pdf/2510.03491","locator":"in-collective topology reconfiguration・32/128ノード比較"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-sccl","reason":"固定トポロジの通信計画と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 通信段数が少ないのに、なぜリングより遅くなり得る？
+
+8台でrecursive doublingを使えば概念上1、2、4離れた相手と交換し、各段階で合算済みの範囲を倍にできます。しかし物理的なリングでは遠い相手との交換が複数リンクを通り、混雑します。SHORTCUTは光の接続をcollective途中で変更すること自体の遅延を含め、有利な段だけを近道にします。
+
+<EvaluationMarks axes={["通常経路の余分な時間","切替費","切替後の評価"]} rows={[{"label":"小さい遠回り","cells":["6 µs","10 µs","その段は4 µs損"]},{"label":"大きな遠回り","cells":["18 µs","10 µs",{"text":"8 µs節約","focus":true}]}]} caption="教育例は切替後のデータ転送時間を差し引いた潜在節約を示す。切替費と回数を無視できない。" />
+
+著者は32ノードの小中メッセージでリング比4.4–6.0倍、128ノードで10 µsの切替遅延を仮定した条件で最大7倍を報告しました。物理接続を変えられないクラスタでソフトウェアの順序だけを変えた際の速度保証にはなりません。

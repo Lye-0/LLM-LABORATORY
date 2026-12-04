@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-global-gradient-weighting"
+kind: "technology"
+title: "workerの平均勾配をさらに平均する前に、何例ずつ入っていたかを数える"
+description: "均等なrank平均と全訓練例平均がずれる条件を、最後の短いバッチで計算する。"
+domains: ["systems","optimization"]
+aliases: ["weighted gradient allreduce","unequal microbatch"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-byteps","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"A Unified Architecture for Accelerating Distributed DNN Training in Heterogeneous GPU/CPU Clusters","url":"https://www.usenix.org/system/files/osdi20-jiang.pdf","locator":"gradient summation serviceとoptimizerの分離"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+GPU0が1例の勾配2、GPU1が3例の勾配(4,4,4)を処理します。各workerの平均は2と4です。等しい重みでさらに平均すれば3ですが、元の4例を一度に集めた平均ではありません。
+
+<EvaluationMarks axes={["例数","ローカル勾配の和","ローカル平均"]} rows={[{"label":"GPU0","cells":["1","2","2"]},{"label":"GPU1","cells":["3","12","4"]},{"label":"全例","cells":["4","14",{"text":"3.5","focus":true}]}]} caption="全例基準なら分子と有効例数を揃える。全例長が違うtoken平均では例数の代わりに有効な正解Token数を使う場合もある。" />
+
+等しいサイズのmicrobatchならrank平均でも結果が合います。paddingや無視するlabel、可変長の系列があると、同じ入力バッチ形状でも損失の分母は等しいとは限りません。通信ライブラリが和を返すか平均を返すかと、目的関数の分母を別々に点検します。

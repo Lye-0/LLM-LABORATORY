@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-taccl"
+kind: "paper"
+title: "TACCLで、人の通信スケッチと自動探索を組み合わせる"
+description: "全てのGPU間の順列を総当たりする代わりに、装置グループや経路の対称性を与え、残りの順序を合成する。"
+domains: ["systems","optimization"]
+aliases: ["taccl","TACCL: Guiding Collective Algorithm Synthesis using Communication Sketches"]
+year: 2021
+originalTitle: "TACCL: Guiding Collective Algorithm Synthesis using Communication Sketches"
+authors: "Aashaka Shah, Vijay Chidambaram, Meghan Cowan, Saeed Maleki, Madan Musuvathi, Todd Mytkowicz, Jacob Nelson, Olli Saarikivi, Rachee Singh"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2111.04867"}
+identifiers: ["arxiv:2111.04867"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TACCL: Guiding Collective Algorithm Synthesis using Communication Sketches","url":"https://arxiv.org/pdf/2111.04867","locator":"communication sketches・synthesis・DGX-2とNDv2"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-sccl","reason":"通信の全手順を制約問題とする出発点へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 数十GPUになると通信合成の何が難しい？
+
+グループ内のGPUを入れ替えただけの計画を別々に探索すると、接続数が増えたとき候補が爆発します。TACCLは人が「この範囲で経路を探す」「ここは対称」といったスケッチを示し、詳細なchunkの路線と時刻を合成する方法を提案しました。
+
+<EvaluationMarks rowHeading="人が与える教育例" axes={["探索で決めるもの","確認する条件"]} rows={[{"label":"2ノード内は高速","cells":["各chunkをどこへ渡すか","必要なrankへ到達する"]},{"label":"ノード間に特定出口","cells":["出口を誰がいつ使うか","同時送信で帯域を超えない"]},{"label":"同型グループ","cells":["代表の計画をどう繰り返すか",{"text":"対称という仮定が本当に成立する","focus":true}]}]} caption="人が結果の全パケットの順を手書きするわけではない。スケッチが狭すぎると良い候補も除く。" />
+
+著者はDGX-2とNDv2上で三種類のcollectiveを対象に合成して評価しました。全探索より扱いやすくなっても、未観測の遅いリンクや通信の競合で現実の所要時間は変わります。実行前のスケッチで使った帯域・トポロジと実機を照合します。

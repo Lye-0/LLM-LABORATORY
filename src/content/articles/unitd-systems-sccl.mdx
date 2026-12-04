@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-sccl"
+kind: "paper"
+title: "SCCLで、GPUの接続に合わせて集団通信の順番を合成する"
+description: "全GPUが必要なデータを受け取るという仕様を制約にし、小メッセージと大メッセージで異なる計画を比較する。"
+domains: ["systems","optimization"]
+aliases: ["sccl","Synthesizing Optimal Collective Algorithms"]
+year: 2020
+originalTitle: "Synthesizing Optimal Collective Algorithms"
+authors: "Zixian Cai, Zhengyang Liu, Saeed Maleki, Madan Musuvathi, Todd Mytkowicz, Jacob Nelson, Olli Saarikivi"
+version: "PPoPP 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3437801.3441620"}
+identifiers: ["doi:10.1145/3437801.3441620","arxiv:2008.08708"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Synthesizing Optimal Collective Algorithms","url":"https://arxiv.org/pdf/2008.08708","locator":"topology-specific synthesis・latency/bandwidth Pareto frontier"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-blueconn","reason":"all-reduceの計算の意味を確かめる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 最短の段数と、最少Byteの経路はいつ一致する？
+
+GPU数を固定しても、直接の接続、リンク帯域、同時に送れる方向が違います。SCCLはどのchunkをどのrankへ何段目に転送するかを制約式にし、集合操作の完了条件を満たす通信手順を探索します。速さを段数だけに還元せず、レイテンシと帯域の間の候補を扱います。
+
+<EvaluationMarks axes={["起動相当","転送相当","小メッセージ","大きなメッセージ"]} rows={[{"label":"計画A","cells":["1回","2単位","1＋2×0.1＝1.2","1＋2×10＝21"]},{"label":"計画B","cells":["2回","1単位","2＋0.1＝2.1",{"text":"2＋10＝12","focus":true}]}]} caption="教育例で起動1、1転送単位の時間を0.1または10と置いた。二つの列で速い計画が入れ替わる。" />
+
+SMTによる合成では、どのrankが既にどのchunkを持つか、送る前に元データがあるか、リンク制約を満たすかを同時に扱います。原論文は二つの実機トポロジで新しい計画を生成・評価しました。「最適」は採用した制約と費用の定義の範囲に関する主張です。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-blink"
+kind: "paper"
+title: "Blinkで、GPUをつなぐ複数の木へデータを分けて流す"
+description: "木一つなら余る回線を別の木の転送に使い、異なる帯域をもつリンクの活用を考える。"
+domains: ["systems","optimization"]
+aliases: ["blink","Blink: Fast and Generic Collectives for Distributed ML"]
+year: 2019
+originalTitle: "Blink: Fast and Generic Collectives for Distributed ML"
+authors: "Guanhua Wang, Shivaram Venkataraman, Amar Phanishayee, Jorgen Thelin, Nikhil Devanur, Ion Stoica"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1910.04940"}
+identifiers: ["arxiv:1910.04940"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Blink: Fast and Generic Collectives for Distributed ML","url":"https://arxiv.org/pdf/1910.04940","locator":"spanning tree packingとheterogeneous interconnect評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-sccl","reason":"接続に合わせて通信手順を選ぶ別の方式を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一本の木で全員へ届くのに、なぜ木を増やす？
+
+一本のspanning treeは全GPUへ到達できますが、不要としたリンクは使いません。Blinkは異なる木にデータを分けて渡し、利用できる複数経路を生かすcollectiveを構成します。ボトルネックを同じ場所へ重ねないことが重要です。
+
+<EvaluationMarks axes={["渡す量","使うリンクの教育例","理想完了時間"]} rows={[{"label":"木Aだけ","cells":["120 MB","6 GB/s","20 ms"]},{"label":"独立な木A/B","cells":["80 MB、40 MB","6 GB/s、3 GB/s",{"text":"両方約13.3 ms","focus":true}]}]} caption="十進単位。二つの木が内部で同じリンクを共有する場合、単純に6＋3 GB/sとは数えられない。" />
+
+分割を細かくし木を増やすと、経路は活用できても起動回数と管理費が増えます。著者は生成する木の数を減らす工夫や異種接続を検討し、分散モデルの同期性能を測りました。ここでの木は勾配の数学的内容ではなく、その値を運び合算する経路を表します。

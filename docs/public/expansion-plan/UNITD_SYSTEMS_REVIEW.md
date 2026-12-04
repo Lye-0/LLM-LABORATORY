@@ -29,3 +29,9 @@ Outlines、オートマトン合成、DOMINO、XGrammar/2、Grammar-Aligned Deco
 SqueezeLLM、QuIP#、FLUTE、FP6-LLM、LUT-GEMM、QServe、Atom、QQQ、QuaRot、SpinQuant、TurboQuantの11論文・5技術。既刊GPTQ・QuIP・SmoothQuantとリンクし、保存bit数、Tensor Coreが積に使う精度、両者をつなぐ復号や並べ替えを分けた。ThreeBitPackingは8コード24 bitを三つのByteに並べ、2番と5番が境界をまたぐことを示す。
 
 独立担当は6bit×4＝3 B、符号01で−2＋3＝1、感度により同じ重み誤差で損失増加が0.01対0.10、回転後も内積4、同じMSEでQuery誤差が0.1/0、rankと累積を含む各Shapeを検算した。5技術では実効3.625 bit、入力から作るLUTの損益分岐n＝4、回転後の丸めを戻すと(√2,0)、Cauchy–Schwarz上限0.5に達する向きと直交を確認。原論文の実際のGPU条件と教材の理想Byte数を分離した。MDX・表示式を検証済み。
+
+## 6　GPU集団通信の実行計画と実測
+
+BlueConnect、P3、SCCL、TACCL、Blink、SwitchML、BytePS、MSCCL++、FLUX、SHORTCUT、MCCLの11論文と6技術。初期・中間・最終のどこに何を保持するかをreduce-scatter/all-gatherの専用図で比較した。SCCLの費用モデルの下での最適性、TACCLの設計者によるスケッチ、MCCLの実測による更新は、異なる前提でつながる。
+
+独立担当が図の分割和4/6から全rankの(4,6)、最初に必要な勾配が5 msから2 ms、木に80:40 MBで13.3 ms、スイッチの部分和(1,8)、迂回・切替の費用を検算。技術では一rankの送信量12 MBと全rankの48 MB、通信予定が同じ5 msで完了してもBの待ちが4対0、60 MB/10 GB/sで6 ms、全例平均14/4、再計画4反復と共有帯域8の二重計上を確認した。MDX・数式を検証済み。Dの本体分は66論文33技術。追加単位ではオンライン正規化・精度とメモリの上限をまとめる。

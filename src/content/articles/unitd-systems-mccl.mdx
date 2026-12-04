@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-mccl"
+kind: "paper"
+title: "MCCLで、壊れ切っていない遅いリンクを見つけ、通信計画を切り替える"
+description: "公称帯域で作った計画が崩れる場合に、測定、再合成、切替の費用を比べる。"
+domains: ["systems","optimization"]
+aliases: ["mccl","MCCL: Measurement-based Collective Communication Library"]
+year: 2026
+originalTitle: "MCCL: Measurement-based Collective Communication Library"
+authors: "Michele Ferrero, Gabriele Castellano, Paolo Medagliani, Sebastien Martin, Roberto Morabito, Massimo Gallo"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2610.17091"}
+identifiers: ["arxiv:2610.17091"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MCCL: Measurement-based Collective Communication Library","url":"https://arxiv.org/pdf/2610.17091","locator":"runtime measurement・warm-start schedule synthesis・prototype/simulation"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-taccl","reason":"予め作ったスケッチでの計画と照合する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 接続そのものは生きているのに、訓練が遅くなるとき
+
+計画時に各リンクが10 GB/sだったのに一つだけが2 GB/sへ落ちたとします。パケットが届くため障害として直ちに止まらなくても、そこを頻繁に通る同期で全GPUが待ちます。MCCLは実行中の通信量を受動的に測り、持続する劣化に応じて既存計画を出発点に再合成し、訓練中に切り替えます。
+
+<EvaluationMarks rowHeading="20 MBの通信" axes={["帯域","理想転送時間"]} rows={[{"label":"通常","cells":["10 GB/s","2 ms"]},{"label":"劣化したリンク","cells":["2 GB/s",{"text":"10 ms","focus":true}]},{"label":"迂回候補","cells":["5 GB/s","4 ms"]}]} caption="十進単位。迂回経路の追加段数や混雑がなければ6 msを節約する。実際は再合成の計算と切替費がかかる。" />
+
+著者は複数ノードのプロトタイプで監視負荷2%未満、切替約12 msなどを報告しました。最大4.99倍の訓練時間改善は劣化リンクを含むシミュレーション負荷であり、プロトタイプ実測と同列には扱いません。短い揺れに逐一切り替えると、得られる利益より制御費が増えます。
