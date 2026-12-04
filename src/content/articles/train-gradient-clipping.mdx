@@ -18,6 +18,7 @@ sources: [{"title":"On the difficulty of training Recurrent Neural Networks","ur
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import GradientNormPlane from "../../components/articles/GradientNormPlane.astro";
 
 ## 同じ重みを時刻ごとに使うと何が掛け合わされる？
 
@@ -31,6 +32,10 @@ RNNの遠い過去へ損失を伝えると、各時刻の状態に関する微�
 |---|---:|---|
 | (3,4) | 5 | (1.2,1.6) |
 | (0.3,0.4) | 0.5 | (0.3,0.4) |
+
+<GradientNormPlane />
+
+矢印は重み空間での損失の上昇方向です。素のSGDが選ぶ下り方向は矢印の反対側。急な斜面に出合った場合も、傾きを打ち消さずに一歩の距離を抑えられます。表の小さい勾配はすでに円内にあるため、そのまま通ります。
 
 大きい方だけ全成分に同じ0.4を掛けるので、方向は残ります。成分ごとに±2に収めるなら (2,2) になり傾きが変わります。位置はBackwardの後、Optimizer更新の前です。Adamを使う場合、その後の適応変換まで含めた実際の重み更新ノルムがτになる保証はありません。
 

@@ -18,6 +18,7 @@ sources: [{"title":"Few-Shot Parameter-Efficient Fine-Tuning is Better and Cheap
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import Ia3InsertionSites from "../../components/articles/Ia3InsertionSites.astro";
 
 ## 一つの倍率を、成分ごとの学習へ広げる
 
@@ -26,6 +27,12 @@ IA³は基盤モデルを凍結し、AttentionのKとV、FFNの中間活性へ�
 <Formula tex={String.raw`k'=l_k\odot k,\quad v'=l_v\odot v,\quad u'=l_{\rm ff}\odot u`} />
 
 教育例でFFN中間が (2,−3,1)、倍率が (1,0.5,0) なら結果は (2,−1.5,0)。すべてに0.5を掛けた (1,−1.5,0.5) とは違い、成分を選択的に強めたり抑えたりできます。同じ倍率を全Tokenで共有するので、追加数は系列長に比例しません。
+
+<Ia3InsertionSites />
+
+例えば幅1のHeadでQueryが1、異なる2位置のKeyが(0, 1)、Valueが(2, 6)なら、元の後方位置への参照割合は約0.731、出力は約4.92です。Keyの倍率だけを2にするとその割合は約0.881、出力は約5.52へ変わります。Keyは元のままValueの倍率だけを2にすれば、割合は0.731を保ち、出力が約9.85へ倍増します。倍率をどちらの経路へ置いたかで、変わる量が明確に分かれます。
+
+図では自己Attentionの1 Headを描きました。原論文のEncoder–Decoderでは、DecoderがEncoderの記憶へ向けるCross-AttentionのK/Vにも専用の倍率を持ちます。異なる層には別の倍率を学習し、同じ層内では系列内の各位置へ同じベクトルをブロードキャストします。
 
 ## 論文全体のT-Fewは倍率だけか？
 

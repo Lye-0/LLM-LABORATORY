@@ -18,7 +18,7 @@ sources: [{"title":"Sharpness-Aware Minimization for Efficiently Improving Gener
 ---
 
 import Formula from "../../components/articles/Formula.astro";
-import CalculationPath from "../../components/articles/CalculationPath.astro";
+import SamLandscape from "../../components/articles/SamLandscape.astro";
 
 ## 一点だけ低い谷と、周囲も低い谷を区別する
 
@@ -32,7 +32,9 @@ import CalculationPath from "../../components/articles/CalculationPath.astro";
 
 教育例はL(w)=w²/2、w=2、ρ=0.1、学習率0.2。元の勾配は2なので、一時的な摂動は+0.1。2.1で取り直した勾配は2.1です。実際の重みは **2−0.2×2.1＝1.58** へ進みます。2.1から更新するなら1.68となり、別の手順になります。
 
-<CalculationPath steps={[{"label":"元の重み","value":"ForwardとBackwardでgを取得"},{"label":"一時的な重み","value":"w＋摂動でもう一度Backward"},{"label":"本更新","value":"摂動を戻し、2回目の勾配でstep"}]} caption="同じバッチで近傍の方向を調べるため、通常は2回の勾配計算が必要です。" />
+<SamLandscape />
+
+元の重みでの勾配を使うSGDなら2−0.2×2＝1.6です。SAMは同じバッチをもう一度通して近傍で勾配を取り直すため、図では更新先が1.58になります。高次元では摂動方向を局所的な勾配で近似するので、常に近傍の真の最大値を見つけるとは限りません。
 
 ## 精度向上と計算費の両方を見る
 

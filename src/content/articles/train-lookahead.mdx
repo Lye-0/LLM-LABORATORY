@@ -18,6 +18,7 @@ sources: [{"title":"Lookahead Optimizer: k steps forward, 1 step back","url":"ht
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import LookaheadTrajectory from "../../components/articles/LookaheadTrajectory.astro";
 
 ## 更新ルールそのものを作り替えず、短い軌跡を利用する
 
@@ -28,6 +29,10 @@ import Formula from "../../components/articles/Formula.astro";
 φはサイクル開始時のslow重み、θₖはその地点から内側でk回更新したfast重みです。補間後の値が次のサイクルの共通の出発点になります。
 
 ## 2歩分の軌跡のどこを拾う？
+
+<LookaheadTrajectory />
+
+二つの線が離れている間、ミニバッチのForwardが読むのはfast側です。2回目を終えた直後にslowはまだ1.0、fastは0.8。この二点を結ぶ線分の途中に新しいslowを置き、fastにもコピーして、次のミニバッチを0.9から始めます。
 
 | 教育例 | slow | fast |
 |---|---:|---:|

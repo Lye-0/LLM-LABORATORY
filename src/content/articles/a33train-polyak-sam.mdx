@@ -1,0 +1,47 @@
+---
+uid: "paper:a33train-polyak-sam"
+kind: "paper"
+title: "SAMで二度測る勾配から、次の歩幅をどう決めるか"
+description: "摂動先の勾配で元の点を更新するため、一次近似の基準点を補正する。USAMの一次元例と画像分類実験を読む。"
+domains: ["optimization","foundations"]
+aliases: ["Polyak SAM","USAM","Polyak scheduler"]
+year: 2026
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/oikonomou26b.html"}
+originalTitle: "Adaptive Sharpness-Aware Minimization with a Polyak-type Step size: A Theory-Grounded Scheduler"
+authors: "Dimitris Oikonomou, Nicolas Loizou"
+version: "arXiv v1（2026年6月初投稿）の式とTable 6を参照。ICML 2026掲載"
+identifiers: ["arxiv:2606.01827"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-sam","technology:a33train-polyak-step"]
+related: [{"id":"paper:a33train-asam","reason":"摂動の形を変える工夫と、本更新の歩幅を決める工夫を区別する"}]
+sources: [{"title":"Adaptive Sharpness-Aware Minimization with a Polyak-type Step size","url":"https://arxiv.org/html/2606.01827v1","locator":"§2.2、§3、Appendix E、Algorithm 1・Table 6"},{"title":"ICML 2026掲載記録","url":"https://proceedings.mlr.press/v306/oikonomou26b.html","locator":"発表形態・著者・開催年"}]
+---
+
+
+import Formula from '../../components/articles/Formula.astro';
+import PolyakTangent from '../../components/articles/PolyakTangent.astro';
+
+## 一歩の係数は、どの点で測った損失と勾配から作る？
+
+通常の勾配降下では「勾配を求めた場所」と「一歩を始める場所」は同じです。Sharpness-Aware Minimizationでは、元の重みから一度だけ損失の高い方へずらして勾配を測り、**本更新は元の重みから**始めます。著者はこの二点の違いを取り込んだPolyak型歩幅を導き、固定学習率や事前に決めるcosine scheduleと比較しました。学習率を変える位置は、二回目のBackwardの後です。
+
+## 摂動を戻すと、損失の見積もりはいくら下がる？
+
+記号を元の点x、勾配を測り直す点eとします。ここでは勾配を単位長に正規化せず e=x+ρ∇f(x) と置く **USAM** で確かめます。教育例の f(x)=x²/2、x=2、ρ=0.2 なら、元の勾配は2、e=2.4、そこでの損失は2.88、勾配は2.4です。
+
+<PolyakTangent perturbed />
+
+eに引いた接線を元のxまで戻した高さは 2.88−2.4×(2.4−2)＝1.92。下限を0とすれば、その高さを勾配の長さの二乗で割り、係数1.92/5.76＝1/3を得ます。元のxから1/3×2.4＝0.8下るので、新しい重みは1.2です。eの損失だけを分子に使えば2.88/5.76＝0.5となり、異なる更新を行います。
+
+<Formula tex={String.raw`g_e=\nabla f(e),\quad \gamma=\frac{[f(e)-f^*-\langle g_e,e-x\rangle]_+}{\|g_e\|_2^2},\qquad x'=x-\gamma g_e`} />
+
+角括弧の下付き＋は負の値を0にします。内積の項が、勾配を測った場所から本更新の始点までのずれを補います。高次元でも、二点の差と勾配は重み全体と同じShapeで、内積と歩幅はスカラーです。
+
+## 二次近似のモデルを最適化したのか？
+
+上の計算は参照版§2.2の決定論的な導出に従っています。同版の付録E、Algorithm 1の4行目では、すでにρを含む変位 e−x との内積に、さらにρが掛かった表記になっています。§2.2の補正項へ e−x＝ρ∇f(x) を代入するとρは一度だけ現れます。表記に差があるため、付録から実験実装の係数まで断定できません。
+
+この式は鋭さを測る半径そのものの推定式ではありません。原論文では凸性を使って、更新後と最適点の二乗距離の変化を、歩幅についての二次式で上から抑えます。その上界が最小になる歩幅に上の補正が現れます。滑らかな強凸関数での線形収束や凸関数での収束率には、それぞれ半径・滑らかさなどの条件が必要です。非凸のLLMへそのまま収束保証を移すことはできません。
+
+著者はミニバッチ版と正規化したSAM向けの方式も検討しました。ResNet-20、CIFAR-10、100 epoch、バッチ128、weight decay 0、USAMのρ=0.2では、テスト正解率の3 seed平均が固定歩幅88.13%、cosine 86.19%、提案方式89.40%でした（参照版Table 6）。定数・cosineは初期歩幅の候補を探索しています。摂動半径や確率的歩幅の上限等の選択は残り、この数値から任意のモデルで学習率調整が不要とは言えません。

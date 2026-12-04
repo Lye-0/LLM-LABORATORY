@@ -14,15 +14,20 @@ status: "published"
 experiment: "not-run"
 prerequisites: ["lesson:loss","lesson:decoder-stack"]
 related: [{"id":"paper:distill","reason":"温度を用いる蒸留の基本を読む"}]
-sources: [{"title":"DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter","url":"https://arxiv.org/pdf/1910.01108v4","locator":"§2–4、Tables 1–3と損失アブレーション"}]
+sources: [{"title":"DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter","url":"https://arxiv.org/pdf/1910.01108v4","locator":"§2–4、Tables 1・3・4、モデル規模と損失のアブレーション"}]
 ---
 
+import DistilBertSignals from "../../components/articles/DistilBertSignals.astro";
 
 ## 個別課題ごとに小モデルを作る前に圧縮する
 
 大きいEncoderを各タスクへFine-tuningすると、どのタスクでも大きいモデルが必要です。DistilBERTは事前学習の段階でBERTの知識を短いStudentへ移し、その後にこのStudentを複数課題へ転用します。Teacherは固定し、BERT-baseの12層に対してStudentは6層。幅を合わせ、Teacherの層を一つおきに初期値として利用します。
 
 ## 予測が合えば中間値も合う？
+
+<DistilBertSignals />
+
+層をコピーするのは学習開始時の一度です。その後の各バッチではTeacherとStudentがそれぞれForwardします。MLMに渡すのは隠した語のIDです。蒸留ではTeacherとStudentのLogitsを同じ温度で割って分布へ変換し、候補全体を比べます。温度を上げると最大候補に確率が集中しにくくなり、正解以外の候補同士の差も教師信号になります。
 
 StudentにはMLMの正解ID、Teacherの温度付き出力分布、TeacherとStudentの隠れベクトルの向きを近づける項を併用します。教育用に隠れ値が (1,0) と (2,0) ならcosine similarityは1です。大きさは違っても向きの項は一致します。一方、語彙ヘッドを掛けた分布まで一致する保証はないので、出力側でも比較する意味があります。
 
@@ -35,3 +40,5 @@ StudentにはMLMの正解ID、Teacherの温度付き出力分布、TeacherとStu
 ## 半分の層でもサイズが半分にならない理由
 
 語彙表などは層数を減らしても残ります。著者のBERTとの比較ではモデルが約40%小さく、GLUE開発セットの集約値はTeacherの約97%でした。「97%」は全タスクで97%正答という意味ではありません。速度は計測環境・バッチ・系列長で変わるため、Table 3の実測と、層数から予想した比を区別します。
+
+三つの信号を図に描く理由はTable 4でも確認できます。全損失と教師初期化を使う条件を基準に、蒸留の項を外したときのGLUE macro-scoreの差は−2.96、コサインの項を外すと−1.46、MLMを外すと−0.31でした。三項をすべて使って初期化だけランダムに変えると−3.69です。教師の層を写す処理と、学習中に教師へ近づける項を別々に変更した結果です。各差は一項ずつ取り除いた場合の比較であり、足せば二項を取り除いたスコアを予測できるわけではありません。

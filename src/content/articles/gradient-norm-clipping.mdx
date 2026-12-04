@@ -12,6 +12,7 @@ sources: [{"title":"PyTorch — clip_grad_norm_","url":"https://docs.pytorch.org
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import GradientNormPlane from "../../components/articles/GradientNormPlane.astro";
 
 ## 極端な1回の更新を抑える
 
@@ -20,6 +21,10 @@ L2ノルムの上限を2とします。勾配g=(3,4)の長さは5なので、全
 <Formula tex={String.raw`g'=g\,\min(1,c/(\|g\|_2+\epsilon))`} />
 
 全Parameterを対象にする場合、層ごとに上限を2とするのでなく、選んだ全勾配を連結したと見たノルムから係数を決めます。閾値より小さい勾配は通常そのままです。
+
+<GradientNormPlane />
+
+図の二軸は、異なるParameterから取り出した二つの勾配成分にも対応します。一括でクリップすると、片方の勾配だけが大きくても、選んだ全Parameterに同じ倍率が適用されます。別のグループに分けてクリップすると、グループごとに円の半径が設定され、全体の向きが変わる場合があります。
 
 ## どの時点で計算する？
 

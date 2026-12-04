@@ -18,6 +18,7 @@ sources: [{"title":"Adafactor: Adaptive Learning Rates with Sublinear Memory Cos
 ---
 
 import Formula from "../../components/articles/Formula.astro";
+import AdafactorMarginals from "../../components/articles/AdafactorMarginals.astro";
 
 ## 語彙表と同じ大きさの履歴を減らす
 
@@ -32,6 +33,8 @@ import Formula from "../../components/articles/Formula.astro";
 第2行・第3列は6×6÷4＝9です。この例では2行が比例するので全6成分を正確に復元できます。対角だけが大きい履歴など、行・列の傾向で表せない細部は失われます。4,096×4,096の行列なら保存数は16,777,216から8,192へ減ります。重み本体は依然すべて必要です。
 
 ## 行と列の平均だけで区別できない履歴を作る
+
+<AdafactorMarginals />
 
 対角にだけ大きな勾配が来る場合で試します。以下の二行列は別々の訓練履歴です。どちらも各行平均と各列平均は (5,5) なので、残した統計は完全に一致します。
 

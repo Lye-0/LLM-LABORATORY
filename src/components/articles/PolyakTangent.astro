@@ -1,0 +1,23 @@
+---
+import TrainingPlot from './TrainingPlot.astro';
+interface Props { perturbed?: boolean; }
+const { perturbed=false }=Astro.props;
+const current=2, e=perturbed?2.4:2;
+const intercept=e/2, loss=(w:number)=>w*w/2, tangent=(w:number)=>loss(e)+e*(w-e);
+const x=(v:number)=>54+v*145, y=(v:number)=>235-v*57;
+const curve=Array.from({length:54},(_,i)=>{const w=i/20;return [x(w),y(loss(w))].join(',')}).join(' ');
+const label=perturbed?'摂動点の接線を元の重みまで戻す':'現在の重みの接線と最適値の高さ';
+---
+<TrainingPlot label={label} caption={perturbed?'教育例。破線の高さを e=2.4 から x=2 へ戻すと1.92です。そこから接線を下ると下限0との交点は1.2になります。':'教育例。横軸は重み、縦軸は損失。w=2で引いた接線を下ると、最適値0の高さにはw=1で届きますが、本物の損失はまだ0.5です。'}>
+  <svg viewBox="0 0 510 288" role="img" aria-label={label}>
+    <path class="axis" d="M54 22v213h403"/>
+    {[1,2,3].map(v=><g><path class="grid" d={`M54 ${y(v)}h395`}/><text x="45" y={y(v)+4} text-anchor="end">{v}</text></g>)}
+    <polyline points={curve} class="active"/>
+    <path class="other" d={`M${x(intercept)} 235 L${x(2.69)} ${y(tangent(2.69))}`}/>
+    <text x="58" y="23">損失</text><text x="463" y="240">重み</text>
+    {[intercept,current,...(perturbed?[e]:[])].map(w=><g><path class="grid" d={`M${x(w)} 235V${y(loss(w))}`}/><circle cx={x(w)} cy={y(tangent(w))} r="4.5" fill="var(--teal)"/><text x={x(w)} y="257" text-anchor="middle">{w}</text></g>)}
+    <circle cx={x(intercept)} cy={y(loss(intercept))} r="4" fill="var(--accent)"/>
+    <text x="74" y="58">実線　実際の損失</text><text x="74" y="83">破線　勾配による一次近似</text>
+    <text class="note" x="58" y="280">最適値 f* = 0</text>
+  </svg>
+</TrainingPlot>
