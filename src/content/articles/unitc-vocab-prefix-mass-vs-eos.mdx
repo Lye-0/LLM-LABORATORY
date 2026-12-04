@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-prefix-mass-vs-eos"
+kind: "technology"
+title: "同じ「abを生成した確率」で、終了と続行を分ける"
+description: "文字列がちょうど一致する事象と、その文字列で始まる全経路を集める事象を確率木で分ける。"
+domains: ["tokenization"]
+aliases: ["prefix probability","terminated string probability"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-byteprobs","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Exact Byte-Level Probabilities from Tokenized Language Models for FIM-Tasks and Model Ensembles","url":"https://arxiv.org/pdf/2410.09303","locator":"Byte prefixの確率と条件付け"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## abと表示された時点で、次に何が来るかはまだ決まらない
+
+教育例で発生し得る全文をa、ab、aba、abbの4種類とし、終了までの確率を順に0.20、0.30、0.10、0.40とします。出力が既定の分割かどうかは問わず、各全文に至る経路の質量を集めたとします。
+
+<EvaluationMarks axes={["全文","先頭がabか","ab直後の次の出力","質量"]} rows={[{"label":"葉1","cells":["a","×","—","0.20"]},{"label":"葉2","cells":["ab","○","終端","0.30"]},{"label":"葉3","cells":["aba","○","a","0.10"]},{"label":"葉4","cells":["abb","○","b","0.40"]}]} caption="abを接頭辞に持つ三つの葉の質量は0.80。この時点での終端確率は0.30/0.80＝0.375。" />
+
+文全体の尤度では、abの後にさらにaやbが続けば別の文です。一方、abまでの続きを予測するときは、その先の全ての可能性が分母に入ります。次にbが来る確率は0.40/0.80＝0.5。モデル間の比較で片方だけ終了Tokenを含めると、文章の一致と接頭辞の一致を混ぜてしまいます。

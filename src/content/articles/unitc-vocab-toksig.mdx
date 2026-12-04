@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-vocab-toksig"
+kind: "paper"
+title: "選択肢を文字列として採点すると、同じ答えの別分割が順位を変える"
+description: "既定経路、全経路の総和、少数サンプルの近似を分け、有限サンプルでの正答率向上が厳密な確率の優位を意味しない理由を読む。"
+domains: ["tokenization","inference"]
+aliases: ["toksig","Where is the signal in tokenization space?"]
+year: 2024
+originalTitle: "Where is the signal in tokenization space?"
+authors: "Renato Geh, Honghua Zhang, Kareem Ahmed, Benjie Wang, Guy Van Den Broeck"
+version: "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing 2024 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.emnlp-main.230/"}
+identifiers: ["doi:10.18653/v1/2024.emnlp-main.230","acl:2024.emnlp-main.230","arxiv:2408.08541"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Where is the signal in tokenization space?","url":"https://aclanthology.org/2024.emnlp-main.230.pdf","locator":"§3–5、計算困難性とTable 1"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-vocab-tokmarg","reason":"周辺確率を推定する重要度の役割を理解する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一番確からしい答えは、一番確からしい経路か
+
+同じ設問から答えAとBを採点するとします。既定の分割ではAが0.24、Bが0.25でBが上です。Aと同じ綴りになるもう一つの経路が0.03、Bのもう一つが0.005なら順位は逆転します。
+
+<EvaluationMarks axes={["既定","追加経路","合計"]} rows={[{"label":"答えA","cells":["0.24","0.03",{"text":"0.27","focus":true}]},{"label":"答えB","cells":[{"text":"0.25","focus":true},"0.005","0.255"]}]} caption="同じ条件、同じ終端を使う教育例。文章が違う選択肢なので、AとBの合計同士を比べる。" />
+
+Tokenが一つ増えると後の隠れ状態も変わります。文字位置が同じであることだけでは、その先の条件付き確率を共有できません。著者らは自己回帰モデルのもとで、最尤の分割探索も、全文字列確率の厳密計算も一般に計算困難であると示しました。実験では非標準の分割を取り込む近似の効果を調べています。
+
+## 推定値の収束と、設問の正答率のピーク
+
+原論文Table 1ではサンプル数を調整した周辺化近似で、Llama 2のOpenBookQAは30.8から33.1、同設定のHellaSwagは59.6から60.4。MambaのHellaSwagは32.4から31.6へ下がりました。原論文は多くの場合に周辺確率と既定経路のスコアが近いこと、近似が収束する前に正答率が上がることがあると報告します。正答率が最大になる近似と、真の周辺確率の誤差が最小になる推定は別のものです。

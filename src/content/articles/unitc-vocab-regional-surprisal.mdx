@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-regional-surprisal"
+kind: "technology"
+title: "同じ場所を見ても、焦点に含む1文字で驚きの量は変わる"
+description: "文字列の接頭辞確率から、特定の区間の情報量と隣接区間の加法性を検算する。"
+domains: ["tokenization"]
+aliases: ["focal area","region surprisal"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-psychtoks","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"On the Proper Treatment of Tokenization in Psycholinguistics","url":"https://aclanthology.org/2024.emnlp-main.1032.pdf","locator":"§3、文字領域と条件付き確率"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 語だけの測定か、その次の空白までの測定か
+
+接頭辞前、語末、空白後で、そこまでと一致する生成の質量を0.16、0.04、0.02とします。対象は接頭辞に合う全経路なので、測定区間がTokenizerの境界をまたいでも定義できます。
+
+<EvaluationMarks axes={["開始時の質量","終了時の質量","条件付き確率","驚き"]} rows={[{"label":"語の部分","cells":["0.16","0.04","1/4",{"text":"2 bit","focus":true}]},{"label":"次の空白","cells":["0.04","0.02","1/2",{"text":"1 bit","focus":true}]},{"label":"両方を含む区間","cells":["0.16","0.02","1/8",{"text":"3 bit","focus":true}]}]} caption="各区間の値は条件付き確率の負の2進対数。条件がつながる隣接区間なら驚きは足せる。" />
+
+「空白後」の0.02を下流の新しい始点として使うとき、そこまでに読んだ文脈の確率を再び課してはいけません。語に相当する領域での値、最初の数文字での値、次の文字を含む値のどれが視線とよく対応するかは、実測値との関係で決める問題です。同じ文章でも、領域定義を変更したモデルの数字と変更前の数字を直接比較すると、言語モデルの差と測定範囲の差が混じります。

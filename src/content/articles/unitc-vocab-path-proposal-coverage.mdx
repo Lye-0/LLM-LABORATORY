@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-path-proposal-coverage"
+kind: "technology"
+title: "別分割の確率を見積もるとき、抽選に入れ損なった経路は戻せるか"
+description: "モデルと抽選の確率の比で期待値を補正し、ゼロ確率にした経路が補正できない理由を計算する。"
+domains: ["tokenization"]
+aliases: ["importance sampling over tokenizations","proposal support"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-tokmarg","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Should you marginalize over possible tokenizations?","url":"https://aclanthology.org/2023.acl-short.1.pdf","locator":"§2–3、importance sampling"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一番よく出る分割だけ引けばよい？
+
+同じ文字列に対応するモデルの二つの完了経路が0.30と0.10なら合計は0.40です。経路を列挙せずサンプルする際、どちらかを確率0.5ずつで選ぶと、引いた経路によって一回の推定値は変わります。
+
+<EvaluationMarks axes={["経路","モデルの質量","抽選確率","一回の推定値"]} rows={[{"label":"A","cells":["1語で完了","0.30","0.50",{"text":"0.60","focus":true}]},{"label":"B","cells":["2語で完了","0.10","0.50",{"text":"0.20","focus":true}]}]} caption="経路の中身に関係なく半分ずつ引けば、期待値0.5×0.60＋0.5×0.20＝0.40。" />
+
+抽選を(0.75,0.25)へ変えるとどちらを引いても0.40です。これは未知の求めたい質量に比例する理想化した例です。ところが(1,0)にするとBは一度も引けず、Aを何度平均しても0.30のままです。候補を絞る高速化では、疎なモデルがもともと0にしている経路なのか、提案側の都合で捨てた経路なのかを確かめます。

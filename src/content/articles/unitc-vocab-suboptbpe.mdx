@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-suboptbpe"
+kind: "paper"
+title: "BPEとUnigramで、同じ単語のどの境界が残るか"
+description: "頻度順の結合と語彙候補の除去を比べ、形態境界の一致と事前学習後の成績を別々に読む。"
+domains: ["tokenization","data"]
+aliases: ["suboptbpe","Byte Pair Encoding is Suboptimal for Language Model Pretraining"]
+year: 2020
+originalTitle: "Byte Pair Encoding is Suboptimal for Language Model Pretraining"
+authors: "Kaj Bostrom, Greg Durrett"
+version: "Findings of the Association for Computational Linguistics: EMNLP 2020 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.findings-emnlp.414/"}
+identifiers: ["doi:10.18653/v1/2020.findings-emnlp.414","acl:2020.findings-emnlp.414","arxiv:2004.03720"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Byte Pair Encoding is Suboptimal for Language Model Pretraining","url":"https://aclanthology.org/2020.findings-emnlp.414.pdf","locator":"§2–5、Tables 2–3、英語と日本語の事前学習比較"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitc-vocab-jointlex","reason":"モデルと一緒に分割を学ぶときの形態境界を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「walker」を二つに切るだけでは、何を学んだか分からない
+
+語尾が似た単語が多くても、BPEはコーパス全体の隣接対を数えるので語幹と語尾をまたいだ結合が選ばれます。Unigram方式は多めの候補から始め、分割全体の尤度への影響を考えて語彙を削ります。両方とも教師の形態素境界を直接与えられていません。
+
+<EvaluationMarks axes={["正解境界を仮定","分割の候補","当たった境界"]} rows={[{"label":"walk＋erとする教材","cells":["walk｜er","walk｜er",{"text":"1/1","focus":true}]},{"label":"同じ文字列","cells":["walk｜er","wa｜lker","0/1"]},{"label":"複数境界","cells":["walk｜er","w｜alk｜er",{"text":"1/2予測、1/1正解を回収","focus":true}]}]} caption="方式の必然的出力を表すものではない。境界の評価単位を固定すれば、単語当たりToken数が同じだけでは区別できない。" />
+
+Unigramでは語彙候補を削ると、その候補を使っていた語にも別の分解が残るかを見ます。たとえばモデルの候補質量で全体0.12、一部を0.09まで代替できるなら失うのは0.03に対応する分です。BPEが数える現在の隣接回数と同じ物差しではありません。
+
+Table 3の著者比較では、英語CELEX2基準の境界F1はBPE 19.3%、Unigram 30.3%。日本語MeCab基準では73.8%と77.2%でした。英語と日本語で参照の作り方が違うため、行間の差と各言語内の方式差を区別します。原論文は同じ研究の中で事前学習と下流評価も行い、学習したTokenの形とモデルへの影響を調べました。語境界の正解を人がどの粒度で定義したかは評価の前提です。

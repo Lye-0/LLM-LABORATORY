@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-tokenfst"
+kind: "paper"
+title: "Tokenizerの規則を、入力を読みTokenを出す有限状態機械として見る"
+description: "復号結果が条件に合うすべての列と、決定的Tokenizerを通した正準列を区別し、二つの変換を組み合わせる。"
+domains: ["tokenization","foundations"]
+aliases: ["tokenfst","Tokenization as Finite-State Transduction"]
+year: 2024
+originalTitle: "Tokenization as Finite-State Transduction"
+authors: "Marco Cognetta, Naoaki Okazaki"
+version: "Computational Linguistics 2025 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.cl-4.2/"}
+identifiers: ["doi:10.1162/coli.a.23","acl:2025.cl-4.2","arxiv:2410.15696"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Tokenization as Finite-State Transduction","url":"https://aclanthology.org/2025.cl-4.2.pdf","locator":"有限状態変換・BPE/MaxMatchの構成・tokenization-aware promotion"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitc-vocab-canonicalbpe","reason":"正準列に確率を割り当てるモデルへ進む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文字列に課した条件を、Token単位の生成器にどう伝える？
+
+ちょうど「ab」だけ許したいのに、語彙がa、b、abのモデルは二つの列を復号できます。文字列が条件を満たす列を全て許すのか、訓練に使ったBPEが必ず返す列だけを許すのかで、次のIDのマスクが変わります。
+
+<EvaluationMarks axes={["入力文字","出力ID列","文字列の条件","文字列abのみ・かつ正準列のみ"]} rows={[{"label":"経路I","cells":["ab","[ab]","通過",{"text":"通過","focus":true}]},{"label":"経路II","cells":["ab","[a,b]","通過","不通過"]},{"label":"経路III","cells":["aa","[a,a]","不通過","不通過"]}]} caption="教育例。一文字を読んですぐ必ず1 Token返す必要はなく、部分一致の状態にいる間は出力を遅らせられる。" />
+
+有限状態変換器の辺には読み取る入力と書き出す出力がつきます。文字列の制約を表す機械と、Token化の変換器を合成すれば、入力文字を復号してもう一度照合する関係をID側に移せます。BPEは文字列の左から順ではなく結合の**順位**が結果を決めるので、元の優先規則を表現する構成が論文の要点です。著者はMaxMatchも扱います。
+
+この論文の主たる結果は、正規言語の可能な分割、BPE・MaxMatchの規則を有限状態変換で記述・構成できるというものです。形式を与えただけでどの語彙規模でも高速化するわけではなく、機械の構築・合成後のサイズと、生成時に各状態で許可するIDを取り出す費用は別に検証する必要があります。

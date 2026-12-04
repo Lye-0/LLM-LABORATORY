@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-vocab-linwordpiece"
+kind: "paper"
+title: "WordPieceの最長一致で、失敗した接頭辞を何度も読み直さない"
+description: "語頭用と語中用の候補を区別し、Trieに失敗時の遷移と出力を準備して既存のID列を高速に求める。"
+domains: ["tokenization","inference"]
+aliases: ["linwordpiece","Fast WordPiece Tokenization"]
+year: 2020
+originalTitle: "Fast WordPiece Tokenization"
+authors: "Xinying Song, Alex Salcianu, Yang Song, Dave Dopson, Denny Zhou"
+version: "Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.emnlp-main.160/"}
+identifiers: ["doi:10.18653/v1/2021.emnlp-main.160","acl:2021.emnlp-main.160","arxiv:2012.15524"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Fast WordPiece Tokenization","url":"https://aclanthology.org/2021.emnlp-main.160.pdf","locator":"§2–5、LinMaxMatch、一般文の速度比較"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-vocab-incrbpe","reason":"BPEで末尾を更新する場合と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## もっと長い語を探して外れた瞬間、何を確定できる？
+
+語頭の候補が「ab」「abxy」、語中の候補に「##x」「##z」があるとします。abxz を左から読むと、abx の段階では abxy の可能性が残ります。次がzならその可能性は消え、最長の完成済み語頭abを出せます。xはすでに読んだ文字なので、残りの語中候補として引き継ぎたいところです。
+
+<EvaluationMarks axes={["読んだ接頭辞","状態の意味","確定できる出力"]} rows={[{"label":"ab","cells":["ab","語頭候補が完成、さらに長い候補もある","保留"]},{"label":"abx","cells":["abx","abxyの途中","保留"]},{"label":"abxz","cells":["zで失敗","abを出し、残るxを語中として扱う",{"text":"ab｜##x｜##z","focus":true}]}]} caption="教育用語彙。##は綴りに含まれる文字ではなく、語の途中で使う候補の印。" />
+
+著者らは語彙から接頭辞木を作り、失敗した各状態について、出力すべき語と残る接尾辞の状態を前計算します。この情報はマッチを外すたび入力を先頭から読み直す手間を減らします。語中の候補が尽きてWordPieceの仕様上その単語がUNKになる場合も、既存の最長一致法と同じ扱いが必要です。IDや境界を変更して圧縮する方式とは目的が違います。
+
+## 何の実行時間が速くなった？
+
+入力長n、最長語長mの従来方式で最悪O(nm)かかり得る単語内探索を、事前構築済みの語彙でO(n)にします。一般文では前処理と分割も一度の走査で扱いました。著者の環境で一般文の平均はHuggingFace Tokenizers比8.2倍、TensorFlow Text比5.1倍。語彙構築費、モデルのAttention、生成ステップの計算時間はこの分割速度に含まれません。

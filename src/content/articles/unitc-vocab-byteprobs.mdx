@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-byteprobs"
+kind: "paper"
+title: "途中まで入力された語から、次のByteの確率を取り出す"
+description: "末尾が既存Tokenの途中にある場合の二通りの履歴を残し、元モデルを変更せずに次Byteへ確率を写す。"
+domains: ["tokenization","inference"]
+aliases: ["byteprobs","Exact Byte-Level Probabilities from Tokenized Language Models for FIM-Tasks and Model Ensembles"]
+year: 2024
+originalTitle: "Exact Byte-Level Probabilities from Tokenized Language Models for FIM-Tasks and Model Ensembles"
+authors: "Buu Phan, Brandon Amos, Itai Gat, Marton Havasi, Matthew Muckley, Karen Ullrich"
+version: "ICLR 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/5ed5c3c846f684a54975ad7a2525199f-Abstract-Conference.html"}
+identifiers: ["arxiv:2410.09303"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Exact Byte-Level Probabilities from Tokenized Language Models for FIM-Tasks and Model Ensembles","url":"https://arxiv.org/pdf/2410.09303","locator":"§2–4、Byte-Token Representation Lemma、FIM評価とTable 1"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-vocab-psychtoks","reason":"文字列の領域に確率を割り当てる用途へ進む"}]
+---
+
+import BytePrefixPaths from '../../components/articles/BytePrefixPaths.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## プロンプトが「a」で止まるとき、aのTokenを見たと断定できる？
+
+最初のTokenがaである確率を0.30、abを0.60、残りをaで始まらない語に割り当てます。入力の最初のByteがaと分かったとき、完成したaから次を予測する場合と、すでにabの途中に入った場合の両方があります。
+
+<BytePrefixPaths />
+
+<Formula tex={String.raw`P(B_2=b\mid B_1=a)=\frac{P(\text{prefix }ab)}{P(\text{prefix }a)}=\frac{0.60+0.30(0.20)}{0.90}`} />
+
+aを常に一つの完了Tokenとして渡せば得る確率は0.20です。著者は学習済みTokenモデルの分布と、そのByteで見た分布の対応を補題で示し、追加学習なしで次Byte確率やサンプリングを構成しました。必要になる候補経路を共有する工夫も計算に影響します。
+
+原論文は途中の文字までを条件にするFIM課題と、語彙の違うモデルをByteという共通単位で組み合わせる用途を調べました。理論で同等な分布に写せることと、あるタスクで人間の期待する補完が返ることは別です。実際の適用ではTokenizerの仮定、入力境界の扱い、Byte単位で比較するための追加の推論費用を確認します。

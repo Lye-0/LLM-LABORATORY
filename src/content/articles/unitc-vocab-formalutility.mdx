@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-formalutility"
+kind: "paper"
+title: "BPEの「最も多い対を先に結ぶ」は、どの目的を近似するのか"
+description: "結合列の利益を文字数から残ったToken数を引いた値として数え、前の結合が次の候補を生む制約まで読む。"
+domains: ["tokenization","foundations"]
+aliases: ["formalutility","A Formal Perspective on Byte-Pair Encoding"]
+year: 2023
+originalTitle: "A Formal Perspective on Byte-Pair Encoding"
+authors: "Vilém Zouhar, Clara Meister, Juan Luis Gastaldi, Li Du, Tim Vieira, Mrinmaya Sachan, Ryan Cotterell"
+version: "Findings of the Association for Computational Linguistics: ACL 2023 2023 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.findings-acl.38/"}
+identifiers: ["doi:10.18653/v1/2023.findings-acl.38","acl:2023.findings-acl.38","arxiv:2306.16837"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A Formal Perspective on Byte-Pair Encoding","url":"https://aclanthology.org/2023.findings-acl.38.pdf","locator":"§2–4、最大化問題・近似下界、実装の計算量"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitc-vocab-adaptbpe","reason":"既存の規則を一定予算で交換するときに戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 結合を二つ買えるとき、利得は足し算だけで決まるか
+
+「abc」が互いに境界をまたがず2回現れる教材を考えます。文字は合計6個です。a+b→abだけなら4 Token、さらにab+c→abcなら2 Tokenになります。二番目は最初にabを作らなければ実行できません。
+
+<EvaluationMarks axes={["最初の数","規則適用後","累計の節約"]} rows={[{"label":"規則なし","cells":["6","a b c｜a b c","0"]},{"label":"a+b","cells":["6","ab c｜ab c",{"text":"2","focus":true}]},{"label":"ab+cも使う","cells":["6","abc｜abc",{"text":"4","focus":true}]}]} caption="｜はあらかじめ固定した語境界。この教材の目的は保存する出現数で、語彙サイズそのものとは別。" />
+
+原論文は有効な結合列を作る制約のもとでこの圧縮utilityを最大化する問題を定式化しました。貪欲法は各時点で即時の利益が大きい結合を選びますが、ある規則がほかの規則を可能にしたり、隣接対を消したりするので、先の予算まで見渡す最適化とは違います。
+
+<Formula tex={String.raw`U(\mu)=|x|-|\operatorname{BPE}_{\mu}(x)|,\qquad \frac{1-e^{-\sigma(\mu^*)}}{\sigma(\mu^*)}`} />
+
+右は最適結合列に関する後向き曲率を使って著者が導いた近似率の下界です。論文の条件で数値化した下界は約0.37。実際のTokenizerが最適の37%だけ短縮したという測定値ではありません。著者は圧縮を評価し、効率的な更新法も示しています。圧縮指標の保証だけからモデルの損失や文章理解の改善は導けません。

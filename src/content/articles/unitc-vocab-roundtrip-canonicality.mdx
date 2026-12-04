@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-roundtrip-canonicality"
+kind: "technology"
+title: "Token列の往復変換で、正準性を検査する"
+description: "同じ文字列へ復号できる異なる列に対して、decodeしてからencodeし直すと何を区別できるか調べる。"
+domains: ["tokenization"]
+aliases: ["canonical encoding","encode decode roundtrip"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-canonicalbpe","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Language Models over Canonical Byte-Pair Encodings","url":"https://arxiv.org/pdf/2506.07956","locator":"§2、canonicalityの定義"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 往復の向きで、調べていることが変わる
+
+Tokenizerがabを必ず一つのToken 9にし、単体aとbのIDは2と3だとします。生のID列を生成できるモデルなら、9と2,3の両方を出す可能性があります。
+
+<EvaluationMarks axes={["ID列","復号","再符号化","同じ列か"]} rows={[{"label":"訓練時の入力","cells":["[9]","ab","[9]",{"text":"一致","focus":true}]},{"label":"別の生成経路","cells":["[2,3]","ab","[9]","異なる"]}]} caption="どちらも文字列abを返す。文字列の一致を検査するだけでは2行を区別できない。" />
+
+この検査を評価ログに加えると、例えば100回の生成のうち5回が別の列へ戻ったと数えられます。それは採用した生成方針が作ったサンプル頻度で、全非正準列へモデルが割り当てた厳密な確率質量とは別です。現実のTokenizerでは正規化、特殊Tokenの挿入、空白の扱いを両方向でそろえます。初回に足した開始記号を再符号化で再度足すと、BPEと無関係な不一致も数えてしまいます。
