@@ -32,7 +32,11 @@
 技術事典	既存教材参照	foundations	—	comparison:eval-no-grad	eval・no_grad・inference_mode	/reference/compare/eval-no-grad/	—
 技術横断比較	専用	position	—	comparison:history-readout-resolution	長い履歴を読むとき、過去の各位置はどこまで区別できるか	/reference/compare/methods/history-readout-resolution/	—
 技術横断比較	専用	normalization	—	comparison:norm-shift-scale	LayerNormとRMSNormは、入力のどんな変化を消すか	/reference/compare/methods/norm-shift-scale/	—
+技術横断比較	専用	compression	—	comparison:quantization-error-paths	GPTQ・AWQ・SmoothQuantは、Linearのどこで丸め誤差を扱うか	/reference/compare/methods/quantization-error-paths/	—
 技術横断比較	専用	interpretability	—	comparison:reading-decoding-intervening	Logit Lens・Tuned Lens・SAE・Activation Patchingは何を確かめるのか	/reference/compare/methods/reading-decoding-intervening/	—
+技術横断比較	専用	evaluation	—	comparison:reference-matching-capacity	同じ語を2回出したら、参照文の1語に2回一致できるか	/reference/compare/methods/reference-matching-capacity/	—
+技術横断比較	専用	posttraining	—	comparison:supervision-and-preferences	SFT・報酬モデルを使うRLHF・DPOは、同じ回答から何を学ぶか	/reference/compare/methods/supervision-and-preferences/	—
+技術横断比較	専用	optimization	—	comparison:training-memory-choices	LoRA・LOMO・MeZOは、学習のどの保存領域を減らすか	/reference/compare/methods/training-memory-choices/	—
 技術事典	既存教材参照	foundations	—	comparison:view-reshape	view と reshape	/reference/compare/view-reshape/	—
 技術事典	既存教材参照	attention	—	lesson:attention	Self-Attention	/learn/attention/	—
 技術事典	既存教材参照	attention	—	lesson:attention-heads	Attention Headを観察する	/learn/attention-heads/	—
@@ -165,6 +169,7 @@
 論文	専用	data	2022	paper:chinchilla	同じ学習予算なら、モデルとデータのどちらを増やすか	/papers/chinchilla/	https://arxiv.org/pdf/2203.15556v1
 論文	専用	reasoning	2022	paper:consistency	Self-Consistencyではなぜ最もありそうな1本を選ばないのか	/papers/consistency/	https://arxiv.org/pdf/2203.11171v4
 論文	専用	reasoning	2022	paper:cot	途中の計算を書いた例題で、次の回答はどう変わるのか	/papers/cot/	https://arxiv.org/pdf/2201.11903v6
+論文	専用	architectures	2022	paper:diagonal-state-initialization	S4Dは、混ざらない状態を並べてどう長いフィルタを作るか	/papers/diagonal-state-initialization/	https://proceedings.neurips.cc/paper_files/paper/2022/file/e9a32fade47b906de908431991440f7c-Paper-Conference.pdf
 論文	専用	compression	2015	paper:distill	蒸留では正解以外の候補から何を学べるのか	/papers/distill/	https://arxiv.org/pdf/1503.02531v1
 論文	専用	posttraining	2023	paper:dpo	DPOは二つの回答のどの差を学ぶのか	/papers/dpo/	https://arxiv.org/pdf/2305.18290v3
 論文	専用	interpretability	2024	paper:eap-integrated-gradients	EAP-IGはどの入力の勾配で、回路の辺を順位付けするか	/papers/eap-integrated-gradients/	https://arxiv.org/html/2403.17806v2
@@ -247,6 +252,7 @@
 論文	専用	position	2023	paper:fire-relative-bias	FIREは学習時に見た範囲で、遠い位置のAttentionバイアスをどう計算するか	/papers/fire-relative-bias/	https://proceedings.iclr.cc/paper_files/paper/2024/file/2f55a8b7b1c2c6312eb86557bb9a2bd5-Paper-Conference.pdf
 論文	専用	attention	2022	paper:flash	FlashAttentionはスコア行列を保存せずにどう正規化するのか	/papers/flash/	https://arxiv.org/pdf/2205.14135v2
 論文	専用	compression	2022	paper:gptq	GPTQは一つの重みを丸めた後、どこで誤差を取り戻すのか	/papers/gptq/	https://arxiv.org/pdf/2210.17323v2
+論文	専用	architectures	2020	paper:hippo-online-history	HiPPOは、長くなる過去をどんな数値にまとめているか	/papers/hippo-online-history/	https://proceedings.neurips.cc/paper_files/paper/2020/file/102f0bb6efb3a6128a3c750dd16729be-Paper.pdf
 論文	専用	posttraining	2021	paper:hu-lora	LoRA論文を読む — 重みの変化を2枚の行列で学ぶ	/papers/lora-update/	https://arxiv.org/pdf/2106.09685v2
 論文	専用	external	2022	paper:hypothetical-document-retrieval	HyDEは、なぜ架空の文書を作ってから実在の文書を探すのか	/papers/hypothetical-document-retrieval/	https://aclanthology.org/2023.acl-long.99.pdf
 論文	専用	interpretability	2024	paper:jump-relu-sae	JumpReLU SAEは、特徴の発火と強度をどう切り分けるか	/papers/jump-relu-sae/	https://arxiv.org/html/2407.14435v1
@@ -332,22 +338,36 @@
 論文	専用	compression	2023	paper:train-wanda	Wandaは重みと入力の積で何を枝刈りするか	/papers/train-wanda/	https://arxiv.org/pdf/2306.11695v3
 論文	専用	architectures	2017	paper:transformer	Transformerは翻訳のどこを並列にしたのか	/papers/transformer/	https://arxiv.org/pdf/1706.03762v7
 論文	専用	evaluation	2017	paper:unita-eval-addsent	答えを変えない一文を足すと読解モデルはどう振る舞うか	/papers/unita-eval-addsent/	https://aclanthology.org/D17-1215.pdf
+論文	専用	evaluation	2025	paper:unita-eval-arabicopen	アラビア語の文化知識を選択肢あり・なしで測る	/papers/unita-eval-arabicopen/	https://aclanthology.org/2026.lrec-1.408.pdf
 論文	専用	evaluation	2021	paper:unita-eval-bartscore	BARTScoreで「どちらの文章からどちらを予測するか」を選ぶ	/papers/unita-eval-bartscore/	https://proceedings.neurips.cc/paper/2021/file/e4d2b6e6fdeca3e60e0f1a62fee3d9dd-Paper.pdf
 論文	専用	evaluation	2002	paper:unita-eval-bleu	BLEUは同じ語を繰り返す訳をなぜ高く採点しないのか	/papers/unita-eval-bleu/	https://aclanthology.org/P02-1040.pdf
 論文	専用	evaluation	2020	paper:unita-eval-bleurt	BLEURTは、人手で採点していない文から評価器の下準備をどうするか	/papers/unita-eval-bleurt/	https://aclanthology.org/2020.acl-main.704.pdf
+論文	専用	evaluation	2023	paper:unita-eval-chartbert	ChartBERTで図の文字と座標を組にして主張を検証する	/papers/unita-eval-chartbert/	https://aclanthology.org/2023.findings-eacl.30.pdf
+論文	専用	evaluation	2022	paper:unita-eval-chartqa	ChartQAで棒を読む処理と値を比較する処理を分ける	/papers/unita-eval-chartqa/	https://aclanthology.org/2022.findings-acl.177.pdf
+論文	専用	evaluation	2022	paper:unita-eval-charttext	Chart-to-Textで数値が正しい要約と流暢な要約を見分ける	/papers/unita-eval-charttext/	https://aclanthology.org/2022.acl-long.277.pdf
 論文	専用	evaluation	2020	paper:unita-eval-checklist	CheckListでモデルに期待する振る舞いをテストにする	/papers/unita-eval-checklist/	https://aclanthology.org/2020.acl-main.442.pdf
+論文	専用	evaluation	2025	paper:unita-eval-chikhapo	ChiKhaPoで語を理解する方向と生成する方向を比べる	/papers/unita-eval-chikhapo/	https://aclanthology.org/2026.acl-long.1555.pdf
 論文	専用	evaluation	2015	paper:unita-eval-chrf	chrFは同じ語幹を含む二つの綴りをどれだけ近く評価するか	/papers/unita-eval-chrf/	https://aclanthology.org/W15-3049.pdf
 論文	専用	evaluation	2020	paper:unita-eval-comet	COMETは翻訳の原文をどのように採点へ戻すか	/papers/unita-eval-comet/	https://aclanthology.org/2020.emnlp-main.213.pdf
 論文	専用	evaluation	2018	paper:unita-eval-coqa	CoQAの短い答えはなぜ本文からそのまま抜けないことがあるか	/papers/unita-eval-coqa/	https://aclanthology.org/Q19-1016.pdf
+論文	専用	evaluation	2026	paper:unita-eval-deepsea	DeepSEAで東南アジア言語の同じ課題を直接解く経路と英語経由で比べる	/papers/unita-eval-deepsea/	https://aclanthology.org/2026.emnlp-main.1.pdf
+論文	専用	evaluation	2026	paper:unita-eval-encodedchart	図の情報が読める層と、その情報を回答に使う位置を区別する	/papers/unita-eval-encodedchart/	https://aclanthology.org/2026.findings-aacl.185.pdf
+論文	専用	evaluation	2018	paper:unita-eval-groundednli	画像を加えると前提文から言えることはどう変わるか	/papers/unita-eval-groundednli/	https://aclanthology.org/C18-1199.pdf
+論文	専用	evaluation	2025	paper:unita-eval-m2tabfact	M²-TabFactで文章とグラフにまたがる事実を検証する	/papers/unita-eval-m2tabfact/	https://aclanthology.org/2025.findings-acl.1345.pdf
+論文	専用	evaluation	2025	paper:unita-eval-m3tqa	M³TQAで同じ表からセル・差・真偽・説明を取り出す	/papers/unita-eval-m3tqa/	https://aclanthology.org/2026.findings-acl.1134.pdf
 論文	専用	evaluation	2026	paper:unita-eval-macaron	Macaronで言語・文化・推論手順を別々に変える	/papers/unita-eval-macaron/	https://aclanthology.org/2026.acl-long.2211.pdf
+論文	専用	evaluation	2025	paper:unita-eval-maia	MAIAで同じ動画への自由回答と真偽判断を突き合わせる	/papers/unita-eval-maia/	https://aclanthology.org/2025.findings-emnlp.1091.pdf
 論文	専用	evaluation	2021	paper:unita-eval-masakhaner	MasakhaNERで人名や地名の「始まりと終わり」を比べる	/papers/unita-eval-masakhaner/	https://aclanthology.org/2021.tacl-1.66.pdf
+論文	専用	evaluation	2025	paper:unita-eval-mathmist	MathMistで問題の翻訳と解法の途中の誤りを別々に調べる	/papers/unita-eval-mathmist/	https://aclanthology.org/2026.findings-eacl.131.pdf
 論文	専用	evaluation	2021	paper:unita-eval-mauve	MAUVEで人の文章と生成文の「分布」のずれを見る	/papers/unita-eval-mauve/	https://proceedings.neurips.cc/paper/2021/file/260c2432a0eecc28ce03c10dadc078a4-Paper.pdf
 論文	専用	evaluation	2005	paper:unita-eval-meteor	METEORは単語が全部合う二つの訳をどう区別するか	/papers/unita-eval-meteor/	https://aclanthology.org/W05-0909.pdf
 論文	専用	evaluation	2019	paper:unita-eval-mlqa	MLQAで質問の言語と答えを抜き出す言語を分ける	/papers/unita-eval-mlqa/	https://aclanthology.org/2020.acl-main.653.pdf
 論文	専用	evaluation	2019	paper:unita-eval-moverscore	MoverScoreで一つの単語の意味を複数の相手へ配る	/papers/unita-eval-moverscore/	https://aclanthology.org/D19-1053.pdf
 論文	専用	evaluation	2026	paper:unita-eval-msqa	MSQAで現地の事実を流暢な返答と区別して確かめる	/papers/unita-eval-msqa/	https://aclanthology.org/2026.findings-emnlp.1217.pdf
 論文	専用	evaluation	2025	paper:unita-eval-mubench	MuBenchで「同じ答え」と「正しい答え」を別々に数える	/papers/unita-eval-mubench/	https://aclanthology.org/2026.findings-acl.794.pdf
+論文	専用	evaluation	2025	paper:unita-eval-multifinben	MultiFinBenで数の転記と二つの資料をつなぐ推論を分ける	/papers/unita-eval-multifinben/	https://aclanthology.org/2026.acl-long.770.pdf
 論文	専用	evaluation	2018	paper:unita-eval-multirc	MultiRCでは選択肢ごとに真偽を決め、複数の文をつなぐ	/papers/unita-eval-multirc/	https://aclanthology.org/N18-1023.pdf
+論文	専用	evaluation	2025	paper:unita-eval-multiwiki	MultiWikiQAで回答を本文に残したまま質問を言い換える	/papers/unita-eval-multiwiki/	https://aclanthology.org/2026.lrec-1.499.pdf
 論文	専用	evaluation	2019	paper:unita-eval-naturalquestions	Natural Questionsで記事の段落と短い回答を別々に選ぶ	/papers/unita-eval-naturalquestions/	https://aclanthology.org/Q19-1026.pdf
 論文	専用	evaluation	2018	paper:unita-eval-quac	QuACでは質問する人から記事本体を隠す	/papers/unita-eval-quac/	https://aclanthology.org/D18-1241.pdf
 論文	専用	evaluation	2019	paper:unita-eval-quoref	Quorefで「その人」が指す人物と回答区間を結び直す	/papers/unita-eval-quoref/	https://aclanthology.org/D19-1606.pdf
@@ -358,49 +378,105 @@
 論文	専用	evaluation	2021	paper:unita-eval-strategyqa	StrategyQAでYes/Noの前に隠れている問いを出す	/papers/unita-eval-strategyqa/	https://aclanthology.org/2021.tacl-1.21.pdf
 論文	専用	evaluation	2026	paper:unita-eval-swespecqa	SweSpecQAでPDFを読む負荷を同じ問題のテキスト版と比べる	/papers/unita-eval-swespecqa/	https://aclanthology.org/2026.aacl-long.92.pdf
 論文	専用	evaluation	2020	paper:unita-eval-tydiqa	TyDi QAでは答えをまだ知らない人に質問を書いてもらう	/papers/unita-eval-tydiqa/	https://aclanthology.org/2020.tacl-1.30.pdf
+論文	専用	evaluation	2024	paper:unita-eval-visreas	VisReasで質問が画像から答えられるかを先に確かめる	/papers/unita-eval-visreas/	https://aclanthology.org/2024.findings-acl.402.pdf
 論文	専用	evaluation	2020	paper:unita-eval-xcopa	XCOPAで「原因を選べ」と「結果を選べ」を見分ける	/papers/unita-eval-xcopa/	https://aclanthology.org/2020.emnlp-main.185.pdf
 論文	専用	data	2019	paper:unita-eval-xlmr	XLM-Rは多言語を一つのEncoderでどう学ぶか	/papers/unita-eval-xlmr/	https://aclanthology.org/2020.acl-main.747.pdf
 論文	専用	evaluation	2018	paper:unita-eval-xnli	翻訳してから推論するか、多言語表現のまま判断するか	/papers/unita-eval-xnli/	https://aclanthology.org/D18-1269.pdf
+論文	専用	interpretability	2019	paper:unita-struct-ace	ACEは人が先に名付けていない概念をどう候補にするか	/papers/unita-struct-ace/	https://arxiv.org/pdf/1902.03129v3
+論文	専用	interpretability	2026	paper:unita-struct-alpha-tcav	α-TCAVは概念方向が少しぶれたときの「一票」をどう扱うか	/papers/unita-struct-alpha-tcav/	https://arxiv.org/pdf/2605.15688v2
 論文	専用	interpretability	2020	paper:unita-struct-amnesic-probing	Amnesic Probingでは、読める特徴を消したあと元の予測をどう調べるか	/papers/unita-struct-amnesic-probing/	https://aclanthology.org/2021.tacl-1.10.pdf
+論文	専用	interpretability	2025	paper:unita-struct-amnesic-revisit	Amnesic Probingの効果は、関連する方向を消す方法でどれだけ変わるか	/papers/unita-struct-amnesic-revisit/	https://arxiv.org/pdf/2506.11673v1
 論文	専用	interpretability	2019	paper:unita-struct-cka	CKAは座標の違う二つの層の何を「似ている」と呼ぶか	/papers/unita-struct-cka/	https://proceedings.mlr.press/v97/kornblith19a/kornblith19a.pdf
+論文	専用	interpretability	2020	paper:unita-struct-concept-bottleneck	概念ボトルネックでは、画像の途中の診断を訂正すると何が変わるか	/papers/unita-struct-concept-bottleneck/	https://arxiv.org/pdf/2007.04612v3
+論文	専用	interpretability	2022	paper:unita-struct-concept-regions	Concept Activation Regionsは一本の方向に収まらない概念をどう表すか	/papers/unita-struct-concept-regions/	https://arxiv.org/pdf/2209.11222v1
+論文	専用	interpretability	2020	paper:unita-struct-concept-whitening	Concept Whiteningはなぜ白色化したあとに座標軸を回すのか	/papers/unita-struct-concept-whitening/	https://arxiv.org/pdf/2002.01650v5
+論文	専用	multimodal	2025	paper:unita-struct-dart	DARTはどの視覚特徴を「既に代表されている」と見なすか	/papers/unita-struct-dart/	https://arxiv.org/pdf/2502.11494v2
 論文	専用	architectures	2017	paper:unita-struct-deep-sets	Deep Setsでは各要素に同じ変換をして、なぜ最後に足すのか	/papers/unita-struct-deep-sets/	https://proceedings.neurips.cc/paper_files/paper/2017/file/f22e4747da1aa27e363d86d40ff442fe-Paper.pdf
+論文	専用	multimodal	2025	paper:unita-struct-divprune	DivPruneはなぜスコア上位より「残した集合から遠い」パッチを選ぶか	/papers/unita-struct-divprune/	https://arxiv.org/pdf/2503.02175v2
 論文	専用	attention	2021	paper:unita-struct-dynamicvit	DynamicViTはどのパッチを残し、離散的な選択をどう訓練するか	/papers/unita-struct-dynamicvit/	https://arxiv.org/pdf/2106.02034v2
 論文	専用	attention	2022	paper:unita-struct-evit	EViTはCLSが見ていないパッチを何個のTokenにまとめるか	/papers/unita-struct-evit/	https://arxiv.org/pdf/2202.07800v2
+論文	専用	multimodal	2024	paper:unita-struct-fastv	FastVはなぜ、言語モデルの浅い層を通してから視覚Tokenを削るか	/papers/unita-struct-fastv/	https://arxiv.org/pdf/2403.06764v3
+論文	専用	attention	2026	paper:unita-struct-flashattention4	FlashAttention-4は行列積だけが速くなったGPUで、何を並行させるか	/papers/unita-struct-flashattention4/	https://arxiv.org/pdf/2603.05451v1
+論文	専用	attention	2025	paper:unita-struct-flashinfer	FlashInferは長さの違うKVキャッシュを、同じGPUでどう分担するか	/papers/unita-struct-flashinfer/	https://arxiv.org/pdf/2501.01005v2
+論文	専用	attention	2024	paper:unita-struct-flex-attention	FlexAttentionは新しいAttention規則をどう高速カーネルへ伝えるか	/papers/unita-struct-flex-attention/	https://arxiv.org/pdf/2412.05496v1
+論文	専用	multimodal	2024	paper:unita-struct-hired	HiREDは高解像度画像を分割したあと、各領域にいくつTokenを残すか	/papers/unita-struct-hired/	https://arxiv.org/pdf/2408.10945v3
 論文	専用	interpretability	2020	paper:unita-struct-inlp	INLPは一つの読み出しを消しても新しい分類器を学び直すのはなぜか	/papers/unita-struct-inlp/	https://aclanthology.org/2020.acl-main.647.pdf
+論文	専用	interpretability	2021	paper:unita-struct-knowledge-neurons	Knowledge Neuronsは穴埋め回答に関わるFFN成分をどう探すか	/papers/unita-struct-knowledge-neurons/	https://arxiv.org/pdf/2104.08696v2
 論文	専用	interpretability	2023	paper:unita-struct-leace	LEACEは属性平均をそろえながら、元の表現をどこまで保てるか	/papers/unita-struct-leace/	https://proceedings.neurips.cc/paper_files/paper/2023/file/d066d21c619d0a78c5b557fa3291a8f4-Paper-Conference.pdf
+論文	専用	multimodal	2025	paper:unita-struct-llava-mini	LLaVA-Miniの「画像1 Token」で消えずに残る画像情報はどこにあるか	/papers/unita-struct-llava-mini/	https://arxiv.org/pdf/2501.03895v2
 論文	専用	interpretability	2020	paper:unita-struct-mdl-probing	MDL Probeは正答数が同じ二つの表現をどう見分けるか	/papers/unita-struct-mdl-probing/	https://aclanthology.org/2020.emnlp-main.14.pdf
+論文	専用	interpretability	2018	paper:unita-struct-net2vec	Net2Vecは複数のフィルタに分散した概念をどう読み出すか	/papers/unita-struct-net2vec/	https://arxiv.org/pdf/1801.03454v2
+論文	専用	interpretability	2017	paper:unita-struct-network-dissection	Network Dissectionでは一つのフィルタをどう「ドア検出器」と数えるか	/papers/unita-struct-network-dissection/	https://arxiv.org/pdf/1704.05796v1
 論文	専用	attention	2021	paper:unita-struct-perceiver	Perceiverは5万画素をどう読んで、短い列の中で推論するか	/papers/unita-struct-perceiver/	https://proceedings.mlr.press/v139/jaegle21a/jaegle21a.pdf
 論文	専用	attention	2021	paper:unita-struct-perceiver-io	Perceiver IOは、固定数の潜在から好きな位置の答えをどう読むか	/papers/unita-struct-perceiver-io/	https://arxiv.org/pdf/2107.14795v3
 論文	専用	interpretability	2019	paper:unita-struct-probe-controls	Probeが高得点なのは、表現から読めたからか、単語を覚えたからか	/papers/unita-struct-probe-controls/	https://aclanthology.org/D19-1275.pdf
+論文	専用	multimodal	2024	paper:unita-struct-prumerge	PruMergeは画像ごとに残すパッチをどう決めて補うか	/papers/unita-struct-prumerge/	https://arxiv.org/pdf/2403.15388v6
 論文	専用	interpretability	2018	paper:unita-struct-pwcca	PWCCAは正準相関の平均で埋もれる方向をどう数え直すか	/papers/unita-struct-pwcca/	https://proceedings.neurips.cc/paper/2018/file/a7a3d70c6d17a73140918996d03c014f-Paper.pdf
+論文	専用	multimodal	2024	paper:unita-struct-pyramiddrop	PyramidDropは視覚Tokenをどの層から段階的に減らすか	/papers/unita-struct-pyramiddrop/	https://arxiv.org/pdf/2410.17247v2
 論文	専用	interpretability	2022	paper:unita-struct-rlace	R-LACEはどの方向を消せば再学習した線形分類器も困るかをどう探すか	/papers/unita-struct-rlace/	https://proceedings.mlr.press/v162/ravfogel22a/ravfogel22a.pdf
+論文	専用	attention	2024	paper:unita-struct-sageattention	SageAttentionはなぜKeyの共通成分を引いてからINT8にするか	/papers/unita-struct-sageattention/	https://arxiv.org/pdf/2410.02367v9
+論文	専用	attention	2024	paper:unita-struct-sageattention2	SageAttention2ではQueryまで平滑化すると、どの補正項を戻す必要があるか	/papers/unita-struct-sageattention2/	https://arxiv.org/pdf/2411.10958v7
 論文	専用	attention	2018	paper:unita-struct-set-transformer	Set Transformerは、集合の各要素を比べてから、順番に依らない答えをどう返すか	/papers/unita-struct-set-transformer/	https://proceedings.mlr.press/v97/lee19d/lee19d.pdf
 論文	専用	attention	2020	paper:unita-struct-slot-attention	Slot Attentionでは、同じ画素を複数の物体候補がどう取り合うか	/papers/unita-struct-slot-attention/	https://arxiv.org/pdf/2006.15055v2
+論文	専用	multimodal	2024	paper:unita-struct-sparsevlm	SparseVLMは質問中のどの語に視覚パッチを評価させるか	/papers/unita-struct-sparsevlm/	https://arxiv.org/pdf/2410.04417v4
 論文	専用	interpretability	2019	paper:unita-struct-structural-probe	構造プローブは隠れ表現の距離からどう構文木を読めるか	/papers/unita-struct-structural-probe/	https://aclanthology.org/N19-1419.pdf
 論文	専用	interpretability	2017	paper:unita-struct-svcca	SVCCAは異なるニューロンの組み合わせをどう照合するか	/papers/unita-struct-svcca/	https://proceedings.neurips.cc/paper_files/paper/2017/file/dc6a7e655d7e5840e66733e9ee67cc69-Paper.pdf
+論文	専用	interpretability	2017	paper:unita-struct-tcav	TCAVは「縞模様がシマウマの予測を後押しする」をどう測るか	/papers/unita-struct-tcav/	https://arxiv.org/pdf/1711.11279v5
 論文	専用	attention	2021	paper:unita-struct-token-pooling	Token Poolingは位置の間引きをどの誤差で決めるか	/papers/unita-struct-token-pooling/	https://arxiv.org/pdf/2110.03860v2
 論文	専用	attention	2021	paper:unita-struct-tokenlearner	TokenLearnerは画像のどの位置を一個のTokenにまとめるか	/papers/unita-struct-tokenlearner/	https://arxiv.org/pdf/2106.11297v4
+論文	専用	multimodal	2024	paper:unita-struct-tokenpacker	TokenPackerは小さな視覚格子に高解像度の細部をどう注入するか	/papers/unita-struct-tokenpacker/	https://arxiv.org/pdf/2407.02392v4
 論文	専用	attention	2022	paper:unita-struct-tome	ToMeはTokenを捨てずに、似た相手へどうまとめるか	/papers/unita-struct-tome/	https://arxiv.org/pdf/2210.09461v3
+論文	専用	multimodal	2024	paper:unita-struct-visionzip	VisionZipは主要なパッチと周辺の手がかりをどう残すか	/papers/unita-struct-visionzip/	https://arxiv.org/pdf/2412.04467v2
 論文	専用	optimization	2020	paper:unita-train-adabelief	AdaBeliefは「勾配が大きい」と「意外な勾配」をどう分けるか	/papers/unita-train-adabelief/	https://arxiv.org/pdf/2010.07468v5
 論文	専用	optimization	2020	paper:unita-train-adahessian	AdaHessianは巨大なHessianを作らずに対角をどう測るか	/papers/unita-train-adahessian/	https://arxiv.org/pdf/2006.00719v3
 論文	専用	optimization	2023	paper:unita-train-adalomo	AdaLomoは、逐次更新にどんな適応履歴を戻したか	/papers/unita-train-adalomo/	https://arxiv.org/pdf/2310.10195v3
 論文	専用	optimization	2024	paper:unita-train-ademamix	AdEMAMixは短い記憶と長い記憶をなぜ混ぜるか	/papers/unita-train-ademamix/	https://arxiv.org/pdf/2409.03137v2
 論文	専用	optimization	2024	paper:unita-train-apollo	APOLLOは、低次元で測った倍率をどの勾配へ掛けるか	/papers/unita-train-apollo/	https://arxiv.org/pdf/2412.05270v4
 論文	専用	optimization	2024	paper:unita-train-badam	BAdamで学習するブロックを切り替える	/papers/unita-train-badam/	https://arxiv.org/pdf/2404.02827v3
+論文	専用	data	2021	paper:unita-train-byt5	ByT5で一文字が複数の予測位置になる理由	/papers/unita-train-byt5/	https://arxiv.org/pdf/2105.13626v3
+論文	専用	reasoning	2024	paper:unita-train-coconut	Coconutは思考の一歩をTokenにせず何を次に渡すか	/papers/unita-train-coconut/	https://arxiv.org/pdf/2412.06769v4
 論文	専用	optimization	2023	paper:unita-train-dadapt	D-Adaptationは最適解までの距離をどう利用するか	/papers/unita-train-dadapt/	https://arxiv.org/pdf/2301.07733v5
+論文	専用	architectures	2021	paper:unita-train-debertav3	DeBERTaV3でEmbeddingの値は共有し、勾配の経路を分ける	/papers/unita-train-debertav3/	https://arxiv.org/pdf/2111.09543v4
 論文	専用	optimization	2021	paper:unita-train-fishmask	FISH Maskで学習する重みの位置を選ぶ	/papers/unita-train-fishmask/	https://arxiv.org/pdf/2111.09839v1
 論文	専用	optimization	2024	paper:unita-train-flora	Floraは勾配をどこまで貯めてから戻すか	/papers/unita-train-flora/	https://arxiv.org/pdf/2402.03293v2
 論文	専用	optimization	2015	paper:unita-train-kfac	K-FACで、層の曲率を二つの小さな行列に分ける	/papers/unita-train-kfac/	https://arxiv.org/pdf/1503.05671v7
 論文	専用	optimization	2024	paper:unita-train-lisa	LISAで常に学ぶ層と抽選で学ぶ層	/papers/unita-train-lisa/	https://arxiv.org/pdf/2403.17919v4
 論文	専用	systems	2023	paper:unita-train-lomo	LOMOでは、逆伝播が終わる前にどの勾配を解放できるか	/papers/unita-train-lomo/	https://arxiv.org/pdf/2306.09782v2
 論文	専用	optimization	2024	paper:unita-train-mars	MARSで、バッチの揺らぎと重みの変化を分ける	/papers/unita-train-mars/	https://arxiv.org/pdf/2411.10438v4
+論文	専用	data	2022	paper:unita-train-maskrate	Masked LMで40%隠すと、難しさと教師の数が同時に変わる	/papers/unita-train-maskrate/	https://arxiv.org/pdf/2202.08005v3
+論文	専用	data	2019	paper:unita-train-mass	MASSでは、隠した範囲がDecoderの宿題になる	/papers/unita-train-mass/	https://arxiv.org/pdf/1905.02450v5
+論文	専用	data	2020	paper:unita-train-mbart	mBARTでは翻訳対がない段階で、何語を何語に戻すのか	/papers/unita-train-mbart/	https://arxiv.org/pdf/2001.08210v2
 論文	専用	optimization	2023	paper:unita-train-mezo	MeZOは2回の順伝播から、どう重みを更新するか	/papers/unita-train-mezo/	https://arxiv.org/pdf/2305.17333v3
+論文	専用	data	2020	paper:unita-train-mt5	mT5はなぜ正解を「別の言語」で答えてしまうか	/papers/unita-train-mt5/	https://arxiv.org/pdf/2010.11934v3
 論文	専用	optimization	2025	paper:unita-train-muon	Muonを大きな言語モデルへ拡張するには、何を揃えるか	/papers/unita-train-muon/	https://arxiv.org/pdf/2502.16982v1
+論文	専用	data	2019	paper:unita-train-pegasus	PEGASUSは要約の練習問題を文章自身からどう作るか	/papers/unita-train-pegasus/	https://arxiv.org/pdf/1912.08777v3
 論文	専用	optimization	2023	paper:unita-train-prodigy	Prodigyは小さすぎる学習率推定からどう立ち上がるか	/papers/unita-train-prodigy/	https://arxiv.org/pdf/2306.06101v4
+論文	専用	architectures	2020	paper:unita-train-prophetnet	ProphetNetは一つ先と二つ先をどう同時に予測するか	/papers/unita-train-prophetnet/	https://arxiv.org/pdf/2001.04063v3
 論文	専用	compression	2024	paper:unita-train-qgalore	Q-GaLoreは重みと勾配の座標軸に何ビットを割くか	/papers/unita-train-qgalore/	https://arxiv.org/pdf/2407.08296v1
+論文	専用	reasoning	2024	paper:unita-train-quietstar	Quiet-STaRで、通常の文章の途中にも考える時間を作る	/papers/unita-train-quietstar/	https://arxiv.org/pdf/2403.09629v2
 論文	専用	optimization	2023	paper:unita-train-relora	ReLoRAは、小さなrankを何度も使ってどこに履歴を残すか	/papers/unita-train-relora/	https://arxiv.org/pdf/2307.05695v4
+論文	専用	posttraining	2023	paper:unita-train-remax	ReMaxのgreedy回答は、学習する答えか報酬の基準か	/papers/unita-train-remax/	https://arxiv.org/pdf/2310.10505v4
+論文	専用	posttraining	2023	paper:unita-train-rest	ReSTのGrowとImproveで、同じ翻訳候補は何度使えるか	/papers/unita-train-rest/	https://arxiv.org/pdf/2308.08998v2
+論文	専用	reasoning	2023	paper:unita-train-restem	ReSTᴱᴹは自分が解けた解法を、どの重みに教え直すか	/papers/unita-train-restem/	https://arxiv.org/pdf/2312.06585v4
+論文	専用	posttraining	2024	paper:unita-train-rloo	RLOOで自分を除いた回答だけを基準にするのはなぜか	/papers/unita-train-rloo/	https://arxiv.org/pdf/2402.14740v2
 論文	専用	optimization	2018	paper:unita-train-shampoo	Shampooは重み行列の行と列をどう整えるか	/papers/unita-train-shampoo/	https://arxiv.org/pdf/1802.09568v2
+論文	専用	reasoning	2023	paper:unita-train-shepherd	Math-Shepherdは途中式の良さを、続きの生成からどう推定するか	/papers/unita-train-shepherd/	https://arxiv.org/pdf/2312.08935v3
 論文	専用	optimization	2024	paper:unita-train-soap	SOAPはAdamをどの座標系で計算するか	/papers/unita-train-soap/	https://arxiv.org/pdf/2409.11321v2
+論文	専用	reasoning	2025	paper:unita-train-spurious	正解と無関係な報酬でも数学の成績が上がるのか	/papers/unita-train-spurious/	https://arxiv.org/pdf/2506.10947v2
+論文	専用	reasoning	2022	paper:unita-train-star	STaRは正解できなかった問題をどう教師データへ戻すか	/papers/unita-train-star/	https://arxiv.org/pdf/2203.14465v2
+論文	専用	compression	2023	paper:unita-train-stepdistill	答えと理由を別タスクにすると、小さなStudentは何を学ぶか	/papers/unita-train-stepdistill/	https://arxiv.org/pdf/2305.02301v2
+論文	専用	architectures	2019	paper:unita-train-unilm	UniLMの一つのTransformerを、参照マスクで三通りに使う	/papers/unita-train-unilm/	https://arxiv.org/pdf/1905.03197v3
+論文	専用	architectures	2020	paper:unita-train-unilmv2	UniLMv2の擬似マスクは、何を見せて何を隠すか	/papers/unita-train-unilmv2/	https://arxiv.org/pdf/2002.12804v1
+論文	専用	evaluation	2020	paper:unitb-eval-ambigqa	AmbigQAで曖昧な質問を複数の明確な問いへ分ける	/papers/unitb-eval-ambigqa/	https://aclanthology.org/2020.emnlp-main.466.pdf
+論文	専用	evaluation	2018	paper:unitb-eval-fever	FEVERで真偽ラベルと、それを支える文の組を同時に採点する	/papers/unitb-eval-fever/	https://aclanthology.org/N18-1074.pdf
+論文	専用	evaluation	2021	paper:unitb-eval-finqa	FinQAで答えの数値と、それを作った計算プログラムを比べる	/papers/unitb-eval-finqa/	https://aclanthology.org/2021.emnlp-main.300.pdf
+論文	専用	evaluation	2020	paper:unitb-eval-hover	HoVerで複数ページの証拠がそろったかを測る	/papers/unitb-eval-hover/	https://aclanthology.org/2020.findings-emnlp.309.pdf
+論文	専用	evaluation	2020	paper:unitb-eval-iirc	IIRCで手元の段落から不足している情報を探しに行く	/papers/unitb-eval-iirc/	https://aclanthology.org/2020.emnlp-main.86.pdf
+論文	専用	evaluation	2021	paper:unitb-eval-musique	MuSiQueで前の答えが本当に次の問いに必要な連鎖を作る	/papers/unitb-eval-musique/	https://aclanthology.org/2022.tacl-1.31.pdf
+論文	専用	evaluation	2017	paper:unitb-eval-narrativeqa	NarrativeQAであらすじの問いを物語全体の出来事へ戻す	/papers/unitb-eval-narrativeqa/	https://aclanthology.org/Q18-1023.pdf
+論文	専用	evaluation	2021	paper:unitb-eval-qasper	QASPERで論文への問いと、答えを支える段落を分ける	/papers/unitb-eval-qasper/	https://aclanthology.org/2021.naacl-main.365.pdf
+論文	専用	evaluation	2020	paper:unitb-eval-scifact	SciFactで研究主張の対象・方向・根拠文をそろえる	/papers/unitb-eval-scifact/	https://aclanthology.org/2020.emnlp-main.609.pdf
+論文	専用	evaluation	2021	paper:unitb-eval-tatqa	TAT-QAで表の数値を本文の注意書きと合わせて読む	/papers/unitb-eval-tatqa/	https://aclanthology.org/2021.acl-long.254.pdf
 論文	専用	position	2022	paper:xpos-length-extrapolation	xPosは回転したQとKの内積に、距離の減衰をどう作るか	/papers/xpos-length-extrapolation/	https://aclanthology.org/2023.acl-long.816.pdf
 技術事典	既存教材参照	interpretability	—	project:ablate-layer	層を置換し、役割を調べる	/projects/ablate-layer/	—
 技術事典	既存教材参照	interpretability	—	project:edit-embedding	Embeddingの一部を変更する	/projects/edit-embedding/	—
@@ -498,35 +574,68 @@
 技術事典	専用	evaluation	—	technology:unita-eval-cross-language-correctness	言語を変えて答えが一致しても正しいかは別に測る	/reference/technologies/unita-eval-cross-language-correctness/	—
 技術事典	専用	evaluation	—	technology:unita-eval-dialog-history-ablation	対話QAで直前の答えを使ったかを検査する	/reference/technologies/unita-eval-dialog-history-ablation/	—
 技術事典	専用	evaluation	—	technology:unita-eval-directional-behavior-test	ラベルを保ったまま、スコアが期待方向へ動くかを調べる	/reference/technologies/unita-eval-directional-behavior-test/	—
+技術事典	専用	evaluation	—	technology:unita-eval-grounded-existence	画像の存在質問と、存在を前提にした属性質問を分ける	/reference/technologies/unita-eval-grounded-existence/	—
 技術事典	専用	evaluation	—	technology:unita-eval-multilingual-mixture	多言語コーパスで抽出確率と再読回数を計算する	/reference/technologies/unita-eval-multilingual-mixture/	—
 技術事典	専用	evaluation	—	technology:unita-eval-multiple-reference-clipping	複数の参照訳に現れる語を何回まで一致と数えるか	/reference/technologies/unita-eval-multiple-reference-clipping/	—
+技術事典	専用	evaluation	—	technology:unita-eval-multisource-contrast	二つの資料を両方使わないと解けないかを検査する	/reference/technologies/unita-eval-multisource-contrast/	—
+技術事典	専用	evaluation	—	technology:unita-eval-numeric-answer-tolerance	図表の回答値を許容誤差つきで判定する	/reference/technologies/unita-eval-numeric-answer-tolerance/	—
 技術事典	専用	evaluation	—	technology:unita-eval-paired-transitions	同じ問題で何件改善し、何件悪化したかを数える	/reference/technologies/unita-eval-paired-transitions/	—
 技術事典	専用	evaluation	—	technology:unita-eval-parallel-eval-intersection	同じ問いを二言語で公平に比べるには	/reference/technologies/unita-eval-parallel-eval-intersection/	—
+技術事典	専用	evaluation	—	technology:unita-eval-paraphrase-answer-check	質問の言い換え後にも元の回答が使えるか点検する	/reference/technologies/unita-eval-paraphrase-answer-check/	—
 技術事典	専用	evaluation	—	technology:unita-eval-pass-attempt-stability	一度でも当たる、毎回当たる、一回で当たるを区別する	/reference/technologies/unita-eval-pass-attempt-stability/	—
 技術事典	専用	evaluation	—	technology:unita-eval-passage-span-factorization	段落選択で失った答えと段落内の読み違いを分ける	/reference/technologies/unita-eval-passage-span-factorization/	—
+技術事典	専用	evaluation	—	technology:unita-eval-pool-and-last-probe	図表の情報を全位置の平均から読む場合と最終位置から読む場合	/reference/technologies/unita-eval-pool-and-last-probe/	—
 技術事典	専用	evaluation	—	technology:unita-eval-ranking-agreement	二つの採点者は何組の順番で一致したか	/reference/technologies/unita-eval-ranking-agreement/	—
+技術事典	専用	evaluation	—	technology:unita-eval-relative-token-fertility	同じ意味の文章でも入力枠を何倍使うか測る	/reference/technologies/unita-eval-relative-token-fertility/	—
 技術事典	専用	evaluation	—	technology:unita-eval-shared-vector-quantization	二つの文章集合を同じ座標で数える	/reference/technologies/unita-eval-shared-vector-quantization/	—
+技術事典	専用	evaluation	—	technology:unita-eval-source-row-grounding	表のセルを値だけでなく見出しと単位ごと照合する	/reference/technologies/unita-eval-source-row-grounding/	—
 技術事典	専用	evaluation	—	technology:unita-eval-transport-coupling	輸送計画の行和と列和を固定すると何が変わるか	/reference/technologies/unita-eval-transport-coupling/	—
+技術事典	専用	interpretability	—	technology:unita-struct-activation-iou	IoUを画像ごとに平均するか、画素を集計して割るか	/reference/technologies/unita-struct-activation-iou/	—
+技術事典	専用	attention	—	technology:unita-struct-block-skip-efficiency	マスクで消えた位置数と、丸ごと飛ばせるAttentionタイル数を区別する	/reference/technologies/unita-struct-block-skip-efficiency/	—
+技術事典	専用	interpretability	—	technology:unita-struct-cav-background-control	概念例と対照例に同じ背景を入れて、何を学んだ方向かを調べる	/reference/technologies/unita-struct-cav-background-control/	—
+技術事典	専用	interpretability	—	technology:unita-struct-cav-orientation	概念方向の符号と長さをそろえて方向微分を比較する	/reference/technologies/unita-struct-cav-orientation/	—
+技術事典	専用	interpretability	—	technology:unita-struct-concept-intervention-input	概念を訂正する実験で、確率とlogitのどちらを書き換えるか	/reference/technologies/unita-struct-concept-intervention-input/	—
 技術事典	専用	interpretability	—	technology:unita-struct-gram-centering	表現の共通オフセットをGram行列から取り除く	/reference/technologies/unita-struct-gram-centering/	—
+技術事典	専用	multimodal	—	technology:unita-struct-image-prefix-reuse	質問が変わったとき、どの視覚表現を再利用できるか	/reference/technologies/unita-struct-image-prefix-reuse/	—
 技術事典	専用	interpretability	—	technology:unita-struct-linear-guard	二群の平均をそろえると線形Probeの損失には何が起きるか	/reference/technologies/unita-struct-linear-guard/	—
+技術事典	専用	multimodal	—	technology:unita-struct-local-region-query	粗い格子の1点が細かい領域だけを読むと、Attentionの形はどうなるか	/reference/technologies/unita-struct-local-region-query/	—
+技術事典	専用	multimodal	—	technology:unita-struct-patch-nearest-radius	代表パッチ同士の多様さと、元の全パッチを覆う度合いを分ける	/reference/technologies/unita-struct-patch-nearest-radius/	—
 技術事典	専用	interpretability	—	technology:unita-struct-probe-tree-readout	予測距離から木を復元して、どの構文辺が合ったか数える	/reference/technologies/unita-struct-probe-tree-readout/	—
 技術事典	専用	attention	—	technology:unita-struct-pruning-depth-budget	どの層でTokenを減らすと何回分の計算を節約できるか	/reference/technologies/unita-struct-pruning-depth-budget/	—
+技術事典	専用	attention	—	technology:unita-struct-quantized-logit-margin	量子化でスコアが少しずれたとき、どのAttention順位が変わりうるか	/reference/technologies/unita-struct-quantized-logit-margin/	—
 技術事典	専用	interpretability	—	technology:unita-struct-rank-matched-ablation	同じ数の次元を消す対照で、方向の選び方による影響を測る	/reference/technologies/unita-struct-rank-matched-ablation/	—
 技術事典	専用	interpretability	—	technology:unita-struct-relative-probe-code	Probeの符号長と圧縮率を同じラベル数で比べる	/reference/technologies/unita-struct-relative-probe-code/	—
+技術事典	専用	interpretability	—	technology:unita-struct-rotation-unit-axis	表現を回転しても予測を保てるのに、単一ニューロンの解釈が変わる理由	/reference/technologies/unita-struct-rotation-unit-axis/	—
 技術事典	専用	attention	—	technology:unita-struct-set-equivariance	順番を変えたとき、答えも並べ替わるか、答え自体が変わらないか	/reference/technologies/unita-struct-set-equivariance/	—
 技術事典	専用	attention	—	technology:unita-struct-slot-pair-agreement	スロット番号が変わっても、同じ物体をまとめたかを測る	/reference/technologies/unita-struct-slot-pair-agreement/	—
 技術事典	専用	attention	—	technology:unita-struct-spatial-mask-denominator	空間マスクを掛けた平均では、何で割ると何が残るか	/reference/technologies/unita-struct-spatial-mask-denominator/	—
 技術事典	専用	attention	—	technology:unita-struct-token-multiplicity	まとめたTokenが何個分かをAttentionに反映する	/reference/technologies/unita-struct-token-multiplicity/	—
+技術事典	専用	multimodal	—	technology:unita-struct-visual-budget-rounding	高解像度タイルのToken予算を整数に配る	/reference/technologies/unita-struct-visual-budget-rounding/	—
+技術事典	専用	multimodal	—	technology:unita-struct-visual-retention-metric	元モデルの性能を何%保ったかを読むときに、二つの分母を区別する	/reference/technologies/unita-struct-visual-retention-metric/	—
+技術事典	専用	posttraining	—	technology:unita-train-accepted-prompt-weight	成功した回答だけを集めると、どの質問が重くなるか	/reference/technologies/unita-train-accepted-prompt-weight/	—
 技術事典	専用	optimization	—	technology:unita-train-damped-curvature	曲率行列にdampingを足すと、小さい固有値はどう変わるか	/reference/technologies/unita-train-damped-curvature/	—
+技術事典	専用	data	—	technology:unita-train-detached-weight-path	値を読ませながら、その損失から重みへの勾配だけを止める	/reference/technologies/unita-train-detached-weight-path/	—
+技術事典	専用	data	—	technology:unita-train-future-horizon-loss	複数の未来位置を予測するとき、系列末尾の分母をどう数えるか	/reference/technologies/unita-train-future-horizon-loss/	—
 技術事典	専用	optimization	—	technology:unita-train-gradient-lifetime	勾配バッファの寿命を逆伝播の順番から読む	/reference/technologies/unita-train-gradient-lifetime/	—
 技術事典	専用	optimization	—	technology:unita-train-hessian-vector	Hessianを保存せず、動く方向の曲率を取り出す	/reference/technologies/unita-train-hessian-vector/	—
 技術事典	専用	optimization	—	technology:unita-train-kronecker-action	Kronecker積を展開せず、小さな行列を左右から掛ける	/reference/technologies/unita-train-kronecker-action/	—
+技術事典	専用	data	—	technology:unita-train-label-visibility	予測対象のうち、元のTokenが実際に見えている割合を数える	/reference/technologies/unita-train-label-visibility/	—
+技術事典	専用	posttraining	—	technology:unita-train-latent-input-embedding	Token ID入力と連続ベクトル入力は、どこで合流するか	/reference/technologies/unita-train-latent-input-embedding/	—
+技術事典	専用	posttraining	—	technology:unita-train-loo-baseline	自分を除いた基準と、全員の平均を引いた基準の差	/reference/technologies/unita-train-loo-baseline/	—
+技術事典	専用	data	—	technology:unita-train-mask-reachability	Attentionマスクから、2層先の情報漏れを見つける	/reference/technologies/unita-train-mask-reachability/	—
 技術事典	専用	optimization	—	technology:unita-train-moment-half-life	モメンタムの「記憶の長さ」を半減期で読む	/reference/technologies/unita-train-moment-half-life/	—
 技術事典	専用	optimization	—	technology:unita-train-paired-randomness	二つのLossを比べるとき、乱数を揃える理由	/reference/technologies/unita-train-paired-randomness/	—
+技術事典	専用	posttraining	—	technology:unita-train-prefix-success	途中式の成功率を、有限回の続き生成でどう読むか	/reference/technologies/unita-train-prefix-success/	—
 技術事典	専用	optimization	—	technology:unita-train-second-moment-batch	勾配をいつ二乗すると、どの情報が残る？	/reference/technologies/unita-train-second-moment-batch/	—
+技術事典	専用	posttraining	—	technology:unita-train-sequence-policy-score	回答列に一つの報酬を返すと、どのTokenの確率が変わるか	/reference/technologies/unita-train-sequence-policy-score/	—
 技術事典	専用	optimization	—	technology:unita-train-stochastic-rounding	確率的丸めで、刻みより小さなWeight更新を残す	/reference/technologies/unita-train-stochastic-rounding/	—
 技術事典	専用	optimization	—	technology:unita-train-subspace-overlap	基底の符号が変わっても、学習する部分空間は同じか	/reference/technologies/unita-train-subspace-overlap/	—
 技術事典	専用	optimization	—	technology:unita-train-update-rms	重み更新のRMSで、異なるShapeの一歩を比べる	/reference/technologies/unita-train-update-rms/	—
+技術事典	専用	evaluation	—	technology:unitb-eval-ambiguous-answer-sets	複数の解釈に対応する答えを集合として比較する	/reference/technologies/unitb-eval-ambiguous-answer-sets/	—
+技術事典	専用	evaluation	—	technology:unitb-eval-evidence-set-completeness	必要な文の組が一つでもそろったかを調べる	/reference/technologies/unitb-eval-evidence-set-completeness/	—
+技術事典	専用	evaluation	—	technology:unitb-eval-hop-dependency-deletion	二段読解の最初の根拠を外すと、後半だけで答えが出るか	/reference/technologies/unitb-eval-hop-dependency-deletion/	—
+技術事典	専用	evaluation	—	technology:unitb-eval-program-execution-collision	違う計算でも同じ答えになるとき、式をどう検査するか	/reference/technologies/unitb-eval-program-execution-collision/	—
+技術事典	専用	evaluation	—	technology:unitb-eval-rationale-scope	科学要旨の根拠文が主張と同じ対象・条件・方向を扱うか調べる	/reference/technologies/unitb-eval-rationale-scope/	—
 技術事典	専用	optimization	—	technology:warmup-schedule	ウォームアップと減衰を更新回数で読む	/reference/technologies/warmup-schedule/	—
 技術事典	既存教材参照	inference	—	topic:engines	推論エンジンとツール	/topics/engines/	—
 技術事典	既存教材参照	systems	—	topic:formats	モデルの保存形式	/topics/formats/	—
