@@ -14,6 +14,24 @@ interface ResearchMap {
 }
 export const researchMaps: ResearchMap[] = [
   {
+    slug: 'long-history', domain: 'position', title: '区間をまたぐ記憶と、過去を選ぶ仕組み',
+    question: '一つ前の区間の情報をどこに残すか。Queryが初めて決まった後でも、昔の一位置を取り出せるか。',
+    edges: [
+      {from:'arch-transformer-xl',to:'arch-compressive-transformer',relation:'改良',explanation:'Transformer-XLの区間再帰は過去区間の隠れ状態を次の区間から参照する。Compressive Transformerでは、直近の記憶から押し出された状態を圧縮記憶に移し、さらに古い区間にも限られた枠を割く。',evidence:'https://arxiv.org/abs/1911.05507'},
+      {from:'arch-compressive-transformer',to:'memorizing-transformers',relation:'比較',explanation:'古い状態を要約する場合、圧縮後に元の二つの値を分離できないことがある。外部メモリに個別K/Vを残す方法では、今回の近傍候補から漏れた位置は次回の別のQueryで返る可能性がある。保存量と検索時間を別々に比べる。',evidence:'https://arxiv.org/pdf/2203.08913v1'},
+      {from:'memorizing-transformers',to:'moba-block-routing',relation:'比較',explanation:'外部メモリの近傍検索では個々のKeyが候補となる。MoBAは入力列をブロックへ分けて遠方ブロックを選び、選んだ内部の位置には個々のAttentionスコアを計算する。どちらも内容に応じて参照先を選ぶが、索引と候補の粒度が違う。',evidence:'https://arxiv.org/pdf/2502.13189v1'},
+    ],
+  },
+  {
+    slug:'retrieval-inputs',domain:'external',title:'検索の成否は質問表現と文書のどちらで変わるか',
+    question:'文書を登録する時点と質問が届いた時点を分け、どこでTokenをまとめ、どこで照合しているかをたどる。',
+    edges:[
+      {from:'eval-dpr',to:'eval-colbert',relation:'比較',explanation:'文書ごとに一つのベクトルを保存する場合と、各文書Tokenのベクトルを保存する場合を比較する。後者は文書索引が大きくなる一方、各質問Tokenの最良の照合先を最後まで残せる。',evidence:'https://arxiv.org/pdf/2004.12832v2'},
+      {from:'eval-contriever',to:'hypothetical-document-retrieval',relation:'併用',explanation:'HyDEは仮文書を生成してから、Contrieverのような対照学習済みの文書Encoderで検索キーを作る。学習時に正例を作る仕組みと、検索時に仮文書を作る仕組みを組み合わせられる。',evidence:'https://aclanthology.org/2023.acl-long.99.pdf'},
+      {from:'eval-dpr',to:'eval-contriever',relation:'比較',explanation:'DPRとContrieverはともに別々に符号化して内積で照合できる。DPRの教師付きの質問・正例文書と、Contrieverの事前学習で同じ文章から作るビューでは、近づける対象が異なる。',evidence:'https://arxiv.org/abs/2112.09118'},
+    ],
+  },
+  {
     slug:'sae-measurement',domain:'interpretability',title:'疎な辞書を作る研究と、その辞書を測る研究',
     question:'再構成が正確になったとき、少数の特徴で概念を読めるようになったか。評価値の差を測り直しても同じ判断ができるか。',
     edges:[

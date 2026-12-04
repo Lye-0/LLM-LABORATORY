@@ -6,9 +6,11 @@ test('BigBirdの参照先とColBERTの最大値を描画したセルから読み
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(papers + 'arch-bigbird/');
   const union = page.getByRole('img', { name: /BigBirdの和集合/ });
-  const mask = await union.locator('rect:not(.row-marker)').evaluateAll(cells =>
-    cells.slice(36, 48).flatMap((cell, key) => cell.classList.contains('empty') ? [] : [key]),
-  );
+  const mask = await union
+    .locator('rect:not(.row-marker)')
+    .evaluateAll((cells) =>
+      cells.slice(36, 48).flatMap((cell, key) => (cell.classList.contains('empty') ? [] : [key])),
+    );
   expect(mask).toEqual([0, 2, 3, 4, 9]);
   await page.goto(papers + 'eval-colbert/');
   const figure = page.getByRole('figure', { name: /同じ類似度行列/ });
