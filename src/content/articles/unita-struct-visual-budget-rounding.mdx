@@ -1,0 +1,30 @@
+---
+uid: technology:unita-struct-visual-budget-rounding
+kind: technology
+title: 高解像度タイルのToken予算を整数に配る
+description: 総予算を全景と3タイルに分け、端数の処理と各タイルの容量が保持数を動かす例を計算する。
+domains: [multimodal, systems]
+aliases: ["integer token budget","tile allocation","visual token budget"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-hired","reason":"全体画像のCLSから詳細領域へ予算を配分する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/html/2408.10945v3","locator":"§4.2、式1と下位画像の整数予算"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 全景に半分、残りを重要度の比で配ると端数はどこへ？
+
+高解像度画像では全景と複数の拡大タイルをLLMへ渡します。例では総予算14、全景の取り分は5。残り9を、3枚の拡大領域の重要度の比5対3対2で配ります。実数なら次の配分ですが、行の半分を残すことはできません。
+
+| 詳細タイル | 理想の枠数 | 切り捨て | 端数 |
+|---|---:|---:|---:|
+| 左 | 4.5 | 4 | .5 |
+| 中 | 2.7 | 2 | .7 |
+| 右 | 1.8 | 1 | .8 |
+
+全タイルの切り捨てでは4＋2＋1＝7になり、上限を超えることはありませんが詳細の2枠が空きます。HiRED原論文の切り捨ての式を実装するとき、予算を上限とするか、ちょうど使用するかでこの挙動の意味が変わります。
+
+<Formula tex={String.raw`q_i=B_{\rm detail}s_i/\textstyle\sum_j s_j,\qquad R=B_{\rm detail}-\sum_i\lfloor q_i\rfloor`} />
+
+ちょうど9枠を使いたいという別設計なら、残り2を端数の大きい右、中へ渡して(4,3,2)にできます。この追加配分は教材の実装例です。元のタイルに2行しかなければ3枠は埋まらないため、上限を検査して余りを別のタイルへ移す必要もあります。全スコアが0の場合の配分規則や同点の処理を固定すれば、バッチの行数と位置の紐付けを再現できます。

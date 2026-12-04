@@ -1,0 +1,43 @@
+---
+uid: paper:unita-struct-dart
+kind: paper
+title: DARTはどの視覚特徴を「既に代表されている」と見なすか
+description: 視覚・テキストの基準Tokenとのコサインを比較し、各基準が残す候補の和集合を追う。
+domains: [multimodal, systems]
+aliases: ["dart"]
+year: 2025
+originalTitle: "Stop Looking for Important Tokens in Multimodal Language Models: Duplication Matters More"
+authors: "Zichen Wen, Yifeng Gao, Shaobo Wang, Junyuan Zhang, Qintong Zhang, Weijia Li, Conghui He, Linfeng Zhang"
+version: "EMNLP 2025、参照版 arXiv v2"
+publication: {"evidence":"https://aclanthology.org/2025.emnlp-main.505/","review":"査読掲載を確認","type":"会議論文"}
+identifiers: ['arxiv:2502.11494']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-divprune","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"Stop Looking for Important Tokens in Multimodal Language Models: Duplication Matters More","url":"https://arxiv.org/pdf/2502.11494v2","locator":"§3、Definitions 1–2、式7–10、Table 1、pivot選択の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 高Attentionの語が、すべて違う情報を持つとは限らない
+
+DARTが対象にするのは、モデル中の高いAttentionに順位を付ける問題ではなく、残した特徴とよく似た視覚位置を省く問題です。まず視覚・テキストから少数の基準Token（pivot）を取り出します。その基準から見て重複度の低い視覚Tokenを残し、次の層へ短い系列を渡します。Attention行列全体を取得せずに選択できることも動機です。
+
+## 基準が二つあると選択結果はどうなる？
+
+| 教育用の候補 | 画像pivotとのcos | テキストpivotとのcos |
+|---|---:|---:|
+| A | .98 | .70 |
+| B | .50 | .15 |
+| C | .10 | .85 |
+
+各pivotが重複度の最も低い1個を候補として残す簡略例では、画像側がC、テキスト側がBを指します。最後にpivotと候補を合わせるとBとCが残ります。どちらか一方に似ているというだけで消すわけではなく、原論文の式10は各pivotから得た集合の**和集合**です。実際の閾値は目標の削減率に応じて決めます。
+
+<Formula tex={String.raw`\mathrm{dup}(p,x)=p^\top x/(\lVert p\rVert\lVert x\rVert),\quad R=P\cup\bigcup_{p\in P}R_p`} />
+
+pivotの選び方と、候補を選ぶ基準は別です。著者はAttentionスコア以外にKey・ValueのL1ノルム、ランダムなpivotも比較しています。ノルムは特徴の大きさであって、コサインで測る方向の近さとは異なります。この段階を分けることで、注目スコアの全行を保持しない効率的なAttention演算と組み合わせられます。
+
+## 残した割合と保持した性能を分ける
+
+LLaVA-1.5-7Bで576視覚Tokenを64にする設定は、行数を約88.9%削減しています。著者はこの条件で元モデルに対する集約性能の保持率93.7%を報告しました。93.7%は正解率としての絶対値ではありません。DARTの実測にはprefillと全体時間の区別もあります。類似したTokenでもわずかな形状差を区別する問いはあり、単なる重複度だけで各候補が質問に無関係だと証明することはできません。
