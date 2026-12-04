@@ -1,0 +1,44 @@
+---
+uid: "paper:a33arch-manifold-hyper"
+kind: "paper"
+title: "mHCは複数の残差経路で何が膨らむのを防ぐのか"
+description: "残差の合流を2×2行列で計算し、二重確率制約が守る量と、有限回の正規化で残る誤差を調べる。"
+domains: ["normalization","architectures"]
+aliases: ["manifold-hyper","mHC: Manifold-Constrained Hyper-Connections"]
+year: 2025
+originalTitle: "mHC: Manifold-Constrained Hyper-Connections"
+authors: "Zhenda Xie, Yixuan Wei, Huanqi Cao, Chenggang Zhao, Chengqi Deng, Jiashi Li, Damai Dai, Huazuo Gao, Jiang Chang, Liang Zhao, Shangyan Zhou, Zhean Xu, Zhengyan Zhang, Wangding Zeng, Shengding Hu, Yuqing Wang, Jingyang Yuan, Lean Wang, Wenfeng Liang"
+version: "arXiv v1（初回投稿年で分類）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/xie26aa.html"}
+identifiers: ["arxiv:2512.24880"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-residual-attention","reason":"Token間のスコア表を引き継ぐ方法と、残差ストリーム同士を混ぜる方法を区別する"}]
+sources: [{"title":"mHC: Manifold-Constrained Hyper-Connections","url":"https://arxiv.org/html/2512.24880v1","locator":"初版§2–5、Fig. 2–3・7、残差写像の累積利得"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 残差を一本から複数にすると何が変わる？
+
+通常の残差ブロックでは、層の入力xを次の層へ直接渡し、AttentionやFFNが作る補正F(x)をそこに加えます。もし補正がゼロなら、何層重ねてもxのままです。Hyper-Connectionsは複数の残差ストリームを並行して運びます。処理されるブロック一つに対して、**どの比率でストリームを読むか、元の流れを互いにどう混ぜるか、補正をどこへ戻すか**という自由度が増えます。
+
+ストリーム数をn、各ストリームの隠れ幅をdとすると、ある位置の入力Xはn×dです。読み出しHpreはn行を一つのd成分にまとめ、HpostはFの出力をn行へ配ります。Hresはストリーム同士をつなぐn×nの行列です。
+
+<Formula tex={String.raw`X_{\ell+1}=H^{\rm res}_\ell X_\ell+(H^{\rm post}_\ell)^\top F_\ell(H^{\rm pre}_\ell X_\ell)`} />
+
+## 補正をゼロにして、混ぜる経路だけを観察する
+
+各ストリームの値を1成分にして(2,6)とします。Hresの各行が(0.8,0.4)、(0.4,0.8)なら行和が1.2。二つとも同じ値cなら出力は両方とも1.2cです。同じ混合を10層重ねるだけで共通成分は1.2¹⁰≒6.19倍に増えます。Fが何も付け足していなくても増幅できます。
+
+<Arch33Matrix corner="制約した例" columns={["元の流れ1","元の流れ2","出力"]} rows={["次の流れ1","次の流れ2"]} cells={[["0.75 × 2","0.25 × 6","3"],["0.25 × 2","0.75 × 6","5"]]} emphasis={[[0],[1]]} caption="各行も各列も係数の和が1。二つの平均4が保たれ、差4は差2になる。" />
+
+行和が1で成分が非負なら、各出力は入力行の加重平均で、最大の成分より大きくなりません。列和も1なら、全行の合計も変わりません。こうした行列は合成しても二重確率行列です。mHCは学習可能なスコアを指数化して正の行列にし、行和・列和を交互に合わせるSinkhorn-Knopp反復で制約に近付けます。純粋な残差混合を安定化する設計であり、Fの作用やそれに由来する勾配を含むネットワーク全体の変化が常に1以下になる定理ではありません。
+
+## 原論文が測った「3,000」は何の倍率か
+
+原典Fig. 3は27Bモデルの制約なしHCで複数層の残差混合を合成し、行・列の和に基づく利得の最大値が約3,000に達したケースを示します。Fig. 7のmHCでは合成写像の測定値が最大約1.6までに抑えられました。理想の二重確率行列では和は正確に1ですが、実装の反復は有限回です。これは言語モデルの正解率や推論速度が3,000倍という値ではありません。
+
+幅を増やせば読み書きする活性も増えるため、著者はカーネル融合や再計算を組み合わせて実装費用を調べました。2025年12月31日のarXiv初版を計算と書誌の基準にし、2026年のICML掲載記録は別に示しています。

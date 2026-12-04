@@ -1,0 +1,46 @@
+---
+uid: "paper:a33arch-birkhoff-geometry"
+kind: "paper"
+title: "mHCの残差混合で、長く残る情報と消えていく差は何か"
+description: "二重確率行列の平均方向と差方向を分離し、混合の安定性、記憶の減衰、Sinkhornの計算予算のつながりを追う。"
+domains: ["foundations","normalization"]
+aliases: ["birkhoff-geometry","The Birkhoff Geometry of Manifold-Constrained Hyper-Connections: Two Channels, Vertex Viscosity, and Sinkhorn as a Retraction"]
+year: 2026
+originalTitle: "The Birkhoff Geometry of Manifold-Constrained Hyper-Connections: Two Channels, Vertex Viscosity, and Sinkhorn as a Retraction"
+authors: "Xiaoyu Li, Zhizhou Sha, Chiwun Yang"
+version: "arXiv v1（初回投稿年で分類）"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2610.06653v1"}
+identifiers: ["arxiv:2610.06653"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:a33arch-manifold-hyper","reason":"二重確率混合を導入した元論文と、後からの理論分析を読み比べる"}]
+sources: [{"title":"The Birkhoff Geometry of Manifold-Constrained Hyper-Connections: Two Channels, Vertex Viscosity, and Sinkhorn as a Retraction","url":"https://arxiv.org/html/2610.06653v1","locator":"§2–6、mean/difference decomposition、勾配流、Sinkhornの局所収束"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 「大きくなりすぎない」だけで、情報が残ると言えるか？
+
+mHCは残差経路を複数のストリームに拡張し、その間を行と列の両方の和が1の非負行列で混ぜます。制約なしで増幅し続ける問題には役立ちますが、同じ平均を保っていても、各ストリームが持っていた個性が消える可能性があります。本論文は、残差の**混合部分**を平均方向とそれ以外に分け、なぜ安定化と忘却が同時に起こり得るかを分析します。
+
+## 混ぜる前後の値を、平均と差に置き直す
+
+ストリームが二つで値が(2,6)なら、平均は4で、各行の平均からのずれは(−2,+2)。対角0.75、非対角0.25の対称な行列で混ぜると(3,5)になり、平均は4、ずれは(−1,+1)です。次の混合でも平均は4、ずれだけが半分になります。
+
+<Formula tex={String.raw`H=\begin{pmatrix}.75&.25\\.25&.75\end{pmatrix},\quad H\binom11=\binom11,\qquad H\binom{-1}{1}=0.5\binom{-1}{1}`} />
+
+<Arch33Matrix corner="混合回数" columns={["流れ1","流れ2","平均","差の大きさ"]} rows={["0","1","2","3"]} cells={[["2","6","4","4"],["3","5","4","2"],["3.5","4.5","4","1"],["3.75","4.25","4","0.5"]]} emphasis={[[2],[2],[2],[2]]} caption="ブロックからの新しい加算をゼロにした例。平均を保つ操作だけでもストリームの区別は弱まる。" />
+
+行和1だから同じ値の繰り返しはそのまま、列和1だから全行の平均も保たれます。一般には差方向をどれだけ通せるかを二番目の特異値で上から抑えられます。置換行列なら並び順は変わっても距離は保たれます。逆に各行がすべて一様なら一回で全行が同じ平均になります。実モデルには新しいブロック出力の注入もあるので、図の数字は動作全体の長さ限界を予言するものではありません。
+
+## 平均と差をつなぐ架け橋は、行列のどこか？
+
+行と列の和の条件は、二重確率行列が住む集合（Birkhoff多面体）を定めます。頂点は置換行列です。頂点に近ければ違いをよく保てますが、そのような尖った割り当てをどう学習するかが次の問題です。著者は、入力のLogitをSinkhorn正規化して混合係数を得る写像の勾配も解析し、通常のLogit勾配流が境界近くで動きにくい理由を説明します。理想化した勾配流で境界への距離が時間の逆数程度でしか減らない場合と、mirror descentの異なる挙動を比較します。
+
+## 反復を何回すれば行和・列和がそろうか
+
+実装では無限回のSinkhorn反復はできません。原典は理想解の近傍での収束率を混合の二番目の特異値の二乗と結び付けました。例えば局所因子が0.25なら誤差は1反復でおよそ1/4に、0.98ならほぼそのままです。差を長く残せる行列ほど、有限回の行・列正規化で所望の精度へ届きにくくなり得ます。
+
+著者は予測した減衰・最適化・正規化の速度を数値実験と比較しています。この種の原理検証から、特定のLLMで下流正答率が上がる幅は導けません。実装を評価するなら、行列の行和・列和のずれ、差方向の減衰、ブロック出力を戻した状態でのモデル品質をそれぞれ測る必要があります。

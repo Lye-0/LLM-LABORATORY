@@ -1,0 +1,50 @@
+---
+uid: "paper:a33arch-deepseekmoe"
+kind: "paper"
+title: "DeepSeekMoEは専門家をどう細分化し、共有すべき計算をどこへ置くか"
+description: "FFNの幅を分割すると選択の自由度が増える理由、常に使う共有枝の効果と、実際の計算量を追う。"
+domains: ["moe","architectures"]
+aliases: ["deepseekmoe","DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models"]
+year: 2024
+originalTitle: "DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models"
+authors: "Damai Dai, Chengqi Deng, Chenggang Zhao, R. X. Xu, Huazuo Gao, Deli Chen, Jiashi Li, Wangding Zeng, Xingkai Yu, Y. Wu, Zhenda Xie, Y. K. Li, Panpan Huang, Fuli Luo, Chong Ruan, Zhifang Sui, Wenfeng Liang"
+version: "arXiv v1（初回投稿年で分類）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.acl-long.70/"}
+identifiers: ["arxiv:2401.06066"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-mixture-of-experts","reason":"疎なFFNの基本となるtop-kの計算へ戻る"}]
+sources: [{"title":"DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models","url":"https://arxiv.org/html/2401.06066v1","locator":"初版§3–5、Table 3の同じ2T学習Tokenでの比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 大きな専門家を一つ選ぶと何がひとまとまりになる？
+
+通常のTransformerのFFNは、各Tokenについて同じ重みを使います。MoEでは複数のFFNを持ち、Tokenの隠れ状態から一部を選んで計算します。しかし大きな専門家が「数式」と「引用形式」を一緒に担当していたら、引用だけを使う例にも両方の能力のための計算枠を割きます。別の専門家にも同じ共通知識が重複しているかもしれません。
+
+DeepSeekMoEはAttentionの選択先を変える研究ではありません。ブロック内のFFNを、選択する粒度が小さい多数の枝と、どのTokenにも使う共有枝に設計し直します。
+
+## 総量を固定して枝の幅を半分にする
+
+教育例として、中間幅8の専門家が4個、各Tokenがそのうち1個を通る構成を考えます。各専門家を幅4の枝へ二分して8個のうち2個を選べば、保存する合計幅は32、動かす合計幅は8のままです。元々同じ組だった二枝を別々に選べるようになり、組合せ数は4から28へ増えます。
+
+<Formula tex={String.raw`{4\choose1}=4,\qquad {8\choose2}=8\cdot7/2=28`} />
+
+<Arch33Matrix corner="教育例" columns={["保存する枝","1 Tokenで動く枝","動く中間幅"]} rows={["粗い選択","細かい選択","共有を1枝に固定"]} cells={[["幅8 × 4","4個から1","8"],["幅4 × 8","8個から2","8"],["幅4 × 8","共有1＋7個から1","8"]]} emphasis={[[],[1],[1]]} caption="概念上のFFN幅をそろえた比較。ルーターや通信の費用を含めて実時間が同じになるという意味ではない。" />
+
+## 共有枝と選択枝はどこで合流する？
+
+共有枝はルーターの順位に依存せず、選択枝はTokenごとのスコアで決まります。入力ベクトルをx、共有枝の出力をs(x)、選択枝をfᵢと書くと、元の幅で残差へ加える更新は次の形になります。
+
+<Formula tex={String.raw`\Delta x=s(x)+\sum_{i\in{\cal I}(x)}g_i(x) f_i(x)`} />
+
+教育用にある出力成分で共有枝が2、二つの選択枝が4と8、ゲートが0.75と0.25なら、更新は2＋3＋2＝7です。共有枝へ助詞の扱いなど共通の処理を任せられれば、選択枝は限られた場面で特有の差分を担当できます。どの枝が何を専門にしているかは、名前で決まらず、学習後のルーティングと介入で検査すべき仮説です。
+
+## 総パラメータ、活性パラメータ、FLOPを分けて読む
+
+原典Table 3の同じ2T Tokenの比較で、denseのDeepSeek 7Bは総量・活性量ともに6.9B、DeepSeekMoE 16Bは総量16.4B、活性量2.8Bです。4K Token当たりの演算は183.5T対74.4Tで、比は約0.405。HellaSwag 0-shotは75.4対77.1、MMLU 5-shotは48.2対45.0でした。表全体を一つの優劣に畳むと、総量が大きく計算が少ないことと、タスクによって成績差が逆転することの両方が見えにくくなります。
+
+装置へ配置するときは、使われなかった専門家の重みも保存する場所が必要です。また枝の細分化で送信先が増えれば通信や小さな行列積の効率も変わります。理論FLOPの削減がそのまま壁時計時間の削減になるかは、別の測定です。

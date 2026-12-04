@@ -1,0 +1,39 @@
+---
+uid: "comparison:a33arch-residual-targets"
+kind: "comparison"
+title: "通常の残差・RealFormer・mHCで、層を越えて渡すものを比べる"
+description: "入力2位置・2ストリームの同じ場面を使い、Token表現・Attentionスコア・ストリーム混合の軸を見分ける。"
+domains: ["architectures","normalization","attention"]
+status: "published"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-residual-attention","reason":"Attentionの採点を層間に渡す例を読む"},{"id":"paper:a33arch-manifold-hyper","reason":"ストリームの混合係数を制約する理由を読む"}]
+sources: [{"title":"Attention Is All You Need","url":"https://arxiv.org/abs/1706.03762","locator":"§3.1 residual connections"},{"title":"RealFormer","url":"https://arxiv.org/html/2012.11747v3","locator":"§3 residual attention"},{"title":"mHC","url":"https://arxiv.org/html/2512.24880v1","locator":"§2–4 hyper-connections"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 「前の層を足す」の目的語を確かめる
+
+深いモデルで情報を直通させるとき、三つの手法は違うTensorを運びます。長さT、隠れ幅d、Head数H、並列ストリーム数nとします。通常の残差は各位置の**表現**を次の層へ渡します。RealFormerはこれに加え、誰が誰を読むかを表す**位置対のスコア**にも通り道を作ります。mHCが設計するのは、ひとつの位置で複数の**表現ストリームをどう混ぜるか**です。
+
+| 手法 | 渡す主なTensor | どの軸を変えるか | 加算・混合のあと |
+|---|---|---|---|
+| 通常の残差 | T×dの隠れ状態 | 同じ位置・成分にブロックの更新を足す | 次のAttentionやFFNの入力 |
+| RealFormerの追加経路 | H×T×TのSoftmax前スコア | 同じHead・位置対の採点に現在の採点を加える | 行Softmaxを経て、現在のValueを読む |
+| mHCの直接経路 | 各位置でn×dの隠れ状態 | 学習したn×nの係数でストリーム間を混ぜる | 変換ブロックの補正を各流れへ戻す |
+
+## 数字が同じ「2と6」でも、結果の意味が違う
+
+位置1、2のValueを2と6とします。現在の位置が両方を半々に読むとAttention出力は4。出力射影を恒等、現在の残差の値を1とすれば通常の更新後は1＋4＝5です。直通する1は同じ位置の**元表現**です。
+
+次に同じ入力で、前層のそのQueryのスコアが(ln 3,0)、現層のスコアが(0,0)とします。RealFormerの合計をSoftmaxに入れると(3/4,1/4)になり、現在のValueを読んだ出力は3。残差へ足すと1＋3＝4です。昔のValueを足したわけではありません。
+
+mHCでは同じ数2と6を**同じ位置にある二つの流れ**と解釈します。直接経路の混合を次のように置くと、ブロックの補正を足す前に二つの出力が残ります。
+
+<Formula tex={String.raw`\begin{pmatrix}.75&.25\\.25&.75\end{pmatrix}\binom26=\binom35`} />
+
+RealFormerもmHCも例では3という数が出ますが、前者はToken間の読取りで得た**一つのValue**、後者はストリーム混合で得た**一本目の隠れ状態**です。同一の変換と扱うと、実装でTensorの軸を取り違えます。
+
+## 併用とメモリ上の判断
+
+新しいブロックの効果を分けて測るなら、層数、幅、入力長をそろえ、通常残差、追加スコア経路のみ、複数ストリームのみ、両方という対照を作れます。これは設計上の比較案で、各原論文がこの4条件を同一モデルで測定した結果ではありません。RealFormerで位置対を引き継ぐ場合は長い系列のスコアの保持や再計算、mHCでは残差ストリームの数に応じた活性の読み書きが増えます。勾配の流れ、学習損失、メモリのピークを別々に記録するのが有用です。

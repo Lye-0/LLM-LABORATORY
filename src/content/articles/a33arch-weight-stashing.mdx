@@ -1,0 +1,36 @@
+---
+uid: "technology:a33arch-weight-stashing"
+kind: "technology"
+title: "パイプライン学習で逆伝播用の重みの版を保存する"
+description: "ミニバッチが交差するとき、一つの層の入力勾配と重み勾配が何に依存するかを手計算する。"
+domains: ["systems","optimization"]
+aliases: ["weight stashing","pipeline parallelism","weight version"]
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:arch-pipedream","reason":"この原理を使うモデルと著者の比較条件を調べる"}]
+status: "published"
+sources: [{"title":"PipeDream · Weight Stashing","url":"https://arxiv.org/abs/1806.03377","locator":"PipeDream · Weight Stashing"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## Forwardの値だけを取っておけば本当に足りる？
+
+ある装置が層の前半、次の装置が後半を担当するとします。空き時間を減らすため、一つ目のバッチAの勾配が戻る前に、別バッチBを処理できます。複数バッチの処理と重み更新が入り混じると、AのForwardで使った重みと、AのBackward時に装置上で最新の重みが違う場合があります。
+
+## 線形層で必要な保存物を分けよう
+
+列ベクトルの表記でy=Wx、上流からの勾配をgとします。必要な二つの勾配は、異なる値を参照します。
+
+<Formula tex={String.raw`\frac{\partial L}{\partial x}=W^\top g,\qquad \frac{\partial L}{\partial W}=gx^\top`} />
+
+教育用にW=(2,−1)、x=(3,4)ᵀ、g=2です。Forwardの出力は2。入力へ戻す勾配は(4,−2)ᵀ、重み勾配は(6,8)です。別バッチの更新でWが(3,1)に変わった後に同じgを掛ければ、入力勾配は(6,2)ᵀとなり、Aの出力を作った計算の微分と異なります。
+
+| いつ | Aについて記録する情報 |
+|---|---|
+| Forward | バッチ識別子、使った重みの版、後で必要な活性 |
+| 他バッチの更新 | 最新版を進める。同じ版がまだ必要な間は参照できる形で保持する |
+| AのBackward | Aと対応する版で入力勾配を計算。参照が尽きた版は解放できる |
+
+## 何が保証され、どんな費用が残るか
+
+各段が同じバッチのForwardとBackwardで整合した重みを使えるようになります。段ごとにいつ更新するか、後段と前段が同一時刻の版かという問題はさらに別です。同期学習とまったく同じ最適化軌跡をこの仕組みだけで得ることはできません。パイプラインを深くして処理中のバッチ数を増やすと、保持する重みの版や中間活性も増えます。装置稼働率が上がったときには、使用メモリと一定精度までに要した時間も併せて比べます。

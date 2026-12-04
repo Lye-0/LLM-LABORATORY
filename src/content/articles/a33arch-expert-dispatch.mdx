@@ -1,0 +1,36 @@
+---
+uid: "technology:a33arch-expert-dispatch"
+kind: "technology"
+title: "MoEでTokenを専門家へ送り、元の位置に戻す"
+description: "選択、送信、専門家ごとの処理、重み付きの合成を、同じ3 Tokenから追う。"
+domains: ["moe","systems"]
+aliases: ["expert parallelism","all-to-all","dispatch","combine"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-gshard","reason":"この原理を使うモデルと著者の比較条件を調べる"}]
+status: "published"
+sources: [{"title":"GShard · Algorithm 1・sharded MoE","url":"https://arxiv.org/pdf/2006.16668","locator":"GShard · Algorithm 1・sharded MoE"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 専門家の重みを別々の装置に置くと、何を送る？
+
+MoEの層は入力ごとに使うFFNの部分集合を選びます。一つのGPUがすべての専門家を持てないときは、各GPUに担当の専門家を置き、Tokenの隠れ状態をそこへ送ります。表の中で学習する重みと、毎回転送する小さいベクトルを区別すると通信の意味が分かります。
+
+## Token順と専門家順の間を行き来する
+
+教育例でA、B、Cの3位置から、AをE0とE1、BをE1のみ、CをE0のみへ送ります。E0が受け取る行はAとC、E1はAとBです。そこで各専門家は、最初の文の順番を知らなくても担当行をまとめて計算できます。
+
+| 入力位置 | 計算に入った専門家と重み | 専門家から返るスカラー | 元位置への出力 |
+|---|---|---|---:|
+| A | E0が0.25、E1が0.75 | E0が2、E1が6 | 5 |
+| B | E1が1 | E1が8 | 8 |
+| C | E0が1 | E0が3 | 3 |
+
+<Formula tex={String.raw`y_A=0.25f_0(x_A)+0.75f_1(x_A)=0.25\cdot2+0.75\cdot6=5`} />
+
+送信側は少なくとも「どの元位置のどの枝か」と混合重みを復元できる対応を保持します。実装上はTokenの隠れ幅をdとすると、3×dの入力から4個の担当行を作って並べ替え、戻ってきた4×dの結果を3×dに加算し直します。送った順で単純に連結すると、Aの二枝が別位置のように見えてしまいます。
+
+## どこで詰まり、何が評価を難しくする？
+
+E1だけに大半のTokenが選ばれると、ほかの装置が空いてもそこが全体の待ち時間を決めます。定員を設ける実装では、定員を超えた枝をどう扱うかでモデルの計算結果も変わります。専門家を同じ装置に置く場合は同じ並べ替えでも装置間通信は減ります。したがって活性パラメータ数、実際に処理できたToken、転送バイト数を分けて測る必要があります。

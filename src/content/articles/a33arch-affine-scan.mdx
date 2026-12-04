@@ -1,0 +1,38 @@
+---
+uid: "technology:a33arch-affine-scan"
+kind: "technology"
+title: "並列スキャンで再帰の全時刻を計算する"
+description: "前の状態が未確定でも、区間が状態に及ぼす作用を先に合成できる理由を追う。"
+domains: ["systems","architectures"]
+aliases: ["associative scan","parallel prefix","prefix scan"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-s5","reason":"この原理を使うモデルと著者の比較条件を調べる"}]
+status: "published"
+sources: [{"title":"Simplified State Space Layers for Sequence Modeling · parallel scans","url":"https://arxiv.org/pdf/2208.04933","locator":"Simplified State Space Layers for Sequence Modeling · parallel scans"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 再帰の途中で、何を先に計算できる？
+
+各時刻で状態hを「a倍してbを足す」とします。普通は最初から順番にhを決めます。しかし、時刻2と3を続けて通ったときに**任意の入力状態を何倍して何を足すか**なら、時刻1の結果を知らなくても計算できます。
+
+<Formula tex={String.raw`h_t=a_th_{t-1}+b_t,\qquad (a_2,b_2)\circ(a_1,b_1)=(a_2a_1,\ a_2b_1+b_2)`} />
+
+後から適用する方を左に書きました。二つを合成した結果も「掛けて足す」という同じ型です。関数の合成には結合則があるため、括弧の位置は並べ替えられます。時刻の順番を入れ替えることはできません。
+
+## 4ステップを二つの区間にまとめる
+
+初期状態0、作用を順に(2,1)、(3,4)、(0.5,2)、(1,3)とします。逐次なら状態は1→7→5.5→8.5です。並列に前半・後半の作用だけを先に求めます。
+
+| 区間 | 倍率 | 足し込む量 | 区間への入力hに対する出力 |
+|---|---:|---:|---|
+| 前半 | 3×2＝6 | 3×1＋4＝7 | 6h＋7 |
+| 後半 | 1×0.5＝0.5 | 1×2＋3＝5 | 0.5h＋5 |
+| 全体 | 0.5×6＝3 | 0.5×7＋5＝8.5 | 3h＋8.5 |
+
+最終値だけなら全体の合成で足ります。訓練では各位置に出力と損失があるため、先頭から各位置までの合成（prefix）が必要です。区間木に集めた部分結果を配れば、各prefixを同じ仕組みで求められます。十分な並列度と結合が安価な場合、依存の深さは長さTに対して対数的になります。逐次より常に実時間が短くなる保証はありません。
+
+## どんなモデルに使える？
+
+aとbが各位置の入力から計算できれば、入力ごとに異なる係数でもこの合成を使えます。逆にaがまだ得ていない直前の状態の非線形関数で決まる一般の再帰には、そのまま適用できません。行列版では積の順序が特に重要で、行列全体を合成する費用が高ければ対角化やチャンク化を検討します。生成で次のTokenが一つしか来ていない場合は、既知の状態を一歩だけ更新すればよく、長いprefix全部を計算し直す必要はありません。

@@ -1,0 +1,46 @@
+---
+uid: "paper:a33arch-mixture-depths"
+kind: "paper"
+title: "Mixture-of-Depthsは、どのTokenをその層で更新するのか"
+description: "固定した処理枠へTokenを入れ、残りを残差経路で通す。生成時に未来を見ず選ぶための工夫までたどる。"
+domains: ["architectures","moe"]
+aliases: ["mixture-depths","Mixture-of-Depths: Dynamically allocating compute in transformer-based language models"]
+year: 2024
+originalTitle: "Mixture-of-Depths: Dynamically allocating compute in transformer-based language models"
+authors: "David Raposo, Sam Ritter, Blake Richards, Timothy Lillicrap, Peter Conway Humphreys, Adam Santoro"
+version: "arXiv v1（初回投稿年で分類）"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2404.02258v1"}
+identifiers: ["arxiv:2404.02258"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention"]
+related: [{"id":"paper:arch-expert-choice","reason":"上位を選ぶ向きを専門家側から考える"}]
+sources: [{"title":"Mixture-of-Depths: Dynamically allocating compute in transformer-based language models","url":"https://arxiv.org/html/2404.02258v1","locator":"§3.2–4.1、Fig. 2–4、容量制約と自己回帰ルーティング"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## すべてのTokenに全層ぶんの処理が必要か
+
+通常は文章の全位置が各層のAttentionを受け、その後のMLPも通ります。難しい位置だけを詳しく処理したくても、モデルに入る前からどれが難しいかを人が指定できるとは限りません。MoDは各TokenについてRouterが計算したスコアで、その層の重い処理に参加する位置を選びます。参加しない位置も列から削除せず、隠れ状態を後段へ渡します。
+
+## 4位置のうち2枠だけを使う
+
+教育例で4位置のRouterスコアを(0.2,0.9,0.4,0.8)とします。容量k=2なら位置2と4を、元の位置関係を保持して計算します。選んだ位置にはブロックの寄与を戻し、ほかの位置は更新を受けずに通過します。
+
+<Arch33Matrix corner="層の役割" columns={["位置1","位置2","位置3","位置4"]} rows={["Routerの得点","重い枝に入る？","後の層へ渡すもの"]} cells={[["0.2","0.9","0.4","0.8"],["通過","計算","通過","計算"],["元の状態","更新済み","元の状態","更新済み"]]} emphasis={[[1,3],[1,3],[1,3]]} caption="選ばれる位置が入力で変わっても、この層で処理する位置数は2に固定できる。" />
+
+元の4×dから選んだ2×dにAttentionとMLPをかけられます。正方形のスコア表だけを数えれば4×4から2×2になります。実際には因果マスクやRouter、並べ替え、通常どおり全Tokenを扱う層もあるので、ネットワーク全体の計算が一律4分の1にはなりません。選択された位置ではルーティングの重みをブロック出力に掛けるため、言語モデリングの損失からRouterのスコアにも信号を返せます。
+
+## なぜ生成時には訓練と同じtop-kを呼べないのか
+
+1語目の得点0.7、容量1を考えてみましょう。次の語が0.3なら1語目は選ばれ、0.9なら選ばれません。未来の語の値で現在の選択が変わります。Attentionの未来列をマスクしても、選択自体に未来が入る問題は解決できません。
+
+<Formula tex={String.raw`\text{参加ラベル}_t=\mathbf 1[t\ \text{が系列内の上位}\ k\ \text{に入る}]`} />
+
+原典は、全系列がある訓練時に得たこの二値ラベルから、その位置で既に得られる表現だけを使って参加を予測する方法を試しました。Routerへの補助損失と、勾配を切った入力を受ける別の小さな予測器という二案です。後者では主モデルの重みに補助課題の勾配を流さずに、生成時に必要な選択を学べます。
+
+## 同じ予算で、どこまで進めるのか
+
+Fig. 3の探索では長さ2,048に対してk=256、すなわちルーティング対象層では12.5%のTokenを処理し、そうした層を交互に置く設定が有力でした。著者は等FLOP学習でのモデル比較と、学習後に1ステップを進める速度を分けて評価しています。ある位置がその層を迂回すると、直後の自分の予測だけでなく、その層で後ろの位置が参照できるK/Vにも影響します。「簡単な語だけを機械的に飛ばす」のが学習される、と決め付けることはできません。

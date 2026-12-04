@@ -21,6 +21,7 @@ sources: [{"title":"Ring Attention with Blockwise Transformers for Near-Infinite
 
 import Formula from "../../components/articles/Formula.astro";
 import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+import Arch33Ring from "../../components/articles/Arch33Ring.astro";
 
 ## 一つの長い文書を複数の装置で読む
 
@@ -37,6 +38,8 @@ FlashAttentionでT×Tの表を保存しなくても、Q/K/VやFFNの途中状態
 | 完成 | 出力0–1 | 出力2–3 |
 
 表は双方向の例。因果Attentionでは未来ブロックを除外します。各ブロックで独立に正規化して平均すると本来のAttentionになりません。行ごとの最大値・指数和・Value加重和を更新し、全ブロックで共通の分母に合わせます。ブロックを送っている時間に別ブロックの計算を進め、FFNも分割処理します。
+
+<Arch33Ring />
 
 <Arch33Matrix corner="自分のQuery" columns={["時刻0","時刻1","時刻2"]} rows={["GPU A · Q₀","GPU B · Q₁","GPU C · Q₂"]} cells={[["KV₀","KV₂","KV₁"],["KV₁","KV₀","KV₂"],["KV₂","KV₁","KV₀"]]} emphasis={[[0],[1],[2]]} caption="3台で自己Attentionを計算する通信時刻表。太枠のKV₀は A→B→C と動く。各行のQueryと部分結果は同じGPUに留まる。" />
 
