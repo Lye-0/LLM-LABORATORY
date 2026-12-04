@@ -17,7 +17,7 @@ const lines = [
           stroke-dasharray={difference === 1 ? undefined : '3 4'} />)}
     </g>
     <g fill="currentColor" font-size="12">
-      <text x="8" y="15">成分2</text><text x="226" y="214">成分1</text>
+      <text x="8" y="15">成分2</text><text x="138" y="223" text-anchor="middle">成分1</text>
       {[0, 1, 2, 3, 4].map(tick => <text x={x(tick)} y="201" text-anchor="middle">{tick}</text>)}
       {[1, 2, 3].map(tick => <text x="30" y={y(tick) + 4} text-anchor="end">{tick}</text>)}
       <text x="202" y="25">差 0</text><text x="241" y="44">差 1</text><text x="241" y="92">差 2</text>
