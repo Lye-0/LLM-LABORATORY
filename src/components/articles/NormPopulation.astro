@@ -1,0 +1,19 @@
+---
+interface Props { method: 'batch' | 'group' }
+const {method}=Astro.props;
+const values=[[1,3,7,9],[-3,1,3,11]];
+---
+<figure>
+  <table><thead><tr><th scope="col">入力例</th>{['A','B','C','D'].map(name=><th scope="col">{name}</th>)}</tr></thead>
+    <tbody>{values.map((row,i)=><tr><th scope="row">例{i+1}</th>{row.map((value,j)=>{
+      const used=method==='batch' ? j===0 : i===0 && j<2;
+      return <td class:list={[{used}]}>{value}{used && <span aria-label="集計に含む"> ●</span>}</td>;
+    })}</tr>)}</tbody>
+  </table>
+  <figcaption>{method==='batch'?'例1・特徴Aの基準は同じ列の1と−3です。例2の入力を替えると、例1に使う平均と分散も変わります。':'例1・特徴Aの基準は同じ例のAとBです。二つで一組にすると、特徴C・Dは独立した基準を持ちます。'}</figcaption>
+</figure>
+<style>
+  table{width:100%;max-width:28rem;border-collapse:collapse}
+  td,th{padding:.3rem;text-align:center;border:1px solid var(--line)}
+  .used{font-weight:bold;color:var(--accent);background:var(--surface)}
+</style>

@@ -1,0 +1,49 @@
+---
+uid: paper:groupnorm-without-batch
+kind: paper
+title: GPUに画像を2枚しか載せられないとき、どの特徴を一緒に正規化するか
+description: 同じ画像のチャネルをグループに分ける方法を、BatchNormと同じ入力行列で追い、GPU当たりの画像数を変えた実験を読み解く。
+domains: [normalization, architectures, systems]
+aliases: [Group Normalization, GroupNorm, GN, グループ正規化]
+year: 2018
+originalTitle: Group Normalization
+authors: Yuxin Wu, Kaiming He
+version: ECCV 2018掲載版
+identifiers: ['arxiv:1803.08494']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://www.ecva.net/papers/eccv_2018/papers_ECCV/papers/Yuxin_Wu_Group_Normalization_ECCV_2018_paper.pdf'}
+status: published
+experiment: not-run
+prerequisites: ['paper:batch-normalization-population']
+related: [{id: 'paper:layernorm', reason: '一つの例で統計に含める範囲を変えた場合を比較する'}]
+sources: [{title: 'Group Normalization', url: 'https://www.ecva.net/papers/eccv_2018/papers_ECCV/papers/Yuxin_Wu_Group_Normalization_ECCV_2018_paper.pdf', locator: '§3・図2の正規化軸、§4.1・表2のバッチサイズ実験'}]
+---
+import NormPopulation from '../../components/articles/NormPopulation.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きな画像を扱うと、一回に載る枚数が少なくなる
+
+BatchNormは一つのチャネルの基準を、別々の画像にまたがって推定します。検出やセグメンテーションで大きな特徴マップが必要になると、GPUに載る画像の数を減らすことがあります。GroupNormは、同じ画像の中にある複数のチャネルと空間位置から基準を求めるため、訓練中も別の画像の参加を必要としません。
+
+<NormPopulation method="group" />
+
+図では空間位置を一つに省略し、A・BとC・Dの二組に分けます。例1のA・Bは (1,3)、平均2、分散1。C・Dは (7,9)、平均8、分散1です。倍率1、バイアス0、εを省けば、出力は (−1,1,−1,1)。例2のAをどれだけ変えても例1のこの結果は保たれます。反対にAとCを同じ組に替えれば、同じ入力でも物差しが変わります。
+
+## 組数を変えると、どの軸を使う？
+
+画像Tensorの形を [N,C,H,W] とし、チャネルをG組に等分します。一つの平均・分散の計算に参加する数は次の通りです。
+
+<Formula tex={String.raw`M=(C/G)HW,\qquad \mu_{n,g}=\frac1M\sum_{c\in g}\sum_{h,w}x_{n,c,h,w}`} />
+
+G＝1ならその画像の全チャネル・全空間を使い、G＝Cなら各チャネルの空間位置だけを使います。CがGで割り切れることが必要です。図のようにH＝W＝1で各チャネルを単独の組にすると、集団に値が一つしかなく分散は0になるので、実際にどれだけの値が一組に入るかも確認します。言語モデルの各TokenにLayerNormを掛ける際は系列軸を混ぜないため、形だけから同じ演算だとは決められません。
+
+## 2枚と32枚では結論がどう違う？
+
+著者の表2はImageNetのResNet-50でGPU当たりの画像数を変えた検証誤り率です。数値は小さいほど良い値です。
+
+| 画像数／GPU | BatchNorm | GroupNorm |
+|---|---:|---:|
+| 32 | 23.6% | 24.1% |
+| 8 | 24.8% | 24.0% |
+| 2 | 34.7% | 24.1% |
+
+2枚では差は10.6**ポイント**、32枚ではBatchNormが0.5ポイント低い結果です。研究が示した利点は、この設定で小さいバッチへ切り替えたときの安定性です。チャンネル分割を増やすだけで常に精度が上がるとは言えません。また、1台あたりのバッチと全GPU合計は異なり、GPU間で統計を集約する方式は別の通信条件で比較する必要があります。

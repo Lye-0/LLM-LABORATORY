@@ -1,0 +1,46 @@
+---
+uid: technology:fold-fixed-normalization
+kind: technology
+title: 推論時のBatchNormを、直前のLinearの重みとバイアスにまとめる
+description: 固定した統計を使う二段の計算を、出力ごとに重みの行を伸縮する一段の計算へ書き換える。
+domains: [inference, normalization, systems]
+aliases: [BatchNorm folding, BatchNorm fusion, BN folding, affine folding]
+status: published
+prerequisites: ['paper:batch-normalization-population', 'lesson:linear']
+related: [{id: 'paper:powernorm-running-moments', reason: '訓練中に更新する統計と、推論用に固定する統計を区別する'}]
+sources: [{title: 'Batch Normalization', url: 'https://proceedings.mlr.press/v37/ioffe15.pdf', locator: '§3.1・Algorithm 2の推論時の線形変換'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二つの計算で同じ行を二度読んでいる
+
+Linearの出力をh＝Wx＋bとします。推論用のBatchNormは、特徴ごとに決まった平均μを引き、決まった標準偏差で割り、倍率γとバイアスβを適用します。分母に入るεも含めて一つの係数aを先に求めると、どの入力に対しても同じ係数を使えます。
+
+<Formula tex={String.raw`a_j=\frac{\gamma_j}{\sqrt{v_j+\epsilon}},\qquad y_j=a_j\,(W_{j,:}x+b_j-\mu_j)+\beta_j`} />
+<Formula tex={String.raw`W'_{j,:}=a_j W_{j,:},\qquad b'_j=a_j(b_j-\mu_j)+\beta_j`} />
+
+jは**出力**の番号です。Wの形が [出力幅, 入力幅] なら、列ではなく行ごとに掛けます。バイアスのないLinearなら元のbを0として計算できますが、まとめた後のバイアスまで0になるとは限りません。
+
+<EvaluationMarks axes={['元の重み行・バイアス','BNの係数・平均・β','新しい重み行・バイアス']} rows={[
+  {label:'出力0',cells:['(1,2) と 1','a=1, μ=1, β=0','(1,2) と 0']},
+  {label:'出力1',cells:['(−1,1) と 0','a=0.5, μ=−3, β=1',{text:'(−0.5,0.5) と 2.5',focus:true}]}
+]} caption="教育用の値。入力 (2,1) は元のLinearで (5,−1)、BNを通って (4,2)。まとめたLinearでも最初から (4,2) を出します。" />
+
+```python
+import torch
+
+W = torch.tensor([[1., 2.], [-1., 1.]])
+b = torch.tensor([1., 0.])
+x = torch.tensor([2., 1.])
+mu = torch.tensor([1., -3.])
+a = torch.tensor([1., 0.5])  # γ / sqrt(保存した分散 + ε)
+beta = torch.tensor([0., 1.])
+separate = a * (W @ x + b - mu) + beta
+folded = (a[:, None] * W) @ x + a * (b - mu) + beta
+torch.testing.assert_close(folded, separate)
+```
+
+## 重みを置き換えてよい条件
+
+訓練時にバッチから統計を更新する場合や、LayerNormが今の入力から分母を作る場合には、全入力に共通のaを先に固定できません。間にReLUが挟まる場合も、この二段の展開をそのまま使えません。さらに同じLinear出力を残差など別の枝が使っているときは、その枝が必要とする正規化前の値も保つ必要があります。変換後に同じ入力で両出力を照合し、実行時間は対象の実装で別に測ります。
