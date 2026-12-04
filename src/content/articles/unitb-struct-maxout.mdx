@@ -3,7 +3,7 @@ uid: paper:unitb-struct-maxout
 kind: paper
 title: Maxoutは入力ごとにどの線形写像を選び、その枝にどの勾配を渡すか
 description: 2本の直線の上側包絡線を作り、ReLUが特殊例になることと、分岐数の費用を調べる。
-domains: [architectures, representations]
+domains: [mlp, architectures]
 aliases: ["maxout"]
 year: 2013
 originalTitle: "Maxout Networks"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:1302.4389']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
 related: [{"id":"paper:unitb-struct-gelu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Maxout Networks","url":"https://arxiv.org/pdf/1302.4389v4","locator":"§2–5、dropoutとの組合せ、画像分類ベンチマーク"}]
 ---

@@ -3,7 +3,7 @@ uid: paper:unitb-struct-swish
 kind: paper
 title: Swishのβは何を変え、SiLUとSwiGLUはどこで分かれるか
 description: 一つの成分を自分自身でゲートする式と、MLPの別の枝を掛ける式を数値で分ける。
-domains: [architectures, representations]
+domains: [mlp, architectures]
 aliases: ["swish"]
 year: 2017
 originalTitle: "Searching for Activation Functions"
@@ -13,7 +13,7 @@ publication: {"type":"プレプリント","review":"査読状況未確認","evid
 identifiers: ['arxiv:1710.05941']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
 related: [{"id":"paper:unitb-struct-gelu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Searching for Activation Functions","url":"https://arxiv.org/pdf/1710.05941v2","locator":"§2–5、探索空間・CIFAR/ImageNet、βの扱い"}]
 ---

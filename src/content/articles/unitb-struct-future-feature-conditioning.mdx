@@ -3,10 +3,10 @@ uid: technology:unitb-struct-future-feature-conditioning
 kind: technology
 title: 次の特徴を予測するとき、既に選んだTokenを条件に含める理由
 description: 同一の現状態から二つの次状態が生じる例を使い、分岐の平均を予測した場合の誤差を測る。
-domains: [inference, systems]
+domains: [inference, representations]
 aliases: ["feature autoregression","teacher feature prediction","conditional feature"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:logits', 'paper:speculative']
 related: [{"id":"paper:unitb-struct-eagle","reason":"一歩ずらした語の埋め込みを使う理由を読む"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2401.15077","locator":"§3、Fig. 3"}]
 ---

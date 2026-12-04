@@ -3,7 +3,7 @@ uid: paper:unitb-struct-indexcache
 kind: paper
 title: IndexCacheは疎Attentionの層間で何を再利用するか
 description: 同じ候補番号を異なる層が読む場合に、Key・ValueやSoftmaxの値まで共有されるわけではないことを計算する。
-domains: [attention, systems]
+domains: [inference, attention, systems]
 aliases: ["indexcache"]
 year: 2026
 originalTitle: "IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse"
@@ -13,7 +13,7 @@ publication: {"type":"プレプリント","review":"査読状況未確認","evid
 identifiers: ['arxiv:2603.12201']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-quest","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
 sources: [{"title":"IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse","url":"https://arxiv.org/pdf/2603.12201v1","locator":"§3–4、Full/Shared layers、貪欲な配置探索とmulti-layer distillation"}]
 ---

@@ -3,9 +3,9 @@ uid: comparison:unitb-struct-mlp-gates-and-sparsity
 kind: comparison
 title: SiLUをReLUに替える、ゲート枝を変える、微小な活性を省く操作はどこが違うか
 description: 同じgate・up・downで、計算式を変える場合と、小さな値を推論時に近似する場合を比較する。
-domains: [architectures, systems]
+domains: [mlp, inference, systems]
 aliases: [SwiGLU, ReLU, activation sparsity, TEAL]
-prerequisites: ['lesson:model-editing']
+prerequisites: ['lesson:model-editing', 'lesson:linear']
 related: [{id: 'paper:swiglu', reason: 'ゲート型FFNの原論文を読む'}, {id: 'paper:unitb-struct-swish', reason: '一変数のSiLUの値を確かめる'}, {id: 'paper:unitb-struct-relu-strikes-back', reason: '交換後にモデル全体を訓練する例を見る'}, {id: 'paper:unitb-struct-teal', reason: '訓練せず低振幅の活性を省く方法を見る'}]
 status: published
 sources:

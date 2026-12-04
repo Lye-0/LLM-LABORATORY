@@ -3,7 +3,7 @@ uid: paper:unitb-struct-branchnorm
 kind: paper
 title: BranchNormは訓練の初期だけ新しい枝の音量を絞ると何が変わるか
 description: 学習率のwarm-upと枝のForward倍率を分け、Post-LNで残差を足す前の値と勾配を追う。
-domains: [normalization, architectures]
+domains: [normalization, optimization, architectures]
 aliases: ["branchnorm"]
 year: 2023
 originalTitle: "BranchNorm: Robustly Scaling Extremely Deep Transformers"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2305.02790']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
 related: [{"id":"paper:unitb-struct-deepnorm","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"BranchNorm: Robustly Scaling Extremely Deep Transformers","url":"https://arxiv.org/pdf/2305.02790v1","locator":"§3.2 式7–8、機械翻訳実験、DeepNormとの比較"}]
 ---

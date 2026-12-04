@@ -3,10 +3,10 @@ uid: technology:unitb-struct-pre-rope-key-rank
 kind: technology
 title: RoPEを掛ける前後で、Key行列のrankは同じか
 description: 同じKeyを二位置で別の角度に回し、圧縮する側と復元して回す側の順番を確かめる。
-domains: [attention, systems]
+domains: [position, inference, representations]
 aliases: ["pre-RoPE Key","low-rank KV cache","row-wise rotation"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:position', 'lesson:linear']
 related: [{"id":"paper:unitb-struct-shadowkv","reason":"生成時のKey復元と位置回転を確認する"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2410.21465v3","locator":"§3、pre-RoPE Keyの低ランク性と復元"}]
 ---

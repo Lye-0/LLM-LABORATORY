@@ -2,7 +2,7 @@ import type { ResearchMap } from './research-atlas';
 
 export const structureAtlas: ResearchMap[] = [
   {
-    slug: 'mlp-gates-and-sparse-execution', domain: 'architectures',
+    slug: 'mlp-gates-and-sparse-execution', domain: 'mlp',
     title: 'MLPのゲートを変える研究と、発火しない成分を省く研究',
     question: 'ゼロは活性関数の定義で生じたか、推論時にしきい値で作ったか。その後に省ける重みはどれか。',
     edges: [
@@ -81,6 +81,18 @@ export const structureAtlas: ResearchMap[] = [
         explanation: '同じブロックの一角だけに大きいスコアがあるとき、MoBAの平均Keyでは他のKeyに薄められることがある。XAttentionは逆対角に取った点で重要度を推定するので、大きい一点が探査位置に含まれるかが効く。比較するのは候補を選ぶ観測法で、両論文を同条件の速度競争として扱うものではない。',
         evidence: 'https://arxiv.org/pdf/2503.16428v1',
       },
+    ],
+  },
+  {
+    slug: 'ffn-knowledge-editing',
+    domain: 'interpretability',
+    title: 'FFNで記憶を読む操作から、書き換える操作へ',
+    question: 'ニューロンに対応する重みを観察し、新しい値を書き、保ちたい方向へ波及するかを追う。',
+    edges: [
+      {from:'unitb-struct-ffn-key-value',to:'eval-rome',relation:'引用',explanation:'ROMEはFFNを連想記憶として見る研究を参照し、選んだ層で新しいキーと値の対応を作る。ある語に似た方向を読む操作から、その重みを実際に変更した後で言い換えにも結果が届くかを測る実験へ移る。',evidence:'https://arxiv.org/abs/2202.05262'},
+      {from:'eval-rome',to:'unitb-struct-emmet',relation:'比較',explanation:'単一のキーへの等式を課すROMEと、複数キーの等式を同時に課すEMMETを比べる。二つのキーが同じなら、一つの決定的な線形層に異なる二つの値を書き込む等式は両立しない。',evidence:'https://arxiv.org/abs/2403.14236'},
+      {from:'eval-memit',to:'unitb-struct-alphaedit',relation:'改良',explanation:'AlphaEditはMEMITを含む編集計算に保存キーの零空間への射影を組み込む。保存方向への更新を抑えたあとも、後続層を経る最終回答が保たれたかを別に測る。',evidence:'https://arxiv.org/abs/2410.02355'},
+      {from:'eval-rome',to:'eval-memit',relation:'改良',explanation:'ROMEの単一編集から、MEMITは複数の要求をまとめ、複数層へ書き込みを配分する。まとめて直す件数と編集する層数を分けてたどる。',evidence:'https://arxiv.org/abs/2210.07229'},
     ],
   },
   {

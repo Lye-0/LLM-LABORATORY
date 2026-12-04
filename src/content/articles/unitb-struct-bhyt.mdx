@@ -3,7 +3,7 @@ uid: paper:unitb-struct-bhyt
 kind: paper
 title: BHyTはtanhへ入る値の大きさをどう制限し、統計計算を一部省くか
 description: 活性が大きいときの勾配、データに応じた尺度、AttentionとFFNの前で違う計算を使う理由を追う。
-domains: [normalization, architectures]
+domains: [normalization, mlp]
 aliases: ["bhyt"]
 year: 2026
 originalTitle: "Bounded Hyperbolic Tangent: A Stable and Efficient Alternative to Pre-Layer Normalization in Large Language Models"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2601.09719']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
 related: [{"id":"paper:unitb-struct-dynamic-tanh","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"Bounded Hyperbolic Tangent: A Stable and Efficient Alternative to Pre-Layer Normalization in Large Language Models","url":"https://arxiv.org/pdf/2601.09719v3","locator":"§3 式3、Algorithm 1、有限深さの分散評価、RMSNorm比較"}]
 ---

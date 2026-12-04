@@ -3,10 +3,10 @@ uid: technology:unitb-struct-tree-depth-position
 kind: technology
 title: 平坦化した候補木で、位置IDとKVの置き場所を区別する
 description: 同じ深さの兄弟へ同じ論理位置を割り当てつつ、別の物理スロットへ保存する例を追う。
-domains: [inference, systems]
+domains: [inference, position]
 aliases: ["tree attention","tree position IDs","branch isolation"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:position', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-specinfer","reason":"候補木を本体が並列検証するときの祖先を確認する"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2305.09781","locator":"§4.1、Tree Attention"}]
 ---

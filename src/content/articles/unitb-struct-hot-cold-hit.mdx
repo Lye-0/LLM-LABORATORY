@@ -3,10 +3,10 @@ uid: technology:unitb-struct-hot-cold-hit
 kind: technology
 title: よく使うニューロンの配置と、今のTokenで必要なニューロンの予測を別々に測る
 description: 発火頻度から常駐させる重みを選び、GPUに載った割合と重要な活性を取り逃した割合を区別する。
-domains: [architectures, representations]
+domains: [systems, mlp, inference]
 aliases: ["hot neuron","activation locality","predictor recall"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-powerinfer","reason":"GPUとCPUへ分けたFFNの実行を見る"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2312.12456","locator":"§3–5、hot/cold分割とニューロン予測"}]
 ---

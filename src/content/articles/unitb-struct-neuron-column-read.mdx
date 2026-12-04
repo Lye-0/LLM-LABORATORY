@@ -3,10 +3,10 @@ uid: technology:unitb-struct-neuron-column-read
 kind: technology
 title: MLPの中間ニューロンを一つ残すと、各Linearのどの軸を使うか
 description: 入力2・中間3・出力2の行列を固定し、gateとupでは行、downでは列が対応することを検算する。
-domains: [architectures, representations]
+domains: [mlp, architectures]
 aliases: ["MLP neuron slice","down projection column","sparse MLP"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
 related: [{"id":"paper:unitb-struct-relu-strikes-back","reason":"活性の厳密な0を利用する実験と対応させる"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2310.04564","locator":"§3、FFNの中間疎性"}]
 ---

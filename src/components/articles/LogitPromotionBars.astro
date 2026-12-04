@@ -1,0 +1,5 @@
+---
+const states=[{n:'元',scores:[1,0],p:[.731,.269]},{n:'更新後',scores:[2,3],p:[.269,.731]}];
+---
+<figure>{states.map(s=><section><strong>{s.n}</strong><div class="bars">{s.p.map((p,i)=><div><span>{i?'B':'A'}・logit {s.scores[i]}</span><div class="track"><b style={`width:${100*p}%`}></b></div><small>{(100*p).toFixed(1)}%</small></div>)}</div></section>)}<figcaption>同じ0〜100%の尺度で各語の確率を表示。Aのlogitが1→2へ増えても、Bの方が大きく増えればAの確率は下がる。</figcaption></figure>
+<style>section{display:grid;grid-template-columns:4rem 1fr;align-items:center;max-width:32rem}.bars>div{display:grid;grid-template-columns:5.5rem 1fr 4rem;align-items:center;gap:.3rem}.track{height:.6rem;border:1px solid var(--line)}b{display:block;height:100%;background:var(--accent)}</style>

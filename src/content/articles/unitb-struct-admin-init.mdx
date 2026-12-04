@@ -3,7 +3,7 @@ uid: paper:unitb-struct-admin-init
 kind: paper
 title: Adminは正規化する前の二つの枝の比を、最初のバッチでどう決めるか
 description: 重みの勾配と、更新した結果としてモデル出力が何ほど動くかを分け、初期化前の測定から倍率を計算する。
-domains: [normalization, architectures]
+domains: [normalization, optimization, architectures]
 aliases: ["admin-init"]
 year: 2020
 originalTitle: "Understanding the Difficulty of Training Transformers"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2004.08249']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
 related: [{"id":"paper:unitb-struct-deepnorm","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"Understanding the Difficulty of Training Transformers","url":"https://arxiv.org/pdf/2004.08249v3","locator":"§3–4、Fig. 4・8、Profiling/Initialization、WMT14"}]
 ---

@@ -3,7 +3,7 @@ uid: paper:unitb-struct-primer
 kind: paper
 title: Primerの効率改善はなぜSquared ReLUだけでは説明できないか
 description: FFNの成分を二乗する場所と、Q/K/Vの射影後に時間方向の畳み込みを入れる場所を区別する。
-domains: [architectures, representations]
+domains: [mlp, attention, architectures]
 aliases: ["primer"]
 year: 2021
 originalTitle: "Primer: Searching for Efficient Transformers for Language Modeling"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2109.08668']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:attention']
 related: [{"id":"paper:unitb-struct-gelu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Primer: Searching for Efficient Transformers for Language Modeling","url":"https://arxiv.org/pdf/2109.08668v2","locator":"§2–4、Fig. 6、Primer-EZ、500MのC4自己回帰LM比較"}]
 ---

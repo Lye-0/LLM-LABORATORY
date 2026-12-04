@@ -3,7 +3,7 @@ uid: paper:unitb-struct-gated-conv
 kind: paper
 title: GLUはなぜ隣接語を読む畳み込みを二つ用意して掛け合わせるか
 description: 内容と通過率を別の投影から作り、因果畳み込みの参照範囲と、SwiGLUの位置ごとの演算を区別する。
-domains: [architectures, representations]
+domains: [mlp, architectures]
 aliases: ["gated-conv"]
 year: 2016
 originalTitle: "Language Modeling with Gated Convolutional Networks"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:1612.08083']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
 related: [{"id":"paper:unitb-struct-swish","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Language Modeling with Gated Convolutional Networks","url":"https://arxiv.org/pdf/1612.08083v3","locator":"§3、gating mechanisms、WikiText-103・Google Billion Word"}]
 ---

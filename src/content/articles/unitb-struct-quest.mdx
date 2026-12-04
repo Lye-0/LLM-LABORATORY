@@ -3,7 +3,7 @@ uid: paper:unitb-struct-quest
 kind: paper
 title: Questは過去のKeyを全部読まずに、次のQueryに関係しそうなページをどう選ぶか
 description: Keyの各成分の上下限から内積の上界を組み立て、本当にその値を出すKeyが存在するかを検査する。
-domains: [attention, systems]
+domains: [inference, attention, systems]
 aliases: ["quest"]
 year: 2024
 originalTitle: "Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2406.10774']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-shadowkv","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
 sources: [{"title":"Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference","url":"https://arxiv.org/pdf/2406.10774v2","locator":"§3–5、ページ上下限、Kernelとend-to-end速度"}]
 ---

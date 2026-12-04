@@ -3,10 +3,10 @@ uid: technology:unita-struct-quantized-logit-margin
 kind: technology
 title: 量子化でスコアが少しずれたとき、どのAttention順位が変わりうるか
 description: 各スコアの最大誤差から順位保存の条件を求め、順位が同じでもValueの加重和は変わることを確かめる。
-domains: [attention, systems]
+domains: [attention, compression, systems]
 aliases: ["attention quantization error","score margin","順位保存"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention', 'lesson:inference-memory']
 related: [{"id":"paper:unita-struct-sageattention","reason":"スコアの共通成分と量子化誤差の違いへ進む"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2410.02367v9","locator":"§3、量子化によるAttentionの精度評価"}]
 ---

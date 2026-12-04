@@ -3,7 +3,7 @@ uid: paper:unitb-struct-dynamic-tanh
 kind: paper
 title: DyTはLayerNormの代わりに、各成分へ何をするのか
 description: 同じ値を含む異なるベクトルを入力し、統計を集めるLayerNormと成分ごとのtanhの違いを確認する。
-domains: [normalization, architectures]
+domains: [normalization, mlp]
 aliases: ["dynamic-tanh"]
 year: 2025
 originalTitle: "Transformers without Normalization"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2503.10622']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
 related: [{"id":"paper:unitb-struct-bhyt","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"Transformers without Normalization","url":"https://arxiv.org/pdf/2503.10622v2","locator":"§3–7、Fig. 1、ViTとLLM、αの初期化比較"}]
 ---

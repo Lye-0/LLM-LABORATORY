@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-emmet
+kind: paper
+title: EMMETは既存の記憶を保つ条件と、新しい対応を満たす条件をどう分けるか
+description: 同じKeyへ矛盾する二つの訂正を与え、等式制約と最小二乗の違いを確かめる。
+domains: [interpretability, mlp, posttraining]
+aliases: ["emmet"]
+year: 2024
+originalTitle: "A Unified Framework for Model Editing"
+authors: "Akshat Gupta, Dev Sajnani, Gopala Anumanchipalli"
+version: "arXiv、参照版 arXiv v5"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2403.14236v5"}
+identifiers: ['arxiv:2403.14236']
+status: published
+experiment: not-run
+prerequisites: ['lesson:model-editing', 'lesson:linear']
+related: [{"id":"paper:unitb-struct-alphaedit","reason":"内部表現の観測、編集操作、その最終評価を比較する"}]
+sources: [{"title":"A Unified Framework for Model Editing","url":"https://arxiv.org/pdf/2403.14236v5","locator":"§3–5、preservation-memorization objective、ROME・MEMITとの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## ROMEが一件、MEMITが多数という違いは目的そのもの？
+
+著者は線形写像Wを古いKeyからValueを読む記憶とみなし、変更したい対応を覚える目的と、古いKeyの出力を保つ目的に分けて整理しました。ROMEは編集対象を厳密な等式で満たす設定、MEMITは新しい対応の誤差もコストに入れる設定として比較できます。EMMETは等式の側を複数件へ一般化します。
+
+<Formula tex={String.raw`\min_{W'}\|(W'-W)K_0\|_F^2\quad\text{s.t.}\quad W'K_E=V_E`} />
+
+K₀は保ちたいKey群、K_Eは編集対象のKeyを列に並べた行列です。幅2から1成分を出す例で、元のW＝(1,2)、古いKey e₁の値1を保ち、新しいKey e₂を5にしたい場合、W′＝(1,5)で両方を満たせます。
+
+| 条件の組 | 等式としての実行可能性 |
+|---|---|
+| e₁→1、e₂→5 | 二つの列を別々に調整できる |
+| 同じe₂→5とe₂→7 | 同一入力へ異なる出力を同時に返せず不可能 |
+
+後者を等重みの二乗誤差で解けば6という妥協点になります。この教育例は正則化の意味を示すもので、実モデルではKey間の近さや条件数も解の安定性に効きます。層をまたいで編集量を分担する戦略と、1層でどんな最適化問題を解くかも別です。
+
+原論文は最大1万件のバッチ編集を扱い、複数の評価でMEMITと近い挙動・限界を報告しました。バッチにできることと、任意の相矛盾する事実を誤差なしに学ばせられることは同じではありません。編集した問いと言い換え・無関係な問いを別々に評価します。

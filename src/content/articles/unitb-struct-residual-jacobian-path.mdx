@@ -3,10 +3,10 @@ uid: technology:unitb-struct-residual-jacobian-path
 kind: technology
 title: 枝の出力が小さくても入力勾配が小さいとは限らない理由
 description: 同じ点で同じ値を返す二つの枝の傾きを変え、残差を重ねたときの勾配を積で追う。
-domains: [normalization, architectures]
+domains: [normalization, optimization]
 aliases: ["residual Jacobian","identity path","signal propagation"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:autograd', 'lesson:scale-training']
 related: [{"id":"paper:unitb-struct-preln-postln","reason":"残差のすぐ後にNormが入るときの勾配経路を読む"}]
 sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v119/xiong20b.html","locator":"§3、初期化時の勾配伝播"}]
 ---

@@ -3,7 +3,7 @@ uid: paper:unitb-struct-highway
 kind: paper
 title: Highway Networkは変換と素通しをどう配分して深いネットを始動させるか
 description: 入力依存のゲートで両経路の比を変え、残差への一律加算やReZeroとの違いを追う。
-domains: [architectures, representations]
+domains: [normalization, mlp, architectures]
 aliases: ["highway"]
 year: 2015
 originalTitle: "Highway Networks"
@@ -13,7 +13,7 @@ publication: {"type":"プレプリント","review":"査読状況未確認","evid
 identifiers: ['arxiv:1505.00387']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
 related: [{"id":"paper:unitb-struct-gated-conv","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Highway Networks","url":"https://arxiv.org/pdf/1505.00387v2","locator":"§2–3、transform/carry gates、深い全結合モデルの最適化"}]
 ---

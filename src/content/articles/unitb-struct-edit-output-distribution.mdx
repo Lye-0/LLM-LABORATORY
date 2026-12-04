@@ -1,0 +1,26 @@
+---
+uid: technology:unitb-struct-edit-output-distribution
+kind: technology
+title: 編集前後で1位が同じでも予測分布はどれだけ変わる？
+description: 保持すべき質問における順位と確率の違いを、三語の分布を使って読み分ける。
+domains: [interpretability, mlp, evaluation]
+aliases: ["edit locality KL","distribution drift"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitb-struct-edit-locality","reason":"局所性を調べる入力の広がりへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2601.17343","locator":"locality の検査対象と指標"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 保存を「答えが同じ」で確認する
+
+修正と関係の薄い質問を与え、編集前後の次Token分布を比べます。候補を3つに限った教育例で前は(.8,.1,.1)、後は(.4,.35,.25)。どちらも1位は候補Aですが、Aを実際にサンプリングする確率は半分です。
+
+<Formula tex={String.raw`D_{\rm KL}(p\Vert q)=.8\ln(2)+.1\ln(.1/.35)+.1\ln(.1/.25)\approx .338\ \mathrm{nat}`} />
+
+各項は編集前にそのTokenを選ぶ確率で重み付けします。後の分布から先の分布へのKLを測ると重みが変わります。全変動距離なら半分の絶対差の合計で、(.4＋.25＋.15)/2＝.4です。
+
+## どの質問で平均したか
+
+無関係な一般質問での平均が小さくても、同一対象の別属性を尋ねたときだけ大きく変わるかもしれません。質問を対象・関係・表現の近さで分け、各群の件数、1位一致率と分布の変化を並べます。一語分の測定から長い生成全体の保持は判断できず、逐次生成の比較も別に必要です。

@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-serac
+kind: paper
+title: SERACは重みを書き換えず、どの質問に編集メモリを効かせるか
+description: 名前や話題が似ていることと、更新した事実の影響範囲に入ることの違いを四つの問いで比べる。
+domains: [external, interpretability]
+aliases: ["serac"]
+year: 2022
+originalTitle: "Memory-Based Model Editing at Scale"
+authors: "Eric Mitchell, Charles Lin, Antoine Bosselut, Christopher D. Manning, Chelsea Finn"
+version: "ICML 2022、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2206.06520v1"}
+identifiers: ['arxiv:2206.06520']
+status: published
+experiment: not-run
+prerequisites: ['lesson:model-editing']
+related: [{"id":"paper:unitb-struct-mend","reason":"内部表現の観測、編集操作、その最終評価を比較する"}]
+sources: [{"title":"Memory-Based Model Editing at Scale","url":"https://arxiv.org/pdf/2206.06520v1","locator":"§3–5、Fig. 2、scope classifier、QA・fact checking・dialogue"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 店の新住所を直すとき、同じ店に関する営業時間まで変える？
+
+訂正例をそのまま保存しても、その答えを返す範囲が分からなければ使えません。SERACは訂正記述を外部メモリへ保存し、新しい入力がその訂正の効く範囲に入るかを判定する補助モデルと、該当時に編集情報を使う反事実モデルを学習します。既存本体に無関係な入力は元の振る舞いを残します。
+
+| 教育用の訂正「青書店の住所は北町」 | 期待する経路 | 理由 |
+|---|---|---|
+| 青書店はどこ？ | 編集情報 | 直接の言い換え |
+| 青書店は南町にある？ | 編集情報 | 新住所と整合するよう真偽を変える |
+| 青書店は何時に開く？ | 元モデル | 店名は同じでも属性が違う |
+| 北町の病院はどこ？ | 元モデル | 語が重なっても訂正とは別件 |
+
+<Formula tex={String.raw`z^*=\arg\max_{z\in\mathcal M}s(x,z),\qquad s(x,z):\text{その編集の適用範囲に入る度合い}`} />
+
+メモリから何を取り出すかと、それを適用して答えを作れるかは別の問題です。類似検索だけでは、3行目のように近いのに触ってはいけない例や、2行目のように答えの形式が異なる対象例に対応しにくくなります。SERACの対象は単なる同一文字列の辞書置換ではありません。
+
+原論文は質問応答、事実検証、対話生成で複数の編集と難しい範囲内・範囲外の入力を評価しました。編集をメモリから取り除ける構造でも、互いに矛盾したメモリや複数の事実を組み合わせる問いで正しく推論できる保証はありません。ベースモデル自体の重み更新で何件の事実を上書きできるかを測る論文とは、保存場所も失敗原因も違います。

@@ -3,7 +3,7 @@ uid: paper:unitb-struct-powerinfer
 kind: paper
 title: PowerInferはよく働くニューロンだけGPUへ置き、残りをどう計算するか
 description: 活性頻度と入力ごとの必要性を分け、CPUとGPUの部分出力が合流する位置を確認する。
-domains: [architectures, representations]
+domains: [systems, mlp, inference]
 aliases: ["powerinfer"]
 year: 2023
 originalTitle: "PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2312.12456']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-dejavu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU","url":"https://arxiv.org/pdf/2312.12456v2","locator":"§3–6、hot/cold split、予測器、consumer GPU評価"}]
 ---

@@ -3,7 +3,7 @@ uid: paper:unita-struct-sageattention2
 kind: paper
 title: SageAttention2ではQueryまで平滑化すると、どの補正項を戻す必要があるか
 description: Keyだけを中心化するときとの非対称性を、2位置のスコアの差で確かめる。
-domains: [attention, systems]
+domains: [attention, compression, systems]
 aliases: ["sageattention2"]
 year: 2024
 originalTitle: "SageAttention2: Efficient Attention with Thorough Outlier Smoothing and Per-thread INT4 Quantization"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2411.10958']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention', 'lesson:inference-memory']
 related: [{"id":"paper:unita-struct-sageattention","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
 sources: [{"title":"SageAttention2: Efficient Attention with Thorough Outlier Smoothing and Per-thread INT4 Quantization","url":"https://arxiv.org/pdf/2411.10958v7","locator":"§3–4、Q/Kのsmoothing、per-thread INT4、FP8と2段累積"}]
 ---

@@ -3,7 +3,7 @@ uid: paper:unitb-struct-fixup
 kind: paper
 title: Fixupは正規化を外すために、なぜ残差枝の最後だけゼロから始めるか
 description: 二層枝で最後の重みと前の重みに最初に届く勾配を分け、深さ依存の初期スケールを読む。
-domains: [normalization, architectures]
+domains: [normalization, optimization, architectures]
 aliases: ["fixup"]
 year: 2019
 originalTitle: "Fixup Initialization: Residual Learning Without Normalization"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:1901.09321']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
 related: [{"id":"paper:unitb-struct-rezero","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"Fixup Initialization: Residual Learning Without Normalization","url":"https://arxiv.org/pdf/1901.09321v2","locator":"§3、Fixup rules、§4、CIFAR-10 10,000層の1 epoch制約"}]
 ---

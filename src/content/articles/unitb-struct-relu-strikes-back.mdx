@@ -3,7 +3,7 @@ uid: paper:unitb-struct-relu-strikes-back
 kind: paper
 title: ReLUへの交換でMLPに正確なゼロが現れると、どの行・列が不要になるか
 description: 学習済みモデルの活性を一層だけ変えた観察と、モデル全体を再調整して疎推論を成立させる研究を区別する。
-domains: [architectures, representations]
+domains: [mlp, inference, systems]
 aliases: ["relu-strikes-back"]
 year: 2023
 originalTitle: "ReLU Strikes Back: Exploiting Activation Sparsity in Large Language Models"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2310.04564']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:model-editing', 'lesson:linear']
 related: [{"id":"paper:unitb-struct-teal","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"ReLU Strikes Back: Exploiting Activation Sparsity in Large Language Models","url":"https://arxiv.org/pdf/2310.04564v1","locator":"§3–5、Fig. 3、二段階のreluficationと継続事前学習"}]
 ---

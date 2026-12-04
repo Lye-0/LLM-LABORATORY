@@ -3,7 +3,7 @@ uid: paper:unita-struct-mdl-probing
 kind: paper
 title: MDL Probeは正答数が同じ二つの表現をどう見分けるか
 description: 教師ラベルを伝えるビット数を、最初の一様符号と予測による符号に分けて計算する。
-domains: [interpretability]
+domains: [interpretability, evaluation, representations]
 aliases: ["Information-Theoretic Probing with Minimum Description Length"]
 year: 2020
 originalTitle: "Information-Theoretic Probing with Minimum Description Length"
@@ -13,7 +13,7 @@ version: "EMNLP 2020掲載版"
 publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.14/"}
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:logits']
 related: [{"id":"paper:unita-struct-probe-controls","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
 sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/2020.emnlp-main.14.pdf","locator":"§2のvariational/online coding、§3 Table 1"}]
 ---

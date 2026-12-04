@@ -3,7 +3,7 @@ uid: paper:unitb-struct-gelu
 kind: paper
 title: GELUでは負の入力を全部0にせず、どのくらい残すか
 description: 標準正規分布の累積確率をゲートに使い、入力・出力・勾配の三つを数値で追う。
-domains: [architectures, representations]
+domains: [mlp, architectures]
 aliases: ["gelu"]
 year: 2016
 originalTitle: "Gaussian Error Linear Units (GELUs)"
@@ -13,7 +13,7 @@ publication: {"type":"プレプリント","review":"査読状況未確認","evid
 identifiers: ['arxiv:1606.08415']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
 related: [{"id":"paper:unitb-struct-swish","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Gaussian Error Linear Units (GELUs)","url":"https://arxiv.org/pdf/1606.08415v5","locator":"§2、Fig. 1、近似式、画像・言語・音声での活性化比較"}]
 ---

@@ -13,6 +13,7 @@ import OutlierProduct from './articles/OutlierProduct.astro';
 import OnlineSoftmax from './articles/OnlineSoftmax.astro';
 import ResidualNormRoutes from './articles/ResidualNormRoutes.astro';
 import MlpDownColumns from './articles/MlpDownColumns.astro';
+import EditProjectionPlane from './articles/EditProjectionPlane.astro';
 import LoraPaths from './articles/LoraPaths.astro';
 import XposEnvelope from './articles/XposEnvelope.astro';
 import BigBirdMasks from './articles/BigBirdMasks.astro';
@@ -29,6 +30,7 @@ import SignalScale from './articles/SignalScale.astro';
 import AttentionSupport from './articles/AttentionSupport.astro';
 
 const illustrations = {
+  'ffn-knowledge-editing': [EditProjectionPlane,'保存したいキーに沿った修正量だけを落とす','/papers/unitb-struct-alphaedit/'],
   'score-to-probability': [AttentionSupport,'同じスコアで確率が正になる範囲を読む','/papers/adaptive-entmax-head/'],
   'mlp-gates-and-sparse-execution': [MlpDownColumns,'中間活性が0のときに省けるdown投影の列','/reference/compare/methods/unitb-struct-mlp-gates-and-sparsity/'],
   'residual-branch-control': [ResidualNormRoutes,'合流の前後で正規化の対象が変わる','/reference/compare/methods/unitb-struct-residual-controls/'],

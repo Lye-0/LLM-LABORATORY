@@ -3,10 +3,10 @@ uid: technology:unitb-struct-layer-index-reuse-error
 kind: technology
 title: 隣の層で同じ索引を借りるとき、集合一致率だけで誤差を読めるか
 description: 候補のJaccard係数が同じ二条件で、外れたValueと残る重みが出力差をどう変えるかを比べる。
-domains: [attention, systems]
+domains: [inference, attention, systems]
 aliases: ["shared top-k indices","cross-layer reuse","Jaccard similarity"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-indexcache","reason":"層間の候補共有を訓練なし・蒸留ありで比べる"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2603.12201v1","locator":"§2–4、indexerの類似度と共有方針"}]
 ---

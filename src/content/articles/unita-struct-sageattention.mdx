@@ -3,7 +3,7 @@ uid: paper:unita-struct-sageattention
 kind: paper
 title: SageAttentionはなぜKeyの共通成分を引いてからINT8にするか
 description: 各行のスコアから同じ定数が消える数値例を使い、正規化で消える分と量子化誤差を区別する。
-domains: [attention, systems]
+domains: [attention, compression, systems]
 aliases: ["sageattention"]
 year: 2024
 originalTitle: "SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2410.02367']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention', 'lesson:inference-memory']
 related: [{"id":"paper:unita-struct-sageattention2","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
 sources: [{"title":"SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration","url":"https://arxiv.org/pdf/2410.02367v9","locator":"§3–4、Key smoothing、QKのINT8、PVの精度とkernel比較"}]
 ---

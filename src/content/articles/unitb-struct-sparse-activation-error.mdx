@@ -3,10 +3,10 @@ uid: technology:unitb-struct-sparse-activation-error
 kind: technology
 title: 同じ活性疎率でもdown投影の誤差が違う理由を列の寄与で測る
 description: 閾値以下の2成分を落とし、値・重み列・符号が近似出力に与える影響を比較する。
-domains: [architectures, representations]
+domains: [mlp, inference, systems]
 aliases: ["activation pruning error","column norm bound","threshold sparsification"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:model-editing', 'lesson:linear']
 related: [{"id":"paper:unitb-struct-teal","reason":"活性しきい値で実際の重み読出しを省く方法へ進む"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2408.14690","locator":"§3、magnitude pruning"}]
 ---

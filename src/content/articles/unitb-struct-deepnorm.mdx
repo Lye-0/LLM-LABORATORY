@@ -3,7 +3,7 @@ uid: paper:unitb-struct-deepnorm
 kind: paper
 title: DeepNormは足す側と素通し側のどちらを拡大し、どの重みを小さく初期化するか
 description: Post-LNの足し算へ戻り、層の深さで決める二つの係数を同じ記号に混同せず計算する。
-domains: [normalization, architectures]
+domains: [normalization, optimization, architectures]
 aliases: ["deepnorm"]
 year: 2022
 originalTitle: "DeepNet: Scaling Transformers to 1,000 Layers"
@@ -13,7 +13,7 @@ publication: {"type":"学術誌論文","review":"査読掲載を確認","evidenc
 identifiers: ['arxiv:2203.00555']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
 related: [{"id":"paper:unitb-struct-branchnorm","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"DeepNet: Scaling Transformers to 1,000 Layers","url":"https://arxiv.org/pdf/2203.00555v1","locator":"§3、Table 1、1,000層と200層翻訳モデルの比較"}]
 ---

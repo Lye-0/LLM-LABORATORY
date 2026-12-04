@@ -3,7 +3,7 @@ uid: paper:unitb-struct-dejavu
 kind: paper
 title: Deja Vuで「使わないニューロン」を計算する前に予測する理由
 description: 文脈で変わる疎な集合、予測器の費用、重みの読出しを4成分の例で分ける。
-domains: [architectures, representations]
+domains: [systems, mlp, inference]
 aliases: ["dejavu"]
 year: 2023
 originalTitle: "Deja Vu: Contextual Sparsity for Efficient LLMs at Inference Time"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2310.17157']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-powerinfer","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Deja Vu: Contextual Sparsity for Efficient LLMs at Inference Time","url":"https://arxiv.org/pdf/2310.17157v1","locator":"§3–5、contextual sparsity、asynchronous lookahead、OPT-175B評価"}]
 ---

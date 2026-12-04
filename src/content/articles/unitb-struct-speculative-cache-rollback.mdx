@@ -3,10 +3,10 @@ uid: technology:unitb-struct-speculative-cache-rollback
 kind: technology
 title: 下書きが途中で外れたら、どのKVを次の生成へ渡せるか
 description: 採用語・補正語・棄却した後続を分け、補正語をまだForwardしていない時点の有効長を数える。
-domains: [inference, systems]
+domains: [inference, position]
 aliases: ["KV rollback","speculative cache","cache valid length"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:position', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-specinfer","reason":"複数の候補枝のうち確定した履歴へ残るKVを考える"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2305.09781","locator":"§4、検証木とtoken commit"}]
 ---

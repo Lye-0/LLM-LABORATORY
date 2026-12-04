@@ -3,10 +3,10 @@ uid: technology:unitb-struct-head-scale-placement
 kind: technology
 title: Headの出力倍率と、Attentionスコアの温度はどう違うか
 description: 同じ二位置を読むHeadで、Softmaxの前とValueの集約後に2倍を掛けた差を計算する。
-domains: [normalization, architectures]
+domains: [attention, normalization]
 aliases: ["head output scaling","attention temperature","head gain"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention-heads', 'lesson:scale-training']
 related: [{"id":"paper:unitb-struct-normformer","reason":"Head別の学習倍率が多頭出力のどこに入るかを見る"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2110.09456","locator":"§2.1、Scaling Attention Heads"}]
 ---

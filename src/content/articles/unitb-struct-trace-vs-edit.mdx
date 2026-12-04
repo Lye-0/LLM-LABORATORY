@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-trace-vs-edit
+kind: paper
+title: Causal Tracingで活動が見つかった層は、そのまま最善の編集層なのか
+description: 中間状態を元に戻す介入と重みを変える介入の入力・期間・評価値を比べる。
+domains: [evaluation, interpretability]
+aliases: ["trace-vs-edit"]
+year: 2023
+originalTitle: "Does Localization Inform Editing? Surprising Differences in Causality-Based Localization vs. Knowledge Editing in Language Models"
+authors: "Peter Hase, Mohit Bansal, Been Kim, Asma Ghandeharioun"
+version: "NeurIPS 2023、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2301.04213v2"}
+identifiers: ['arxiv:2301.04213']
+status: published
+experiment: not-run
+prerequisites: ['lesson:model-editing', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-factual-recall-route","reason":"内部表現の観測、編集操作、その最終評価を比較する"}]
+sources: [{"title":"Does Localization Inform Editing? Surprising Differences in Causality-Based Localization vs. Knowledge Editing in Language Models","url":"https://arxiv.org/pdf/2301.04213v2","locator":"§3–5、Table 1、ROMEの層選択とtracingの説明率"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一度止まった情報を取り戻す場所と、今後の回答を変えられる場所
+
+ノイズを入れた一文に対して途中の活性を正しい状態へ戻し、正答確率が回復するかを見るのが一つの局在実験です。これに対してモデル編集は、重みの一部を持続的に変え、多数の言い換えにも新しい答えを出させようとします。原論文は前者の観測値から後者に適した層を選べるか直接検証しました。
+
+| 対照 | 活性の復元 | 重みの編集 |
+|---|---|---|
+| 替えるもの | 特定例・位置の中間ベクトル | 複数の入力で共有するパラメータ |
+| 主な測定 | 破損した例の元答えの回復 | 新事実の適用と元の他の回答の保持 |
+
+たとえばh₂＝2h₁、出力＝h₂という単純な連鎖では、h₁が壊れてもh₂を元に戻せば答えは回復します。出力を新しい値へ変えたい場合は、前段の写像を変えても後段の倍率を変えても応答を動かせます。復元できたという一事から、変更時に他例へ及ぶ影響まで決まりません。
+
+<Formula tex={String.raw`\Delta_{\rm restore}=p(y\mid\text{破損＋活性復元})-p(y\mid\text{破損}),\quad \Delta_{\rm rewrite}:\text{編集後の新しい答えで評価}`} />
+
+原論文Table 1のROMEのrewrite scoreでは、編集層の番号で説明する回帰のR²が.947、tracing効果だけなら.016、両者を入れて.948でした。これはその課題・モデルでの分散説明率で、編集成功率94.8%という意味ではありません。著者は消去・増幅など別の編集も比較し、課題によって関連が異なることを調べています。どんな局在法にも価値がないという結果でなく、測定の種類に合わせて何を予測したいかを先に決める必要があります。

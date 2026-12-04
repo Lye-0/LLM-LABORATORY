@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-factual-recall-route
+kind: paper
+title: 事実の答えを取り出すとき、主語の位置と最終予測位置は何を分担するか
+description: 関係を表す語と主語の表現から最終位置への2本の経路を分け、情報を渡す時刻の違いを追う。
+domains: [interpretability, mlp, attention]
+aliases: ["factual-recall-route"]
+year: 2023
+originalTitle: "Dissecting Recall of Factual Associations in Auto-Regressive Language Models"
+authors: "Mor Geva, Jasmijn Bastings, Katja Filippova, Amir Globerson"
+version: "EMNLP 2023、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2304.14767v3"}
+identifiers: ['arxiv:2304.14767']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention', 'lesson:transformer-block']
+related: [{"id":"paper:unitb-struct-trace-vs-edit","reason":"内部表現の観測、編集操作、その最終評価を比較する"}]
+sources: [{"title":"Dissecting Recall of Factual Associations in Auto-Regressive Language Models","url":"https://arxiv.org/pdf/2304.14767v3","locator":"§3–6、Attention edge intervention、Fig. 3、主語のenrichment"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「この人物の出身地」と「この人物の職業」で、同じ名前から違う答えを読む
+
+主語そのものには出身地や職業など多数の属性が関連します。名前の位置で特定の属性が読めるだけでは、最後のToken位置が今の関係に合う答えを選ぶ仕組みは分かりません。著者は自己回帰LMの事実補完で、主語・関係・予測位置間のAttention経路に介入し、情報の移動を調べました。
+
+| 観察する場所 | どんな情報に注目するか | 経路を変えるときの問い |
+|---|---|---|
+| 主語末尾の初期MLP | 人物に関係する複数の属性が豊かになる | 特定の答えだけが書かれたのか |
+| 関係語から最終位置 | 出身地・職業のどちらを問うか | どの層で関係の情報が届くか |
+| 主語から最終位置 | 豊かになった主語から属性を読む | そのAttention経路を妨げると答えが変わるか |
+
+簡単な例で主語位置のValueが(出身地2, 職業3)を運ぶとして、後段の読み出しが(1,0)なら2、(0,1)なら3が届きます。これは関係の違いで読み方が変わり得るという模式例です。実ネットワークの一成分が単一の人手属性に対応するという仮定ではありません。
+
+<Formula tex={String.raw`o_{t}=\sum_j a_{tj}W_OW_Vh_j`} />
+
+上式は一つのHeadの寄与です。重みaだけを眺めても、Valueと出力投影がどの属性を渡したかは決まりません。原論文は実際に特定のAttention辺を妨げて予測を比べ、関係語からの情報に続いて主語からの抽出が現れることを示しました。調べた予測の約70%で著者が定義した抽出挙動を見出しています。観測対象のモデル・課題を越えて、あらゆる知識が最後の主語位置の一つのHeadに保存されているとは言えません。

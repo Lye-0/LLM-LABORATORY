@@ -3,7 +3,7 @@ uid: paper:unitb-struct-teal
 kind: paper
 title: TEALは滑らかな活性でも、再学習せず何を0にするか
 description: 小さい活性をしきい値で消すとき、消した入力数と残差に返る出力誤差を分けて計算する。
-domains: [architectures, representations]
+domains: [systems, mlp, inference]
 aliases: ["teal"]
 year: 2024
 originalTitle: "Training-Free Activation Sparsity in Large Language Models"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2408.14690']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-relu-strikes-back","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
 sources: [{"title":"Training-Free Activation Sparsity in Large Language Models","url":"https://arxiv.org/pdf/2408.14690v3","locator":"§3–5、activation magnitude pruning、kernelとモデル全体の疎率"}]
 ---

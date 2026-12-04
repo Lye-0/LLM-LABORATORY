@@ -3,7 +3,7 @@ uid: paper:unitb-struct-shadowkv
 kind: paper
 title: ShadowKVはKeyとValueを別々に置いてどう長い履歴を読むか
 description: RoPE前Keyの低ランク復元、参照チャンクの選択、CPU上のValueの転送を異なる経路として追う。
-domains: [attention, systems]
+domains: [inference, attention, systems]
 aliases: ["shadowkv"]
 year: 2024
 originalTitle: "ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference"
@@ -13,7 +13,7 @@ publication: {"evidence":"https://proceedings.mlr.press/v267/sun25b.html","type"
 identifiers: ['arxiv:2410.21465']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:attention', 'lesson:inference-memory']
 related: [{"id":"paper:unitb-struct-quest","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
 sources: [{"title":"ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference","url":"https://arxiv.org/pdf/2410.21465v3","locator":"§3、Fig. 2・5、A100での長文decodeとスループット比較"}]
 ---

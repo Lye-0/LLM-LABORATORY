@@ -3,10 +3,10 @@ uid: technology:unitb-struct-activation-order
 kind: technology
 title: ReLU・二乗・線形投影の順序を入れ替えてもよいかを小さな入力で検査する
 description: 負の値と符号の異なる二成分を使い、二乗版ReLUを実装するときの二つの取り違えを見分ける。
-domains: [architectures, representations]
+domains: [mlp, architectures]
 aliases: ["squared ReLU","operator order","noncommutativity"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
 related: [{"id":"paper:unitb-struct-primer","reason":"Squared ReLUをFFNのどこで評価するかを見る"}]
 sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2109.08668","locator":"§3–4、Primer-EZ"}]
 ---

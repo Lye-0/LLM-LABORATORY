@@ -3,7 +3,7 @@ uid: paper:unitb-struct-preln-postln
 kind: paper
 title: LayerNormを残差の前後で移すと、初期の勾配はどう変わるか
 description: 同じ枝を通しても入力がどの経路でそのまま戻るかを追い、warm-upの役割を読む。
-domains: [normalization, architectures]
+domains: [normalization, optimization, architectures]
 aliases: ["preln-postln"]
 year: 2020
 originalTitle: "On Layer Normalization in the Transformer Architecture"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2002.04745']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
 related: [{"id":"paper:unitb-struct-periln","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"On Layer Normalization in the Transformer Architecture","url":"https://arxiv.org/pdf/2002.04745v2","locator":"§3–5、平均場解析、各深さの勾配ノルムとwarm-up実験"}]
 ---

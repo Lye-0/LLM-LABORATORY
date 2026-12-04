@@ -3,10 +3,10 @@ uid: technology:unita-struct-rank-matched-ablation
 kind: technology
 title: 同じ数の次元を消す対照で、方向の選び方による影響を測る
 description: 一方向の除去でlogitがどれだけ動くかを比較し、同じrankでも移動量と下流損失が揃わない理由を追う。
-domains: [interpretability, representations]
+domains: [interpretability, evaluation, representations]
 aliases: ["rank-matched control","random subspace ablation","ランダム射影対照"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:linear', 'lesson:logits']
 related: [{"id":"paper:unita-struct-amnesic-probing","reason":"同じ次元数のランダム除去を用いた評価を確認する"}]
 sources: [{"title":"原典で確かめる","url":"https://aclanthology.org/2021.tacl-1.10.pdf","locator":"§2–4、Rand controlとTable 1"}]
 ---

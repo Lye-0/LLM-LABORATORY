@@ -3,7 +3,7 @@ uid: paper:unitb-struct-periln
 kind: paper
 title: Peri-LNは残差へ足す量のどこに二つの正規化を置くか
 description: 入力の正規化、枝の出力の正規化、加算後の状態を分け、深さに沿った分散の増え方を見る。
-domains: [normalization, architectures]
+domains: [normalization, optimization, architectures]
 aliases: ["periln"]
 year: 2025
 originalTitle: "Peri-LN: Revisiting Normalization Layer in the Transformer Architecture"
@@ -13,7 +13,7 @@ publication: {"type":"会議論文","review":"査読掲載を確認","evidence":
 identifiers: ['arxiv:2502.02732']
 status: published
 experiment: not-run
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
 related: [{"id":"paper:unitb-struct-preln-postln","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
 sources: [{"title":"Peri-LN: Revisiting Normalization Layer in the Transformer Architecture","url":"https://arxiv.org/pdf/2502.02732v3","locator":"§3–5、Pre/Post/Peri-LN、3.2Bまでのモデルと層別統計"}]
 ---

@@ -3,10 +3,10 @@ uid: technology:unitb-struct-residual-covariance
 kind: technology
 title: 足す二つのベクトルの分散を知っても、合流後の分散はなぜ決まらないか
 description: 同じ平均・同じ分散の更新を3種類用意し、その向きで残差のばらつきが増える場合と消える場合を計算する。
-domains: [normalization, architectures]
+domains: [normalization, optimization]
 aliases: ["residual variance","covariance","残差分散"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:autograd', 'lesson:scale-training']
 related: [{"id":"paper:unitb-struct-periln","reason":"追加枝の出力尺度と深さ方向の分散の違いを見る"}]
 sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v267/kim25u.html","locator":"§3–4、残差経路の分散"}]
 ---

@@ -3,10 +3,10 @@ uid: technology:unitb-struct-tanh-input-range
 kind: technology
 title: tanhの出力が収まることと、勾配が通ることを別々に測る
 description: 入力、出力、局所の傾きを同じ尺度で見て、飽和に入る成分と中央で変化する成分を選ぶ。
-domains: [normalization, architectures]
+domains: [normalization, mlp]
 aliases: ["tanh saturation","local derivative","pre-tanh range"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
 related: [{"id":"paper:unitb-struct-bhyt","reason":"変換の前の尺度をデータから決める設計へ進む"}]
 sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v306/byun26a.html","locator":"§3、入力範囲と飽和"}]
 ---

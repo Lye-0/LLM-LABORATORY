@@ -3,10 +3,10 @@ uid: technology:unitb-struct-zero-gate-update
 kind: technology
 title: 残差ゲートを0にしても、最初に学べる値はどれか
 description: 上流勾配と枝の内積からゲートの初回勾配を計算し、枝の重み自体の勾配がゼロになる条件を分ける。
-domains: [normalization, architectures]
+domains: [normalization, optimization]
 aliases: ["zero-initialized residual gate","gate gradient","zero gradient"]
 status: published
-prerequisites: ['lesson:attention']
+prerequisites: ['lesson:autograd', 'lesson:scale-training']
 related: [{"id":"paper:unitb-struct-rezero","reason":"全残差枝を0から始めた深いネットワークの設計へ進む"}]
 sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v161/bachlechner21a.html","locator":"§2–3、zero-initialized residual gate"}]
 ---
