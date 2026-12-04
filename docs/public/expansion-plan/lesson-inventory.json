@@ -111,7 +111,7 @@
       "Loss・計算グラフ・勾配の所属と参照"
     ],
     "question": "backward()を呼ぶだけで重みは更新されますか？",
-    "source_sha256": "befa67f46ab6e617e34d2f802112b2b95434041b9bc3029bd159730c0a32e25b",
+    "source_sha256": "0e47aee0dad041ee3200013454f9d7ae71cb3857bef9ef20ae1650d1e2571475",
     "code_fences": 2,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",
@@ -137,7 +137,7 @@
       "型とデバイス"
     ],
     "question": "shapeが[2,7]なら、元の文章は2件とも必ず7トークンでしたか？",
-    "source_sha256": "af582feb7a0d6ab52aec169d9435e95594017190ce34cd231773cf8882a24f06",
+    "source_sha256": "2acafb95234b8cb9e3d9e1a920cc2e6a00cb33c392fdfc5f4547ea5229f417a3",
     "code_fences": 5,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",
@@ -212,7 +212,7 @@
       "改造に使える小さな評価セット"
     ],
     "question": "設定を何度も選び直すために使ったデータを、最後の公平なtestとして使えますか？",
-    "source_sha256": "83d41317f0b4f96d82a5713ea434e429b2ee06abbffa4d3c88bb841ab897fe9a",
+    "source_sha256": "3eb1e02043b8c055880486e43095d5a7d2cb288519ea90b16acbdb406fe86a56",
     "code_fences": 2,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",
@@ -361,7 +361,7 @@
       "実験023の全コード"
     ],
     "question": "Teacher Forcingの正解率が46/47なら、生成もほぼ正解になりますか？",
-    "source_sha256": "22dd5840958bc38b26f31fc92e9e39341c4cf0c493c05329ddb5ab172f4301f6",
+    "source_sha256": "acbaa959f5abf0a07fd2c41a238de3e907dc57349116ec8887d04e21a3c00744",
     "code_fences": 7,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",
@@ -532,7 +532,7 @@
       "保存と評価"
     ],
     "question": "LoRAのrankを大きくすると、必ず評価が改善しますか？",
-    "source_sha256": "566dce4ce9b39274183eb779089cef1a627ad2ebcdc687e85d9800e737663d67",
+    "source_sha256": "92a7d6c27fd426412ec360916882ad5337c0a4236d9fff92a13768699ad73135",
     "code_fences": 3,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",
@@ -557,7 +557,7 @@
       "推論と学習の設定"
     ],
     "question": "次トークン予測では、入力の各位置とどの正解を対応させますか？",
-    "source_sha256": "01754d484457dd2ed53eef25971906d168877c62c53047deece95444f994814a",
+    "source_sha256": "7269238302bebda7f4a18a557380557525ba33e306abde0e9602a63fafe53d36",
     "code_fences": 5,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",
@@ -620,7 +620,7 @@
       "Parameterの個数と、中の数値の個数"
     ],
     "question": "学習対象が2個なら、同じLossのbackwardを2回呼びますか？",
-    "source_sha256": "73d5a0eaeacca528a74121bd76ee050a3de3bd4a21f02ad8b16a5a3c620e3268",
+    "source_sha256": "65ae6f869110b38ab2df8fbbb04f4773e600a6c2e1268a2d16da4bad19f0f014",
     "code_fences": 6,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",
@@ -872,7 +872,7 @@
       "複数の学習対象へ進む"
     ],
     "question": "scale.gradが負なら、AdamはそのStepで必ずscaleを増やしますか？",
-    "source_sha256": "5f96d3b315b81dbe8f5b2ebfc8d87863f91afb5141c35f2bc89b5db3cd71029d",
+    "source_sha256": "59f5b3b2453968d4c7bbf80df191b6e4eb923ae2f967172256e5e72faf884115",
     "code_fences": 12,
     "issue": "学習順と専門分類を分ける。本文訂正の必要性は今回一括認定しない。",
     "proposed_action": "本文・現URLを維持し、分類・関係メタデータを後続で追加",

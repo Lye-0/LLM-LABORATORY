@@ -47,7 +47,7 @@ checked = set()
 for group in ["animation_files", "shell_files", "lessons", "public_examples"]:
     for entry in snapshot[group]:
         source = ROOT / entry["path"]
-        assert hashlib.sha256(source.read_bytes()).hexdigest() == entry["sha256"], entry["path"]
+        assert hashlib.sha256(source.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == entry["sha256"], entry["path"]
         checked.add(entry["path"])
 
 built = {}

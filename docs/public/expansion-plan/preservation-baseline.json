@@ -17,7 +17,7 @@
     },
     {
       "path": "src/components/labs/JourneyShapeHeads.tsx",
-      "sha256": "3bef8616da22c4f4b471a95924d047d027ce2f6bb5085ec87ce91004d724062b"
+      "sha256": "34028c8e663d2ac4d70c190f92a59d2e10ecb406a970092a37eb207e51613fd3"
     },
     {
       "path": "src/components/labs/JourneySliceContext.tsx",
@@ -115,7 +115,7 @@
     },
     {
       "path": "src/layouts/SiteLayout.astro",
-      "sha256": "87944aaf2bf9d49c2c229ef8276fc39db78f6b6442036726f62a6c5db5a4a366"
+      "sha256": "afc8b423f1a5c3f68a830cf1f9e2b5ee23a870521670e53dc3a565eb2ae0e9d5"
     },
     {
       "path": "src/styles/global.css",
@@ -149,11 +149,11 @@
     },
     {
       "path": "src/content/lessons/autograd.mdx",
-      "sha256": "befa67f46ab6e617e34d2f802112b2b95434041b9bc3029bd159730c0a32e25b"
+      "sha256": "0e47aee0dad041ee3200013454f9d7ae71cb3857bef9ef20ae1650d1e2571475"
     },
     {
       "path": "src/content/lessons/batch.mdx",
-      "sha256": "af582feb7a0d6ab52aec169d9435e95594017190ce34cd231773cf8882a24f06"
+      "sha256": "2acafb95234b8cb9e3d9e1a920cc2e6a00cb33c392fdfc5f4547ea5229f417a3"
     },
     {
       "path": "src/content/lessons/bpe.mdx",
@@ -165,7 +165,7 @@
     },
     {
       "path": "src/content/lessons/data-evaluation.mdx",
-      "sha256": "83d41317f0b4f96d82a5713ea434e429b2ee06abbffa4d3c88bb841ab897fe9a"
+      "sha256": "3eb1e02043b8c055880486e43095d5a7d2cb288519ea90b16acbdb406fe86a56"
     },
     {
       "path": "src/content/lessons/decoder-stack.mdx",
@@ -185,7 +185,7 @@
     },
     {
       "path": "src/content/lessons/fine-tuning.mdx",
-      "sha256": "22dd5840958bc38b26f31fc92e9e39341c4cf0c493c05329ddb5ab172f4301f6"
+      "sha256": "acbaa959f5abf0a07fd2c41a238de3e907dc57349116ec8887d04e21a3c00744"
     },
     {
       "path": "src/content/lessons/first-generation.mdx",
@@ -209,11 +209,11 @@
     },
     {
       "path": "src/content/lessons/lora.mdx",
-      "sha256": "566dce4ce9b39274183eb779089cef1a627ad2ebcdc687e85d9800e737663d67"
+      "sha256": "92a7d6c27fd426412ec360916882ad5337c0a4236d9fff92a13768699ad73135"
     },
     {
       "path": "src/content/lessons/loss.mdx",
-      "sha256": "01754d484457dd2ed53eef25971906d168877c62c53047deece95444f994814a"
+      "sha256": "7269238302bebda7f4a18a557380557525ba33e306abde0e9602a63fafe53d36"
     },
     {
       "path": "src/content/lessons/model-editing.mdx",
@@ -221,7 +221,7 @@
     },
     {
       "path": "src/content/lessons/multiple-parameters.mdx",
-      "sha256": "73d5a0eaeacca528a74121bd76ee050a3de3bd4a21f02ad8b16a5a3c620e3268"
+      "sha256": "65ae6f869110b38ab2df8fbbb04f4773e600a6c2e1268a2d16da4bad19f0f014"
     },
     {
       "path": "src/content/lessons/overview.mdx",
@@ -253,7 +253,7 @@
     },
     {
       "path": "src/content/lessons/scale-training.mdx",
-      "sha256": "5f96d3b315b81dbe8f5b2ebfc8d87863f91afb5141c35f2bc89b5db3cd71029d"
+      "sha256": "59f5b3b2453968d4c7bbf80df191b6e4eb923ae2f967172256e5e72faf884115"
     },
     {
       "path": "src/content/lessons/sequential-fine-tuning.mdx",
@@ -283,15 +283,16 @@
   "public_examples": [
     {
       "path": "public/examples/fine-tuning-sequential.py",
-      "sha256": "2559926390818bfe6908a11cc19a0c3a01f9735445f5b0dda10872676e86b04d"
+      "sha256": "bbf16c949da7d15e751f40e01534565b995c8ed575f63c7ecebd36dbe05924b2"
     },
     {
       "path": "public/examples/fine-tuning-single-answer.py",
-      "sha256": "9c30a0202731f7d8780d38ed6d74c9ee423c20cc0d98bf4ec6a38ad657ad4198"
+      "sha256": "f37adce8d2eec6133fb930071a73b84740f03d1bf5ab6e6335c518076c8a01d2"
     },
     {
       "path": "public/examples/tiny-language-model.py",
       "sha256": "ed8cefa94babc572f408cb11f6db2ec674a295620c781ce227c78a20416582dc"
     }
-  ]
+  ],
+  "hash_normalization": "UTF-8 file bytes with CRLF normalized to LF; no Unicode or whitespace normalization"
 }
