@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-chartqa"
+kind: "paper"
+title: "ChartQAで棒を読む処理と値を比較する処理を分ける"
+description: "色・軸・ラベルから必要な値を拾い、二つの量の差と倍率を計算してみる。"
+domains: ["evaluation","multimodal"]
+aliases: ["chartqa","ChartQA: A Benchmark for Question Answering about Charts with Visual and Logical Reasoning"]
+year: 2022
+originalTitle: "ChartQA: A Benchmark for Question Answering about Charts with Visual and Logical Reasoning"
+authors: "Ahmed Masry, Do Xuan Long, Jia Qing Tan, Shafiq Joty, Enamul Hoque"
+version: "Findings of the Association for Computational Linguistics: ACL 2022 2022 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.findings-acl.177/"}
+identifiers: ["doi:10.18653/v1/2022.findings-acl.177","acl:2022.findings-acl.177"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ChartQA: A Benchmark for Question Answering about Charts with Visual and Logical Reasoning","url":"https://aclanthology.org/2022.findings-acl.177.pdf","locator":"§3–5、データ収集、モデルの入力とrelaxed accuracy"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-m3tqa","reason":"同じ値が構造化された表として渡る場合と比べる"}]
+---
+
+import EvaluationRange from '../../components/articles/EvaluationRange.astro';
+
+<EvaluationRange rows={[{"label":"春","value":12,"note":"展示Aの参加者"},{"label":"夏","value":18,"note":"展示Aの参加者"},{"label":"秋","value":9,"note":"展示Aの参加者"}]} max={20} unit="人" caption="架空の来場記録。「夏は春より何人多いか」と「夏は秋の何倍か」は同じ棒から別の演算を要求する。" />
+
+## 棒を選べても答えはまだ出ない
+
+春と夏の棒を正しく選んだとして、差なら18−12＝6人です。倍率を問う二問目は夏と秋を選び、18/9＝2倍です。棒のうち最も長い一本を答える分類器だけでは、二つの問いを解けません。また、凡例に異なる系列があれば、ラベルと色を結んでから値を得る必要があります。
+
+## 画像だけで読むか、表を使うか
+
+原論文は図の画像と、その背後にあるデータ表を組み合わせるモデルを検討しました。表が利用できれば数値の正確な転記が容易になりますが、質問が「青い系列」のように色を参照すれば、表の数値だけから系列を特定できないこともあります。逆に画像だけだと、細かい目盛りを誤読したのか、計算が違うのかを最終値だけで区別できません。
+
+著者は20,882の図を用い、人が書いた9,608問と、人による図の説明をもとに生成した23,111問を整備しました。数値は正解の5%以内を許容する評価も使うため、正解100に102と返しても採点上は許容されます。自然な丸めを吸収できる一方、単位や符号の取り違いを許してよいという意味ではありません。実験値は人手の問いと生成した問いの双方で確認します。

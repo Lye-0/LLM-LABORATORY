@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-multifinben"
+kind: "paper"
+title: "MultiFinBenで数の転記と二つの資料をつなぐ推論を分ける"
+description: "多言語の報告書・表・音声をまたぐとき、どのセルを読んだかと計算の正しさを別に確認する。"
+domains: ["evaluation","data"]
+aliases: ["multifinben","MultiFinBen: Benchmarking Large Language Models for Multilingual and Multimodal Financial Application"]
+year: 2025
+originalTitle: "MultiFinBen: Benchmarking Large Language Models for Multilingual and Multimodal Financial Application"
+authors: "Xueqing Peng, Lingfei Qian, Yan Wang, Ruoyu Xiang, Yueru He, Yang Ren, Mingyang Jiang, Vincent Jim Zhang, Yuqing Guo, Jeff Zhao, Huan He, Yi Han, Yun Feng, Yuechen Jiang, Yupeng Cao, Haohang Li, Yangyang Yu, Xiaoyu Wang, Penglei Gao, Shengyuan Lin, Keyi Wang, Shanshan Yang, Yilun Zhao, Zhiwei Liu, Peng Lu, Jerry Huang, Suyuchen Wang, Triantafillos Papadopoulos, Polydoros Giannouris, Efstathia Soufleri, Nuo Chen, Zhiyang Deng, Heming Fu, Yijia Zhao, Mingquan Lin, Meikang Qiu, Kaleb E Smith, Arman Cohan, Xiao-Yang Liu, Jimin Huang, Guojun Xiong, Alejandro Lopez-Lira, Xi Chen, Jun’ichi Tsujii, Jian-Yun Nie, Sophia Ananiadou, Qianqian Xie"
+version: "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.acl-long.770/"}
+identifiers: ["doi:10.18653/v1/2026.acl-long.770","acl:2026.acl-long.770","arxiv:2506.14028"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MultiFinBen: Benchmarking Large Language Models for Multilingual and Multimodal Financial Application","url":"https://aclanthology.org/2026.acl-long.770.pdf","locator":"§3–5、multilingual financial reasoning・financial OCR、21モデルの評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-swespecqa","reason":"テキスト化した資料とページの読解を比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 売上の数字を正しく読んでも、問いを解けるとは限らない
+
+架空の表に「単位は千円」と書かれ、別言語の報告書に「東支店は北地区に含まれる」とあります。「北地区に属する東支店の増加額」を答えるには、OCRで数字を読む、資料をまたいで支店を結ぶ、引き算する、単位を変換する工程が要ります。
+
+<EvaluationMarks axes={["支店","前年（千円）","今年（千円）"]} rows={[{"label":"表の行1","cells":[{"text":"東","focus":true},{"text":"120","focus":true},{"text":"150","focus":true}]},{"label":"表の行2","cells":["西","110","180"]}]} caption="教育例。東支店の差は150−120=30千円で3万円。最大増加の行を選ぶ質問ではない。" />
+
+正答を30円と返したならセルと計算は正しくても単位を落としました。西を使い70千円と返したなら、計算前に資料との対応を取り違えました。構造化OCRなら「150」という数字だけでなく、どの行のどの年度かも採点に関わります。モデルの最終値だけで失敗箇所を決めず、転記の中間出力も照合します。
+
+## 著者が用意した比較
+
+原典は5言語、テキスト・画像・音声を含む金融課題を構成し、言語をまたぐ根拠統合と金融文書OCRを新たな課題群として導入しました。専門家による注釈と難度を考慮した選定を用い、21モデルを比較しました。掲載版でGPT-4oの総合スコアは46.01%。これは固定ベンチマークの複数課題を集約した値で、教育例の計算を解ける確率や実務判断の正確性を示す値ではありません。

@@ -1,0 +1,41 @@
+---
+uid: comparison:reference-matching-capacity
+kind: comparison
+title: 同じ語を2回出したら、参照文の1語に2回一致できるか
+description: 一つの候補と参照を固定し、BLEUの回数上限、BERTScoreの最近傍、MoverScoreの輸送量の違いを2行2列で比べる。
+domains: [evaluation]
+aliases: [BLEU, BERTScore, MoverScore, 生成文の評価]
+prerequisites: ['lesson:tensor']
+related: [{id: 'paper:unita-eval-bleu', reason: '文書集合でn-gram精度と長さを集約する方法へ'}, {id: 'paper:eval-bertscore', reason: '文脈表現を使う適合率と再現率へ'}, {id: 'paper:unita-eval-moverscore', reason: 'IDFで重み付けした輸送問題へ'}]
+status: published
+sources: [{title: 'BLEU', url: 'https://aclanthology.org/P02-1040/', locator: '§2、modified precision'}, {title: 'BERTScore', url: 'https://arxiv.org/abs/1904.09675', locator: '§3、greedy matching'}, {title: 'MoverScore', url: 'https://aclanthology.org/D19-1053/', locator: '§2–3、transportation flow'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 候補は「犬 犬」、参照は「犬 猫」
+
+参照の「猫」を落とした候補です。3手法とも生成が終わった後に候補と参照を受け取ります。ここでは2語ずつに区切り、重みを等しくします。どこで重複が効くかを手で確かめるための条件です。
+
+**BLEUの1-gram精度**では、参照に「犬」が1個なので候補の一致回数は1で頭打ちです。2個中1個で0.5。両方の長さは2なので短さへのペナルティはありません。これは編集例に対する1-gram成分で、一般的なコーパスのBLEU-4とは集約範囲が違います。
+
+## 候補から一致先を見るか、参照からも見るか
+
+教育例では「犬」のベクトルを(1,0)、「猫」を(0,1)に固定します。単位長なので内積がそのままコサイン類似度です。実際のBERTScoreでは同じ語でも文脈で表現が変わります。
+
+<EvaluationMarks axes={['参照の犬','参照の猫']} rows={[
+  {label:'候補の犬①',cells:[{text:'1',focus:true},'0']},
+  {label:'候補の犬②',cells:[{text:'1',focus:true},'0']}
+]} caption="行ごとに最も似た参照を選ぶと、2行とも左列を使えます。逆向きに読むと、右列の最大値は0です。" />
+
+BERTScoreの適合率は行最大の平均で1。再現率は列最大の平均で0.5。補正なしのF1は2×1×0.5÷(1＋0.5)＝2/3です。候補からだけ見ると見逃す「猫」の欠落が、参照から逆に読むと現れます。
+
+## 同じ左列が受け取れる量を制限すると？
+
+MoverScoreの輸送を模した例では、候補の各位置は0.5ずつを送り、参照の各位置が必ず0.5ずつ受け取ります。同じベクトル間のユークリッド距離は0、犬と猫の距離は√2です。
+
+<EvaluationMarks axes={['犬へ送る','猫へ送る']} rows={[
+  {label:'犬①から',cells:[{text:'0.5',focus:true},'0']},
+  {label:'犬②から',cells:['0',{text:'0.5',focus:true}]}
+]} caption="最小費用を達成する一例。2行の役割を入れ替えても、猫へ送る量の合計0.5は変わりません。" />
+
+輸送費は0.5×0＋0.5×√2≒0.707。全量を「犬」へ送れば一見安く済みますが、「猫」の受取量が足りません。この費用は小さいほど近く、BERTScoreのF1は大きいほど近いので、二つの数値の大小から手法の優劣は決められません。語順・否定・事実の正しさを評価したいときには、実際にその違いを含む文を用意して指標の反応を確認します。

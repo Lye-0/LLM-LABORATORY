@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-source-row-grounding"
+kind: "technology"
+title: "表のセルを値だけでなく見出しと単位ごと照合する"
+description: "同じ数が二度出る表から、行・期間・単位を保った証拠を取り出す。"
+domains: ["evaluation"]
+aliases: ["table cell provenance","表セルの根拠付け"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-m3tqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"M3TQA: Massively Multilingual Multitask Table Question Answering","url":"https://aclanthology.org/2026.findings-acl.1134.pdf","locator":"§2・Table 2、cell extractionと数値計算"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正しい数字を書いたのに、根拠が違う
+
+二地区の来場者数を、単位「百人」で掲載したとします。設問は「東地区の秋」。12という値は正答ですが、同じ12を別の位置から写せます。後で合計や差を計算する場合、値の根拠がずれたままでは同じ正確さを期待できません。
+
+<EvaluationMarks axes={["春","秋"]} rows={[{"label":"東","cells":["9",{"text":"12","focus":true}]},{"label":"西","cells":["12","8"]}]} caption="東×秋と西×春はいずれも12。同じ文字列でも別のセル。" />
+
+まず行「東」と列「秋」を特定し、交点から12を読み、表全体に掛かる単位「百人」を結びます。人で答えるなら12×100＝1,200人。西の春を根拠に「1,200人」と答えたモデルは値の正誤では正解でも、証拠の正誤では失敗です。
+
+行や列が二段見出しなら親の見出しも保持します。脚注に対象期間や除外条件がある場合にはセルの近くの文字列だけで解釈しません。値・行・列・単位・表IDを一緒に保存し、複数資料から似たセルを取り出す場合に同一資料の混同を避けます。

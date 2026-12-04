@@ -1,0 +1,31 @@
+---
+uid: "paper:unita-eval-mathmist"
+kind: "paper"
+title: "MathMistで問題の翻訳と解法の途中の誤りを別々に調べる"
+description: "対応する多言語の数学問題を使い、数値が合うか、途中の手順に引きずられるかを確かめる。"
+domains: ["evaluation","data"]
+aliases: ["mathmist","MathMist: A Parallel Multilingual Benchmark Dataset for Mathematical Problem Solving and Reasoning"]
+year: 2025
+originalTitle: "MathMist: A Parallel Multilingual Benchmark Dataset for Mathematical Problem Solving and Reasoning"
+authors: "Mahbub E Sobhani, Md. Faiyaz Abdullah Sayeedi, Muhammad Tasnim Mohiuddin, Md Mofijul Islam, Swakkhar Shatabda"
+version: "Findings of the Association for Computational Linguistics: EACL 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-eacl.131/"}
+identifiers: ["doi:10.18653/v1/2026.findings-eacl.131","acl:2026.findings-eacl.131","arxiv:2510.14305"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MathMist: A Parallel Multilingual Benchmark Dataset for Mathematical Problem Solving and Reasoning","url":"https://aclanthology.org/2026.findings-eacl.131.pdf","locator":"§3–5、Table 2–3、perturbed solutionsとcode-switched reasoning"}]
+prerequisites: []
+related: [{"id":"technology:unita-eval-parallel-eval-intersection","reason":"対応する問いをそろえて比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ式を別の言語でも組み立てられるか
+
+「一箱4本を3箱買い、2本使う」なら残りは10本です。語順が変わっても「一箱あたり」「箱数」「使った本数」が保たれていれば式は変わりません。MathMistでは対応する問題・解答を多言語で整え、自然な推論、言語の混合、途中の誤りを含む解法など条件を変えてモデルを検査します。
+
+<EvaluationMarks axes={["一段目","二段目","最終値"]} rows={[{"label":"正しい解法","cells":["3×4=12","12−2",{"text":"10","focus":true}]},{"label":"途中の数字の誤り","cells":["3×4=11","11−2","9"]},{"label":"演算だけの誤り","cells":["3×4=12","12＋2","14"]}]} caption="教育例。誤答9と14は異なる段階の失敗で、最終値が違うだけではどこを読み違えたか分からない。" />
+
+元の問題を保ちつつ中間解法を変えたとき、提示された誤りをそのまま続けるか、元の条件から修正できるかを調べられます。回答言語を変えた場合には、数字、数量単位、数詞の作用範囲を保存したかを点検します。元の「3箱」を「3本」と訳したら別問題になり、推論力の比較を壊します。
+
+著者はバングラ語・英語の対応する2,890の基礎項目から、13言語にわたる約3万の対応質問・回答を整えました。Table 2には8,670の摂動解法も挙げています。全項目が独立した別の数学問題という意味ではなく、同じ問題の言語版や解法が対応します。検討したモデルでは低資源言語の低下や推論の一貫性に問題が残りました。
