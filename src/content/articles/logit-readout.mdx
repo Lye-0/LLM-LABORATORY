@@ -10,6 +10,7 @@ status: published
 prerequisites: ['lesson:logits','lesson:decoder-stack']
 related:
   - {id: 'paper:lens', reason: 層ごとに読出し方を学習する方法を調べる}
+  - {id: 'paper:representation-stitching', reason: 異なる隠れ状態を同じ後半に渡し、タスクに必要な情報が残るかを測る}
 sources:
   - {title: 'nostalgebraist, interpreting GPT: the logit lens', url: 'https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens', locator: 'GPT-2での層別logits、順位、最終出力との比較'}
 ---
@@ -36,6 +37,14 @@ import Formula from '../../components/articles/Formula.astro';
 Bの順位は2位から1位へ動きました。これは途中でAを実際に出力したという意味ではありません。通常の生成は全層を通った後に選びます。順位は分かりやすい反面、僅差での入れ替わりと大差での逆転を区別できません。候補間のLogit差や分布も合わせて見ます。
 
 <CalculationPath steps={[{"label":"同じ位置を選択","value":"層ℓの [B,T,D] → [B,D]"},{"label":"最終正規化","value":"各行のD成分を正規化"},{"label":"語彙への投影","value":"[B,D] → [B,V] → Top-k"}]} caption="途中層から出た観測用の枝です。そこから選んだTokenを次の入力に足す操作は含みません。" />
+
+## スコア差が動かなくても、隠れ状態は変わる？
+
+上の途中層の (2,1) に (1,1) を足すと、状態は (3,2) に動きます。表と同じ重みで読めば、3候補のスコアは (2,1,−2) から (3,2,−3) に変わります。AとBの差はどちらも1です。二つの行の差が (1,−1) なので、動かした方向と直交するからです。
+
+<Formula tex={String.raw`\Delta(z_A-z_B)=(w_A-w_B)^\top\Delta h=(1,-1)\cdot(1,1)=0`} />
+
+一方でAとCの差は4から6へ開きます。Softmaxで求めたA対Bの確率比は両方ともe倍ですが、3候補全体でのAの確率は約72.1%から約73.0%へ変わります。一組の候補差を指標に決めたときは、その指標から見えない方向があると分かります。この計算は最終正規化を省いた上の例であり、正規化があるモデルでは、まず実際の投影に渡した状態同士の差を取ります。
 
 ## 実装ではどの行を比べる？
 
