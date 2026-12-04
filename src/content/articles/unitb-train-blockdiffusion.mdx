@@ -1,0 +1,36 @@
+---
+uid: "paper:unitb-train-blockdiffusion"
+kind: "paper"
+title: "Block Diffusionで、ブロック間は順番に、内部は同時に生成する"
+description: "長さ4の列を2ブロックに切り、確定済みの文脈と現在のノイズ領域を参照行列で読む。"
+domains: ["architectures","systems"]
+aliases: ["blockdiffusion","Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models"]
+year: 2025
+originalTitle: "Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models"
+authors: "Marianne Arriola, Aaron Gokaslan, Justin T. Chiu, Zhihan Yang, Zhixuan Qi, Jiaqi Han, Subham Sekhar Sahoo, Volodymyr Kuleshov"
+version: "arXiv v3を参照。ICLR 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2503.09573"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/file/7ede97c3e082c6df10a8d6103a2eebd2-Paper-Conference.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-mdlm"]
+related: [{"id":"technology:unita-train-denoise-budget","reason":"NFEと一度に確定する数を区別する"}]
+sources: [{"title":"Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models","url":"https://arxiv.org/pdf/2503.09573v3","locator":"§3–5、Table 1、BD3-LM・block-level factorization"},{"title":"ICLR 2025 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2025/file/7ede97c3e082c6df10a8d6103a2eebd2-Paper-Conference.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 全文の長さを決めずに、複数位置を並列に書きたい
+
+文全体を一度に拡散すると、同時に扱う長さを先に決めることがあります。BD3-LMは列をブロック列として分解します。過去ブロックに条件づけて次ブロックを生成し、そのブロック内だけで離散拡散を行います。ブロックサイズ1は自己回帰に対応する端、全長なら通常の全列拡散に対応する端です。
+
+<Matrix corner="現在の生成対象" columns={["A","B","C","D"]} rows={["第1ブロック A,B","第2ブロック C,D"]} cells={[["拡散中","拡散中","不可","不可"],["確定済","確定済","拡散中","拡散中"]]} emphasis={[[0,1],[2,3]]} caption="2ブロック×2語。2行目のAとBは固定した過去。訓練では正解、生成時は先に確定した語を使う。C,Dの一部がmaskでも、見えている両位置は互いに文脈になれる。" />
+
+<Formula tex={String.raw`p(A,B,C,D)=p(A,B)\,p(C,D\mid A,B)`} />
+
+ブロックを追加できるので任意長へ伸ばせます。各ブロックを一回で生成するとは限らず、内部で何度も評価します。訓練では各ブロックが「過去として見せるきれいな列」と「今復元する破損列」という異なる役割を持てるよう計算を組みます。論文は効率的な学習と、時刻サンプリングの分散も検討しています。
+
+## 同じ期待目的でも訓練性能は一致する？
+
+Table 1はLM1Bで16B訓練Token、ブロック長1。自己回帰のtest PPLが22.88、最初のBD3-LMは上限25.56、ノイズscheduleを調節した結果は22.88でした。期待値として同じ目標へ対応しても、勾配のばらつきが違えば同じ訓練予算で同じ結果になるとは限りません。

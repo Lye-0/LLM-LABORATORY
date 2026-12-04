@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-joint-token-choice"
+kind: "technology"
+title: "位置別に自信のある語を選ぶと、なぜ組み合わせで失敗するか"
+description: "二語の同時分布と周辺分布を比較し、独立に復号する方法の依存の取り落としを計算する。"
+domains: ["data","architectures"]
+aliases: ["parallel decoding dependence","joint probability","conditional decoding"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-fastdllm","reason":"確信度で並列確定を選ぶ実験につなげる"}]
+sources: [{"title":"Fast-dLLM","url":"https://arxiv.org/abs/2505.22618","locator":"§3、parallel decodingの依存関係"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 開いた二つの穴に、各位置の最頻語を入れれば最頻の組になるか？
+
+短い応答の最初はAかB、次はXかY。周辺確率しか見ない並列選択と、対としての最もありそうな回答を区別します。
+
+<Matrix corner="二語の同時確率" columns={["X","Y","行の合計"]} rows={["A","B","列の合計"]} cells={[["0.20","0.35","0.55"],["0.40","0.05","0.45"],["0.60","0.40","1.00"]]} emphasis={[[2],[0],[0]]} caption="教育例。各位置で多いAとXを組み合わせたAXは0.20。最も多い組はBXの0.40。対の確率を周辺確率の積で置き換えると見落とす。" />
+
+仮に先にAを確定したら、Xの条件付き確率は0.20/0.55≈0.364、Yは0.35/0.55≈0.636。更新後はYを選ぶ方が自然になります。一位置を決めてから次を再計算することで、モデルはこの条件の変化を利用できます。最もありそうな全体系列を必ず見つける保証はありません。
+
+高い確信度を持つ位置だけを同時に確定する手法は、こうした食い違いを減らすための折衷です。閾値が高いことと、依存が数学的に消えることは異なります。実際の出力で一回の確定数を変え、速度と文の整合性を両方確認します。

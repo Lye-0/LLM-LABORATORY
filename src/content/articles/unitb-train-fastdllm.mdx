@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-fastdllm"
+kind: "paper"
+title: "Fast-dLLMで、計算の使い回しと同時確定を組み合わせる"
+description: "双方向の旧KVが近似になる理由と、位置別の確信度を使う並列復号の限界を描く。"
+domains: ["systems","architectures"]
+aliases: ["fastdllm","Fast-dLLM: Training-free Acceleration of Diffusion LLM by Enabling KV Cache and Parallel Decoding"]
+year: 2025
+originalTitle: "Fast-dLLM: Training-free Acceleration of Diffusion LLM by Enabling KV Cache and Parallel Decoding"
+authors: "Chengyue Wu, Hao Zhang, Shuchen Xue, Zhijian Liu, Shizhe Diao, Ligeng Zhu, Ping Luo, Song Han, Enze Xie"
+version: "arXiv v3を参照。初回投稿年で分類"
+identifiers: ["arxiv:2505.22618"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2505.22618v3"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-llada"]
+related: [{"id":"paper:unitb-train-dllmcache","reason":"位置ごとの更新を適応させる方式を見る"}]
+sources: [{"title":"Fast-dLLM: Training-free Acceleration of Diffusion LLM by Enabling KV Cache and Parallel Decoding","url":"https://arxiv.org/pdf/2505.22618v3","locator":"§3–4、Figure 1、Tables 1–2"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## なぜ通常のKV Cacheをそのまま移せない？
+
+自己回帰の確定済み位置は後のTokenを読まないため、そのKey・Valueを再利用できます。双方向拡散では見かけ上固定された位置も、新しく埋まった周囲のTokenを参照し、内部表現が変わり得ます。Fast-dLLMは隣接段の表現が似るという観察に基づき、ブロック単位の近似キャッシュと、確信度を用いた並列確定を組み合わせます。
+
+<Matrix corner="一段の候補" columns={["位置A","位置B","位置C","確定する数"]} rows={["最大候補の確率","閾値0.8を上回る"]} cells={[["0.92","0.55","0.88","—"],["確定","保留","確定","2"]]} emphasis={[[0,2],[0,2]]} caption="教育例。同じ回のAとCの候補は互いに確定前の状態から予測される。確信度が高いことは二つの組が必ず整合する保証ではない。" />
+
+ブロック境界でKVを更新し、内部の複数段で他領域の値を使い回せば、一回のForwardが軽くなります。さらに同時に複数位置を確定すれば、必要なForward回数も変わります。逆に高い閾値だけでは一位置も通らない場合があるため、復号を進める選択規則が必要です。二つの工夫は「一回の費用」と「回数」という別の箇所へ作用します。
+
+著者はLLaDAやDreamで調べ、Figure 1のA100・最大生成長1024の条件で組み合わせによる最大27.6倍の高速化を報告しました。これは全設定での平均ではありません。元のサンプラー・長さ・モデルと、確信度の違いで生成結果がどう変わるかを合わせて確認します。

@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-mask-context-count"
+kind: "technology"
+title: "同じマスク率でも、隣の手掛かりはいくつ残るか"
+description: "独立な位置マスクと連続区間マスクで、同じ二つの語が隠れたときの局所文脈を比較する。"
+domains: ["data","architectures"]
+aliases: ["local context","mask correlation","span corruption"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-trainingmdlm","reason":"局所的な可視文脈と訓練速度を調べた原論文へ進む"},{"id":"paper:train-spanbert","reason":"連続spanを使う事前学習を読む"}]
+sources: [{"title":"Understanding and Accelerating the Training of Masked Diffusion Language Models","url":"https://arxiv.org/abs/2605.13026","locator":"局所依存性・時刻別の訓練信号"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「5語のうち2語を隠した」は同じ難易度を意味するか？
+
+A B C D E のCを予測します。他にも1か所隠すとき、BなのかEなのかでCのすぐ近くの手掛かりが違います。
+
+<Matrix corner="Cは未知" columns={["A","B","C","D","E","見える隣接語"]} rows={["Bも隠す","Eも隠す"]} cells={[["可","隠","隠","可","可","Dの1語"],["可","可","隠","可","隠","B・Dの2語"]]} emphasis={[[3],[1,3]]} caption="両方とも2/5破損。Cから見た距離1の文脈は異なる。可視数は情報の内容まで測る量ではない。" />
+
+長さ5でCを含む2位置を一様に選ぶ場合、残る4候補A,B,D,Eのうち、他方がBまたはDの確率は2/4。したがって見える隣接語の期待値は1×0.5＋2×0.5＝1.5。Cを含む連続した長さ2の区間を選ぶ場合はBCかCDで、隣接語は常に1語です。
+
+実データでは段落やToken化で有用な文脈距離が変わります。総mask率だけを揃えた実験で、近傍の残存数や語の相互依存を揃えたとは言えません。隠し方やノイズ時刻を変えるなら、同じ長さ・位置のサンプルで有効文脈も記録すると学習信号を比較できます。

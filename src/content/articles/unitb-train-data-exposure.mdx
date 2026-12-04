@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-data-exposure"
+kind: "technology"
+title: "同じ100万Tokenを再読するとき、累計Tokenと固有データを分ける"
+description: "学習予算をデータ量・繰り返し回数・計算量に分解し、異なるマスクの数を新しい文書数と数えない。"
+domains: ["data","architectures"]
+aliases: ["unique data","epochs","data-constrained scaling"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-dataeffdiff","reason":"固定データ下の方式比較へ進む"}]
+sources: [{"title":"Diffusion Beats Autoregressive in Data-Constrained Settings","url":"https://arxiv.org/abs/2507.15857","locator":"§3–4、unique data・training FLOPs"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「1,000万Tokenで学習」の内訳は一通りか？
+
+重複しない文書を一巡して1,000万Tokenを読んだ場合と、100万Tokenの訓練集合を10周した場合を比べます。モデルが処理したToken数は同じでも、読んだ元の文章は違います。
+
+<Matrix corner="設定" columns={["固有データ","周回","見たTokenの合計"]} rows={["新規文書を増やす","同じ文書を再利用"]} cells={[["1,000万","1","1,000万"],["100万","10","1,000万"]]} emphasis={[[0],[1]]} caption="教育例。『固有』は重複排除済みの元コーパスが含むToken位置の数。語彙に何種類の単語があるかという数ではない。" />
+
+1本の文章を毎回違うマスクで読めば、元のデータ量を増やさず条件付き予測の組を増やせます。元文章の分布にない事実や表現まで増えるわけではありません。またトークナイザが違えば同じ文書のToken数は変わり、Attention形状や勾配計算が違えば同じToken数でもFLOPsは変わります。
+
+研究の学習曲線を読むとき、横軸がtraining tokensなら、固有データ量とその取り出し方を確認します。計算を足しても性能が頭打ちの場合は、新規文書を増やした条件と、同じ文書の見せ方だけ変えた条件を並べれば、何が制約だったかの手掛かりになります。

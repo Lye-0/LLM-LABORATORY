@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-dllmcache"
+kind: "paper"
+title: "dLLM-Cacheで、どの位置の以前の計算を捨てるか"
+description: "固定プロンプトと変化する応答を分け、特徴の類似度によって更新対象が入れ替わる時系列を読む。"
+domains: ["systems","architectures"]
+aliases: ["dllmcache","dLLM-Cache: Accelerating Diffusion Large Language Models with Adaptive Caching"]
+year: 2025
+originalTitle: "dLLM-Cache: Accelerating Diffusion Large Language Models with Adaptive Caching"
+authors: "Zhiyuan Liu, Yicun Yang, Yaojie Zhang, Junjie Chen, Chang Zou, Qingyan Wei, Shaobo Wang, Yichen Zhu, Linfeng Zhang"
+version: "arXiv v3を参照。ICML 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2506.06295"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/liu26fi.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-fastdllm"]
+related: [{"id":"technology:unita-train-denoise-budget","reason":"反復回数と1評価当たりの演算を切り分ける"}]
+sources: [{"title":"dLLM-Cache: Accelerating Diffusion Large Language Models with Adaptive Caching","url":"https://arxiv.org/pdf/2506.06295v3","locator":"§3、Figures 1・3、LongBenchでの実験"},{"title":"ICML 2026 掲載記録","url":"https://proceedings.mlr.press/v306/liu26fi.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力Tokenが変わらないなら内部特徴も変わらないか？
+
+双方向Attentionを使う拡散モデルでは、固定の質問へも、新しく復元した回答の影響が戻り得ます。それでも著者は隣接ステップで多くの位置の特徴が似たままであることを計測しました。dLLM-Cacheは質問側の長い更新間隔と回答側の短い更新間隔を分け、回答側では特徴の変化が大きい位置を優先して再計算します。
+
+<Matrix corner="教育例の更新計画" columns={["質問2位置","回答A","回答B","回答C"]} rows={["全て再計算","途中段・旧Vとの類似度","途中段の扱い","短い周期の境界"]} cells={[["更新","更新","更新","更新"],["キャッシュ","0.99","0.65","0.94"],["再利用","再利用","再計算","再利用"],["長い周期まで再利用","更新","更新","更新"]]} emphasis={[[0,1,2,3],[],[2],[1,2,3]]} caption="途中段で1位置を選ぶ教育例。比較の手掛かりにするValue、再利用するKeyやAttention/FFNの計算結果、確定したToken IDは異なる対象。" />
+
+類似度が高いことは、結果が数学的に不変という証明ではありません。近似が次段へ蓄積するので、一定間隔ごとに全応答を更新して古さを制限します。毎回すべての位置で大きく表現が変わる場合や短い列では、選択とキャッシュ管理の費用が勝つこともあります。
+
+原論文はLLaDA 8B・Dream 7Bなどで速度と品質を別々に調べ、LongBench-HotpotQAの一設定で最大9.1倍のFLOPs削減を報告しました。メモリ転送や部分更新の実装があるため、演算量が1/9.1になることを実時間9.1倍と読み替えることはできません。

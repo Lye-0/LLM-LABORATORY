@@ -1,0 +1,36 @@
+---
+uid: "paper:unitb-train-d3pm"
+kind: "paper"
+title: "D3PMで、ノイズを「どの記号へ移すか」決める"
+description: "連続値へ足すノイズと異なる置換行列を、二語と一つの吸収状態で追跡する。"
+domains: ["architectures","data"]
+aliases: ["d3pm","Structured Denoising Diffusion Models in Discrete State-Spaces"]
+year: 2021
+originalTitle: "Structured Denoising Diffusion Models in Discrete State-Spaces"
+authors: "Jacob Austin, Daniel D. Johnson, Jonathan Ho, Daniel Tarlow, Rianne van den Berg"
+version: "arXiv v3を参照。NeurIPS 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2107.03006"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2021/hash/958c530554f78bcd8e97125b70e6973d-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-sedd"]
+related: [{"id":"paper:unita-train-mdlm","reason":"吸収型に特化した後続の定式化を読む"}]
+sources: [{"title":"Structured Denoising Diffusion Models in Discrete State-Spaces","url":"https://arxiv.org/pdf/2107.03006v3","locator":"§2–4、transition matrices、Tables 1–2"},{"title":"NeurIPS 2021 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2021/hash/958c530554f78bcd8e97125b70e6973d-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## Tokenにノイズを足すとは、何を変えることか？
+
+単語IDに連続的なノイズを足しても辞書上の近さを表せません。D3PMは時刻ごとにカテゴリ間の**遷移確率行列**を与えます。一様置換、近いカテゴリへの置換、特定の記号へ吸収させる置換などを選べます。どの壊し方で学ぶかが逆方向にモデルが解く課題を決めます。
+
+<Matrix corner="現在＼次" columns={["A","B","mask"]} rows={["A","B","mask"]} cells={[["0.7","0","0.3"],["0","0.7","0.3"],["0","0","1"]]} emphasis={[[2],[2],[2]]} caption="一歩で30%隠す教育用の吸収行列。行は確率の和が1。maskの行からは既知語へ戻れない。逆に生成器はmaskから元語を推定する。" />
+
+Aから同じ行列を2回適用すると、残る確率0.7²＝0.49、maskになる確率1−0.49＝0.51。別語Bに変わる確率は0。一様置換型なら記号がBになっていても、もともとBだったかAが壊れたのか分かりません。ノイズ終端の分布もこの選択に対応させます。
+
+## 逆方向のカテゴリをどう学ぶ？
+
+元の文章があると前向きの破損をシミュレートできます。論文は逆遷移を学ぶ変分目的に、壊した状態から元の記号を当てる補助の交差エントロピーを加えました。モデルが直接出す元語分布と、その分布を使って組み立てる一段前の状態の確率は別物です。
+
+text8の文字レベルとLM1Bの大語彙の両方で方式を比較しています。LM1Bでの吸収型は後続研究の比較にもPPL上限約77として登場します。選んだ行列とデータ・語彙、上限としての尤度、生成の反復回数を揃えずに最適な破損方式を決めることはできません。
