@@ -19,6 +19,7 @@ sources: [{"title":"Finding Alignments Between Interpretable Causal Variables an
 ---
 
 import Formula from '../../components/articles/Formula.astro';
+import AlignmentProjection from '../../components/articles/AlignmentProjection.astro';
 
 ## 一つの概念が斜めの方向にあったら
 
@@ -30,4 +31,10 @@ import Formula from '../../components/articles/Formula.astro';
 
 ## 対応をどう選び、どこで検証するか
 
+<AlignmentProjection />
+
+図の2点を一つのDecoderへ直接渡して入力文を変更するわけではない。元の文と供給側の文を別々にForwardし、対応を仮定した層・Token位置でそれぞれの表現を保存する。次に元の文の同じ位置だけを交換後のベクトルへ置き換え、後続の層を実行する。回転を学ぶ際の教師は高水準モデルで変数を交換したときの答えで、凍結した元ネットワークの重みを学び直す操作とは区別する。
+
 高水準モデルが予測する介入後の正解を使い、交換後の出力が合うように向きを調整する。著者は個別のニューロン集合を総当たりする探索が見落とした分散表現を捉える例を示した。学習していない入力対でも評価し、介入前から正解だった件数と分けると対応の意味が明瞭になる。それでも出力を操作できる向きが自然な入力で常用されるかは、別の対照を要する。
+
+原典Table 1は、四つの入力を二組に分け、「左の二つが等しい」と「右の二つが等しい」の真偽が一致するかを返す階層的な等価判定課題である。3層ReLUネットの隠れ幅16・介入サイズ8で両方の関係を合わせる条件では、第1層への介入一致率が1.00、第3層では0.50だった。この表は対応学習に使ったデータで3 seedの最良値を掲げる。未知の文章上の最高精度や、元の等価判定そのものの分類正解率として読むことはできない。
