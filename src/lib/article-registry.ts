@@ -3,6 +3,7 @@ import { articleKinds, type ArticleKind } from '../data/article-types';
 import { legacyNodes } from '../data/atlas/legacy';
 import { mapUrl } from '../data/atlas';
 import { legacyEntries } from './legacy-entries';
+import { researchMaps } from '../data/research-atlas';
 
 export interface Entry {
   id: string;
@@ -67,17 +68,16 @@ async function buildRegistry() {
   for (const slug of new Set(['', ...Object.keys(legacyNodes)]))
     alias('/learn' + mapUrl(slug), mapUrl(slug));
   alias('/motion/?step=linear', '/motion/?step=qkv');
+  function addLink(from: string, to: string, caption: string, explicit = false) {
+    if (!related.has(from)) related.set(from, new Set());
+    related.get(from)!.add(to);
+    const key = from + '|' + to;
+    if (explicit || !bylines.has(key)) bylines.set(key, caption);
+  }
   function connect(a: string, b: string, label: string, inverse: string) {
     if (!byId.has(b) || a === b) throw Error('Invalid related ID ' + a + ' → ' + b);
-    for (const [from, to, caption] of [
-      [a, b, label],
-      [b, a, inverse],
-    ]) {
-      if (!related.has(from)) related.set(from, new Set());
-      related.get(from)!.add(to);
-      const key = from + '|' + to;
-      if (from === a || !bylines.has(key)) bylines.set(key, caption);
-    }
+    addLink(a, b, label, true);
+    addLink(b, a, inverse);
   }
   const parents = new Map(
     lessons.map((l) => ['lesson:' + l.id, l.data.prerequisites.map((id) => 'lesson:' + id)]),
@@ -87,6 +87,15 @@ async function buildRegistry() {
     for (const id of data.prerequisites) connect(data.uid, id, '前提教材', 'この教材から進む');
     for (const r of data.related)
       connect(data.uid, r.id, r.reason, '関連する' + articleKinds[data.kind].label);
+  }
+  for (const map of researchMaps) {
+    const id = 'atlas:' + map.slug;
+    for (const paper of new Set(map.edges.flatMap(edge => [edge.from, edge.to]))) {
+      const article = byUrl.get('/papers/' + paper + '/');
+      if (!article) throw Error('Unknown paper in ' + id + ': ' + paper);
+      // The map already renders the forward links with their types and sources.
+      addLink(article.id, id, 'この論文を含む研究関係図');
+    }
   }
   const done = new Set<string>(),
     stack = new Set<string>();

@@ -9,13 +9,16 @@ const groups = {
   '前提教材': [] as Entry[],
   '次に読む教材': [] as Entry[],
   '関連研究': [] as Entry[],
+  '横断比較・研究関係図': [] as Entry[],
   '関連する教材・地図': [] as Entry[],
 };
 for (const id of catalog.related.get(record.id) ?? []) {
   const entry = catalog.byId.get(id)!;
   const group = prerequisites.includes(id) ? '前提教材'
     : catalog.prerequisites.get(id)?.includes(record.id) ? '次に読む教材'
-    : entry.kind === '論文' ? '関連研究' : '関連する教材・地図';
+    : entry.kind === '論文' ? '関連研究'
+    : ['技術横断比較', '研究関係図'].includes(entry.kind) ? '横断比較・研究関係図'
+    : '関連する教材・地図';
   groups[group].push(entry);
 }
 const sections = Object.entries(groups).filter(([, entries]) => entries.length);

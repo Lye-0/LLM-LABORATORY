@@ -33,3 +33,12 @@ test('遅い読み込みでも準備完了後の最初のキー操作が工程�
   await ready.press('Home');
   await expect(page.locator('[data-step][aria-current="step"]')).toHaveAttribute('data-step', 'text');
 });
+
+test('論文に登場する研究関係図から、根拠付きの辺をたどれる', async ({ page }) => {
+  await page.goto('/LLM-LABORATORY/papers/glorot-initialization/');
+  const group = page.getByRole('complementary', { name: '関連資料' }).locator('section')
+    .filter({ has: page.getByRole('heading', { name: '横断比較・研究関係図' }) });
+  await group.locator('a[href$="/research/atlas/signal-scale/"]').click();
+  await expect(page.locator('.edge a[href$="/papers/glorot-initialization/"]').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: '原典で確認 →' }).first()).toBeVisible();
+});
