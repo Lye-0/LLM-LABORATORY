@@ -1,0 +1,55 @@
+<figure>
+  <svg
+    viewBox="0 0 320 220"
+    role="img"
+    aria-label="入力xが二つに分かれ、固定したWの出力とA、B、倍率を通った差分を加算してyを得る"
+  >
+    <g fill="none" stroke="currentColor">
+      <path d="M160 34V44H74V61 M160 44H249V61 M74 103V166H149 M249 103V115 M249 149V166H171 M160 178V190" />
+    </g>
+    <g fill="none" stroke="var(--accent)" stroke-width="2">
+      <rect x="24" y="61" width="100" height="42" rx="5" />
+    </g>
+    <g fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="5 2">
+      <rect x="192" y="61" width="114" height="42" rx="5" />
+      <rect x="192" y="115" width="114" height="34" rx="5" />
+    </g>
+    <g>
+      <text x="160" y="26">
+        入力 x
+      </text>
+      <text x="74" y="87">
+        固定 W
+      </text>
+      <text x="249" y="87">
+        学習 A → 幅 r
+      </text>
+      <text x="249" y="137">
+        学習 B × 倍率
+      </text>
+      <text x="160" y="171">
+        ⊕
+      </text>
+      <text x="160" y="209">
+        出力 y
+      </text>
+    </g>
+  </svg>
+  <figcaption>
+    上から下へ読みます。実線枠は基盤モデルの重み、破線枠は学習する行列です。⊕
+    で同じサイズの出力を成分ごとに足します。
+  </figcaption>
+</figure>
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 26rem;
+    margin: auto;
+  }
+  text {
+    fill: currentColor;
+    text-anchor: middle;
+    font-size: 14px;
+  }
+</style>

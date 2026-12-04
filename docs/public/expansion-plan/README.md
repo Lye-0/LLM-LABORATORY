@@ -19,6 +19,7 @@
 | [情報構造](INFORMATION_ARCHITECTURE.md) | 3案の比較、推奨案、主要導線、レイアウト |
 | [移行・保護](MIGRATION_AND_PRESERVATION.md) | 全URLの扱い、動きの依存、回帰検証、復旧 |
 | [記事・研究の設計](CONTENT_AND_RESEARCH_DESIGN.md) | データモデル、分類、制作・レビュー・検索・規模対策 |
+| [試作教材の執筆・図解・レビュー基準](ARTICLE_QUALITY.md) | 問いの組み立て、図と計算の照合、3記事の学習者レビュー |
 | [実装順](IMPLEMENTATION_ROADMAP.md) | Phase 2〜4の依存順、完了条件、判断事項 |
 | [検証記録](VERIFICATION.md) | 実行条件、成功と失敗、再検査手順 |
 

@@ -19,25 +19,43 @@ sources:
   - {title: 'LoRA — Low-Rank Adaptation of Large Language Models', url: 'https://arxiv.org/pdf/2106.09685v2', locator: '§4.1、式(3)、§5・§7、Table 5。低ランク更新、適応性能、rankの検討'}
 ---
 
+import Formula from '../../components/articles/Formula.astro';
+import LoraPaths from '../../components/articles/LoraPaths.astro';
+
 ## 元のモデルを複数の用途に合わせたい
 
 用途ごとにLinear層の全要素を更新すると、その数だけ勾配やOptimizerの状態を持ち、用途ごとに異なる重みを保存することになります。LoRAでは元の重みWを固定し、用途に応じて加える**重みの変化**を学習します。
 
 重みの変化も元と同じサイズなら、何が小さくなるのでしょうか。著者らは変化を2枚の小さな行列の積 BA と置きます。途中で幅rの狭い空間を通すことで、表せる変化のrankを制限します。
 
-```text
-入力 x ────── 固定 W ───────→ Wx        ┐
-      └─ A → r成分 → B → (α/r)BAx ────┴→ 足して出力
-```
+<LoraPaths />
+
+入力を列ベクトルx、入力と出力の幅をそれぞれnとmとします。通常のLinear層はW（m行n列）を掛けます。LoRAではA（r行n列）でいったんr成分にし、B（m行r列）で出力幅に戻します。倍率はα/rです。図と式ではバイアスを省きます。
+
+<Formula tex={String.raw`y=Wx+\tfrac{\alpha}{r}B(Ax),\qquad x\in\mathbb{R}^{n},\ y\in\mathbb{R}^{m}`} />
 
 ## どの値を足すのか、手で追う
 
-列ベクトル入力 x=[2,1]、Wを2×2の単位行列、r=1、α=1とします。学習途中の説明用の値として A=[1,−1]、B=[3,0]ᵀ を使います。
+教育用に入出力幅を2、rとαをともに1とします。学習途中のAとBを使い、図の両経路へ同じ入力を渡します。
 
-1. 固定経路は Wx=[2,1] です。
-2. Aのshapeは [1,2]。入力を掛けると Ax=2−1=1 になります。
-3. Bのshapeは [2,1]。その1を受けて BAx=[3,0] です。
-4. 元の出力に足すと [5,1] です。入力の成分数も出力の成分数も、元のLinear層と同じです。
+<Formula tex={String.raw`x=\begin{pmatrix}2\\1\end{pmatrix},\qquad W=\begin{pmatrix}1&0\\0&1\end{pmatrix}`} />
+<Formula tex={String.raw`A=\begin{pmatrix}1&-1\end{pmatrix},\qquad B=\begin{pmatrix}3\\0\end{pmatrix}`} />
+
+1. **基盤の出力を求める。** Wは単位行列なので、Wxは入力と同じ2成分です。
+2. **入力から差分の大きさを選ぶ。** Aの1行とxの内積を取ると、幅1の中間値zを得ます。
+3. **差分を出力空間に戻す。** Bの列にzを掛けます。第1成分だけを3増やす差分になります。
+
+<Formula tex={String.raw`z=Ax=1\cdot2-1\cdot1=1,\qquad Bz=\begin{pmatrix}3\\0\end{pmatrix}\cdot1`} />
+<Formula tex={String.raw`y=\underbrace{\begin{pmatrix}2\\1\end{pmatrix}}_{Wx}+\underbrace{\begin{pmatrix}3\\0\end{pmatrix}}_{Bz}=\begin{pmatrix}5\\1\end{pmatrix}`} />
+
+**rank 1だと何が制限される？** 入力を変えるとzの大きさや符号は変わります。一方、出せる差分は常にBの1列の倍数です。違う方向に独立して補正するには、Bに別の方向を表す列が必要です。一般に差分の列空間はBのr本の列が張る範囲に収まり、rankは最大rです。元のW自体のrankにはこの制限を掛けません。
+
+<Formula tex={String.raw`BA=\begin{pmatrix}3&-3\\0&0\end{pmatrix},\qquad W+BA=\begin{pmatrix}4&-3\\0&1\end{pmatrix}`} />
+<Formula tex={String.raw`(W+BA)x=\begin{pmatrix}4\cdot2-3\cdot1\\0\cdot2+1\cdot1\end{pmatrix}=\begin{pmatrix}5\\1\end{pmatrix}`} />
+
+同じ入力で、全行列を直接更新する方法でも、この差分を選べば同じ出力を作れます。全行列更新なら差分を自由に選べますが、LoRAではその自由度を絞ることで保存・更新する数値を減らします。
+
+<Formula tex={String.raw`N_{\rm full}=mn,\qquad N_{\rm LoRA}=rn+mr=r(n+m)`} />
 
 この小例では全重みもA・Bの合計も4要素です。節約は幅とrankの関係で決まります。入出力幅が1,024、r=8なら、全重みは1,048,576要素、AとBは 8×1,024 + 1,024×8 = 16,384要素で、学習する要素数は64分の1です。固定したWは推論にも必要です。
 
@@ -45,8 +63,28 @@ sources:
 
 原論文はAをランダムに、Bを0に初期化します。最初はどの入力でも BAx=0 なので、元のモデルと同じ出力から始められます。B=0でもAxが0でなければBへ勾配が流れ、最初の更新で変化を作れます。両方を0にすると、この積の両側への勾配が最初から0になる点に注意します。
 
-`y = Wx + (α/r) B(Ax)` の2経路は、推論時には同じdtypeの数学上 `(W + (α/r)BA)x` にまとめられます。どの投影へ適用したか、基盤モデルの版、rankと倍率をAdapterに対応付けて保存します。量子化や丸めを含む実装で出力がビット単位まで同じかは別途照合します。
+もう少し具体的に、上流から届くLossの勾配を列ベクトルg、倍率をsと置きます。連鎖律で、Bへの勾配には中間値zが、Aへの勾配には逆向きに通ったBが現れます。
+
+<Formula tex={String.raw`g=\frac{\partial L}{\partial y},\qquad s=\alpha/r`} />
+<Formula tex={String.raw`\begin{aligned}\frac{\partial L}{\partial B}&=s\,g z^\top &&(m\times r)\\\frac{\partial L}{\partial A}&=s\,(B^\top g)x^\top &&(r\times n)\end{aligned}`} />
+
+先ほどのAとxのまま、Bだけを初期値0に戻します。s=1、gの成分を1、2と仮定するとz=1なので、Bの勾配は縦に1、2の2行1列、Aの勾配は横に0、0の1行2列です。OptimizerがBを更新した後のForwardではBが0から動き、次のBackwardではAにも勾配が届き得ます。既存のAutograd教材と同様、勾配が計算される時点と重みが更新される時点を分けて追えます。
+
+学習率0.1のSGDでこの1回だけ更新してみます。Bの初期値から勾配の0.1倍を引くと、同じ入力でも次の出力が変わります。これは勾配の経路を確かめる教育例です。
+
+<Formula tex={String.raw`B_1=\begin{pmatrix}0\\0\end{pmatrix}-0.1\begin{pmatrix}1\\2\end{pmatrix}=\begin{pmatrix}-0.1\\-0.2\end{pmatrix}`} />
+<Formula tex={String.raw`y_1=Wx+B_1 z=\begin{pmatrix}2\\1\end{pmatrix}+\begin{pmatrix}-0.1\\-0.2\end{pmatrix}=\begin{pmatrix}1.9\\0.8\end{pmatrix}`} />
+
+PyTorchの `Linear.weight` は [出力幅, 入力幅]。複数Tokenを行に並べた実装では、最後の軸へ `linear(x, A)`、続いて `linear(z, B)` を適用します。固定したWは推論でも利用し、浮動小数点の丸めを除けば、図の2経路を上の式のようにマージできます。Adapterを保存するときは基盤モデルの版、対象投影、rank、倍率をそろえて読み戻します。
 
 ## 低rankで十分かは何が決める？
 
-著者らはGPT系などのモデルで、対象の重みやrankを変えてFine-tuningと比較しました。§7ではGPT-3の重みへの更新を調べ、小さなrankでも機能する条件と、対象の投影による差を示します。たとえばTable 5のGPT-3 175B・WikiSQLでは、学習対象を約1,800万個にそろえて、Q投影だけ（r=8）では70.4、QとV投影（それぞれr=4）では73.7の検証精度（%）を報告しています。同じ個数でも、どこに差分を加えるかで結果は変わります。この結果は、すべての入力や課題の最適な更新がrank 1になるという証明ではありません。学習データ・対象層・評価条件をそろえて比較する必要があります。
+著者報告（Table 5）では、GPT-3 175Bの全96層で、学習する数値を約1,800万個にそろえています。投影を2種類に増やすときは、それぞれのrankを半分にして予算を合わせました。
+
+| 学習する投影 | 各投影のrank | WikiSQL 検証精度（%） | MultiNLI 検証精度（%） |
+| --- | ---: | ---: | ---: |
+| Qのみ | 8 | 70.4 | 91.0 |
+| Vのみ | 8 | 73.0 | 91.3 |
+| QとV | 4 | 73.7 | 91.3 |
+
+Qだけに自由度を集中させるより、QとVの両方に小さい更新を許す方が、この設定のWikiSQLでは高い精度でした。MultiNLIではVのみとQ・Vの値が並びます。この表から選べるのは、同じ予算でどの投影を試すかという候補です。新しい課題で必要なrankは、基盤モデル・データ・評価条件をそろえて比較します。

@@ -1,0 +1,79 @@
+---
+const cases = [
+  { title: '回転前', q: 0, k: 0, product: 1 },
+  { title: '位置を反映', q: 180, k: 90, product: 0 },
+  { title: '両方を1位置進める', q: 270, k: 180, product: 0 },
+];
+function arc(angle: number, r: number) {
+  const rad = (angle * Math.PI) / 180;
+  return `M${79 + r} 72 A${r} ${r} 0 ${angle > 180 ? 1 : 0} 0 ${79 + r * Math.cos(rad)} ${72 - r * Math.sin(rad)}`;
+}
+---
+
+<figure>
+  <div class="plots">
+    {cases.map(({ title, q, k, product }) => (
+      <section>
+        <strong>{title}</strong>
+        <svg
+          viewBox="0 0 158 144"
+          role="img"
+          aria-label={title + '。Qは' + q + '度、Kは' + k + '度。内積は' + product}
+        >
+          <path d="M12 72H145 M79 12V134" fill="none" stroke="currentColor" opacity=".4" />
+          <text x="146" y="77">
+            x
+          </text>
+          <text x="84" y="16">
+            y
+          </text>
+          <circle cx="79" cy="72" r="48" fill="none" stroke="currentColor" opacity=".25" />
+          {q > 0 && <path d={arc(q, 20)} stroke="var(--accent)" fill="none" />}
+          {k > 0 && <path d={arc(k, 13)} stroke="var(--teal)" stroke-dasharray="2 2" fill="none" />}
+          {[q, k].map((angle, i) => (
+            <g
+              transform={`translate(79 72) rotate(${-angle})`}
+              stroke={i ? 'var(--teal)' : 'var(--accent)'}
+              fill="none"
+            >
+              <path d="M0 0H48" stroke-width={i ? 2 : 5} stroke-dasharray={i ? '4 3' : undefined} />
+              <path d="m40 -5 8 5 -8 5" stroke-width="2" />
+            </g>
+          ))}
+        </svg>
+        <small>
+          Q {q}° ／ K {k}°
+        </small>
+        <b>内積 {product}</b>
+      </section>
+    ))}
+  </div>
+  <figcaption>
+    横軸は第1成分、縦軸は第2成分。原点から出る実線がQ、破線がKです。小さな弧は右向きから反時計回りに測った角度です。回転前は2本が重なります。
+  </figcaption>
+</figure>
+<style>
+  .plots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.8rem;
+  }
+  section {
+    border: 1px solid var(--line);
+    padding: 0.65rem;
+    text-align: center;
+  }
+  svg,
+  small,
+  b {
+    display: block;
+    margin: auto;
+  }
+  svg {
+    max-width: 175px;
+    width: 100%;
+  }
+  text {
+    fill: currentColor;
+  }
+</style>
