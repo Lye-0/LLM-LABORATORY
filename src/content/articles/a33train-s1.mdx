@@ -1,0 +1,55 @@
+---
+uid: "paper:a33train-s1"
+kind: "paper"
+title: "s1は「考え終える時点」を変えて、何を検証したか"
+description: "教師の推論過程を学ぶ段階と、同じモデルの思考予算を変える段階を分け、AIMEの30問を分母に結果を読みます。"
+domains: ["reasoning","posttraining"]
+aliases: ["s1","budget forcing","推論時スケーリング","s1K"]
+year: 2025
+publication: {type: "会議論文", review: "査読掲載を確認", evidence: "https://aclanthology.org/2025.emnlp-main.1025/"}
+originalTitle: "s1: Simple test-time scaling"
+authors: "Niklas Muennighoff, Zitong Yang, Weijia Shi, Xiang Lisa Li, Li Fei-Fei, Hannaneh Hajishirzi, Luke Zettlemoyer, Percy Liang, Emmanuel Candès, Tatsunori Hashimoto"
+version: "arXiv v1（2025年1月31日初稿）。EMNLP 2025本会議掲載"
+identifiers: ["arxiv:2501.19393","doi:10.18653/v1/2025.emnlp-main.1025"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:cot","paper:consistency"]
+related: [{"id":"lesson:sampling","reason":"次Tokenの選択と生成の停止を区別する"}]
+sources: [{"title":"s1: Simple test-time scaling（初稿）","url":"https://arxiv.org/html/2501.19393v1","locator":"§2–4、Fig. 2・4、Table 1–2"},{"title":"EMNLP 2025掲載記録","url":"https://aclanthology.org/2025.emnlp-main.1025/","locator":"書誌・掲載版"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 考える時間を追加するには、何をもう一度計算する？
+
+途中式の末尾で「あ、符号が逆だった」と気付くと、答えを訂正できます。自己回帰モデルでも、途中式を書いた後はその式が次のTokenへの入力に入ります。s1は一本の回答を続けて書かせる長さを変え、追加の計算で成績がどこまで変わるかを調べた研究です。
+
+まず教師が書いた推論過程で生徒を微調整します。次に、生徒の重みを固定して、推論過程をいつ終え、最終回答に移るかを生成時に制御します。この二段階を切り分けると、「よい手順を学んだ効果」と「同じ手順に計算予算を追加した効果」を別々に調べられます。
+
+## 1,000例から何を学ばせたか
+
+教師の推論過程にはGemini 2.0 Flash Thinking Experimentalが生成したテキストを利用します。教師を質問ごとに呼ぶ費用はデータを用意する段階に掛かり、微調整後に生徒が答えるときは教師を必要としません。
+
+著者は収集した問題と教師の推論過程から、品質・難しさ・分野の多様性を考慮してs1Kを作りました。生徒はQwen2.5-32B-Instruct。問題に続く推論過程と最終回答の生成を教師ありで学習します。各位置では語彙上の次Tokenを予測し、正解したかどうかという結果だけを報酬として与える方式とは異なる学習信号が得られます。
+
+なぜ難しさが選定条件になるのでしょう。すぐ暗記で解ける100問を追加しても、途中で解き方を変更する応答例はほとんど増えないかもしれません。逆に一分野だけから難問を選べば、別分野で使う推論手順の例は減ります。Table 2では同じ規模のデータをランダムに選ぶ場合などと比較しています。
+
+## 上限と下限は、生成列の違う場所で効く
+
+| 生成途中の状態 | 制御器の動作 | 次のForwardが受け取るもの |
+|---|---|---|
+| 途中で思考を終了しようとした。もう少し検討させたい | 終了の区切りを抑え、“Wait”を加える | ここまでの思考と追加の合図 |
+| 思考予算の上限まで使った | 思考を閉じ、最終回答の生成へ移す | 思考済みの内容と回答開始の区切り |
+| 最終回答を生成中 | 通常の自己回帰生成を行う | 思考と、それまでに書いた回答 |
+
+教育例として1本目の解法が40 Tokenで終わり、合図に続いて20 Tokenで検算したとします。この場合、後半20 Tokenの分布は先の40 Tokenに条件付きます。別々に30 Tokenずつ二回答を生成したとき、2本目は1本目の途中式を読めません。同じ合計60 Tokenでも、逐次的な再検討と独立試行の多数決では情報の流れが異なります。
+
+<Formula tex={String.raw`p(a\mid q,r_1,\mathrm{Wait},r_2),\qquad r_2\sim p(\cdot\mid q,r_1,\mathrm{Wait})`} />
+
+qは問題、rは思考列、aは最終回答です。制御器は正解を判定して合図を出すわけではありません。正しい解を既に得たときにも延長すれば、かえって答えを変えてしまう可能性があります。
+
+## 同じ重みで何問増えたか
+
+原典v1 Table 1のAIME 2024は30問です。基盤モデルは26.7%、s1を微調整してbudget forcingを外した場合は50.0%、付けた場合は56.7%でした。後二者は15問と17問に相当します。26.7%から56.7%までの差には微調整も含まれ、推論時制御だけに対応する比較は50.0%と56.7%です。
+
+一問で約3.33ポイント動くため、問題を少し取り替えるだけでも数値は揺れます。著者のFig. 4でも、区切りを何度も抑えると改善が頭打ちになり、同じ作業を繰り返すことがありました。手元で確かめるなら、同じ問題・同じ重み・同じ回答抽出で、思考Token数、回答Token数、正誤を問題ごとに対にして記録します。

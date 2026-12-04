@@ -1,0 +1,44 @@
+---
+uid: "technology:a33train-policy-clip"
+kind: "technology"
+title: "PPOのクリップは、どちら向きの変化を止めるのか"
+description: "選んだTokenと優位性を固定し、確率比のクリップが勾配に効く範囲を正負それぞれ追います。"
+domains: ["posttraining","optimization"]
+aliases: ["PPO-Clip","surrogate objective","probability ratio"]
+prerequisites: ["paper:train-instructgpt"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"数学モデルの訓練でこの操作を使う理由を読む"}]
+status: "published"
+sources: [{"title":"Proximal Policy Optimization Algorithms","url":"https://arxiv.org/pdf/1707.06347","locator":"§3、式7、Figure 1"},{"title":"Spinning Up — PPO","url":"https://spinningup.openai.com/en/latest/algorithms/ppo.html","locator":"Key Equations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Train33Clip from '../../components/articles/Train33Clip.astro';
+
+## 同じ回答を更新のたびに採点し直す？
+
+ある問題に回答を書き、そのTokenの選択が期待より良いという評価Aを得たとします。古い方策から生成した同じ回答を数回の更新に使うと、そのTokenをいまの方策が選ぶ確率は既に変わっています。そこで、同じ入力履歴・同じTokenの新旧確率を取り、どれだけ変わったかを比で測ります。Aを固定して、一つの標本が方策の目的関数に与える寄与を追います。
+
+<Formula tex={String.raw`r=\frac{\pi_{\rm new}(a\mid s)}{\pi_{\rm old}(a\mid s)},\quad J=\min\left(rA,\operatorname{clip}(r,1-\epsilon,1+\epsilon)A\right)`} />
+
+sはその位置より前の列、aは生成されたTokenです。更新前はr=1。Jを大きくしたいので、Aが正ならこのTokenを選びやすくすることに利点があります。逆に、Aが負なら選びにくくする方が有利です。
+
+## なぜ比を切るだけでなく、小さい方を取る？
+
+ε=0.2、古い確率が0.20とします。新しい確率が0.30ならr=1.5、0.10ならr=0.5です。
+
+| A | r | そのままのrA | 範囲内の比×A | 採用する小さい値 |
+|---:|---:|---:|---:|---:|
+| +1 | 1.5 | 1.5 | 1.2 | 1.2 |
+| +1 | 0.5 | 0.5 | 0.8 | 0.5 |
+| −1 | 0.5 | −0.5 | −0.8 | −0.8 |
+| −1 | 1.5 | −1.5 | −1.2 | −1.5 |
+
+<Train33Clip />
+
+二行目では望ましいTokenを減らしてしまいました。単にrを常に0.8以上に丸めて平らにすると、この悪化を戻す勾配まで消えます。小さい方を採ると、望ましい方向へ大きく動いたときだけ追加の見返りを止め、逆方向へ動いたときのペナルティーは残ります。
+
+## 実装では何のShapeをそろえる？
+
+言語モデルのLogitsは [B,T,V] ですが、生成したToken IDでgatherすれば、新旧の対数確率は各々 [B,T] です。その差を指数に戻してrを計算し、同じ位置のAと組み合わせます。PromptやPaddingを目的に含めるかはマスクで決まります。損失最小化の実装にする際はJにマイナスを付けます。
+
+一標本の代理目的が平らな領域でも、他の標本の勾配で同じ重みは動きます。ε=0.2を指定しても、全Tokenの確率が必ず旧確率の80〜120%に入るという保証はありません。実際の変化を調べるには比の分布・クリップされた割合・新旧方策のKLを観察します。
