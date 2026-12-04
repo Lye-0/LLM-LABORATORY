@@ -2,6 +2,19 @@ import type { ResearchMap } from './research-atlas';
 
 export const structureAtlas: ResearchMap[] = [
   {
+    slug: 'residual-branch-control', domain: 'normalization',
+    title: '残差が合流する場所と、枝を開く条件',
+    question: '更新を抑えるのは初期値か、訓練時刻か、各Tokenの特徴尺度か。何が恒等経路を通るかを追う。',
+    edges: [
+      { from: 'unitb-struct-preln-postln', to: 'unitb-struct-periln', relation: '比較',
+        explanation: 'Pre-LNでは枝へ入る特徴を正規化する。Peri-LNはさらに枝の出口にもNormを置く。どちらも素通しのxにNormを掛けてから加算するわけではない。', evidence: 'https://proceedings.mlr.press/v267/kim25u.html' },
+      { from: 'unitb-struct-preln-postln', to: 'unitb-struct-deepnorm', relation: '比較',
+        explanation: 'Post-LNでは足した後の全体に正規化が掛かる。DeepNormはその配置のまま、合流前の素通し倍率と枝の重み初期化を深さに合わせて変える。', evidence: 'https://arxiv.org/pdf/2203.00555' },
+      { from: 'unitb-struct-deepnorm', to: 'unitb-struct-branchnorm', relation: '改良',
+        explanation: 'BranchNorm原論文はDeepNormの固定倍率による安定化を出発点に、学習後半の枝の利用も検討する。枝を時間とともに強め、規定段階後は通常のPost-LNへ戻す。', evidence: 'https://aclanthology.org/2024.findings-acl.695/' },
+    ],
+  },
+  {
     slug: 'position-extrapolation',
     domain: 'position',
     title: '訓練より長い列で、位置を表すどの値を変えるか',

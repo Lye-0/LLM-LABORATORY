@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-rezero
+kind: paper
+title: ReZeroは枝の倍率を0から始めて、どう最初の更新を起こすか
+description: ゲートだけに勾配が届く最初の一歩と、開いた後の枝の学習をスカラー例で計算する。
+domains: [normalization, architectures]
+aliases: ["rezero"]
+year: 2020
+originalTitle: "ReZero is All You Need: Fast Convergence at Large Depth"
+authors: "Thomas Bachlechner, Bodhisattwa Prasad Majumder, Huanru Henry Mao, Garrison W. Cottrell, Julian McAuley"
+version: "UAI 2021、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v161/bachlechner21a.html"}
+identifiers: ['arxiv:2003.04887']
+status: published
+experiment: not-run
+prerequisites: ['lesson:scale-training']
+related: [{"id":"paper:unitb-struct-fixup","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"ReZero is All You Need: Fast Convergence at Large Depth","url":"https://arxiv.org/pdf/2003.04887v2","locator":"§2–4、初期ヤコビアン、enwiki8と120層Transformer実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 何百層も積む前に、最初は一本の恒等写像にできる？
+
+ReZeroでは各残差ブロックに学習可能なスカラーαを加え、初期値を0にします。層内の通常の重みがランダムでも、最初のForwardでは枝の出力が0倍になるので、残差ブロックを何段積んでも入力信号はそのまま伝わります。通常の正規化に頼らず初期の信号伝播を整える狙いです。
+
+<Formula tex={String.raw`y=x+\alpha F_\theta(x),\quad \partial_\alpha L=(\partial_yL)F_\theta(x),\quad \partial_\theta L=\alpha(\partial_y L)\partial_\theta F_\theta(x)`} />
+
+x＝2、Fθ(x)＝θx、θ＝3、目標y＝5、L＝(y−5)²/2とします。初期α＝0なのでy＝2、上流勾配−3。枝の出力は6なのでαの勾配は−18、θの勾配は0です。SGDの学習率.01ならαは.18へ進み、次のForwardではy＝3.08になります。ここからはαが0でないためθにも勾配が届きます。
+
+| 時点 | α | θの値 | 枝が残差へ渡す値 |
+|---|---:|---:|---:|
+| 初回 | 0 | 3 | 0 |
+| 初回更新の後 | .18 | 3 | 1.08 |
+
+これは既存モデルのMLPにscaleを足してその値だけ学習する実験とも比較できます。ReZeroでは訓練開始時の全ブロックの写像をそろえ、その後は枝本体も学習する点が違います。Fも0、または上流勾配との内積も0なら、理論上ゲートの初回勾配も消える場合があります。
+
+著者はenwiki8の12層Transformerで収束が56%速いと報告し、120層Transformerの訓練も調べました。初期の写像のよさと、訓練後に深い枝を十分使えているかは異なるので、ゲート値・枝の出力・損失を一緒に観察します。

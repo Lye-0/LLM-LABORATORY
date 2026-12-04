@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-bhyt
+kind: paper
+title: BHyTはtanhへ入る値の大きさをどう制限し、統計計算を一部省くか
+description: 活性が大きいときの勾配、データに応じた尺度、AttentionとFFNの前で違う計算を使う理由を追う。
+domains: [normalization, architectures]
+aliases: ["bhyt"]
+year: 2026
+originalTitle: "Bounded Hyperbolic Tangent: A Stable and Efficient Alternative to Pre-Layer Normalization in Large Language Models"
+authors: "Hoyoon Byun, Youngjun Choi, Taero Kim, Sungrae Park, Kyungwoo Song"
+version: "ICML 2026、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/byun26a.html"}
+identifiers: ['arxiv:2601.09719']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-dynamic-tanh","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"Bounded Hyperbolic Tangent: A Stable and Efficient Alternative to Pre-Layer Normalization in Large Language Models","url":"https://arxiv.org/pdf/2601.09719v3","locator":"§3 式3、Algorithm 1、有限深さの分散評価、RMSNorm比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## tanhで極端な値を抑えれば、どんな深さでも学習できる？
+
+tanh(5)はほぼ1で、入力を少し動かしても出力は僅かにしか変わりません。上限のある活性は発散を抑えますが、大きな値のほとんどが飽和域に集まると、必要な区別や勾配まで失われます。BHyTはDyTのような成分ごとの非線形変換に、入力分布から尺度を決める操作を再導入します。狙いはtanhの手前の大きさを管理することです。
+
+<Formula tex={String.raw`z_i=\gamma_i\tanh\!\left(\frac{\lambda}{\kappa s_x}x_i\right)\quad\text{（論文のAttention前の近似形）}`} />
+
+論文は平均ゼロの近似を用いており、s_xは入力位置の特徴方向の尺度です。教育例でλ/κ＝1、入力(−4,4)の尺度を4とすると、tanhに入る値は(−1,1)で、出力は約(−.762,.762)。正規化せずtanh(±4)へ入れる約±.9993と比べると、単に出力範囲が同じでも感度が違います。この数値は論文が学習したパラメータではありません。
+
+| 一つのブロック内 | 尺度の扱い |
+|---|---|
+| Attention前 | 入力の特徴方向の統計を測る |
+| Attention後・FFN前 | 先の統計とAttention出力の分散近似で次の尺度を作る |
+
+後者は「入力が変わっても同じ値をそのまま使う」方法ではありません。Attentionと残差の加算で尺度がどう変わるかを近似し、特徴全体の正確な集計をもう一度行う負担を減らします。論文の有限深さの保証には係数などの明示的な条件があり、どの入力でも全成分が必ず一定範囲に入るという無条件の保証ではありません。
+
+著者はRMSNormとの比較で平均1.6%の訓練高速化と平均1.77%の生成スループット改善を報告し、事前学習のみとSFT後の課題性能を検査しました。変化が小さいため、利用GPU、実装、学習条件を揃えずに実行速度の優劣を一般化しないことが大切です。

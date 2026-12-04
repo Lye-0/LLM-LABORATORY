@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-residual-covariance
+kind: technology
+title: 足す二つのベクトルの分散を知っても、合流後の分散はなぜ決まらないか
+description: 同じ平均・同じ分散の更新を3種類用意し、その向きで残差のばらつきが増える場合と消える場合を計算する。
+domains: [normalization, architectures]
+aliases: ["residual variance","covariance","残差分散"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-periln","reason":"追加枝の出力尺度と深さ方向の分散の違いを見る"}]
+sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v267/kim25u.html","locator":"§3–4、残差経路の分散"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 更新枝を標準化してから足せば、出力も分散1？
+
+位置ごと・特徴方向にx＝(1,−1,1,−1)を観察します。下のuはすべて平均0、母分散1です。それでも結果は一致しません。
+
+| 更新u | Cov(x,u) | 合流後x＋u | 分散 |
+|---|---:|---|---:|
+| xと同じ | 1 | (2,−2,2,−2) | 4 |
+| (1,1,−1,−1) | 0 | (2,0,0,−2) | 2 |
+| −x | −1 | (0,0,0,0) | 0 |
+
+<Formula tex={String.raw`\mathrm{Var}(x+\alpha u)=\mathrm{Var}(x)+\alpha^2\mathrm{Var}(u)+2\alpha\mathrm{Cov}(x,u)`} />
+
+枝の分散を1にそろえるだけでは交差項は消えません。各層が加える項は同じ入力から作るため、学習済みモデルで独立を仮定すると深さに伴う変化を読み違えることがあります。残差を流れる状態、足す直前の枝、足した後の状態を同じToken・同じ軸で取得すれば、右辺の三項と結果が一致することを検査できます。
+
+特徴軸を平均する値と、バッチの例や系列位置をまとめて平均する値は共分散の意味が違います。層の比較ではどの軸を集計したかを固定し、RMSと平均を引いた分散も区別します。

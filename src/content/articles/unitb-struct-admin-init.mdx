@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-admin-init
+kind: paper
+title: Adminは正規化する前の二つの枝の比を、最初のバッチでどう決めるか
+description: 重みの勾配と、更新した結果としてモデル出力が何ほど動くかを分け、初期化前の測定から倍率を計算する。
+domains: [normalization, architectures]
+aliases: ["admin-init"]
+year: 2020
+originalTitle: "Understanding the Difficulty of Training Transformers"
+authors: "Liyuan Liu, Xiaodong Liu, Jianfeng Gao, Weizhu Chen, Jiawei Han"
+version: "EMNLP 2020、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.463/"}
+identifiers: ['arxiv:2004.08249']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-deepnorm","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"Understanding the Difficulty of Training Transformers","url":"https://arxiv.org/pdf/2004.08249v3","locator":"§3–4、Fig. 4・8、Profiling/Initialization、WMT14"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ小さな重み更新が、モデル全体ではどれほどの変化になる？
+
+勾配の大きさは次の一歩の情報ですが、その重みを少し動かした結果が後ろの多数の層で増幅される場合もあります。Admin論文はランダムなパラメータ摂動やOptimizerの一歩の前後で出力を比較し、残差の新しい枝へ強く依存すると深いモデルの出力が大きく揺れる可能性を調べました。狙いは勾配を一律に小さくすることよりも、初期に各枝が担う相対量を調整することです。
+
+<Formula tex={String.raw`x_i=\mathrm{LN}(\omega_i\odot x_{i-1}+f_i(x_{i-1})),\qquad\omega_i^{\rm init}=\sqrt{\sum_{j<i}\mathrm{Var}[f_j(x_{j-1})]}`} />
+
+まず標準初期化・倍率1で更新なしのForwardを行い、各サブ層の出力分散を測ります。教育例で先行する二つの枝の分散が1と3なら、次の層の倍率は√4＝2。素通し状態(1,−1)は(2,−2)になってから新しい枝を足します。測定後に通常の初期化手順と得た倍率で訓練を開始し、倍率は以後学習できるので、最初のバランスを永久に強制する設計ではありません。
+
+| 段階 | 入力の使い道 | 学習による重み更新 |
+|---|---|---|
+| Profiling | 各枝の分散を記録 | しない |
+| 訓練 | 損失と勾配で更新 | する |
+
+著者はWMT14英独などで深さを変え、標準の深いPost-LNが不安定になる場合とAdminの収束を比較しました。Fig. 8では18層モデルの初期と100 epoch後の依存も観察しています。出力の摂動が小さいだけなら枝をまったく働かせない退化解でも実現できるので、最終課題の性能と枝依存の変化を合わせて読みます。

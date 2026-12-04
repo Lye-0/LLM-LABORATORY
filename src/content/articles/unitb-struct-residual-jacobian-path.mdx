@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-residual-jacobian-path
+kind: technology
+title: 枝の出力が小さくても入力勾配が小さいとは限らない理由
+description: 同じ点で同じ値を返す二つの枝の傾きを変え、残差を重ねたときの勾配を積で追う。
+domains: [normalization, architectures]
+aliases: ["residual Jacobian","identity path","signal propagation"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-preln-postln","reason":"残差のすぐ後にNormが入るときの勾配経路を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v119/xiong20b.html","locator":"§3、初期化時の勾配伝播"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 枝の値と、その点での傾きは違う
+
+残差ブロックy＝x＋F(x)をx＝1で評価します。F₁(x)＝0、F₂(x)＝10(x−1)はどちらもその点で出力0です。しかし入力を1.01にしたとき、前者のyは1.01、後者は1.11です。
+
+| 枝 | F(1) | F′(1) | dy/dx |
+|---|---:|---:|---:|
+| 0 | 0 | 0 | 1 |
+| 10(x−1) | 0 | 10 | 11 |
+| −(x−1) | 0 | −1 | 0 |
+
+<Formula tex={String.raw`J_{x+F(x)}=I+J_F,\qquad J_{2\,\rm blocks}=(I+J_{F_2})(I+J_{F_1})`} />
+
+入力から出力へ恒等経路が存在しても、枝の微分が−Iに近い方向では両者が打ち消し合います。逆に値が0でも大きな傾きは勾配を増幅します。ゲートa＝0でFと無関係に分岐全体を掛けて止める場合は、入力微分がIになる点が特別です。
+
+実モデルでこの性質を調べるとき、勾配ノルムの平均だけではすべての方向を判定できません。ある方向vへのわずかな摂動の出力差、またはヤコビアンとvの積を同じ入力で比較します。Post-LNのように合流後にさらに変換があれば、そのヤコビアンも左から掛かります。

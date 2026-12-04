@@ -1,0 +1,15 @@
+---
+const routes=[
+  {name:'Pre-LN',branch:['Norm','F'],after:false},
+  {name:'Post-LN',branch:['F'],after:true},
+  {name:'Peri-LN',branch:['Norm','F','Norm'],after:false},
+];
+---
+<figure><div class="routes">{routes.map(r=><section><strong>{r.name}</strong><svg viewBox="0 0 238 120" role="img" aria-label={r.name+'。枝は'+r.branch.join('、')+'。加算後のNormは'+(r.after?'あり':'なし')}>
+  <g stroke="var(--muted)" fill="none"><path d="M18 33H158 M18 33V88H158V33 M180 33H230"/></g>
+  <text x="8" y="25">x</text>
+  {r.branch.map((label,i)=><g><rect x={32+i*38} y="76" width="35" height="23" fill="var(--surface)" stroke="var(--accent)"/><text x={49+i*38} y="92" text-anchor="middle">{label}</text></g>)}
+  <circle cx="169" cy="33" r="11" fill="none" stroke="var(--accent)"/><text x="169" y="37" text-anchor="middle">＋</text>
+  {r.after&&<g><rect x="187" y="21" width="35" height="24" fill="var(--surface)" stroke="var(--accent)"/><text x="204" y="37" text-anchor="middle">Norm</text></g>}
+</svg></section>)}</div><figcaption>上は入力をそのまま運ぶ経路、下はAttentionまたはMLPの枝。Peri-LNの出口Normは下の枝にあり、Post-LNのNormだけが加算後の両経路を通す。</figcaption></figure>
+<style>.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.43rem}section{border:1px solid var(--line);padding:.3rem}svg{width:100%;display:block}text{font:11px system-ui;fill:currentColor}</style>

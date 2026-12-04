@@ -11,6 +11,7 @@ import PreferenceOdds from './articles/PreferenceOdds.astro';
 import MixtralRouter from './articles/MixtralRouter.astro';
 import OutlierProduct from './articles/OutlierProduct.astro';
 import OnlineSoftmax from './articles/OnlineSoftmax.astro';
+import ResidualNormRoutes from './articles/ResidualNormRoutes.astro';
 import LoraPaths from './articles/LoraPaths.astro';
 import XposEnvelope from './articles/XposEnvelope.astro';
 import BigBirdMasks from './articles/BigBirdMasks.astro';
@@ -25,6 +26,7 @@ import AbstentionGrid from './articles/AbstentionGrid.astro';
 import SignalScale from './articles/SignalScale.astro';
 
 const illustrations = {
+  'residual-branch-control': [ResidualNormRoutes,'合流の前後で正規化の対象が変わる','/reference/compare/methods/unitb-struct-residual-controls/'],
   'signal-scale': [SignalScale,'同じ重みを順方向と逆方向から読む','/papers/glorot-initialization/'],
   'long-history': [HistoryResolution,'過去のどの位置を個別に読めるか','/reference/compare/methods/history-readout-resolution/'],
   'retrieval-inputs': [QueryPivot,'HyDEで変わるのは質問側の検索キー','/papers/hypothetical-document-retrieval/'],

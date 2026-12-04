@@ -1,0 +1,33 @@
+---
+uid: paper:unitb-struct-deepnorm
+kind: paper
+title: DeepNormは足す側と素通し側のどちらを拡大し、どの重みを小さく初期化するか
+description: Post-LNの足し算へ戻り、層の深さで決める二つの係数を同じ記号に混同せず計算する。
+domains: [normalization, architectures]
+aliases: ["deepnorm"]
+year: 2022
+originalTitle: "DeepNet: Scaling Transformers to 1,000 Layers"
+authors: "Hongyu Wang, Shuming Ma, Li Dong, Shaohan Huang, Dongdong Zhang, Furu Wei"
+version: "IEEE TPAMI 2024、参照版 arXiv v1"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1109/TPAMI.2024.3386927"}
+identifiers: ['arxiv:2203.00555']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-branchnorm","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"DeepNet: Scaling Transformers to 1,000 Layers","url":"https://arxiv.org/pdf/2203.00555v1","locator":"§3、Table 1、1,000層と200層翻訳モデルの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 深いPost-LNの一歩の重み更新が、出力を大きく動かす
+
+DeepNet論文のDeepNormは、残差の合流と初期化を対で変更します。正規化は合流後に残し、素通しするxにαを掛けて、新しい枝Fへ依存しすぎる初期状態を抑えます。さらに枝の一部の重みの初期スケールにβを使います。αは残差のForward式に現れる定数で、βは初期化の倍率です。
+
+<Formula tex={String.raw`y=\mathrm{LN}(\alpha x+F(x)),\qquad \alpha=(2N)^{1/4},\quad\beta=(8N)^{-1/4}\quad\text{（Encoderのみ）}`} />
+
+教育例としてEncoderのみ、N＝8ならα＝2、β＝64^(−1/4)≈.354。x＝(1,−1)、F(x)＝(.5,.5)なら、合流前は(2.5,−1.5)。同じ枝を標準のPost-LNで足せば(1.5,−.5)です。LayerNorm後の出力が単純に2倍になるという意味ではなく、次に正規化する前の枝間の相対尺度が変わります。例では枝が定数成分だけのため、平均を引くとその成分は消えます。
+
+原論文はAttentionのValueと出力投影、FFNの重みなどを指定して初期化をスケールします。Q・Kも含めて全パラメータをβ倍する手順ではありません。EncoderとDecoderを両方持つ翻訳モデルには別の係数が示されており、上式をそのまま使えません。
+
+著者は1,000層のTransformerを訓練し、多言語翻訳の7,482方向では200層・3.2Bのモデルを48層・12Bの比較モデルと比較して5 BLEUの改善を報告しました。巨大モデルが深さだけで必ず優るという同条件実験ではありません。更新の安定、タスクの最終得点、同じ時間に処理したToken数を分ける必要があります。

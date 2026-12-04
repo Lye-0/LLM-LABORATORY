@@ -13,3 +13,9 @@
 論文10件。Blockwise Parallel Decoding、SpecInfer、Medusa、Hydra、EAGLE、EAGLE-2、EAGLE-3、LayerSkip、Lookahead Decoding、DFlash。最後の論文は2026年初投稿・ICML 2026 camera-ready。5技術は連続受理長、候補木の論理位置、棄却後のKV有効長、速度の損益分岐、次の特徴の条件付け。横断比較は下書きの2語目が何を観測するかに限定した。既存の深さのAtlasにLayerDropとLayerSkipの比較を追加。
 
 専用図は候補木と祖先マスク、枝全体へ届く確率の比較。独立レビューでは、棄却後の語を確定できない理由、EAGLEから3までの予測対象の差、DFlashの既知anchor、1.952語と追加を含む2.952語、根からの深さと物理KVの別々の役割を検算した。MDX 16件・数式15個のコンパイルを検査済み。
+
+## 第3組　残差・正規化・学習開始時の信号
+
+論文10件。Pre/Post-LN、Admin、DeepNorm、ReZero、Fixup、NormFormer、DyT、Peri-LN、BHyT、BranchNorm。5技術は残差の共分散、ゼロゲートで初回に届く勾配、残差ヤコビアン、tanhの飽和、Headの出力倍率とスコア温度の違い。既存のscale学習教材に接続し、新Atlasは素通し経路と変更枝の接続に焦点を当てた。横断比較は既存のLayerNorm対RMSNormの不変性比較と分けて配置した。
+
+図はPre/Post/Periの分岐と合流、tanhの値と傾き。別担当が出力の0、入力微分の0、枝パラメータの勾配0が別であることを確かめ、0ゲート・分散の交差項・QK温度と出力倍率を再計算した。MDX 16件・数式15個を検査した。

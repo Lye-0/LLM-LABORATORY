@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-preln-postln
+kind: paper
+title: LayerNormを残差の前後で移すと、初期の勾配はどう変わるか
+description: 同じ枝を通しても入力がどの経路でそのまま戻るかを追い、warm-upの役割を読む。
+domains: [normalization, architectures]
+aliases: ["preln-postln"]
+year: 2020
+originalTitle: "On Layer Normalization in the Transformer Architecture"
+authors: "Ruibin Xiong, Yunchang Yang, Di He, Kai Zheng, Shuxin Zheng, Chen Xing, Huishuai Zhang, Yanyan Lan, Liwei Wang, Tie-Yan Liu"
+version: "ICML 2020、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v119/xiong20b.html"}
+identifiers: ['arxiv:2002.04745']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-periln","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"On Layer Normalization in the Transformer Architecture","url":"https://arxiv.org/pdf/2002.04745v2","locator":"§3–5、平均場解析、各深さの勾配ノルムとwarm-up実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じAttention、同じLayerNormでも順番が違う
+
+原著TransformerのPost-LNは残差を足した後に正規化し、Pre-LNは枝へ入る入力を先に正規化してから元状態に足します。どちらも幅dの状態を次層へ渡しますが、恒等写像がどこを通れるかは異なります。
+
+<Formula tex={String.raw`y_{\rm post}=N(x+F(x)),\qquad y_{\rm pre}=x+F(N(x))`} />
+
+Fの出力を一時的に0とする教育例を考えます。学習する倍率1、バイアス0、εを省くと、x＝(1,3)は平均2、標準偏差1。Postではy＝(−1,1)、Preではy＝(1,3)です。Preの残差には正規化を経由しない道があるため、局所ヤコビアンには恒等行列Iが直接足されます。Postでは合流後の全経路がNの微分を通ります。
+
+| 順序 | 入力の素通しの道 | 論文が調べたもの |
+|---|---|---|
+| Post | 合流後のNormを通る | 初期に出力に近いパラメータの勾配が大きくなる条件 |
+| Pre | 枝を回避する道はそのまま | 初期勾配が比較的整う条件 |
+
+著者は平均場近似による初期化時の解析と翻訳・言語モデリングの訓練を組み合わせ、Postで大きな初期勾配に大きな学習率を掛ける危険と、Preでwarm-upを省ける条件を調べました。教育例は出力値の違いを示すもので、そこから全層の勾配ノルムを断定することはできません。実モデルでは末端のNorm、初期化、Optimizer、学習率が同時に効きます。
