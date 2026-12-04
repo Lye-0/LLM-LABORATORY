@@ -1,0 +1,36 @@
+---
+uid: "paper:train-summarize-feedback"
+kind: "paper"
+title: "要約の良さを人の比較から学ぶ"
+description: "同じ単語を含む二つの要約を、評価器と方策に分けて考える。"
+domains: ["posttraining","evaluation"]
+aliases: ["summarize-feedback"]
+year: 2020
+originalTitle: "Learning to summarize from human feedback"
+authors: "Nisan Stiennon, Long Ouyang, Jeff Wu, Daniel M. Ziegler, Ryan Lowe, Chelsea Voss, Alec Radford, Dario Amodei, Paul Christiano"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2009.01325"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning","lesson:loss"]
+related: [{"id":"paper:train-instructgpt","reason":"同じ人間フィードバックを一般的な指示へ広げた例"}]
+sources: [{"title":"Learning to summarize from human feedback","url":"https://arxiv.org/pdf/2009.01325v3","locator":"§3–4、TL;DRの比較・CNN/DailyMailへの転移"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 正解の文字列を再現すると、良い要約になるか
+
+原文が「橋は点検のため月曜だけ通行止め」なら「月曜は橋を渡れない」は短く正確です。一方「橋は点検、月曜は通行可」は原文と多くの単語を共有しても肝心の結論が逆です。参照要約との語の重なりを測るROUGEや次Tokenの尤度だけでは、この違いを表し切れません。
+
+## 比較を要約器まで届ける
+
+同じ投稿に対する二つの要約を人が比較します。報酬モデルは投稿と要約を読み、選ばれた側の点が高くなるよう学習します。教育例で点差が0なら予測は五分五分、点差をln 3へ広げると選好確率は3/4です。
+
+<Formula tex={String.raw`P(y_1\succ y_2\mid x)=\frac{1}{1+\exp(-(r_1-r_2))}`} />
+
+次は要約器自身が新しい要約を生成し、評価器が付けた点と参照方策からのずれを使って方策を更新します。人が一語ずつ正しい続き方を書かなくても、要約全体の比較が更新に届きます。
+
+## 別の文章でも読者が選ぶか
+
+RedditのTL;DRで学んだ要約器を人が比較したとき、著者らは参照要約や、より大きな教師ありモデルより好まれた結果を報告しました。ニュースのCNN/DailyMailへ追加学習なしで適用した評価でも、人の参照要約に近い選好が得られました。評価器の点と事実性は同じではなく、比較者の判断、要約長、元の分布からのずれが結論の範囲を決めます。

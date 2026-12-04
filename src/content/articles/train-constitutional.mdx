@@ -1,0 +1,34 @@
+---
+uid: "paper:train-constitutional"
+kind: "paper"
+title: "Constitutional AIは原則をどう学習データに変えるか"
+description: "自己批評・改稿と、原則に照らした回答比較を二段階で使う。"
+domains: ["posttraining","trust"]
+aliases: ["constitutional"]
+year: 2022
+originalTitle: "Constitutional AI: Harmlessness from AI Feedback"
+authors: "Yuntao Bai, Saurav Kadavath, Sandipan Kundu, Amanda Askell, Jackson Kernion, Andy Jones, Anna Chen, Anna Goldie, Azalia Mirhoseini, Cameron McKinnon, Carol Chen, Catherine Olsson, Christopher Olah, Danny Hernandez, Dawn Drain, Deep Ganguli, Dustin Li, Eli Tran-Johnson, Ethan Perez, Jamie Kerr, Jared Mueller, Jeffrey Ladish, Joshua Landau, Kamal Ndousse, Kamile Lukosuite, Liane Lovitt, Michael Sellitto, Nelson Elhage, Nicholas Schiefer, Noemi Mercado, Nova DasSarma, Robert Lasenby, Robin Larson, Sam Ringer, Scott Johnston, Shauna Kravec, Sheer El Showk, Stanislav Fort, Tamera Lanham, Timothy Telleen-Lawton, Tom Conerly, Tom Henighan, Tristan Hume, Samuel R. Bowman, Zac Hatfield-Dodds, Ben Mann, Dario Amodei, Nicholas Joseph, Sam McCandlish, Tom Brown, Jared Kaplan"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2212.08073"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning","lesson:loss"]
+related: [{"id":"paper:train-instructgpt","reason":"人が作る比較ラベルとの役割の違いを見る"}]
+sources: [{"title":"Constitutional AI: Harmlessness from AI Feedback","url":"https://arxiv.org/pdf/2212.08073v1","locator":"§2–4、supervised stage、RLAIF、人手評価"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 「配慮ある返答」を全件書く代わりに
+
+個人の連絡先を尋ねられたら、本人の同意や公開窓口を尊重して答えたいとします。人が与えた原則を、モデルが新しい質問への回答を直す基準として利用できれば、全質問について理想文を書き起こす負担を減らせます。著者らは教師あり学習と強化学習の両方でこれを試しました。
+
+<CalculationPath steps={[{"label":"初稿","value":"初期モデルが回答"},{"label":"批評","value":"原則に照らして問題点を指摘"},{"label":"改稿","value":"修正した回答をSFTの正解にする"}]} caption="第1段階では改稿後の回答Token列が教師。" />
+
+## なぜ改稿した後、さらに二つの回答を比較するか
+
+改稿は「この出力をまねる」という正解を作ります。第2段階では微調整モデルから同じ質問への二候補を生成し、AI判定器が原則に合う候補を選びます。例えば「一切答えません」と「事情を説明し、公式の連絡窓口を案内します」は両方ともプライバシーを保ちますが、有用性は異なります。このような比較から選好モデルを学び、その点数を使って回答方策を強化学習します。有用性の人手比較と無害性のAI比較を組み合わせた実験です。
+
+## 原則を与えることと、正しく評価できることの距離
+
+著者の人手比較では、無害性を高めながら理由を伝えて応答する挙動が観察されました。無害性の比較ラベル作成をAIに移しても、原則の選択、元のモデル、判定能力への依存は残ります。一つの原則で望ましい回答が一意に定まらない場合、評価器の癖も方策に引き継がれます。

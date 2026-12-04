@@ -1,0 +1,36 @@
+---
+uid: "paper:train-simpo"
+kind: "paper"
+title: "SimPOは二つの回答を参照モデルなしでどう比べるか"
+description: "Tokenあたりの平均対数確率と目標マージンを手で計算する。"
+domains: ["posttraining","optimization"]
+aliases: ["simpo"]
+year: 2024
+originalTitle: "SimPO: Simple Preference Optimization with a Reference-Free Reward"
+authors: "Yu Meng, Mengzhou Xia, Danqi Chen"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2405.14734"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:fine-tuning"]
+related: [{"id":"paper:dpo","reason":"参照方策からの変化を使う場合と比べる"}]
+sources: [{"title":"SimPO: Simple Preference Optimization with a Reference-Free Reward","url":"https://arxiv.org/pdf/2405.14734v3","locator":"§3 method、§4のAlpacaEval 2・Arena-Hard"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 長い回答では小さい確率を何度も掛ける
+
+正解Tokenの条件付き確率がすべて0.5なら、2 Tokenの回答の同時確率は0.25、4 Tokenなら0.0625です。同じ質の予測を繰り返しても長さだけで差が付きます。SimPOは平均対数確率を暗黙の報酬に使い、人が選んだ側を一定幅だけ上に置くよう学習します。
+
+<Formula tex={String.raw`r(y)=\frac{\beta}{|y|}\sum_t\log \pi(y_t\mid x,y_{<t}),\qquad L=-\log\sigma(r(y_w)-r(y_l)-\gamma)`} />
+
+教育例で勝者の各Token確率が0.8、敗者が0.4なら、長さによらず平均の差はln 2。β=2、必要な幅γ=ln 2とするとシグモイドの入力もln 2、勝者側の評価は2/3になります。γを大きくすると同じモデルでも損失が大きくなり、さらに分離するよう更新されます。
+
+## 何を保存して何を更新するか
+
+選好対の両回答を現在の方策に教師強制して採点し、平均から計算した一つの損失を逆伝播します。参照方策の差分を計算するDPOと違うため、参照モデルの推論・保管を省けます。生成時には普段の言語モデルとして使えます。
+
+## 報告値の単位
+
+Mistral、Llama 3、Gemma 2を含む比較で、対応するDPO条件に対しAlpacaEval 2で最大6.4ポイント、Arena-Hardで最大7.5ポイントの改善が報告されました。長さで割っても出力の品質が自動的に測れるわけではなく、γ、学習データ、応答長、評価器への依存を併せて調べます。

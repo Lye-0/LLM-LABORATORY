@@ -1,0 +1,37 @@
+---
+uid: "paper:train-galore"
+kind: "paper"
+title: "GaLoreは重みをすべて学習しながら何を小さくするか"
+description: "勾配を投影し、Adamの履歴を狭い座標で保持する。"
+domains: ["optimization","posttraining"]
+aliases: ["galore"]
+year: 2024
+originalTitle: "GaLore: Memory-Efficient LLM Training by Gradient Low-Rank Projection"
+authors: "Jiawei Zhao, Zhenyu Zhang, Beidi Chen, Zhangyang Wang, Anima Anandkumar, Yuandong Tian"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2403.03507"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:autograd"]
+related: [{"id":"paper:hu-lora","reason":"低ランクに制限する場所を比較する"}]
+sources: [{"title":"GaLore: Memory-Efficient LLM Training by Gradient Low-Rank Projection","url":"https://arxiv.org/pdf/2403.03507v2","locator":"Algorithm 1、C4事前学習とメモリ比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 重みと同じ大きさの履歴が二つある
+
+Adamは勾配の移動平均と二乗の移動平均を持ちます。GaLoreは大きい重み行列そのものを学習しつつ、勾配が強く変化する方向を選び、その座標で履歴を保存します。行方向を圧縮する場合、m行n列の勾配Gに対し、基底Pはm行r列。小さいr行n列で更新量を求めて元の形へ戻します。
+
+<Formula tex={String.raw`R=P^\top G,\quad U=P\,\mathrm{AdamUpdate}(R),\quad W\leftarrow W-\eta U`} />
+
+## 一度の更新と、学習全体を分けて考える
+
+教育例で勾配の行を (3,1)、(0,2)、基底を (1,0)ᵀとします。このとき小さい勾配は (3,1)。変換後の更新が (a,b) なら元へ戻した行列は第1行 (a,b)、第2行 (0,0) です。この回の更新方向は限られますが、基底を定期的に勾配から取り直すと次は第2行も動かせます。固定した一組の低ランク行列だけで最終差分を表す制約とはここが異なります。
+
+<CalculationPath steps={[{"label":"重み","value":"m×nで保持"},{"label":"履歴","value":"r×nを2組"},{"label":"更新","value":"m×nへ投影し直す"}]} caption="左から投影する場合のShape。基底の保管にもメモリを使う。" />
+
+## どのメモリが減ったか
+
+著者はC4でLLaMA構造を事前学習し、RoBERTaのGLUE微調整も比較しました。8-bit GaLoreではBF16基準に対してOptimizerメモリを最大82.5%、学習全体を63.3%減らしたと報告しています。7Bの24GB GPU実験は層ごとの更新も組み合わせた設定です。小さなrankと頻繁な基底更新の間には精度・分解時間の兼ね合いがあります。

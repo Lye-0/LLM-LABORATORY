@@ -1,0 +1,36 @@
+---
+uid: "paper:train-quip"
+kind: "paper"
+title: "QuIPは量子化の前になぜ座標系を回すか"
+description: "一つの軸に集中した値を広げ、出力変化を重み付けして丸める。"
+domains: ["compression","inference"]
+aliases: ["quip"]
+year: 2023
+originalTitle: "QuIP: 2-Bit Quantization of Large Language Models With Guarantees"
+authors: "Jerry Chee, Yaohui Cai, Volodymyr Kuleshov, Christopher De Sa"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2307.13304"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:quantization"]
+related: [{"id":"paper:gptq","reason":"同じ層出力の再構成を目標にした丸めと照合する"}]
+sources: [{"title":"QuIP: 2-Bit Quantization of Large Language Models With Guarantees","url":"https://arxiv.org/pdf/2307.13304v2","locator":"§2–5、incoherence processing、2-bit量子化評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 2ビットの四つの格子点をどう使うか
+
+一つの座標にだけ値や重要な方向が集中すると、そこを誤って丸めたときに層全体の出力が大きくずれます。QuIPはランダムな直交変換を使い、重みと感度の方向が特定の軸に偏りにくい座標へ移してから丸めます。
+
+<Formula tex={String.raw`H=\mathbb E[xx^\top],\qquad \mathbb E\|(\widehat W-W)x\|_2^2=\operatorname{tr}((\widehat W-W)H(\widehat W-W)^\top)`} />
+
+Hは較正入力の二次モーメントです。重要な方向の丸め誤差ほどこの目的を大きくします。単に各重みを一番近い整数にするのとは異なり、著者らはすでに丸めた成分も考慮する適応的な丸めを組み合わせました。
+
+## 回すだけで情報が消えない理由
+
+教育例では重みと入力をともに (2,0) とし、45°回転でそれぞれ (√2,√2) へ移します。内積は4から2＋2＝4へ保たれます。一成分へ偏っていた値が二成分へ分かれました。有限格子への丸めはここで初めて誤差を生みます。実際の前処理・後処理も重みと入力／出力の座標を対応させる必要があります。
+
+## 原論文が確かめた効果
+
+著者は大規模言語モデルで複数の量子化法に前処理を適用し、特に重み2-bitで使える条件が広がることをperplexity等で比較しました。全ての回転が各モデルで改善するという保証ではありません。変換・較正・復元に必要な処理もシステム性能の一部です。

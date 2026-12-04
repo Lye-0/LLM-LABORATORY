@@ -1,0 +1,36 @@
+---
+uid: "paper:train-prompt-tuning"
+kind: "paper"
+title: "Soft PromptはToken IDを持たずにどう入力へ入るのか"
+description: "固定された語彙Embeddingの手前と後を区別し、連続Promptだけに勾配を戻す。"
+domains: ["posttraining","representations"]
+aliases: ["prompt-tuning"]
+year: 2021
+originalTitle: "The Power of Scale for Parameter-Efficient Prompt Tuning"
+authors: "Brian Lester, Rami Al-Rfou, Noah Constant"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2104.08691"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding","lesson:autograd"]
+related: [{"id":"paper:train-prefix-tuning","reason":"全層のprefixと入力限定の違いを見る"}]
+sources: [{"title":"The Power of Scale for Parameter-Efficient Prompt Tuning","url":"https://arxiv.org/pdf/2104.08691v2","locator":"§2–4、SuperGLUEのサイズ別比較・domain transfer"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## タスクごとに入力の先頭数行を学習する
+
+人が書くPromptはToken IDを経てEmbedding表から行を取り出します。Prompt Tuningは語彙に対応しなくてもよい学習可能な行列Pを用意し、実際の入力Embedding列の前へ連結します。T5などの基盤重みを固定したまま、正解出力の損失からPへ勾配を返します。
+
+<Formula tex={String.raw`H_{\rm in}=[P;E(x)],\quad P\in\mathbb R^{m\times d}`} />
+
+これは系列方向の連結です。教育例で本物の入力が3 Token、幅4、Promptが2行ならモデルへの形は [5,4]。増えるParameterは8個で、語彙全体の行数は増えません。文ごとに異なる8個を保存せず、同じタスクの全入力で同じPを共有します。
+
+## 凍結した層でもBackwardは必要？
+
+Pの変化が出力をどう変えるかは、途中の層を通じて伝わります。基盤のParameterに勾配を保存しない設定でも、全Forwardをno_gradに入れるとPへ戻る経路まで切れます。Prefix-Tuningでは複数層の接頭辞表現を直接制御できますが、この方法が追加する学習変数は入力位置だけです。
+
+## モデル規模を変えた比較
+
+著者はT5系列でSoft Promptと全文微調整をSuperGLUEなどで比較しました。小さいモデルでは開きが残り、モデルを数十億規模へ拡大すると差が縮まりました。ドメインをまたぐ転移や、複数Promptのアンサンブルも検討しています。単一の小モデルに「8個だけ足せば全文微調整と同じ」とする結果ではありません。Prompt長、初期化、基盤の事前学習目的をそろえて評価します。

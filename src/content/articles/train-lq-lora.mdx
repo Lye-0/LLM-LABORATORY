@@ -1,0 +1,49 @@
+---
+uid: "paper:train-lq-lora"
+kind: "paper"
+title: "LQ-LoRAは低ランク差分とビット予算をどう配分するか"
+description: "重みごとの分解候補を比較し、モデル全体の容量制約の下で組合せを選ぶ。"
+domains: ["compression","posttraining"]
+aliases: ["lq-lora"]
+year: 2023
+originalTitle: "LQ-LoRA: Low-rank Plus Quantized Matrix Decomposition for Efficient Language Model Finetuning"
+authors: "Han Guo, Philip Greengard, Eric P. Xing, Yoon Kim"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2311.12023"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:quantization","lesson:lora"]
+related: [{"id":"paper:train-loftq","reason":"行列単位の量子化・低ランク初期化と比べる"}]
+sources: [{"title":"LQ-LoRA: Low-rank Plus Quantized Matrix Decomposition for Efficient Language Model Finetuning","url":"https://arxiv.org/pdf/2311.12023v4","locator":"§2–4、ILPによる予算配分、LLaMA-2の圧縮比較"}]
+---
+
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+import Formula from "../../components/articles/Formula.astro";
+
+## 全層に同じ量子化設定を使うべきか？
+
+LQ-LoRAは各重みを固定した量子化成分と学習する低ランク成分へ分解します。層によって量子化に弱い度合いが異なるため、複数のビット幅・ブロック設定から候補を作り、全体の保存予算に合わせて選びます。較正データのFisher情報で重要な誤差へ重みを付ける変種もあります。
+
+## 1層の中では何を格納し、何が学習される？
+
+元の行列をW、量子化する部分をQとします。原論文の反復法はQを0に初期化し、残差W−Qを低ランクの積で近似します。今度はWからその積を引いた残りを量子化し、再び残差を調べます。下流データで微調整を始める前に、元の層を近似するための分解です。
+
+<Formula tex={String.raw`W\approx Q+L_1L_2,\qquad y=Qx+L_1(L_2x)`} />
+
+教育例でQを2×2単位行列、L₂を行 (1,0)、L₁を列 (0.3,0)ᵀとします。入力 (2,1)ᵀに対して、固定経路は (2,1)ᵀ、低ランク経路は入力をまず2に縮めてから (0.6,0)ᵀへ写し、出力は (2.6,1)ᵀです。Qは低ビット値と尺度で保管し、タスクの勾配で動かすのはL₁とL₂です。
+
+<CalculationPath steps={[{label:"分解",value:"各層で量子化成分と低ランク成分を求める"},{label:"割当",value:"全体予算の下で層ごとの設定を選ぶ"},{label:"微調整",value:"量子化成分を固定し低ランク因子を更新する"}]} caption="一層の分解、全層への容量配分、タスク学習は異なる目的を解きます。" />
+
+## 追加の1枠をどの行列へ使う？
+
+| 教育用の候補 | 小容量の誤差 | 1枠追加した誤差 | 改善量 |
+|---|---:|---:|---:|
+| 行列A | 0.8 | 0.2 | 0.6 |
+| 行列B | 0.3 | 0.2 | 0.1 |
+
+この例ならAへ割り当てた合計誤差は0.2＋0.3＝0.5、Bなら0.8＋0.2＝1.0。実際には追加コストも候補ごとに違い、各行列から1個選ぶ整数最適化になります。選んだ分解を初期値に、低ランク部分へ下流Lossの勾配を流します。
+
+## 「平均2.75ビット」の分母と追加分
+
+著者はQLoRAやGPTQ-LoRAの比較設定に対して低い平均ビット幅で良い性能を報告しました。圧縮目的の較正学習ではLLaMA-2-70Bの量子化成分2.75 bit設定に対し、低ランク分を含めると平均2.85 bit、GPUメモリ27 GBの構成です。すべての推論資産が2.75 bitで格納されるわけではありません。分解の準備費、実入力のCache、専用カーネルも別に見積もります。

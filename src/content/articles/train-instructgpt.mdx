@@ -1,0 +1,39 @@
+---
+uid: "paper:train-instructgpt"
+kind: "paper"
+title: "InstructGPTは人が選んだ回答をどう学習信号にするか"
+description: "模範回答、順位、報酬、方策更新の役割を一つの質問で追う。"
+domains: ["posttraining","evaluation"]
+aliases: ["instructgpt"]
+year: 2022
+originalTitle: "Training language models to follow instructions with human feedback"
+authors: "Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, Pamela Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Ray, John Schulman, Jacob Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda Askell, Peter Welinder, Paul Christiano, Jan Leike, Ryan Lowe"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2203.02155"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning","lesson:loss"]
+related: [{"id":"paper:dpo","reason":"同じ選好対から方策を直接更新する方法を見る"}]
+sources: [{"title":"Training language models to follow instructions with human feedback","url":"https://arxiv.org/pdf/2203.02155v1","locator":"Figure 2、§3–4のラベラー評価・PPO-ptx"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 模範回答を書く作業と、二つから選ぶ作業
+
+「箇条書きで理由を二つ」と頼まれた場面を考えます。模範回答があれば、そのToken IDを教師にしてSFTできます。一方、回答候補を複数読むと「どちらも正しいが、Aの方が指示を守る」と順位を付けられます。InstructGPTはこの二種類の情報を段階的に使います。
+
+<CalculationPath steps={[{"label":"模範回答","value":"GPT-3を教師あり微調整"},{"label":"順位","value":"候補間の差から報酬モデルを学習"},{"label":"方策","value":"報酬と参照方策からのずれでPPO更新"}]} caption="回答を生成する方策と、回答全体に点を付けるモデルは別々の学習対象。" />
+
+## 点数の目盛りより差が効く
+
+報酬モデルが選ばれた回答に2、もう一方に0を付ける教育例です。Aを選ぶ確率と損失は次の値になります。
+
+<Formula tex={String.raw`P(A\succ B)=\sigma(2-0)\simeq0.881,\qquad L=-\log 0.881\simeq0.127`} />
+
+両方に10を加えても確率は同じです。次に方策が生成した回答の報酬を上げつつ、SFT方策から大きく離れると罰することで、評価器だけに都合のよい出力への偏りを抑えます。PPO-ptxは事前学習文の言語モデル目的も混ぜます。
+
+## 「小さいモデルが勝った」の条件
+
+著者らが収集したプロンプト分布の人手比較では、1.3BのInstructGPTの回答が175Bの元のGPT-3より好まれました。これは指示への適合を含む人の選好です。知識量やすべての質問の正答率を一括評価した数値ではありません。誰が指示を書き、何を良いと判断したかが学習される性質にも影響します。

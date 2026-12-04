@@ -1,0 +1,34 @@
+---
+uid: "paper:train-adapters"
+kind: "paper"
+title: "Adapterは凍結したTransformerのどこへ小さい学習経路を挿すか"
+description: "ボトルネックの往復と残差を計算し、タスクを替えるとき保存する部分を区別する。"
+domains: ["posttraining","architectures"]
+aliases: ["adapters"]
+year: 2019
+originalTitle: "Parameter-Efficient Transfer Learning for NLP"
+authors: "Neil Houlsby, Andrei Giurgiu, Stanislaw Jastrzebski, Bruna Morrone, Quentin de Laroussilhe, Andrea Gesmundo, Mona Attariyan, Sylvain Gelly"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1902.00751"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:fine-tuning"]
+related: [{"id":"paper:hu-lora","reason":"元の線形写像へ低ランク差分を足す方法と比べる"}]
+sources: [{"title":"Parameter-Efficient Transfer Learning for NLP","url":"https://arxiv.org/pdf/1902.00751v2","locator":"§2、Fig. 2、GLUE・26分類タスク"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## タスク数だけモデル全体を複製したくない
+
+全文微調整ではタスクごとに別の重み一式が必要です。Houlsbyらは事前学習済みBERTを共有し、TransformerのAttention・FFNの出力側に、細い隠れ幅を経由するAdapterを挿しました。タスク用出力ヘッドやLayerNormのパラメータも設定に応じて学びます。
+
+<Formula tex={String.raw`h'=h+W_{\rm up} f(W_{\rm down}h)`} />
+
+教育例でh=(2,1)、下向き投影は (1,−1)、中間幅1、fはReLUとします。中間値は1。上向き投影が (0,3)ᵀなら差分は (0,3)、残差を足して (2,4) です。入出力幅2を維持するので、その後の凍結層にも渡せます。差分を小さくする初期化なら、挿入直後から元の計算を大きく乱しません。
+
+## 小さい部分だけ更新すると、どこが軽い？
+
+モデル幅d、中間幅mなら投影重み数はおおよそ2dm。mを大きくすれば表現力とタスクごとの保存量が増えます。LoRAと異なり非線形写像を持つ直列の部品なので、推論時に一般には元の重み一枚へ単純合成できません。
+
+GLUEで著者はタスクごとに加えるパラメータが元モデルの約3.6%の構成で、全文微調整との平均得点差が約0.4ポイントだったと報告しました。26分類タスクを含む評価です。共有が有効なのは同じ基盤を使う複数タスクの場合で、入力計算や基盤重みの保存まで3.6%になるわけではありません。

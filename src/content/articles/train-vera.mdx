@@ -1,0 +1,36 @@
+---
+uid: "paper:train-vera"
+kind: "paper"
+title: "VeRAは学習しない二つの行列でタスク差分をどう作るか"
+description: "低ランク基底を複数層で共有し、学ぶ二種類の尺度を区別する。"
+domains: ["posttraining","compression"]
+aliases: ["vera"]
+year: 2023
+originalTitle: "VeRA: Vector-based Random Matrix Adaptation"
+authors: "Dawid J. Kopiczko, Tijmen Blankevoort, Yuki M. Asano"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2310.11454"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:scale-training"]
+related: [{"id":"paper:train-lora-fa","reason":"片側だけを固定する方式と比べる"}]
+sources: [{"title":"VeRA: Vector-based Random Matrix Adaptation","url":"https://arxiv.org/pdf/2310.11454v2","locator":"§3、Fig. 1・Table 1、GLUE・E2E・指示学習"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 利用者ごとに多数のAdapterを保存するなら
+
+LoRAでは基盤を共有できても、タスクごと・層ごとにAとBの行列を持ちます。VeRAはランダムなA、Bを固定し、同じ形の層で共有します。タスクごとに学ぶのは中間のrank成分へ掛けるベクトルdと、出力成分へ掛けるベクトルbです。
+
+<Formula tex={String.raw`\Delta y=b\odot B\left(d\odot Ax\right)`} />
+
+## 同じ基底のどこに自由度がある？
+
+教育例でA=(1,−1)、入力 (3,1)、B=(1,2)ᵀ、d=0.5、b=(2,1)。Ax=2、dを掛けて1、Bで (1,2)、最後にbで (2,2) が差分になります。rank方向を調整する倍率と、出力を調整する倍率は軸が違います。
+
+入出力幅各1,024、rank 8なら、1層のLoRAでは16,384個の行列要素を学びます。同じ形のVeRAで学ぶベクトルは8＋1,024＝1,032個。固定行列の格納や再生成は別に必要です。基底を再生成して読み戻すなら、乱数生成方法やシードが一致する必要があります。
+
+## 圧縮しているのはモデル全体か？
+
+著者はGLUEとE2E生成、画像分類、7B・13Bモデルの指示学習などで、少ない学習可能ParameterでLoRAに近い成績を報告しました。任意の差分を表せるわけではなく、ランダム基底と学習した尺度で表現できる範囲に制約されます。基本モデルを共有するタスクの数によって、運用全体で節約できる容量も変わります。
