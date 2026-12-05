@@ -1,9 +1,9 @@
 ---
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 import { researchMaps } from '../../../data/research-atlas';
-import { withBase } from '../../../lib/paths';
+import ResearchAtlasOverview from '../../../components/ResearchAtlasOverview.astro';
 ---
 <SiteLayout title="Research Atlas">
   <header class="page-header"><h1>Research Atlas</h1><p>論文どうしを結ぶ理由を、技術の違いと原典からたどります。</p></header>
-  <div class="info-grid">{researchMaps.map(m=><a class="info-card" href={withBase('/research/atlas/'+m.slug+'/')}><h2>{m.title} →</h2><p>{m.question}</p></a>)}</div>
+  <ResearchAtlasOverview maps={researchMaps} />
 </SiteLayout>
