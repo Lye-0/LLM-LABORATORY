@@ -1,5 +1,6 @@
 export const sections = [
-  { href: '/learn/', label: '学ぶ', paths: ['/learn/', '/maps/', '/environment/'] },
+  { href: '/maps/', label: '地図', paths: ['/maps/'] },
+  { href: '/learn/', label: '学ぶ', paths: ['/learn/', '/environment/'] },
   { href: '/motion/', label: '動きで学ぶ', paths: ['/motion/'] },
   {
     href: '/practice/',
