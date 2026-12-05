@@ -1,0 +1,33 @@
+---
+uid: technology:unita-struct-local-region-query
+kind: technology
+title: 粗い格子の1点が細かい領域だけを読むと、Attentionの形はどうなるか
+description: 4×4を2×2へ縮める例で、各Queryが読む4地点を座標で明示し、大域参照や平均プーリングと比較する。
+domains: [multimodal, systems]
+aliases: ["region-to-point cross-attention","local cross-attention","visual projector"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tokenpacker","reason":"複数層の視覚特徴を局所的に注入する原論文を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/html/2407.02392v4","locator":"§3.2、region-to-point injection"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 4個の出力Queryと16個の入力があるとき、どの組を計算する？
+
+2倍ずつ粗い格子をつくる教育例です。同じ文字が、同じ出力Queryから見える細かい領域です。1枚の視覚特徴マップを使い、領域が重ならない設定とします。
+
+| 入力の行＼列 | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| 0 | A | A | B | B |
+| 1 | A | A | B | B |
+| 2 | C | C | D | D |
+| 3 | C | C | D | D |
+
+Aは(0,0),(0,1),(1,0),(1,1)からだけValueを読み、Dは右下の4地点から読みます。したがって実際に必要な点数は4 Query×4 Key＝16。全画像を各Queryへ照合すると4×16＝64です。前者は局所の4個についてSoftmaxを正規化するため、別領域のパッチの値をここで直接混ぜることはありません。
+
+<Formula tex={String.raw`Y_{i,j}=\sum_{a,b\in\{0,1\}}w_{ijab}\,V_{2i+a,2j+b},\qquad \sum_{a,b}w_{ijab}=1`} />
+
+平均プーリングも同じ4位置を読めますが、係数は各¼です。QueryとKeyで重みを決めれば画像内容で配分が変わります。局所参照の理論上の節約を生かすにはブロック単位で計算する必要があり、全64点を作ってからマスクする実装の演算数は異なります。
+
+高解像度の縦横が2で割れない場合、境界の領域は小さくなるかパディングが入ります。無効位置を除いてSoftmaxするか、補間してから規則的に区切るかで端の出力は変わります。座標の順序と有効位置の扱いを記録して、右下の一点だけ値を変えたときの影響先を確認できます。

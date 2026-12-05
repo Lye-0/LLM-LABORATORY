@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-mirostat"
+kind: "paper"
+title: "Mirostatは生成した語の驚きを測って、次の抽選をどう変えるか"
+description: "選ばれたTokenの情報量と目標を比較するフィードバック制御を、反復・多様性の観点から読む。"
+domains: ["systems","reasoning"]
+aliases: ["mirostat","Mirostat: A Neural Text Decoding Algorithm that Directly Controls Perplexity"]
+year: 2020
+originalTitle: "Mirostat: A Neural Text Decoding Algorithm that Directly Controls Perplexity"
+authors: "Sourya Basu, Govardana Sachitanandam Ramachandran, Nitish Shirish Keskar, Lav R. Varshney"
+version: "arXiv v2を参照。ICLR 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2007.14966"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf?id=W1G1JZEIy5_"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:eta-desmoothing","reason":"候補の足切りを分布から決める方式と比較する"}]
+sources: [{"title":"Mirostat: A Neural Text Decoding Algorithm that Directly Controls Perplexity","url":"https://arxiv.org/pdf/2007.14966v2","locator":"§2–5、target surprise、Mirostat 1.0 / 2.0、human ratings"},{"title":"ICLR 2021 掲載記録","url":"https://openreview.net/pdf?id=W1G1JZEIy5_","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## ランダムさを一定にしても、実際の文章の予測しにくさは一定か？
+
+時刻ごとに元の分布は異なります。Mirostatは実際にサンプルしたTokenの驚き（負の対数確率）と目標を比べ、次の候補選択の制御値を更新します。固定のtop-kをずっと使う場合と違い、得られた系列を測って調整する閉ループです。
+
+<Matrix corner="目標2 bit、η=0.5" columns={["得たTokenの確率","驚き","誤差 s−2","制御値の変化"]} rows={["よくある語","珍しい語"]} cells={[["0.5","1 bit","−1","+0.5"],["1/8","3 bit","+1","−0.5"]]} emphasis={[[3],[3]]} caption="教育例でμ←μ−η(s−τ)。予測しやす過ぎたら次の候補幅を緩め、珍し過ぎたら抑える。対数の底2と自然対数を混ぜない。" />
+
+目標surprise τと、訓練データに対する定型的なtest PPLは異なります。1 Tokenで目標を必ず達成する制御ではなく、生成の過程で平均の驚きが目標付近になるようにします。論文はZipf的な分布でのtop-k等の分析と、その推定を簡素化した方式を提示しました。
+
+著者は長い自由生成で反復に陥る領域と一貫性を失う領域を調べ、目標cross-entropyによる制御を自動・人手の両方で評価しています。所望の驚きに達しても事実性・安全性・解答の数学的な正しさを保証しません。

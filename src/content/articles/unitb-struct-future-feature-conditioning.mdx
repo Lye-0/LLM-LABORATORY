@@ -1,0 +1,29 @@
+---
+uid: technology:unitb-struct-future-feature-conditioning
+kind: technology
+title: 次の特徴を予測するとき、既に選んだTokenを条件に含める理由
+description: 同一の現状態から二つの次状態が生じる例を使い、分岐の平均を予測した場合の誤差を測る。
+domains: [inference, representations]
+aliases: ["feature autoregression","teacher feature prediction","conditional feature"]
+status: published
+prerequisites: ['lesson:logits', 'paper:speculative']
+related: [{"id":"paper:unitb-struct-eagle","reason":"一歩ずらした語の埋め込みを使う理由を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2401.15077","locator":"§3、Fig. 3"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 現在の状態が同じなら、次の状態も一つに定まる？
+
+因果モデルの次の状態は「どのTokenを実際に入力したか」に依存します。現在状態hからAまたはBを同確率でサンプルし、その後の隠れ状態がそれぞれh_A＝(2,0)、h_B＝(0,2)になる教育例を考えます。
+
+| Draftの入力 | 出せる予測 | 語Aのときの二乗誤差 | 語Bのときの二乗誤差 |
+|---|---|---:|---:|
+| 現状態hのみ | 平均(1,1) | 2 | 2 |
+| hと選択済み語 | Aなら(2,0)、Bなら(0,2) | 0 | 0 |
+
+<Formula tex={String.raw`\arg\min_z\mathbb E[\lVert h_{t+1}-z\rVert^2\mid h_t]=\mathbb E[h_{t+1}\mid h_t]`} />
+
+十分な表現力を仮定すると、一つしか出せない二乗誤差最小の点は分岐後の平均です。この平均はどちらの本体状態でもありません。語の埋め込みを条件に加えると、既に分かっている分岐について平均を取らずに済みます。現状態だけの予測でも分布自体を出す方法は考えられるため、「必ず平均を出す」という主張には二乗誤差による一点推定という条件が必要です。
+
+訓練で正しい次語を与える場合と、推論でdraftが提案した語を与える場合には入力がずれる可能性があります。誤った候補を元の正解に読み替えて特徴を比較せず、候補自身が作るprefixで本体を再評価することで、何を近似したかったかを明確にできます。

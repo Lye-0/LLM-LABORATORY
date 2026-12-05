@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-vocab-canonicalbpe"
+kind: "paper"
+title: "モデルに、既定のBPEなら決して出ないToken列を割り当てさせない"
+description: "文字列の復号後にもう一度符号化する検査を使い、正準列に条件付ける推論と正準性を組み込んだ学習を区別する。"
+domains: ["tokenization","inference"]
+aliases: ["canonicalbpe","Language Models over Canonical Byte-Pair Encodings"]
+year: 2025
+originalTitle: "Language Models over Canonical Byte-Pair Encodings"
+authors: "Tim Vieira, Tianyu Liu, Clemente Pasti, Yahya Emara, Brian DuSell, Benjamin LeBrun, Mario Giulianelli, Juan Luis Gastaldi, Timothy J. O'Donnell, Ryan Cotterell"
+version: "ICML 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v267/vieira25b.html"}
+identifiers: ["arxiv:2506.07956"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Language Models over Canonical Byte-Pair Encodings","url":"https://arxiv.org/pdf/2506.07956","locator":"§2–5、Figure 1、GPT-2・Llamaの非正準列"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitc-vocab-tokmarg","reason":"同じ文字列になる全経路を足す別の問いと比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ文字列を返せば、どちらの出し方でも良いのか
+
+BPEがabを常に一つのIDに変換するなら、訓練文からは「aの次にb」を同じ単語の分割として受け取りません。しかし各ステップのSoftmaxはそれらに正の確率を残します。非正準列も復号はできます。ここで失われるのは文字列ではなく、モデルの確率をどの経路に割り当てるべきかという制約です。
+
+<EvaluationMarks axes={["生成列","復号","再度BPEに通す","一致"]} rows={[{"label":"経路1","cells":["[ab]","ab","[ab]",{"text":"はい","focus":true}]},{"label":"経路2","cells":["[a,b]","ab","[ab]","いいえ"]},{"label":"別の綴り","cells":["[a,c]","ac","[a,c]",{"text":"はい","focus":true}]}]} caption="abは規則にあり、acはないとする教育例。再符号化と生成列が一致するものが正準。" />
+
+著者らはすでに学習されたモデルを正準列に条件付ける推論法と、生成中の制約をパラメータ化に取り込んで学習する方式の二つを扱いました。条件付けでは、ある接頭辞の今後に正準な完了がどれだけ残るかまで効き得ます。単に最後に違反列を文字列として復号し直すだけでは、出した時の確率は移りません。
+
+## 非正準な確率質量がどれだけあると差が出る？
+
+教育例で全文完了の正準集合に0.8の質量しかなく、ある正準列の質量が0.24なら、全体をこの集合に条件付けした確率は0.24/0.8＝0.30です。これはモデルが持つ他経路の確率を同じ文字列ごとに足す周辺化とは異なります。著者は複数のモデルとコーパスで保持データの尤度改善を検査し、非正準の頻出bigramも列挙しました。尤度と開放生成の回答品質は別々に評価する必要があります。

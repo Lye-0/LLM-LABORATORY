@@ -1,0 +1,24 @@
+---
+uid: "technology:unitc-train-selected-loss-denominator"
+kind: "technology"
+title: "選んだTokenの損失を、元の位置数と採用位置数のどちらで割るか"
+description: "同じマスクを使っても勾配の大きさが変わることと、分割バッチの局所平均を平均する問題を計算する。"
+domains: ["optimization","representations"]
+aliases: ["masked mean","token count normalization"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-rhoone","reason":"選択対象Tokenのみで平均する目的"},{"id":"technology:unitc-train-token-mask-backprop","reason":"マスクが消す直接損失を確認"}]
+sources: [{"title":"Rho-1: Not All Tokens Are What You Need","url":"https://arxiv.org/pdf/2404.07965","locator":"式4、N*k%を分母にする平均"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## ゼロを掛けた後のmeanで、学習率が変わったように見えるのはなぜか
+
+4位置の損失が (1,3,5,7) で、1番目と4番目を残すとします。マスク後は(1,0,0,7)。この同じベクトルの全位置平均は2ですが、選択した位置の平均は4です。マスクを定数として扱うと、各採用位置に戻る勾配係数も1/4と1/2に変わります。
+
+<Matrix corner="分割したバッチ" rows={["GPU A","GPU B","全採用位置"]} columns={["採用した損失","採用数","平均"]} cells={[["6","1","6"],["1,1,1","3","1"],["6,1,1,1","4","2.25"]]} emphasis={[[],[],[2]]} caption="局所平均を二台で単純平均すると(6+1)/2=3.5。採用数で重み付けすれば(6+3)/4=2.25。" />
+
+複数のGPUやmicrobatchで「一つの採用位置は一票」を実装するには、全体の損失和と採用数を使うか、各局所平均の重みを採用数で調整します。ある部分で採用数が0なら、その部分に単独の平均はありません。全体の分子と分母に0を足し、全体でも0ならその更新をどう扱うかを決めます。各応答を一票にする別の訓練目的なら、応答ごとの平均を等重みで集計することにも意味があります。

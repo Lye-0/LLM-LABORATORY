@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-charoutput"
+kind: "paper"
+title: "文字から組み立てたベクトルを、入力でなく出力語の採点にも使う"
+description: "チェコ語の語形変化を扱う研究から、候補の文字CNNと文脈ベクトルの内積がどこで交わるかを読む。"
+domains: ["tokenization","representations"]
+aliases: ["charoutput","Character and Subword-Based Word Representation for Neural Language Modeling Prediction"]
+year: 2017
+originalTitle: "Character and Subword-Based Word Representation for Neural Language Modeling Prediction"
+authors: "Matthieu Labeau, Alexandre Allauzen"
+version: "Proceedings of the First Workshop on Subword and Character Level Models in NLP 2017 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/W17-4101/"}
+identifiers: ["doi:10.18653/v1/W17-4101","acl:W17-4101"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Character and Subword-Based Word Representation for Neural Language Modeling Prediction","url":"https://aclanthology.org/W17-4101.pdf","locator":"§2–4、文字CNN・形態情報・通常の語表、Tables 4–6"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-train-charlm","reason":"入力語を文字CNNで表すモデルと比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文字CNNで読んだ入力と、次語に点を付ける行は同じか
+
+多くのモデルでは過去の単語を文字情報から表しても、次の単語候補には自由な語彙行を一つずつ持たせます。この研究は文字列・形態情報から作った特徴を**出力候補の側**にも使う場合を調べました。似た語形が出力で何を共有できるかが変わります。
+
+<EvaluationMarks rowHeading="入力または候補" axes={["処理","行の使い道"]} rows={[{"label":"既に読んだ語","cells":["文字窓をCNN・Pooling",{"text":"文脈を作るRNNへ渡す","focus":true}]},{"label":"予測したい候補語","cells":["候補の綴りをCNN・Pooling",{"text":"現在の文脈と内積しlogitを作る","focus":true}]}]} caption="同じ文字CNNという名称でも計算の位置と、学習のどの誤差が更新するかが違う。" />
+
+教育例で文脈h＝(1,2)、候補Aの出力表現(2,0)、Bが(0,2)ならlogitsは2と4です。二語だけを正規化するとBの確率はexp(4)/(exp(2)＋exp(4))≒0.881。原典では異なる窓幅の畳み込み特徴などを連結し、通常の語の表現を補う条件や形態的な分解も比較しています。
+
+著者は形態の豊かなチェコ語で入力と出力の構成を分け、学習語彙全体を扱う条件では文字由来の出力情報が役立つ設定を報告し、学習の不安定さも記載しました。文字から行を作れることと、固定した出力候補集合の外にある綴りを自由に生成できることは異なります。後者には文字列を順に生成する方式など別の出力定義が必要です。

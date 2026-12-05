@@ -1,0 +1,43 @@
+---
+uid: "paper:unitc-train-soup"
+kind: "paper"
+title: "Model Soupsは、複数の予測器を一つの重みへどうまとめるか"
+description: "重みを平均する順序と予測を平均する順序を、同じ入力に対するReLUの出力で比較する。"
+domains: ["optimization","architectures"]
+aliases: ["soup","Model soups: averaging weights of multiple fine-tuned models improves accuracy without increasing inference time"]
+year: 2022
+originalTitle: "Model soups: averaging weights of multiple fine-tuned models improves accuracy without increasing inference time"
+authors: "Mitchell Wortsman, Gabriel Ilharco, Samir Yitzhak Gadre, Rebecca Roelofs, Raphael Gontijo-Lopes, Ari S. Morcos, Hongseok Namkoong, Ali Farhadi, Yair Carmon, Simon Kornblith, Ludwig Schmidt"
+version: "arXiv v3を参照。ICML 2022掲載。初回投稿年で分類"
+identifiers: ["arxiv:2203.05482"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v162/wortsman22a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-rebasin","reason":"独立初期化では隠れユニットの対応も問題になる"}]
+sources: [{"title":"Model soups: averaging weights of multiple fine-tuned models improves accuracy without increasing inference time","url":"https://arxiv.org/pdf/2203.05482v3","locator":"§2–4、Algorithm 1、Table 1、Figure 2"},{"title":"ICML 2022 掲載記録","url":"https://proceedings.mlr.press/v162/wortsman22a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## ハイパーパラメータ探索のあと、どのモデルを残すか
+
+同じ事前学習済みモデルから、学習率やデータ拡張を変えて何回か微調整すると、同じ形の重みが何組もできます。通常は検証データで最高点の一組を選びます。複数モデルの予測を平均するアンサンブルなら各々の得意な例を生かせますが、全モデルのForwardが必要です。Model Soupsでは探索後に座標ごとに重みを平均し、その一組を配備します。
+
+<Formula tex={String.raw`\bar\theta=\frac{1}{k}\sum_i\theta_i,\qquad y_{\rm soup}=f(x;\bar\theta)`} />
+
+## 二つの操作を入れ替えていいのか
+
+教育用に入力1へ重みを掛け、ReLUを通す1ユニットを考えます。同じ正領域で重みが1と3なら出力平均も重み平均の出力も2です。しかし二つのモデルで活性化の状態が違うと、順序が効きます。
+
+<Matrix corner="重み" columns={["重みごとの出力","平均してからReLU","出力を平均"]} rows={["1 と 3","−1 と 3"]} cells={[["1, 3","2","2"],["0, 3","1","1.5"]]} emphasis={[[],[1,2]]} caption="同じ演算、同じ入力で二通りを比較した教育例。列ごとに計算を置く場所が違う。" />
+
+この差はモデルスープが常に失敗するという意味ではありません。著者の着想は、共通の事前学習点から同じ目的で微調整した重みが、補間しても検証損失の低い領域にとどまる場合があることです。損失地形の性質はモデルの正解率にも座標の距離だけにも還元できません。
+
+## Greedy soupは候補を入れるたびに何を評価するか
+
+全候補を等重みで混ぜるuniform soupに対し、greedy soupは検証スコア順に並べ、現在の平均に次の候補を含めたモデルを検証します。採用済み2組の平均が2で、次の重みが5なら試す重みは (2×2+5)/3=3。現在の平均と次候補を単純に半々にすると3.5となり、最後の候補一つを過大評価します。追加で悪化する候補は外します。この判断に使った検証データとは別にテストデータを確保します。
+
+原論文Table 1はJFT-3Bで事前学習したViT-G/14をImageNetへ微調整した実験です。探索中の最良個体はtop-1が90.78%、greedy soupは90.94%でした。五つの分布シフト上の平均は84.68%と85.02%。推論時のネットワークは1組ですが、探索時の微調整、平均候補の検証には計算がかかります。独立に初期化した別モデルや、語彙行の意味が異なるチェックポイントへそのまま平均を適用できるという結果ではありません。

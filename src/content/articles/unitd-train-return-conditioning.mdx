@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-return-conditioning"
+kind: "technology"
+title: "目標リターンを一歩更新するとき、報酬を引くだけでよい条件"
+description: "割引あり・なしで異なるreturn-to-goの更新と、目標を入力しても保証に変わらない理由を計算する。"
+domains: ["optimization","data"]
+aliases: ["return-to-go","discounted return"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-decisiont","reason":"割引なしの目標を条件にする系列モデル"},{"id":"paper:unitd-train-c51","reason":"分布として予測するリターン"}]
+sources: [{"title":"Decision Transformer","url":"https://arxiv.org/pdf/2106.01345","locator":"§3、discount-free return-to-go"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 報酬2を得た後、「あと何点」の列はどう変わるか
+
+報酬列を(2,4)とします。割引なしなら最初のリターンは6、報酬2を引けば次に要求する4になります。割引率γ=.5なら、最初は2+.5×4=4です。単に2を引いて2を渡すと、時刻を一つ進めた後の正しい条件4と合いません。
+
+<Formula tex={String.raw`\begin{aligned}G_t&=r_t+\gamma G_{t+1}\\G_{t+1}&=(G_t-r_t)/\gamma\quad(\gamma>0)\end{aligned}`} />
+
+<Matrix corner="同じ軌道" rows={["割引なし","割引あり"]} columns={["現在の目標","最初の実報酬","次の目標"]} cells={[["6","2","6−2=4"],["4","2","(4−2)/0.5=4"]]} emphasis={[[2],[2]]} caption="一定の報酬尺度で計算している。別に正規化した目標値から生の報酬をそのまま引くと単位が合わない。" />
+
+訓練時のGは記録済みの実現値、実行時に指定するGは希望値です。偶然高報酬が起きた記録にある行動を模倣しても、同じ偶然をもう一度引けるわけではありません。目標10を求めても、環境の上限が6なら達成できません。目標値を増やした実験では、与えた目標の範囲と実際に得た報酬の分布を別々に記録します。

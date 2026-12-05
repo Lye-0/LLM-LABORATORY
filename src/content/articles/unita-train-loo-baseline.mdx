@@ -1,0 +1,27 @@
+---
+uid: "technology:unita-train-loo-baseline"
+kind: "technology"
+title: "自分を除いた基準と、全員の平均を引いた基準の差"
+description: "同じ報酬で二つの中心化を計算し、勾配の尺度と、自分の回答への依存を区別する。"
+domains: ["posttraining","reasoning"]
+aliases: ["leave-one-out baseline","group mean","advantage centering"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-rloo","reason":"回答全体の方策勾配に適用する条件を見る"}]
+sources: [{"title":"Back to Basics: Revisiting REINFORCE-Style Optimization","url":"https://aclanthology.org/2024.acl-long.662/","locator":"§3–4、RLOO estimator"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 4人の平均点を引くのと、他の3人の平均点を引くのは同じ？
+
+同じ質問から独立に生成したK回答の報酬を並べます。中心化した値は「この質問で普段より良かったか」の目安になります。自分の報酬を含む平均を引くと、自分の結果が高いほど比較の基準まで上がります。
+
+<Matrix corner="K=3の教育例" columns={["報酬r","全員平均を引く","他の2人の平均を引く"]} rows={["A","B","C"]} cells={[["0","−1","−1.5"],["1","0","0"],["2","+1","+1.5"]]} emphasis={[[2],[],[2]]} caption="平均1を使う列と、各行で比較対象を入れ替える列。符号は同じでも絶対値が違う。" />
+
+<Formula tex={String.raw`r_i-\bar r_{-i}=\frac{K}{K-1}\left(r_i-\bar r\right)`} />
+
+固定K・単純平均で、標準偏差による正規化もクリップもしなければ、右の二列の違いは全行に共通の倍率です。K=2では倍率2、Kが大きいほど1へ近づきます。自分以外を使う基準は、その回答自体の乱数に独立な基準として使えるのが要点です。
+
+生成が互いに依存するビーム探索や、自分の成功数で抽出を打ち切る場合には同じ独立性を仮定できません。また符号は同じでも、異なるKの質問を混ぜると、一律の学習率で倍率差を吸収できない場合があります。

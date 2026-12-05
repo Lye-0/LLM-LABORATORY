@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-hierarchical-query-cost"
+kind: "technology"
+title: "階層型語彙で正解一語・上位候補・全確率の費用を分ける"
+description: "同じ木を使い、教師付き損失を取る場合と次語を全件列挙する場合に開く枝を数える。"
+domains: ["tokenization"]
+aliases: ["adaptive softmax query cost","階層出力の計算予算"]
+prerequisites: []
+related: [{id: "atlas:vocabulary-read-write", reason: "出力の経路と入力帯の重み共有を図で比べる"},{"id":"paper:unitb-vocab-adaptivesoft","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Efficient softmax approximation for GPUs","url":"https://proceedings.mlr.press/v70/grave17a/grave17a.pdf","locator":"§2–3、頻出語とクラスタからなる階層"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 希少語の枝を開かない計算はいつ使える？
+
+第1段に頻出語A、B、希少群U、Vの4候補を置きます。群Uは3語、群Vは5語。正解が分かっている学習時と、全語に確率を出すときの内積数を単純化して数えます。
+
+<EvaluationMarks axes={["第1段","群U","群V","合計候補スコア"]} rows={[{"label":"正解Aの損失","cells":["4","0","0",{"text":"4","focus":true}]},{"label":"正解がU内","cells":["4","3","0",{"text":"7","focus":true}]},{"label":"全単語の分布","cells":["4","3","5",{"text":"12","focus":true}]}]} caption="各行で必要な候補スコアを数えた仮定値。各帯の埋め込み幅やGPUの並列性は含まない。" />
+
+正解の頻度が頻出語80%、U内15%、V内5%なら、1例の期待計算件数は4＋0.15×3＋0.05×5＝4.7です。バッチ内で各群に正解を持つ例だけを集めて射影するときの期待量です。全件を明示する問い合わせで同じ4.7を使うことはできません。
+
+上位1語だけが必要な場合には、まだ開いていない群のどの語もその群の全質量を超えられないことを使えます。既にAで0.5、U全体が0.1ならU内にAを超える語はありません。ただし複数の群が接近していたら追加の探索が必要で、常に第1段だけで順位が決まるわけではありません。

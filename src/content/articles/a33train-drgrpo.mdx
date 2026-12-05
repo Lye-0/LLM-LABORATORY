@@ -1,0 +1,50 @@
+---
+uid: "paper:a33train-drgrpo"
+kind: "paper"
+title: "Dr. GRPOは、正誤が同じ回答でも長さによって変わる更新に何を見つけたか"
+description: "元モデル・入力テンプレート・目的関数を区別し、系列長と問題別の標準偏差が1 Tokenの重みにどう入るかを計算します。"
+domains: ["posttraining","reasoning"]
+aliases: ["Dr. GRPO","R1-Zero","length bias","difficulty bias"]
+year: 2025
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://colmweb.org/2025/AcceptedPapers.html"}
+originalTitle: "Understanding R1-Zero-Like Training: A Critical Perspective"
+authors: "Zichen Liu, Changyu Chen, Wenjun Li, Penghui Qi, Tianyu Pang, Chao Du, Wee Sun Lee, Min Lin"
+version: "arXiv v1（初稿）、COLM 2025 掲載"
+identifiers: ["arxiv:2503.20783"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"同じ問題で作る相対的な学習信号の出発点を読む"}]
+sources: [{"title":"Understanding R1-Zero-Like Training: A Critical Perspective","url":"https://arxiv.org/html/2503.20783v1","locator":"§2–3、Fig. 5–6、AIME24の7B条件"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 長く考えるようになったのは、既に持っていた解き方が変わったからか？
+
+RL直後に「一度立ち止まって別の方法で確かめる」回答が現れても、それだけでは新しい能力の発生は証明できません。モデルは開始時から同種の回答を低い確率で生成していたかもしれません。さらに入力テンプレートが生成の書き方を誘導します。本論文は、基盤モデルの事前能力を調べる実験と、学習目標が長さをどう重み付けするかの分析を組み合わせました。
+
+## 「回答に1票」がTokenに違う係数を与える
+
+同じ問題に出した短い正答2 Tokenと長い正答8 Tokenを考えます。両者の優位性Aを仮に+1に固定します。各回答のToken目的をその長さで割ってから平均すると、バッチの共通係数を除いた各Tokenの係数は +1/2 と +1/8。短い方の各選択を4倍強く後押しします。
+
+| 目安となる係数 | 長さ2・正答 | 長さ8・正答 | 長さ2・誤答 | 長さ8・誤答 |
+|---|---:|---:|---:|---:|
+| Aを応答長で割る | +0.50 | +0.125 | −0.50 | −0.125 |
+| 教育用に共通定数4で割る | +0.25 | +0.25 | −0.25 | −0.25 |
+
+誤答では符号が反転します。短い誤答の選択が強く押し下げられる一方、長い誤答の各選択には弱い圧力しか掛かりません。実際の勾配には各Tokenの対数確率の微分も掛かるため、表は更新量そのものではありません。応答長によって最適化の重みが変わる場所を分離した例です。
+
+## 問題ごとの平均と標準偏差には、それぞれ役割がある
+
+報酬が0/1で正解率pのとき、母標準偏差は√[p(1−p)]です。p=0.5なら0.5、p=0.1なら0.3。平均との差が同じでも、後者は割った後により大きな係数を持ちます。Dr. GRPOは質問ごとの平均を基準として残し、標準偏差による除算と、回答ごとに変わる長さの除算を外す設計を検討します。
+
+<Formula tex={String.raw`A_i^{\rm centered}=r_i-\frac1G\sum_{j=1}^G r_j`} />
+
+共通の正の定数でバッチ全体の規模を調整しても、回答AとBの相対的な係数は保たれます。しかし全て同点なら平均との差が0なので、正規化を変えただけでは対比の情報は生まれません。
+
+## 何を観測したら「学んだ」と言える？
+
+著者はQwen2.5系の基盤で、どのテンプレートで例題を与えるかも調査しました。Fig. 6では通常のGRPOと比べ、Dr. GRPOは誤答の長さが過度に伸びる傾向を抑えています。7B基盤を用いた一連の設定でAIME 2024は43.3%。この数字には質問選択・基盤の能力・訓練条件が含まれ、除算一つが43.3ポイントの能力を生んだという結果ではありません。
+
+手元で変化を測るときは、学習前後で同じ入力テンプレート、生成上限、抽選条件を固定し、正答と誤答を別々に長さで集計します。全体の平均長しか残さないと、正答が長くなったのか、短い誤答が減ったのかを判別できません。

@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-llm2vec"
+kind: "paper"
+title: "LLM2VecでDecoderを文Encoderへ変える三つの工程"
+description: "双方向化、masked next-token prediction、文同士の対照学習が別々の不足を埋める理由を追う。"
+domains: ["architectures","data"]
+aliases: ["llm2vec","LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders"]
+year: 2024
+originalTitle: "LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders"
+authors: "Parishad BehnamGhader, Vaibhav Adlakha, Marius Mosbach, Dzmitry Bahdanau, Nicolas Chapados, Siva Reddy"
+version: "arXiv v2を参照。COLM 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2404.05961"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf?id=IW1PR7vEBf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-simcse"]
+related: [{"id":"paper:unita-train-dream","reason":"右隣を当てる初期モデルの予測位置を比較する"}]
+sources: [{"title":"LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders","url":"https://arxiv.org/pdf/2404.05961v2","locator":"§3–5、Figure 1、word / sequence-level evaluation"},{"title":"COLM 2024 掲載記録","url":"https://openreview.net/pdf?id=IW1PR7vEBf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## Decoderの隠れ状態を平均するだけで、文全体を見渡せるか？
+
+因果Attentionの最初の位置は後の語を読みません。たとえば曖昧な語bankのあとにriverが来ても、bank位置の表現はそのriverを見ていません。LLM2Vecはまず双方向参照を許し、この新しい情報経路が役に立つよう訓練した後、文を比較できる空間を対照学習で整えます。
+
+<Matrix corner="三工程" columns={["変える箇所","直接教えるもの"]} rows={["双方向Attention","Masked next-token prediction","対照学習"]} cells={[["各位置から見える右側","新しい経路を開く"],["壊した列で予測","マスク位置の元Token"],["Pooling後の文表現","文ペアの相対的な近さ"]]} emphasis={[[0],[1],[1]]} caption="未来を見えるようにしながら、当てる語そのものは入力で隠す。マスク位置iの元語のために、既存Decoder由来の一つ前の予測位置を利用する。" />
+
+表現幅dの各位置が左右の文脈を読むようになれば、それらをPoolingして一文あたり[d]へまとめられます。しかし情報が存在することと、検索の距離に合う軸になっていることは異なります。最後の教師なし対照学習が後者を整えます。各工程を省いた設定で性能を比べると、どの種類のタスクに何が必要だったか分かります。
+
+原論文は1.3Bから8Bの4つのdecoder-onlyモデルで、英語の単語レベルと系列レベルの課題に適用しました。通常の文章生成時に双方向Attentionを有効にして正解を見せる方法ではありません。変換後のモデルをどの役割で使うかと、訓練・評価言語の範囲に注意します。

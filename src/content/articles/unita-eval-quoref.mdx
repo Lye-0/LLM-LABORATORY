@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-quoref"
+kind: "paper"
+title: "Quorefで「その人」が指す人物と回答区間を結び直す"
+description: "人物の別名・役職・代名詞を追い、質問と同じ語を持つ一文だけでは決まらない答えを選ぶ。"
+domains: ["evaluation","data"]
+aliases: ["quoref","Quoref: A Reading Comprehension Dataset with Questions Requiring Coreferential Reasoning"]
+year: 2019
+originalTitle: "Quoref: A Reading Comprehension Dataset with Questions Requiring Coreferential Reasoning"
+authors: "Pradeep Dasigi, Nelson F. Liu, Ana Marasović, Noah A. Smith, Matt Gardner"
+version: "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP) 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D19-1606/"}
+identifiers: ["doi:10.18653/v1/D19-1606","acl:D19-1606"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Quoref: A Reading Comprehension Dataset with Questions Requiring Coreferential Reasoning","url":"https://aclanthology.org/D19-1606.pdf","locator":"§2–5、24K超の作問と対抗モデル、Table 1–3"}]
+prerequisites: []
+related: [{"id": "paper:unita-eval-quac", "reason": "履歴内の指示対象と記事内の照応を比較する"}, {"id": "technology:unita-eval-answer-referent-swap", "reason": "同じ二人の役職を交換して読み方を確かめる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 名前を紹介する文と、出来事を書く文が離れている
+
+架空の本文は「ミナは駅長を務めた。サラは設計士だった。式典では駅長が表彰された」です。「式典で表彰された人の名前は？」と聞くと、式典が現れる文には名前がありません。駅長という役職とミナという人を同じ対象として結び、その名前の区間を選ぶ必要があります。
+
+<EvaluationMarks axes={["第1文","第2文","第3文"]} rows={[{"label":"ミナを指す手掛かり","cells":[{"text":"ミナ＝駅長","focus":true},"—",{"text":"駅長が表彰","focus":true}]},{"label":"サラを指す手掛かり","cells":["—","サラ＝設計士","—"]},{"label":"回答までの読み方","cells":[{"text":"ミナを返す","focus":true},"もう一人の候補",{"text":"表彰の役職から逆にたどる","focus":true}]}]} caption="出現が最も近い名前はサラだが、根拠になる名詞句が指す人物はミナ。" />
+
+学習者は第1文で役職を入れ替えた場合に答えがサラへ移ることを確認できます。このような対照では質問の語彙と最後の文を保つため、もっとも近い名前を取るルールと人物の対応をたどるルールを区別しやすくなります。
+
+## 問題が簡単な抜き出しに戻らないようにする
+
+著者はWikipediaの4,700超の段落をもとに、強い読解モデルの予測を作問時に利用して、表面的な手掛かりで当たる問いを減らし、24,000超の質問を集めました。原典の報告では最良モデルのF1は70.5、人の推定F1は93.4です。特定のモデルをだませたことだけで全例が照応を必須とする証拠にはなりません。別の短絡手掛かり、複数の同名人物、参照範囲の注釈ゆれも、個別の問いで検査する必要があります。

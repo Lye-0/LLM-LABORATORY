@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-naturalcomp"
+kind: "paper"
+title: "Natural Compressionで、勾配の絶対値を隣り合う2のべきへ丸める"
+description: "指数の境界での選択確率を求め、広いダイナミックレンジで符号と指数だけを運ぶ方法を読む。"
+domains: ["systems","optimization"]
+aliases: ["naturalcomp","Natural Compression for Distributed Deep Learning"]
+year: 2019
+originalTitle: "Natural Compression for Distributed Deep Learning"
+authors: "Samuel Horvath, Chen-Yu Ho, Ludovit Horvath, Atal Narayan Sahu, Marco Canini, Peter Richtarik"
+version: "MSML 2022掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v190/horvoth22a.html"}
+identifiers: ["arxiv:1905.10988"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Natural Compression for Distributed Deep Learning","url":"https://arxiv.org/pdf/1905.10988","locator":"natural compressor・符号化・分散解析"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-qsgd","reason":"ノルム内を等分する設計と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 3と5をどう少ないビットで表す？
+
+絶対値を挟む二つの2のべき乗を候補にし、値に応じた確率で片方へ丸めます。符号は別に保持し、ゼロの場合はゼロとして処理します。群全体の最大値に合わせた一定の刻み幅を取る必要がありません。
+
+<EvaluationMarks rowHeading="元の値" axes={["候補","絶対値の上側を選ぶ確率","期待値"]} rows={[{"label":"3","cells":["2 または 4","1/2",{"text":"3","focus":true}]},{"label":"5","cells":["4 または 8","1/4","5"]},{"label":"−0.75","cells":["−0.5 または −1","1/2","−0.75"]}]} caption="値5の行では4×.75＋8×.25＝5。値の大きい区間ほど絶対値の刻みも大きくなる。" />
+
+著者は不偏性と分散の解析に加え、指数の符号化と分散訓練の費用を評価しました。丸め後の値が簡潔に表せても、実装が毎回全ベクトルを32bitに展開してから通信すれば、その通信量は小さくなりません。数学上の表現と実際に送ったバイトを別々に記録します。

@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-moco"
+kind: "paper"
+title: "MoCoは、過去バッチの表現をどうやっていまの比較相手に使うか"
+description: "キューが保持するKeyと、そのKeyを作る重みの更新を別々に追う。"
+domains: ["representations","optimization"]
+aliases: ["moco","Momentum Contrast for Unsupervised Visual Representation Learning"]
+year: 2019
+originalTitle: "Momentum Contrast for Unsupervised Visual Representation Learning"
+authors: "Kaiming He, Haoqi Fan, Yuxin Wu, Saining Xie, Ross Girshick"
+version: "arXiv v3を参照。CVPR 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:1911.05722"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content_CVPR_2020/html/He_Momentum_Contrast_for_Unsupervised_Visual_Representation_Learning_CVPR_2020_paper.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitd-train-meanteacher","reason":"重みEMAを使う別の目的と比べる"}]
+sources: [{"title":"Momentum Contrast for Unsupervised Visual Representation Learning","url":"https://arxiv.org/pdf/1911.05722v3","locator":"§3、Algorithm 1、§4の線形評価"},{"title":"CVPR 2020 掲載記録","url":"https://openaccess.thecvf.com/content_CVPR_2020/html/He_Momentum_Contrast_for_Unsupervised_Visual_Representation_Learning_CVPR_2020_paper.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 大量の比較相手を、毎回同じバッチに入れずに使えるか
+
+同じ画像の二つの変換からQueryと正例Keyを作り、他画像由来のKeyよりも似るよう学びます。負例の候補を増やすため全てを現在バッチで再計算するとメモリを消費します。MoCoは過去に作ったKeyをFIFOキューへ保存します。一方、Keyを作るEncoderの重みはQuery Encoderの重みへEMAでゆっくり追従させます。Keyを平均することと、Encoderの重みを平均することは別です。
+
+<Matrix corner="バッチ境界" rows={["開始時","今回の検索","次のバッチ"]} columns={["保存済みの負例","正例と更新"]} cells={[["K₁,K₂,K₃,K₄","現在画像の別変換からK₅,K₆を作る"],["K₁〜K₄と比較","各Queryの対応する正例は現在のKey"],["K₃,K₄,K₅,K₆","古い2件を取り除く"]]} emphasis={[[],[],[0]]} caption="容量4、バッチ2の教育例。古いKeyは以前のEncoderで計算した値のまま保持する。" />
+
+例えば同じQueryと正例の指数類似度が4、負例二つが2と1なら、正例を選ぶ確率は4/7、損失は−ln(4/7)≈0.560。追加の負例を増やせば分母も変わります。過去Keyの作成器が急に変化すると、違う座標系の点どうしを比べることになります。ゆっくり動かすことはこの問題を緩めますが、過去のKeyを現時点で厳密に再計算する操作ではありません。
+
+ImageNetで自己教師あり事前学習し、表現を固定して線形分類器だけを学ぶ評価で、原論文のResNet-50はtop-1 60.6%、幅4倍では68.6%。バッチをまたぐ負例は計算量の節約になる一方、別画像なら必ず意味的にも無関係とは限りません。固定した表現での線形評価と、ネット全体を微調整した転移タスクも区別します。

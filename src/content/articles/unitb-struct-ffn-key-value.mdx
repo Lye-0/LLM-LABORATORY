@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-ffn-key-value
+kind: paper
+title: FFNをKey–Value記憶として読むと、重みのどちらが手掛かりでどちらが書き込みか
+description: 入力パターンを採点する行と、残差へ戻す列を分け、複数の記憶が同時に働く計算を追う。
+domains: [interpretability, mlp, representations]
+aliases: ["ffn-key-value"]
+year: 2020
+originalTitle: "Transformer Feed-Forward Layers Are Key-Value Memories"
+authors: "Mor Geva, Roei Schuster, Jonathan Berant, Omer Levy"
+version: "EMNLP 2021、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2012.14913v2"}
+identifiers: ['arxiv:2012.14913']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-ffn-logit-promotion","reason":"内部表現の観測、編集操作、その最終評価を比較する"}]
+sources: [{"title":"Transformer Feed-Forward Layers Are Key-Value Memories","url":"https://arxiv.org/pdf/2012.14913v2","locator":"§2–5、Table 1、上位prefixの人手分析と語彙への射影"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## AttentionのKV Cacheとは違う「Key」と「Value」
+
+標準の2層FFNで、最初の重みの各行は入力と内積を取って中間成分をどれだけ働かせるか決めます。2番目の重みの対応列は、その成分が残差に足すベクトルです。Gevaらはこれを入力パターンに反応するKeyと、出力へ働くValueという学習済みの記憶として解釈しました。文章を読むたびに作るAttentionのKey/Valueとは別の対象です。
+
+<Formula tex={String.raw`m_i=f(k_i^\top x),\qquad \mathrm{FFN}(x)=\sum_i m_i v_i`} />
+
+| 教育例・ReLU後の係数 | 係数 | Value列 | 残差へ書く量 |
+|---|---:|---|---|
+| パターン1 | 2 | (1,−1) | (2,−2) |
+| パターン2 | .5 | (0,4) | (0,2) |
+| 合計 |  | | (2,0) |
+
+両方が同時に働き、第2成分では相殺しています。最も大きい応答だけを選んで残す演算ではありません。最初の層の同じ行を、多数の文章の各位置に対して観察すれば、どんなprefixで発火したかを比較できます。
+
+著者は学習済み言語モデルで高く反応したprefixを調べ、人が入力パターンを記述しました。低層では表層的なパターン、高層では意味的なものが多い傾向を報告し、Valueを語彙空間へ写した上位候補も対応付けています。人が共通点を見つけられたことと、すべての位置で一つの語義を担うことは別です。QwenのSwiGLUでは係数がgateとupの積になるため、単一のKey内積にReLUを掛ける上の式と同一視せず、downの列への寄与から照合します。

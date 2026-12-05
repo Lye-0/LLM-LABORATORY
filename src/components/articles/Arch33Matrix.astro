@@ -1,0 +1,28 @@
+---
+interface Props {
+  caption: string;
+  rows: string[];
+  columns: string[];
+  cells: string[][];
+  emphasis?: number[][];
+  corner: string;
+}
+const { caption, rows, columns, cells, emphasis = [], corner } = Astro.props;
+---
+<figure>
+  <div class="matrix-scroll" tabindex="0" role="region" aria-label={caption}>
+    <table>
+      <thead><tr><th scope="col">{corner}</th>{columns.map(c => <th scope="col">{c}</th>)}</tr></thead>
+      <tbody>{rows.map((row, i) => <tr><th scope="row">{row}</th>{cells[i].map((cell, j) => <td class:list={[emphasis[i]?.includes(j) && 'focus']}>{cell}</td>)}</tr>)}</tbody>
+    </table>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+<style>
+  .matrix-scroll { overflow-x: auto; max-width: 100%; }
+  table { border-collapse: separate; border-spacing: .24rem; width: 100%; }
+  td, th { padding: .5rem; text-align: center; min-width: 3.1rem; }
+  tbody td { background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th { font-size: .87em; }
+  .focus { border: 2px solid var(--accent); font-weight: 700; }
+</style>

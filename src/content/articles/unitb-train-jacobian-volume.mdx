@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-jacobian-volume"
+kind: "technology"
+title: "行列式の符号と、密度が変わる倍率を分ける"
+description: "二次元の小さな領域を反転・拡大し、確率質量を保つ密度の変換を計算する。"
+domains: ["optimization","representations"]
+aliases: ["change of variables","Jacobian determinant","volume correction"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-flows","reason":"複数の可逆変換へ適用する"}]
+sources: [{"title":"Variational Inference with Normalizing Flows","url":"https://proceedings.mlr.press/v37/rezende15.html","locator":"§3、change of variables formula"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 座標を反転したら確率が負になるか？
+
+単位正方形の中で一様な点を考えます。横を−2倍、縦を3倍すると向きは反転し、面積は6倍。確率質量の総和は1のままです。
+
+<Matrix corner="変換" columns={["行列式","面積の倍率","変換後の密度"]} rows={["左右反転","横−2・縦3","水平せん断 x′=x+y"]} cells={[["−1","1","1"],["−6","6","1/6"],["1","1","1"]]} emphasis={[[1],[1,2],[1]]} caption="もとの密度は1。向きの情報を持つdetと、密度の計算で使う|det|を区別する。せん断では形が変わっても面積は同じ。" />
+
+変換後の領域から点を選ぶ確率は密度×面積。二行目なら(1/6)×6=1です。深いフローで対数を使うと、各段で密度を倍率で割る操作は各段のlog|det|を引く和になります。
+
+単位正方形を線分へつぶす行列はdet=0。そのとき2次元密度として通常の逆変換公式を使うことはできません。入力点が複数あって同じ出力へ行く変換でも、1本の逆経路だけをたどるのでは足りません。これがフローの設計で可逆性を確認する理由です。

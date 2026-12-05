@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-character-search-carry"
+kind: "technology"
+title: "ストリーミング分割で、最後に出たIDをすぐ確定してよいか"
+description: "1文字追加で標準BPEと一致しなくなる例から、接頭辞の確定とTokenの確定を分ける。"
+domains: ["tokenization"]
+aliases: ["streaming tokenization","prefix revision"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-incrbpe","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Incremental BPE Tokenization","url":"https://arxiv.org/pdf/2605.30813","locator":"§3、先行接頭辞への参照"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 受信済みの文字と、その文字を表すIDは別々に管理する
+
+標準BPEの順位をb+c→bc、次にa+b→abとします。一文字ずつ届くabcに対し、描画済みの文字は増えるだけでも、モデルのEmbeddingに送るIDには取り消しが生じます。
+
+<EvaluationMarks axes={["届いた文字","その時点の全列","前回との共通ID接頭辞"]} rows={[{"label":"1回目","cells":["a","[a]","空"]},{"label":"2回目","cells":["b","[ab]","空"]},{"label":"3回目","cells":["c","[a,bc]",{"text":"空","focus":true}]}]} caption="abは文字として新しいabcの接頭辞だが、ID列[ab]は[a,bc]の接頭辞ではない。" />
+
+二回目の[ab]をTransformerのKV Cacheへ送ったあと、三回目で[bc]だけ追加しても、正しい[a,bc]の内部状態にはなりません。以前と本当に同じID接頭辞の長さを取り、その先のTokenizer結果とモデル状態を再計算します。空白や句読点で分割を確定できるかは、そのTokenizerの前処理に依存します。この教材はモデルのCacheを正しく再利用する条件を説明し、あらゆるBPEに固定の先読み長を仮定しません。

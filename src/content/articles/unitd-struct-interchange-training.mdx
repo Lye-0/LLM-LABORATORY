@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-struct-interchange-training
+kind: paper
+title: 介入したときの正解も教師にして内部計算を学ばせる
+description: 通常の答えだけでは選べない内部構造を、途中状態を交換した訓練例で制約する。
+domains: [interpretability, representations]
+aliases: ["interchange-training"]
+year: 2021
+originalTitle: "Inducing Causal Structure for Interpretable Neural Networks"
+authors: "Atticus Geiger, Zhengxuan Wu, Hanson Lu, Josh Rozner, Elisa Kreiss, Thomas Icard, Noah D. Goodman, Christopher Potts"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2112.00826v2"}
+identifiers: ['arxiv:2112.00826']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-causal-abstraction-alignment","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"Inducing Causal Structure for Interpretable Neural Networks","url":"https://arxiv.org/pdf/2112.00826v2","locator":"IIT objective、MNIST-PVR、ReaSCAN、MQNLI"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import InterchangeGrid from '../../components/articles/InterchangeGrid.astro';
+
+## 途中変数をどのように使わせるか
+
+最終ラベルだけで訓練すると、目的の変数が読めても、下流層が別の近道を使うことがある。IITは手で定義した高水準モデルに入力対を処理させ、内部変数を交換した場合の正解も作る。通常のデータ拡張と異なり、元の入力Token列を固定したまま内部表現を交換する。
+
+<InterchangeGrid />
+
+## 勾配はどこへ戻るのか
+
+供給側と元の入力を同じネットワークで実行し、指定した位置の活性をつなぎ替えて下流を再実行する。分類なら交換後の正解クラスの予測確率が.2の時、交差エントロピーは−ln(.2)≈1.61。学習後に.8なら約.22。損失は下流と、そこへ使われた上流の表現へ微分できる。介入していない通常入力の損失も組み合わせられる。
+
+## 教師に与えた因果モデルとの関係
+
+著者は画像上の変数読み取り、指示理解、文の含意判定の3課題で、多課題学習やデータ拡張と比較した。IITは指定された反事実の挙動をよりよく実現した。定理での損失ゼロは対象とする介入すべてについての条件である。訓練ログの平均損失が小さいだけでは、未知の入力対での一致までは保証しない。

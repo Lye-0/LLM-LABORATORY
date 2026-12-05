@@ -1,0 +1,36 @@
+---
+uid: "technology:a33arch-arithmetic-intensity"
+kind: "technology"
+title: "演算強度から、GPUは計算とメモリのどちらを待つか調べる"
+description: "同じK/Vを1件のQueryと複数Queryで読み回し、FLOP/byteを使って推論と訓練の違いを見積もる。"
+domains: ["systems","inference"]
+aliases: ["arithmetic intensity","roofline","bandwidth-bound"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:a33arch-native-sparse","reason":"この原理を使うモデルと著者の比較条件を調べる"}]
+status: "published"
+sources: [{"title":"Native Sparse Attention · §3.1 Arithmetic Intensity","url":"https://arxiv.org/html/2502.11089v2","locator":"Native Sparse Attention · §3.1 Arithmetic Intensity"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 積和が減ったのに、なぜ速くならないことがある？
+
+装置がデータを待っている時間が長ければ、掛け算をいくつか省いても待ち時間は短くなりません。演算強度Iは「何バイトをあるメモリ階層から転送して、何FLOPの計算をしたか」という比です。転送の境界を明示する必要があります。ここでは主記憶と計算装置の間を例にします。
+
+<Formula tex={String.raw`I=F/B,\qquad \text{達成可能な演算速度}\ \leq\min(P_{\rm peak},I\,W)`} />
+
+Fは浮動小数点演算回数、Bは読み書きのバイト数、Wは帯域（byte/s）、Pは最大計算速度（FLOP/s）。理想条件の上限なので、依存関係やカーネル起動、ネットワーク通信による待ちを含む実測の保証ではありません。
+
+## 一つのKeyを何本のQueryが利用する？
+
+教育用に、幅128で各成分2バイトのKeyを読み、すでに手元にある1本のQueryと内積を取ります。積和を各2 FLOPと数えれば約256 FLOP、Key読出し256バイトなので約1 FLOP/byteです。8本のQueryで共通のKeyを一度読み、すべてと内積を取れれば約2,048 FLOP/256バイト＝8 FLOP/byteです。実際にはQueryの読出し、Value、出力、スコアの処理も必要です。
+
+| 仮想装置 | ピーク計算速度 | 帯域 | 境目の強度 |
+|---|---:|---:|---:|
+| 教育用の装置 | 100 TFLOP/s | 2 TB/s | 50 FLOP/byte |
+
+この装置ではI＝1の場合の帯域からの上限は2 TFLOP/s。数学上は100 TFLOP/sが可能でも、必要な入力を十分速く運べません。I＝8なら16 TFLOP/sまで上限が上がります。同じKeyを別々に8回読み直せば、この利点は失われます。
+
+## 長いプロンプトと次Token生成で読み分ける
+
+プロンプト処理では多くのQueryをまとめ、K/Vのタイルを共有できる場合があります。一方、生成中の各リクエストでは新しいQueryは少数で、長い履歴を毎回読むことが重くなります。FlashAttention、GQA、疎なブロック選択は、それぞれ不要な中間表の読み書き、重複するKV、参照位置数という別の項に作用します。計測では同じバッチ・系列長・精度・装置を固定し、FとBのどこを減らしたかを確認します。

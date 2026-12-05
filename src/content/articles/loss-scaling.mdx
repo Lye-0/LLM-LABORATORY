@@ -1,0 +1,32 @@
+---
+uid: "technology:loss-scaling"
+kind: "technology"
+title: "低精度学習でLossを大きくする理由"
+description: "小さい勾配を一時的に拡大し、Optimizerへ渡す倍率を元に戻す順序を追う。"
+domains: ["optimization","systems"]
+status: "published"
+aliases: ["loss scaling"]
+prerequisites: ["lesson:loss"]
+related: [{"id":"technology:gradient-norm-clipping","reason":"unscaleとクリップの順序を確かめる"}]
+sources: [{"title":"PyTorch — Automatic mixed precision examples","url":"https://docs.pytorch.org/docs/stable/notes/amp_examples.html","locator":"scaling・unscale・gradient clipping"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## Lossが大きいほど強く学習するため？
+
+FP16で小さな勾配の積を扱うと、途中で表現できずゼロに丸まることがあります。Lossへ倍率Sを掛けて逆伝播すると、そのLossから流れる勾配もS倍です。最後に元に戻すことで、表現の都合と本来の更新幅を切り分けます。
+
+<Formula tex={String.raw`\nabla_w(SL)=S\nabla_wL`} />
+
+教育例で勾配が0.00002、S=1024なら、拡大中の値は0.02048。元に戻して学習率0.1のSGDを使えば、重みから引く量は0.000002です。0.02048をそのまま使うと意図した更新の1,024倍になってしまいます。実際にどこで丸まるかはdtypeと演算によります。
+
+<CalculationPath steps={[{"label": "Backward中", "value": "0.00002 × 1024"}, {"label": "unscale", "value": "0.02048 ÷ 1024"}, {"label": "SGDの更新量", "value": "0.1 × 0.00002"}]} caption="勾配の丸めを考える教育例です。クリップするなら元の尺度に戻した後で行います。" />
+
+## あるstepだけ更新されないのはなぜ？
+
+倍率が大きすぎると拡大中にinfやNaNが出ます。動的なGradScalerは非有限値を検査してその更新を飛ばし、倍率を下げることがあります。勾配を正常に戻した後でノルムを測定・クリップし、stepの後で倍率を更新するという順序を押さえます。
+
+倍率を変えてもすでにForwardで失われた情報は復元できません。autocastは演算のdtypeを選び、loss scalingは主にBackwardの数値範囲を扱います。指数範囲が異なるBF16にもFP16と全く同じ必要性があるとは限りません。

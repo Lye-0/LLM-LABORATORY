@@ -1,0 +1,41 @@
+---
+uid: paper:unitb-struct-periln
+kind: paper
+title: Peri-LNは残差へ足す量のどこに二つの正規化を置くか
+description: 入力の正規化、枝の出力の正規化、加算後の状態を分け、深さに沿った分散の増え方を見る。
+domains: [normalization, optimization, architectures]
+aliases: ["periln"]
+year: 2025
+originalTitle: "Peri-LN: Revisiting Normalization Layer in the Transformer Architecture"
+authors: "Jeonghoon Kim, Byeongchan Lee, Cheonbok Park, Yeontaek Oh, Beomjun Kim, Taehwan Yoo, Seongjin Shin, Dongyoon Han, Jinwoo Shin, Kang Min Yoo"
+version: "ICML 2025、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v267/kim25u.html"}
+identifiers: ['arxiv:2502.02732']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
+related: [{"id":"paper:unitb-struct-preln-postln","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"Peri-LN: Revisiting Normalization Layer in the Transformer Architecture","url":"https://arxiv.org/pdf/2502.02732v3","locator":"§3–5、Pre/Post/Peri-LN、3.2Bまでのモデルと層別統計"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import ResidualNormRoutes from '../../components/articles/ResidualNormRoutes.astro';
+
+## Pre-LNにしても、足し込む特徴の尺度まで一定になる？
+
+<ResidualNormRoutes />
+
+Pre-LNは枝が受け取るxの尺度を整えますが、学習済みのFが返す値が大きければ、残差に大きな更新が足されます。Peri-LNはサブ層の入口と出口を正規化し、その出力を恒等経路へ足します。著者は既に一部モデルで使われていた配置を体系的に調べ、元のPost-LNやPre-LNとの差を分散と勾配で比較しました。
+
+<Formula tex={String.raw`u=F(N_{\rm in}(x)),\quad y=x+N_{\rm out}(u)`} />
+
+教育例でx＝(1,3)、u＝(2,8)なら枝の平均は5、標準偏差は3。ε、学習倍率・シフトを省いた出力は(−1,1)なので、Periではy＝(0,4)。同じuをPre-LNの枝出力として直接足せば(3,11)です。出力Normは枝に掛かり、合流後のy全体を標準化するわけではありません。
+
+| 成分 | 入口 | 枝が返す | 正規化後 | 恒等経路に足した結果 |
+|---|---:|---:|---:|---:|
+| 1 | 1 | 2 | −1 | 0 |
+| 2 | 3 | 8 | 1 | 4 |
+
+各枝の尺度が一定でも、残差全体の分散も一定とは限りません。xと追加項の共分散を含めてVar(x＋u′)＝Var(x)＋Var(u′)＋2Cov(x,u′)です。全層で独立という仮定を自動的に置かず、実際の層別統計を確認します。
+
+原論文は最大3.2Bの実験で、活性分散の成長、勾配の層間バランス、学習曲線を比較し、Peri-LNでより均衡した挙動を報告しました。単一の2成分例で最適なNormが決まったという結果ではありません。枝の外側へさらにNormを置く場合やRMSNormを使う場合は、平均を差し引くかも含めて式から確かめます。

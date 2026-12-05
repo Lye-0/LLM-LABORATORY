@@ -1,0 +1,11 @@
+---
+const tokens=[['The',25],['keys',77],['to',121],['the',163],['cabinet',216],['are',270],['missing.',331]] as const;
+---
+<figure><div class="scroll"><svg viewBox="0 0 370 149" role="img" aria-label="主語keysから動詞areへの一致関係を実線で示し、最も近い名詞cabinetとの単数の手掛かりを破線で示す。">
+  <path class="agree" d="M77 72V46 Q77 28 95 28H252 Q270 28 270 46V72"/>
+  <path class="attract" d="M216 90V113 H270V90"/>
+  <text x="172" y="18">主語の複数 → 複数主語の動詞</text>
+  {tokens.map(([word,x])=><text class:list={{word:true,key:word==='keys'||word==='are'}} x={x} y="86">{word}</text>)}
+  <text x="214" y="135">近くの単数名詞を使うと is を選んでしまう</text>
+</svg></div><figcaption>同じ入力位置にある動詞形だけを交換。下線の距離の短さと、上の弧で結んだ依存関係を区別します。図は教育用の英語例。</figcaption></figure>
+<style>.scroll{overflow:auto}svg{display:block;width:100%;min-width:18rem;max-width:37rem;margin:auto}text{fill:var(--text);font:12px system-ui,sans-serif;text-anchor:middle}.word{font-size:15px}.key{font-weight:700;fill:var(--accent)}path{fill:none;stroke-width:2}.agree{stroke:var(--accent)}.attract{stroke:var(--muted);stroke-dasharray:4 3}</style>

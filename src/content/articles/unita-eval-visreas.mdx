@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-eval-visreas"
+kind: "paper"
+title: "VisReasで質問が画像から答えられるかを先に確かめる"
+description: "画像中の物体・属性・関係をたどり、対象が見つからないときYes/Noと回答不能を混同しない。"
+domains: ["evaluation","multimodal"]
+aliases: ["visreas","VISREAS: Complex Visual Reasoning with Unanswerable Questions"]
+year: 2024
+originalTitle: "VISREAS: Complex Visual Reasoning with Unanswerable Questions"
+authors: "Syeda Nahida Akter, Sangwu Lee, Yingshan Chang, Yonatan Bisk, Eric Nyberg"
+version: "Findings of the Association for Computational Linguistics: ACL 2024 2024 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.findings-acl.402/"}
+identifiers: ["doi:10.18653/v1/2024.findings-acl.402", "acl:2024.findings-acl.402", "arxiv:2403.10534"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"VISREAS: Complex Visual Reasoning with Unanswerable Questions","url":"https://aclanthology.org/2024.findings-acl.402.pdf","locator":"§3–5、Table 1–2、質問生成とLogic2Vision"}]
+prerequisites: []
+related: [{"id":"paper:fig33-mm-aqa","reason":"画像の証拠不足に対する保留を読む"},{"id":"paper:unita-eval-groundednli","reason":"画像を加えた推論と比較する"}]
+---
+
+
+import GroundedScene from '../../components/articles/GroundedScene.astro';
+
+## 何色かを聞く前に、どの物を指すか決まったか
+
+<GroundedScene />
+
+「三角の右にある円は何色？」なら、三角を見つけ、右側へ移り、円という形を確かめ、青と答えられます。「三角の下の円の色は？」に同じ「青」と返したら、円が一つあることは正しくても位置関係を読み落としました。質問が求める物体が存在しないので色が決まりません。「三角の下に円があるか？」という存在そのものを聞くYes/No問いとは区別します。
+
+## 何を変えて難しい問題を作るのか
+
+VisReasは画像中の物体・属性・関係から質問を構成し、属性や経路を操作して答えられる場合と答えられない場合を作ります。「円」→「三角」など一語の違いで、選択された部分集合の大きさが1から0へ変わることがあります。中間の対象、関係、最後の属性を分ければ、誤答したモデルがどの条件を無視したかを追いやすくなります。
+
+著者はLogic2Visionで、視覚質問を擬似コードの手順として生成・扱う方式も調べます。Table 2には約207万の質問と約11.3万画像が示され、比較実験でLogic2Visionは66.20%、LLaVA-1.5との差は4.82ポイントでした。生成した手順が正しく見えても、それぞれの中間判定が実画像に根差しているかは、それだけでは保証されません。

@@ -1,0 +1,41 @@
+---
+uid: paper:unitb-struct-dynamic-tanh
+kind: paper
+title: DyTはLayerNormの代わりに、各成分へ何をするのか
+description: 同じ値を含む異なるベクトルを入力し、統計を集めるLayerNormと成分ごとのtanhの違いを確認する。
+domains: [normalization, mlp]
+aliases: ["dynamic-tanh"]
+year: 2025
+originalTitle: "Transformers without Normalization"
+authors: "Jiachen Zhu, Xinlei Chen, Kaiming He, Yann LeCun, Zhuang Liu"
+version: "CVPR 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content/CVPR2025/papers/Zhu_Transformers_without_Normalization_CVPR_2025_paper.pdf"}
+identifiers: ['arxiv:2503.10622']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitb-struct-bhyt","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"Transformers without Normalization","url":"https://arxiv.org/pdf/2503.10622v2","locator":"§3–7、Fig. 1、ViTとLLM、αの初期化比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import TanhSlope from '../../components/articles/TanhSlope.astro';
+
+## 正規化層を外すなら、入力の極端な値をどう扱う？
+
+<TanhSlope />
+
+著者はTransformerでの入力・正規化出力の散布図にS字状の対応が現れることを手掛かりに、平均と分散を計算せず成分ごとに飽和させるDynamic Tanhを試しました。学習可能なスカラーα、特徴ごとの倍率γとバイアスβを使います。
+
+<Formula tex={String.raw`\mathrm{DyT}(x_i)=\gamma_i\tanh(\alpha x_i)+\beta_i`} />
+
+| 入力 | 第1成分 | DyTの第1出力（α＝γ＝1、β＝0） | LayerNormの第1出力（ε省略） |
+|---|---:|---:|---:|
+| (1,3) | 1 | 約.762 | −1 |
+| (1,−1) | 1 | 約.762 | ＋1 |
+
+左の規則では他成分をどう変えても第1成分の出力は同じです。LayerNormはそのTokenの特徴全体に対する相対値を使うので、同じ1が平均の下にも上にもなります。DyTはLayerNormを数式として同一に書き直したものではありません。
+
+0付近の傾きはγα、絶対値の大きい領域では傾きが小さくなります。小信号の倍率を残したまま極端な入力を抑える仕組みですが、極端な領域に多数の成分が入れば勾配も小さくなります。原論文はLLMでαの初期値の調整が重要な場合を別に扱います。
+
+著者は画像認識・生成・言語モデルなどで置き換え前後の性能を比較し、複数の設定で元の正規化モデルと同等以上の結果を報告しました。同じ勾配、同じ統計、不変性を保ったことを証明した研究ではありません。実モデルで試すなら出力の平均だけでなく、飽和する成分の割合と層ごとの勾配にも注目できます。

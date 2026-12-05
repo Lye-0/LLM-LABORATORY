@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-ols-shift-test
+kind: paper
+title: 通常の問題で最小二乗に似たモデルを、分布をずらしてもう一度調べる
+description: 答えの一致とアルゴリズムの同一性を分け、特徴の尺度や文脈を変えるテストを設計する。
+domains: [interpretability, foundations, representations]
+aliases: ["ols-shift-test"]
+year: 2025
+originalTitle: "Transformers Don't In-Context Learn Least Squares Regression"
+authors: "Joshua Hill, Benjamin Eyre, Elliot Creager"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2507.09440v1"}
+identifiers: ['arxiv:2507.09440']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-icl-algorithm-probes","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"Transformers Don't In-Context Learn Least Squares Regression","url":"https://arxiv.org/pdf/2507.09440v1","locator":"§3–5、out-of-distribution prompt families・spectral analysis、ICML workshop原稿"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの分布で当たる二つの方法は、同じ手順か
+
+最小二乗は入力と目的の関係から係数を計算する規則です。ある訓練分布でそれに近い値を返す別のモデルが、入力の尺度や例の並びが変わった場合にも同じ値を返すとは限りません。著者は合成線形回帰のprompt分布をずらして、訓練されたTransformerの挙動と既知の推定器を比較しました。
+
+教育例で(1,2),(2,4)から入力3を予測すれば6です。入力座標だけをすべて10倍して(10,2),(20,4)から30を予測しても、切片なしの厳密な最小二乗係数は.2になって答えは6。規則が同じなら生じるこの対応を、予測器の分布外検査に使えます。これは原実験の特定のプロンプトを再現するのでなく、不変性の考え方を示す例です。
+
+<Formula tex={String.raw`\frac{\sum_i(10x_i)y_i}{\sum_i(10x_i)^2}(10x_*)=\frac{\sum_i x_i y_i}{\sum_i x_i^2}x_*`} />
+
+原論文では複数のずらし方でOLSと一致しない一般化を報告し、残差ストリームの上位特異方向と訓練分布との関係を分析しました。これは「この訓練をしたモデルが普遍的OLSを実行する」という解釈を試す結果で、TransformerでOLSの構成が数学的に不可能という反証ではありません。ワークショップ発表の参照原稿として扱います。

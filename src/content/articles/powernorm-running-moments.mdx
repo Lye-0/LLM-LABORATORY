@@ -1,0 +1,57 @@
+---
+uid: paper:powernorm-running-moments
+kind: paper
+title: バッチの内容が変わるたびに、正規化の物差しも変えてよいか
+description: 特徴ごとに過去の二乗平均を保存するPowerNormを、今使う分母と次回用に記録する値に分けて追う。
+domains: [normalization, architectures, optimization]
+aliases: [PowerNorm, Power Normalization, running quadratic mean]
+year: 2020
+originalTitle: 'PowerNorm: Rethinking Batch Normalization in Transformers'
+authors: Sheng Shen, Zhewei Yao, Amir Gholami, Michael Mahoney, Kurt Keutzer
+version: ICML 2020掲載版
+identifiers: ['pmlr:v119:shen20e']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.mlr.press/v119/shen20e.html'}
+status: published
+experiment: not-run
+prerequisites: ['paper:layernorm']
+related: [{id: 'paper:rmsnorm', reason: '同じ二乗平均でも、どの軸の値を集めるかを比べる'}]
+sources: [{title: 'PowerNorm: Rethinking Batch Normalization in Transformers', url: 'https://proceedings.mlr.press/v119/shen20e/shen20e.pdf', locator: '§3–5、式8–12、Algorithm 2、表1'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import PowerHistory from '../../components/articles/PowerHistory.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じTokenでも、隣に集めた例によって数値が変わる
+
+翻訳モデルに長さや単語の分布が違う文を混ぜると、ある特徴が強く発火するTokenの割合も変わります。BatchNormは訓練時に、その回の集団から特徴ごとの平均と分散を求めて正規化します。著者が調べたTransformerでは、バッチ間で統計量が大きく揺れ、単純なBatchNormはLayerNormに劣りました。PowerNormは、**どの特徴をどれだけ縮めるか**の基準を訓練ステップをまたいで持ちます。
+
+## 読む統計と、書き戻す統計
+
+一つの特徴だけを取り出します。前回までに保存した二乗平均vが4なので、今の分母は√4＝2。今回の二乗平均をmとして、以下では教育用に移動平均の係数を0.5とします。倍率は1、バイアスと安定化項を省きます。
+
+<EvaluationMarks axes={['今読む分母','各入力を割った値','次回へ書く二乗平均']} rows={[
+  {label:'第1回：入力 (2,4)',cells:['√4＝2','(1,2)','(4＋10)/2＝7']},
+  {label:'第2回：入力 (2,0)',cells:['√7 ≈ 2.65','(0.76,0)',{text:'(7＋2)/2＝4.5',focus:true}]}
+]} caption="第1回のmは (4＋16)/2＝10。左端の入力2は両方にあります。割る数は履歴に応じて変わりますが、今回の残りのTokenが分母を直ちに変えることはありません。" />
+
+<PowerHistory />
+
+<Formula tex={String.raw`\hat x_{ij}=x_{ij}/\sqrt{v_{t-1,j}},\qquad v_{t,j}=\alpha v_{t-1,j}+(1-\alpha)\frac{1}{B}\sum_i x_{ij}^2`} />
+
+表の一列が特徴jに当たります。行数B、特徴幅dなら保存する二乗平均はd成分。各行の中でd成分を集めるRMSNormとは、同じ値を共有する場所が異なります。PowerNormは平均を引かず、割った後に学習する倍率とバイアスを適用します。
+
+## 履歴を使うとBackwardには何が起きる？
+
+過去の二乗平均に影響した全バッチまで厳密に微分するには、以前の演算をさかのぼる必要があります。原論文の式11–12は、正規化後の値と出力側勾配の積に関する補正統計も持ち、過去を全て保持せずに入力側の勾配を近似します。Forwardを移動平均に置き換え、分母を定数として自動微分するだけでは、この補正は出てきません。
+
+## Transformerの翻訳で何が確認されたか
+
+著者の表1では、エンコーダ・デコーダ各6層のPre-Norm構成で次のBLEUを報告しています。比較は各列の中で読みます。
+
+| 正規化 | IWSLT14 独→英、小型 | WMT14 英→独、大型 |
+|---|---:|---:|
+| LayerNorm | 35.5 | 29.5 |
+| BatchNorm | 34.4 | 28.1 |
+| PowerNorm | 35.9 | 30.1 |
+
+この結果が測ったのは二つの翻訳設定での品質です。履歴を更新する訓練と、保存した統計を用いる推論は分けて考える必要があります。異なる分野の文へ移した際も保存統計が適切か、現在の大規模Decoderで同じ改善が出るかは、この数値だけでは分かりません。

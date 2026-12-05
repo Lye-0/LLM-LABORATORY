@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-verifiedgrammar"
+kind: "paper"
+title: "文法が許すToken集合が過不足なく正しいことを機械検証する"
+description: "有効な完成列へ延長できる候補に対する健全性・完全性、そして証明の仮定を読み分ける。"
+domains: ["systems","inference","tokenization"]
+aliases: ["verifiedgrammar","Machine-Checked Grammar-Constrained Decoding"]
+year: 2026
+originalTitle: "Machine-Checked Grammar-Constrained Decoding"
+authors: "Manu Bhat, Arnav Dandu, Kanghee Park, Loris D'Antoni"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2611.38514"}
+identifiers: ["arxiv:2611.38514"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Machine-Checked Grammar-Constrained Decoding","url":"https://arxiv.org/pdf/2611.38514","locator":"GreatGramma checker・Lean 4・証明の前提"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-automata","reason":"文字とTokenの変換を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 有効な候補を一つ落としても、違反の出力は出ない？
+
+有効な完成列がABとACなら、Aの直後に許すべき候補はBとCです。検査器がBしか返さなければ違反列は出ませんが、可能なACを作れなくなります。原論文は実行可能なcheckerをLean 4で形式化し、語彙、lexer、parser、空白について仮定を明示して両方向の性質を証明します。
+
+<EvaluationMarks axes={["候補","余分に許可","不足"]} rows={[{"label":"一つだけ","cells":["B","なし",{"text":"C","focus":true}]},{"label":"多すぎる","cells":["B,C,D",{"text":"D","focus":true},"なし"]},{"label":"ちょうど","cells":["B,C","なし","なし"]}]} caption="実際はToken一つに文字が複数あってよい。比較対象は有効な完成列まで延長できるIDである。" />
+
+有限個の入力でテストが通ったことと、条件下で全入力に性質を証明したことは違います。証明対象はToken checkerであり、推論の答えが正しいことや、実機でどれだけ速いかは証明から導けません。どの語彙やlexerにもそのまま結果が当てはまると読む前に、前提条件を確認します。

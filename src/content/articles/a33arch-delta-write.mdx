@@ -1,0 +1,34 @@
+---
+uid: "technology:a33arch-delta-write"
+kind: "technology"
+title: "Delta則で連想記憶の古い対応を書き換える"
+description: "単純加算で同じ鍵が衝突する例から、読み出し誤差・学習率・鍵の正規化の役割を計算する。"
+domains: ["architectures","attention"]
+aliases: ["delta rule","associative memory","fast weights"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:a33arch-linear-routing","reason":"この原理を使うモデルと著者の比較条件を調べる"}]
+status: "published"
+sources: [{"title":"Linear Attention Architectures · recurrent-memory notation","url":"https://arxiv.org/html/2607.07953v1","locator":"Linear Attention Architectures · recurrent-memory notation"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 同じ鍵への二度目の書き込み
+
+辞書なら同じ見出しの値を置き換えられます。ニューラルな連想記憶では、鍵kをベクトルに、辞書全体を行列Sにして、kに対応する値の読み出しをkᵀSで表すことがあります。もし毎回kと値vの外積を足すだけなら、古い値が新しい値に残り続けます。
+
+単位長の鍵に対し、まず現在の読み出しを計算し、目標値との差だけを書き込みます。Sが鍵幅p×値幅q、kがp成分、vがq成分なら、右辺の補正もp×qになります。
+
+<Formula tex={String.raw`\hat v^\top=k^\top S,\quad e^\top=v^\top-\hat v^\top,\quad S'=S+\beta k e^\top`} />
+
+## 書いた後に同じ鍵で読んで確かめる
+
+最初の行を(2,6)、二行目を(7,1)、鍵を(1,0)とします。新しい値(8,4)を書きたいので誤差は(6,−2)。β=0.5なら1行目へ(3,−1)を加え、2行目への加算はゼロです。新しい読み出しは(5,5)で、新旧の値の中間に動きます。β=1なら初回で(8,4)まで届きます。
+
+<Formula tex={String.raw`k^\top S'=k^\top S+\beta\|k\|^2(v^\top-k^\top S)`} />
+
+鍵の長さが1という条件を外すと変化量に二乗ノルムが掛かります。例えば長さ2、β=1では補正が4倍になり得ます。実装で鍵を正規化する理由の一つです。
+
+## 別の鍵で読んだ値は守られる？
+
+書き込みに使った鍵に垂直な鍵rなら、rᵀk＝0なので今回の補正はrの読み出しに響きません。斜めの鍵なら同じ補正の一部が伝わります。有限の行列に多くの非直交な鍵を書くと、正しい訂正が別の項目に干渉することがあります。忘却ゲートは古い状態をどれだけ残すか、βは新しい訂正をどれだけ信じるかを表します。これらは1 TokenのForward中に変わる**状態**の制御であり、逆伝播でモデルの学習パラメータを更新するOptimizerの学習率とは別です。

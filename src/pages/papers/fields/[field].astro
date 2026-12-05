@@ -1,0 +1,11 @@
+---
+import ArticleIndex from '../../../components/ArticleIndex.astro';
+import { registry } from '../../../lib/article-registry';
+
+export async function getStaticPaths() {
+  const { entries } = await registry();
+  const fields = new Set(entries.filter(e => e.kind === '論文').map(e => e.domains?.[0] ?? 'foundations'));
+  return [...fields].map(field => ({ params: { field } }));
+}
+---
+<ArticleIndex kind="paper" field={Astro.params.field} />

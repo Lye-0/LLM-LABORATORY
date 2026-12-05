@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-sbert"
+kind: "paper"
+title: "Sentence-BERTで、文のペアを毎回まとめて読まずに類似度を測る"
+description: "埋め込みを先に作る二塔型と、各ペアでToken間を直接照合する方式を同じ文集合で比較する。"
+domains: ["data","evaluation"]
+aliases: ["sbert","Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks"]
+year: 2019
+originalTitle: "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks"
+authors: "Nils Reimers, Iryna Gurevych"
+version: "arXiv v1を参照。EMNLP-IJCNLP 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1908.10084"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D19-1410/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:bert"]
+related: [{"id":"technology:cosine-retrieval","reason":"作った文ベクトルの正規化と内積を確認する"}]
+sources: [{"title":"Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks","url":"https://arxiv.org/pdf/1908.10084v1","locator":"§3–5、Siamese / triplet、STS、10,000文の比較"},{"title":"EMNLP-IJCNLP 2019 掲載記録","url":"https://aclanthology.org/D19-1410/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 1万文から似た2文を探すために、BERTを何回通すか？
+
+2文を連結してBERTに読ませると、お互いのTokenに直接Attentionできますが、片方の相手を変えるたび計算し直します。Sentence-BERTは共有重みを持つEncoderを各文へ独立に適用し、Poolingした文ベクトルを比較できるようfine-tuningします。
+
+<Matrix corner="3文A,B,Cで全ペア" columns={["A・B","A・C","B・C","使い回すもの"]} rows={["ペアを同時入力","別々に埋め込む"]} cells={[["再エンコード","再エンコード","再エンコード","ペアなし"],["aとbを比較","aとcを比較","bとcを比較","各文ベクトル"]]} emphasis={[[],[3]]} caption="大文字は元文、小文字は埋め込み。別々に埋め込んでも、全ペアを正確に列挙するならベクトル間の比較数自体は変わらない。" />
+
+原論文はNLIの3クラス分類を例に、u、v、要素別の|u−v|を組み合わせる訓練や、類似度スコアへの回帰などを調べました。単に初期BERTの最後のTokenを抜くことと、この目的で文空間を訓練することは異なります。推論時にはコサインなどで近さを求められます。
+
+10,000文の順序なしペアは49,995,000組。著者の条件でペア入力BERTは約65時間、SBERTによる各文埋め込みは約5秒、コサイン比較は約0.01秒と報告されました。固定した集合での報告であり、入力長・索引・機器で時間は変わります。細かな否定や数量の一致をペア相互Attentionで判定したい場合は、候補を絞った後の再採点という使い分けもできます。

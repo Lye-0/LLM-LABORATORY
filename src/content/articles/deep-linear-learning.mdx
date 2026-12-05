@@ -1,0 +1,43 @@
+---
+uid: paper:deep-linear-learning
+kind: paper
+title: 二つのLinearを一つにまとめられても、学習の速さが変わる理由
+description: 同じ入出力関数を直接学習する場合と二つの重みの積で学習する場合を、実効重みの更新速度の曲線で比べる。
+domains: [foundations, optimization, architectures]
+aliases: [deep linear networks, 学習力学, balanced initialization, 深層線形ネットワーク]
+year: 2013
+originalTitle: Exact solutions to the nonlinear dynamics of learning in deep linear neural networks
+authors: Andrew M. Saxe, James L. McClelland, Surya Ganguli
+version: arXiv v3（2014年改訂、初出2013年）
+identifiers: ['arxiv:1312.6120']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://www.iclr.cc/archive/2014/conference-proceedings/'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'lesson:autograd']
+related: [{id: 'paper:wide-linearized-training', reason: '二つの因子の積を初期重みのまわりで一次近似する'}, {id: 'paper:jacobian-direction-spectrum', reason: '直交初期化で方向ごとの感度がどう変わるかを調べる'}, {id: 'paper:hu-lora', reason: '二つの行列の積を学ぶ実際の適応層へ'}]
+sources: [{title: 'Exact solutions to the nonlinear dynamics of learning in deep linear neural networks', url: 'https://arxiv.org/pdf/1312.6120v3', locator: '§1–3、直交した入力とモードの更新、初期化と深さ'}]
+---
+import FactorLearningSpeed from '../../components/articles/FactorLearningSpeed.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 表せる答えが同じなら、最適化も同じ？
+
+1個の入力に掛ける実効重みをrとし、教師は2倍の出力を要求するとします。rそのものを学ぶ代わりに二つの層に分けてr＝abとすれば、推論で返せる値は同じです。一方、損失を重みごとに微分すると、aの更新にbが、bの更新にaが掛かります。
+
+<Formula tex={String.raw`L=\tfrac12(2-ab)^2,\qquad \dot a=(2-ab)b,\quad\dot b=(2-ab)a`} />
+
+ドットは時間に対する変化率です。ここでは微小な学習率の勾配降下を連続時間で表し、時間の尺度を1としました。rを直接学ぶなら速度は2−r。二層にすると積の微分から次の式が出ます。
+
+<Formula tex={String.raw`\dot r=\dot a b+a\dot b=(2-r)(a^2+b^2)`} />
+
+## なぜ最初はほとんど変わらず、その後に急に学ぶ？
+
+初期にa＝b＞0として同じ速度で更新される条件では、a²＋b²＝2rです。最初の実効重みr＝0.01なら二層の速度は0.0398、直接学ぶ場合は1.99。誤差は同じでも、二層では互いに小さい因子が更新を弱めます。r＝1まで来ると二層の速度は2、直接学ぶ場合は1になります。
+
+<FactorLearningSpeed />
+
+## 行列を重ねたネットワークでの意味
+
+論文は白色化された入力などの条件のもとで、入力と教師の相関を特異ベクトルの向きに分け、その向きに整列した初期条件で各モードの学習を解析しました。上のスカラー例で2と置いた目標に相当する量が、モードごとに異なります。こうして、入力に対して線形なネットワークでも、長い停滞と急な改善を持つ学習曲線が生じます。
+
+著者は理論解と数値的な学習軌跡を調べ、特定の初期化では深さを増やしても学習の遅れを有限に保てることを示しました。任意の初期値で各モードが独立になるわけではありません。例えば同じr＝1でも (a,b)＝(1,1) と (2,0.5) では a²＋b² が2と4.25になり、上図の実線は後者には適用できません。ReLUや正規化を含むLLMの訓練時間をこの曲線から直接予測することもできません。

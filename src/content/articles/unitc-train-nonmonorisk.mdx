@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-nonmonorisk"
+kind: "paper"
+title: "損失が単調に下がらないとき、リスクの保証に何を使えるか"
+description: "しきい値と誤答率の順序が逆転する例から、1例の除外に対する学習則の安定性を考える。"
+domains: ["evaluation","foundations"]
+aliases: ["nonmonorisk","Conformal Risk Control for Non-Monotonic Losses"]
+year: 2026
+originalTitle: "Conformal Risk Control for Non-Monotonic Losses"
+authors: "Anastasios N. Angelopoulos"
+version: "arXiv v1を参照。初回投稿年で分類"
+identifiers: ["arxiv:2602.20151"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2602.20151v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitc-train-conformalrisk","reason":"各例の損失が単調な場合との比較"}]
+sources: [{"title":"Conformal Risk Control for Non-Monotonic Losses","url":"https://arxiv.org/pdf/2602.20151v1","locator":"§1–3、Theorem 1、選択分類と安定性を用いる保証"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## しきい値を厳しくすれば、回答した中での誤り率は必ず下がるか
+
+モデルの確信度が高い例に誤答が偏ることもあります。信頼度で選んだ出力だけの誤り割合を制御したい場合、選ぶ件数の単調性だけでは誤り割合の単調性は決まりません。
+
+<Matrix corner="校正用の教育例" rows={["しきい値0.5","しきい値0.8","しきい値0.9"]} columns={["残る例の正誤","誤り割合"]} cells={[["○ × ○","1/3"],["× ○","1/2"],["○","0"]]} emphasis={[[],[],[1]]} caption="確信度0.55、0.85、0.95の順に正・誤・正。集合は順に小さくなるが、残した回答での誤りは1/3から1/2へ増え、その後で0に減る。" />
+
+## 1例の差で選ぶ手順が変わるか
+
+著者は単調な一つのしきい値を要求する代わりに、データを一つ外したときの手法のリスクを、全データを使う参照手法と比較します。交換可能性とデータの並びに依存しない対称な手続きのもとでは、各点を一度だけ外してその点を評価した期待値を、新しい一点での期待損失と結び付けられます。
+
+<Formula tex={String.raw`\mathbb E[L_{\rm new}(\widehat\theta)]\leq R_{\rm ref}+\beta`} />
+
+ここでβは原論文の参照アルゴリズムに対する安定性から得る上限。仮に参照リスクを0.07、差の上界を0.02と証明できれば合計0.09。希望のリスク0.10より小さくなります。0.07と0.02は定理の使い方を示す仮定値です。実際の一つの校正表の誤り率を代入するだけでは、安定性の上界を得たことになりません。
+
+原稿は選択的画像分類、複数の集合損失、重なりのある群での予測のずれに応用し、非単調な損失や複数の設定値でも、手法の安定性を定量化できる条件で保証を導く枠組みを示しました。任意の目標を同じ検証データで探索しても保証が得られるという結果ではありません。

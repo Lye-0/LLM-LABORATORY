@@ -1,0 +1,113 @@
+---
+import { domains } from '../data/article-types';
+import type { ResearchMap, ResearchRelation } from '../data/research-atlas';
+import { withBase } from '../lib/paths';
+
+interface Props { maps: ResearchMap[] }
+const { maps } = Astro.props;
+const groups = Object.entries(domains)
+  .map(([id, label]) => ({
+    id,
+    label,
+    maps: maps.filter((map) => map.domain === id),
+  }))
+  .filter((group) => group.maps.length);
+
+const relationTypes: ResearchRelation['relation'][] = [
+  '引用', '改良', '併用', '比較', '代替', '反証',
+];
+
+function relationSummary(map: ResearchMap) {
+  return relationTypes
+    .map((relation) => ({
+      relation,
+      count: map.edges.filter((edge) => edge.relation === relation).length,
+    }))
+    .filter((item) => item.count);
+}
+---
+<section class="atlas-overview" aria-labelledby="atlas-overview-title">
+  <header>
+    <h2 id="atlas-overview-title">分野から関係図を選ぶ <small>{maps.length}テーマ</small></h2>
+    <p>分野は地図を探すための分類です。地図どうしをつなぐ研究上の関係は記録していません。</p>
+  </header>
+  <details class="legend">
+    <summary>論文間の関係ラベルの読み方</summary>
+    <dl>
+      <div><dt>引用</dt><dd>原論文の参考文献でつながる</dd></div>
+      <div><dt>改良</dt><dd>先行する方法の仕組みを引き継いで変更する</dd></div>
+      <div><dt>併用</dt><dd>同じ構成や実験で一緒に使う</dd></div>
+      <div><dt>比較</dt><dd>個別の図で挙げた観点から違いを読む</dd></div>
+      <div><dt>代替</dt><dd>同じ役割を別の計算で置き換える</dd></div>
+      <div><dt>反証</dt><dd>先行する説明や予測への反例を示す</dd></div>
+    </dl>
+    <p>分野の並び順は研究史や引用順を表しません。各論文間の関係は、個別の説明と原典へのリンクで確認できます。</p>
+  </details>
+  <nav aria-label="Research Atlasの分野">
+    {groups.map((group) => (
+      <a href={'#atlas-domain-' + group.id}>
+        {group.label}<span>{group.maps.length}</span>
+      </a>
+    ))}
+  </nav>
+  {groups.map((group) => (
+    <section class="domain" id={'atlas-domain-' + group.id} aria-labelledby={'title-' + group.id}>
+      <h3 id={'title-' + group.id}>{group.label}<small>{group.maps.length}件</small></h3>
+      <ul>
+        {group.maps.map((map) => (
+          <li>
+            <a href={withBase('/research/atlas/' + map.slug + '/')}>
+              <strong>{map.title}</strong>
+              <span>{map.question}</span>
+              <small>
+                論文間の関係 {map.edges.length}件
+                {relationSummary(map).map((item) => (
+                  <span class="relation">{item.relation} {item.count}</span>
+                ))}
+              </small>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</section>
+<style>
+  .atlas-overview { display: grid; gap: 1.2rem; }
+  .atlas-overview > header { max-width: 65rem; }
+  .atlas-overview h2 { margin: 0 0 .35rem; }
+  .atlas-overview h2 small { color: var(--muted); font-size: .72em; font-weight: 500; white-space: nowrap; }
+  .atlas-overview header p { margin: 0; color: var(--muted); }
+  .legend { width: fit-content; max-width: 100%; }
+  .legend summary { cursor: pointer; color: var(--accent); }
+  .legend dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem .8rem; margin: .7rem 0; }
+  .legend dl > div { display: contents; }
+  .legend dt { font-weight: 650; }
+  .legend dd { margin: 0; color: var(--muted); }
+  .legend > p { margin: .5rem 0 0; color: var(--muted); }
+  nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+  nav a {
+    display: inline-flex; align-items: center; gap: .45rem;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: .35rem .7rem; color: var(--accent);
+  }
+  nav span { font-size: .78em; color: var(--muted); }
+  .domain { scroll-margin-top: calc(var(--header) + 1rem); }
+  .domain h3 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .6rem; }
+  .domain h3 small { color: var(--muted); font-size: .75rem; }
+  ul {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: .65rem; list-style: none; margin: 0; padding: 0;
+  }
+  li { min-width: 0; }
+  li > a {
+    display: grid; gap: .35rem; height: 100%; box-sizing: border-box;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: .8rem 1rem; color: var(--text);
+  }
+  li > a:hover, li > a:focus-visible { background: var(--surface); }
+  li strong { color: var(--accent); }
+  li > a > span { color: var(--muted); }
+  li small { display: flex; flex-wrap: wrap; gap: .35rem .65rem; color: var(--muted); }
+  .relation { white-space: nowrap; }
+</style>

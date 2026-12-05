@@ -1,0 +1,40 @@
+---
+uid: "paper:eval-piqa"
+kind: "paper"
+title: "PIQAで、物の名前と物の使い方を区別して測る"
+description: "目的を同じにして二つの手順を比べ、物理的に実行可能な手順を選ぶ評価を読む。"
+domains: ["evaluation", "reasoning"]
+aliases: ["piqa"]
+year: 2019
+originalTitle: "PIQA: Reasoning about Physical Commonsense in Natural Language"
+authors: "Yonatan Bisk, Rowan Zellers, Ronan Le Bras, Jianfeng Gao, Yejin Choi"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1911.11641"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:data-evaluation"]
+related: [{"id": "paper:eval-hellaswag", "reason": "出来事の続きを選ぶ評価と比較する"}]
+sources: [{"title": "PIQA: Reasoning about Physical Commonsense in Natural Language", "url": "https://arxiv.org/pdf/1911.11641v1", "locator": "データ収集・validation、human/LM baselines、error analysis"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 日常で当たり前の条件は文章に書かれにくい
+
+道具の名前を知っていても、その硬さ、重さ、摩擦、形が目的に合うかは別です。PIQAは「この目的にはどちらの方法が適切か」を問う二択のデータを人に作ってもらい、言語モデルが物理的常識をどの程度扱えるかを調べました。
+
+## 同じ目的に対し手段だけを替える
+
+教育例の目的は「滑る瓶の蓋を手で回しやすくする」です。一方は蓋に乾いたゴムを巻く手順、もう一方は同じ場所を油で滑らかにする手順。両方とも「蓋」を扱いますが、手と蓋の摩擦に対する働きが違います。モデルは目的と各候補を別々に処理してスコアを比べられます。
+
+<CalculationPath steps={[{"label": "目的", "value": "手が滑らないようにする"}, {"label": "必要な性質", "value": "接触面の摩擦を増やす"}, {"label": "候補選択", "value": "その性質を満たす手段を選ぶ"}]} caption="例の物性は人が与えた説明です。選択が正しくても内部で摩擦を計算したとは限りません。" />
+
+## モデルには瓶も蓋も渡らない
+
+入力は「目標」と二つの「解決案」の文章です。教育例で各候補を読んだ結果のスコアが、ゴムを挟む案は1.2、油を塗る案は0.4なら、差0.8で前者を選びます。この差が摩擦という物理量を内部に持っている証拠にはなりません。「滑る」という語と「ゴム」という語の共起だけでも同じ選択ができるからです。
+
+そこで問題を「蓋を滑らかに動かす」などへ変え、目的と手段の組み合わせが変わったときに選び直せるかを見る、という検証が考えられます。これは教材用の追加対照です。原論文で測った二択の正答率と、実環境でその手段が常に安全に成功する確率は異なる測定です。
+
+## 言語だけで何を学べたか
+
+原論文の評価では人は約95%、大規模な事前学習済みモデルは約77%でした。二択の正答率には文章の言い回しの影響も入り、物理シミュレーションの精度を直接測る値ではありません。目的を隠して候補だけで採点する対照や、道具名だけを入れ替えたときに答えが適切に変わるかを調べると、使っている手掛かりを絞れます。

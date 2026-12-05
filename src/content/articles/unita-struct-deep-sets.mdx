@@ -1,0 +1,46 @@
+---
+uid: paper:unita-struct-deep-sets
+kind: paper
+title: Deep Setsでは各要素に同じ変換をして、なぜ最後に足すのか
+description: 総和が同じ二つの集合を、二乗の特徴を足して見分ける。計算の対称性と、集約で失われる情報を切り分ける。
+domains: [architectures]
+aliases: [Deep Sets, sum decomposition, set function]
+year: 2017
+originalTitle: 'Deep Sets'
+authors: 'Manzil Zaheer, Satwik Kottur, Siamak Ravanbakhsh, Barnabás Póczos, Ruslan Salakhutdinov, Alexander J. Smola'
+version: 'NeurIPS 2017掲載版'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://papers.nips.cc/paper/6931-deep-sets'}
+identifiers: ['arxiv:1703.06114']
+status: published
+experiment: not-run
+prerequisites: ['technology:unita-struct-set-equivariance']
+related: [{id: 'paper:unita-struct-set-transformer', reason: '要素同士を集約前に比較できる場合を読む'}]
+sources: [{title: 'NeurIPS掲載版', url: 'https://proceedings.neurips.cc/paper_files/paper/2017/file/f22e4747da1aa27e363d86d40ff442fe-Paper.pdf', locator: '§2 Theorem 2、§4.1.2 Fig. 2、Table 1'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 点群の先頭を取り替えたら別の椅子になる？
+
+椅子を測った3D点のファイルでは、一行目が脚の点でも背の点でも、物体の種類は同じです。毎回違う順でRNNへ入れて、順番を無視することを訓練で覚えさせる方法もあります。Deep Setsは同じ関数φで各点を特徴へ変換し、その和を別の関数ρへ渡します。足し算は入力順に依存しないので、どんなパラメータを学んでも、この構造が集合全体の予測に必要な対称性を与えます。
+
+<Formula tex={String.raw`f(X)=\rho\!\left(\sum_{x\in X}\phi(x)\right),\quad\phi:\mathbb R^d\to\mathbb R^h,\quad [n,d]\to[n,h]\to[h]\to[k]`} />
+
+## 足すだけでどうやって集合の違いを残す？
+
+教育例でX＝｛1, 4｝とY＝｛2, 3｝はどちらも和が5です。生の値だけを足してからどんな深いρへ入れても、この二つを見分けられません。そこで一つの要素をφ(x)＝(x,x²,1)の3成分に写します。
+
+| 集合 | 1要素目の特徴 | 2要素目の特徴 | 列ごとの総和 |
+|---|---|---|---|
+| X | (1,1,1) | (4,16,1) | (5,17,2) |
+| Y | (2,4,1) | (3,9,1) | (5,13,2) |
+
+ρはこの3値から平均や分散を出せます。Xなら分散は17/2−(5/2)²＝2.25、Yなら13/2−(5/2)²＝0.25。集合の広がりが表現に残りました。点数が変わる課題では3成分目が個数になります。平均集約だけを使うと全要素を丸ごと2回繰り返しても値が同じになるので、必要に応じ個数を別途保持します。
+
+## 何が保証され、何は訓練で決まる？
+
+どんなφでも和は順番に依存しません。逆に「すべての望ましい集合関数をこの形で書ける」と言うときには仮定が増えます。原論文のTheorem 2は要素の取り得る空間が可算である場合の表現です。有限次元・有限精度の特徴で、任意の大きさの実数点群が一意に符号化されるという保証として使うことはできません。上の二乗特徴も、区別したい集合に合う特徴を人が選んだ例です。実験ではφとρをデータから学んでいます。
+
+## 集合の大きさを変えて試す
+
+原論文では数字の合計を学習し、訓練例を最大10要素に制限しました。テキストの数字は最大100要素、画像の数字は最大50枚へ伸ばし、丸めた合計が完全一致するかで評価しています。著者のFig. 2では同程度の規模のLSTM・GRUより長い集合へ一般化しやすい結果でした。一方、画像では各数字を読み違えることがあり、足し算が正しくても合計を外します。順序の問題を構造で解決することと、各要素を正しく表現することは別々に評価できます。

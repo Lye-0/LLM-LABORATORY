@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-randomized-position-ids
+kind: paper
+title: 短い訓練列のまま、離れた位置番号に出会わせる
+description: 長い位置表の中から順序を保って番号を引き、計算するToken数と位置の範囲を切り分ける。
+domains: [position, attention, architectures]
+aliases: ["randomized-position-ids"]
+year: 2023
+originalTitle: "Randomized Positional Encodings Boost Length Generalization of Transformers"
+authors: "Anian Ruoss, Grégoire Delétang, Tim Genewein, Jordi Grau-Moya, Róbert Csordás, Mehdi Bennani, Shane Legg, Joel Veness"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2305.16843v1"}
+identifiers: ['arxiv:2305.16843']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-contextual-count","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"Randomized Positional Encodings Boost Length Generalization of Transformers","url":"https://arxiv.org/pdf/2305.16843v1","locator":"randomized encoding algorithm・15 synthetic tasks"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PositionSamplingStrip from '../../components/articles/PositionSamplingStrip.astro';
+
+## 8番目の位置を学ぶには、毎回8 Tokenを入れる必要がある？
+
+短い4 Tokenを常に0,1,2,3に割り当てると、遠い位置や広い差分を訓練中にほとんど見ません。提案手法は長い系列に相当する位置集合から順序を保った部分集合をサンプルし、同じ短いToken列へ割り当てます。
+
+<PositionSamplingStrip />
+
+教育例で「青 灯 森 白」に0,2,5,7を割り当てても、Attentionの行は4、全域のスコアは4²＝16個。空いた位置に4個の架空のTokenを足したわけではありません。「青」と「灯」の符号上の差は2、「灯」と「森」は3へ広がりますが、実際の隣接順は保ちます。
+
+著者は15のアルゴリズム推論課題、約6,000モデルにわたる比較を報告し、未見長での一般化が改善する条件を調べました。短い文で位置範囲を広げるだけでは、長文に増える競合Keyや、長い桁の計算をすべて経験したことにはならないため、番号範囲の一般化と実際の問題長の一般化を別々に評価します。

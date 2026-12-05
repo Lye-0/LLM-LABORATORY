@@ -1,0 +1,37 @@
+---
+uid: "paper:train-orpo"
+kind: "paper"
+title: "ORPOは模範回答と選好対を一つの学習にどう合わせるか"
+description: "回答の平均対数確率をオッズに直し、教師あり損失と組み合わせる。"
+domains: ["posttraining","optimization"]
+aliases: ["orpo"]
+year: 2024
+originalTitle: "ORPO: Monolithic Preference Optimization without Reference Model"
+authors: "Jiwoo Hong, Noah Lee, James Thorne"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2403.07691"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:fine-tuning"]
+related: [{"id":"paper:dpo","reason":"参照モデルを必要とする目的関数と照合する"}]
+sources: [{"title":"ORPO: Monolithic Preference Optimization without Reference Model","url":"https://arxiv.org/pdf/2403.07691v2","locator":"§3 objective、Figure 1、Table 6の指示順守"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 模範回答をよく予測することと、悪い候補から離れること
+
+一つの質問に望ましい回答と望ましくない回答がある場合、教師あり微調整は通常、望ましい方のTokenだけを教師にします。ORPOでは同じ学習ステップに、望ましい回答のオッズをもう一方より大きくする項を足します。別の参照モデルを走らせず、両候補を現在のモデルで採点します。
+
+## 確率からオッズへ
+
+長さの異なる回答を比較するため、各Tokenの正解対数確率の平均を指数に戻した値をpとします。これは各Tokenの条件付き確率の幾何平均で、文全体の確率のT乗根です。
+
+<Formula tex={String.raw`p=\exp\left(\frac1T\sum_t\log\pi(y_t\mid x,y_{<t})\right),\qquad o(p)=\frac p{1-p}`} />
+<Formula tex={String.raw`L=-\log p_w-\lambda\log\sigma\!\left(\log\frac{o(p_w)}{o(p_l)}\right)`} />
+
+教育例で勝者0.6、敗者0.3ならオッズは1.5と約0.429。その比3.5をシグモイドの入力へ対数として渡し、勝ち確率は3.5/4.5≃0.778です。選好項は約0.251、教師あり項は約0.511。λで両者の寄与を調整します。
+
+## 実験の読み方
+
+著者はUltraFeedbackを使うPhi-2、Llama-2、Mistralの微調整を評価し、IFEvalのinstruction-level looseで最大66.19%を報告しました。これは指定条件に緩い判定で従えた指示の割合です。同じ論文にある対話の勝率やMT-Benchの採点とは単位が異なります。参照モデルの保管は省けますが、候補2本の採点は残ります。

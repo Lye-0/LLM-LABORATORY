@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-noise-scale-estimate"
+kind: "technology"
+title: "二つのバッチで測った勾配ノルムから、信号とノイズを分ける"
+description: "大小2バッチの予測二乗ノルムが、平均の二乗と分散の和であることを利用する。"
+domains: ["optimization","representations"]
+aliases: ["gradient noise scale estimator","two-batch estimator","signal variance"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-gradnoise","reason":"原論文の簡略ノイズ尺度を読む"}]
+sources: [{"title":"An Empirical Model of Large-Batch Training","url":"https://arxiv.org/abs/1812.06162","locator":"Appendix A.1、estimating the simple gradient noise scale"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きな勾配ノルムが、強い信号なのか揺らぎなのか見分けたい
+
+同じ重みを固定し、独立に引いたB例の平均勾配をg_Bとします。平均Gとノイズを分ければ E‖g_B‖²＝‖G‖²＋tr(Σ)/B。バッチサイズを二つ使うと、未知の2量に対し式が2本できます。
+
+<Matrix corner="バッチサイズ" columns={["期待される二乗ノルム","同じ信号S","ノイズ項"]} rows={["B=2","B=8"]} cells={[["9","S","N/2"],["6","S","N/8"]]} emphasis={[[0],[0]]} caption="教育例では期待値そのものを与えた。現場では複数測定を平均するほか、ローカル勾配と集約勾配の組を利用できる。" />
+
+両行の差3はN×(1/2−1/8)。N=8、S=6−8/8=5、簡略ノイズ尺度N/S=1.6です。比較するのはノルムの二乗の平均であり、ノルムを先に平均してから二乗するのとは違います。
+
+一回の実測値では大バッチ側の二乗ノルムが偶然大きくなり、差から負の推定を得ることもあります。そのとき真の分散が負だとは言えません。異なる重みの時点を混ぜると信号自体も変わるため、同じモデル状態・同じ分割規則で測り、平均と不確かさを示します。

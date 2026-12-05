@@ -1,0 +1,43 @@
+---
+uid: paper:unita-struct-divprune
+kind: paper
+title: DivPruneはなぜスコア上位より「残した集合から遠い」パッチを選ぶか
+description: 同じ空ばかり残る例で、選択済み集合までの最短距離と候補間の最大化を別々に計算する。
+domains: [multimodal, systems]
+aliases: ["divprune"]
+year: 2025
+originalTitle: "DivPrune: Diversity-based Visual Token Pruning for Large Multimodal Models"
+authors: "Saeed Ranjbar Alvar, Gursimran Singh, Mohammad Akbari, Yong Zhang"
+version: "CVPR 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2503.02175v2"}
+identifiers: ['arxiv:2503.02175']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-dart","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"DivPrune: Diversity-based Visual Token Pruning for Large Multimodal Models","url":"https://arxiv.org/pdf/2503.02175v2","locator":"§3、Algorithm 1、Tables 1–2、LLaVA-1.6と動画比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 目立つ位置を上から選ぶと何が起きる？
+
+最も注目を受けたパッチが同じ看板に集中していると、上位だけを残したとき、小さな人物や周辺環境が消える場合があります。DivPruneは、LLMへ渡す画像特徴を、その場で選んだ他の特徴とかぶりにくいものに絞ります。基準は画像上のピクセル間距離ではなく特徴空間の距離です。選んだ行はそのまま保持し、残りを平均して代表を書き換える手法とは異なります。
+
+## 先に残した二つのどちらにも遠いのは？
+
+教育例で既に看板Aと背景Bが選ばれたとします。候補iの点数はAまでとBまでの距離の**小さい方**です。その点数が最大の候補を加えます。
+
+| 候補 | Aまで | Bまで | 近い方まで |
+|---|---:|---:|---:|
+| 看板の近傍 | .05 | .91 | .05 |
+| 背景の近傍 | .86 | .09 | .09 |
+| 人物 | .62 | .54 | **.54** |
+
+<Formula tex={String.raw`i^*=\arg\max_{i\notin S}\min_{j\in S} d(i,j),\qquad d(i,j)=1-\frac{x_i^\top x_j}{\lVert x_i\rVert\lVert x_j\rVert}`} />
+
+人物はどちらとも似ていないため加わります。次の反復では既に選ばれた人物までの距離も考慮します。最初にまだSが空のときには、候補間で他の点への最短距離が最大の点を選んで始めます。原論文は全候補の距離を行列積であらかじめ計算し、指定個数まで貪欲に追加します。全組合せの最適解を求める計算ではありません。
+
+## 多様なら必ず役に立つ？
+
+背景のノイズでも、孤立していれば優先される可能性があります。逆に似た文字の微差が質問の鍵になると、保持集合内の距離を広げる目標はその違いを残す保証になりません。著者はLLaVA-1.6-7Bで計算量の大きい視覚入力を削り、Table 1の条件で約89%のTFLOP削減と複数課題の得点を報告しました。削った後も性能が残った程度は課題ごとに異なり、同じ保持数と同じ計算予算の比較も別です。

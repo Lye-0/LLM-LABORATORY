@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-theseus"
+kind: "paper"
+title: "BERT-of-Theseusでは、どの層を確率的に置き換えるか"
+description: "教師の部品と小さな後継部品を同じ順伝播の中で混在させ、最後は後継部品だけで予測する。"
+domains: ["compression","optimization"]
+aliases: ["theseus","BERT-of-Theseus: Compressing BERT by Progressive Module Replacing"]
+year: 2020
+originalTitle: "BERT-of-Theseus: Compressing BERT by Progressive Module Replacing"
+authors: "Canwen Xu, Wangchunshu Zhou, Tao Ge, Furu Wei, Ming Zhou"
+version: "arXiv v4を参照。EMNLP 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2002.02925"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.633/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-tinybert"]
+related: [{"id":"paper:figtrain-layerdrop","reason":"層を通り抜ける設計と、後継ブロックへ置き換える設計を比べる"}]
+sources: [{"title":"BERT-of-Theseus: Compressing BERT by Progressive Module Replacing","url":"https://arxiv.org/pdf/2002.02925v4","locator":"§3、Figure 1、Tables 1–3"},{"title":"EMNLP 2020 掲載記録","url":"https://aclanthology.org/2020.emnlp-main.633/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きいTeacherを外した瞬間に、Studentの使う入力分布が変わる
+
+大きいBERTをいくつかの連続した部品にわけ、それぞれに同じ入出力幅を持つ小さい後継部品を対応させます。訓練のたびにどちらを使うか抽選し、同じ末端のタスクLossを最小化します。入出力の幅を揃えておけば、前がTeacher部品でも後がStudent部品でも接続できます。
+
+<Matrix corner="2区間だけを描く" columns={["前半","後半","勾配で更新する後継部品"]} rows={["混成1","混成2","全交換後"]} cells={[["旧2層","新1層","後半"],["新1層","旧2層","前半"],["新1層","新1層","両方"]]} emphasis={[[1],[0],[0,1]]} caption="旧部品の重みは固定。後半が旧部品でも、前半を学ぶための入力側への微分はその部品を通過できる。区間の対応を保って深さを短くする。" />
+
+後継を選ぶ確率pが0.25なら、この2区間のうち一歩に現れる後継数の期待値は0.5。独立な抽選なら両方が後継になる確率は0.0625にとどまります。pを徐々に上げ、最後は後継だけのモデルで仕上げます。学習信号は元のタスクの正解から得られ、Teacherの全Logitsや隠れ状態とのMSEを別に作る必要はありません。推論では確率抽選を外します。
+
+## 何に対して圧縮と呼んだ？
+
+原典Table 1の12層BERT-baseは110M、6層BERT-of-Theseusは66M。Table 3のGLUE testの集約は元モデル80.0、後継78.6、単純な6層fine-tuningは75.6。層数を半分にしてもEmbedding等は残るためパラメータ数は正確に半分ではありません。同じ6層モデル同士の精度比較と、教師とのサイズ・速度の比較は分けて読みます。

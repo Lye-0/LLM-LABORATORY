@@ -1,0 +1,5 @@
+---
+const blocks=[['Q₁ × K₁','Q₁ × K₂'],['Q₂ × K₁','Q₂ × K₂']];
+---
+<figure><div class="compare"><section><strong>全体を書き出す実装</strong><table><caption>外部メモリ上のスコア</caption><tbody>{blocks.map(row=><tr>{row.map(pair=><td>{pair}</td>)}</tr>)}</tbody></table><p>続いて確率行列も書き出し、Vとの積で読み直す。</p></section><section><strong>FlashAttention</strong><table><caption>ある時点のオンチップ側</caption><tbody><tr><td class="tile">Q₁ × K₂</td><td>V₂</td></tr><tr><td colspan="2">Q₁の行統計・加重和を更新</td></tr></tbody></table><p>このタイルの処理後、同じ作業領域を他のタイルに使う。</p></section></div><figcaption>4行を2行ずつに分けた教育例。全体ではどちらも4×4個の内積を計算する。右の4要素タイルは作業領域の一部であり、GPU全体のメモリ量を表してはいない。</figcaption></figure>
+<style>.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem}section{padding:.7rem;border:1px solid var(--line)}table{width:100%;border-collapse:collapse}td{text-align:center;border:1px solid var(--line);padding:.3rem}.tile{outline:2px solid var(--accent);outline-offset:-2px}caption{text-align:left;font-size:.85rem}p{margin:.4rem 0 0}</style>

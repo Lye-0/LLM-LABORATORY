@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-ring-chunk-volume"
+kind: "technology"
+title: "リングall-reduceで一台が送る量を、元データとチャンクから数える"
+description: "二段階の転送の送信量、総段数、実効帯域を区別する。"
+domains: ["systems","optimization"]
+aliases: ["ring all-reduce bytes","per-rank transfer volume"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-blueconn","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"BlueConnect: Decomposing All-Reduce for Deep Learning on Heterogeneous Network Hierarchy","url":"https://proceedings.mlsys.org/paper_files/paper/2019/file/0c8abcf158ed12d0dd94480681186fda-Paper.pdf","locator":"reduce-scatterとall-gatherの分解"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+4 GPUが各自8 MBの勾配を持ち、それを4個の2 MBチャンクへ分割します。典型的なリングではreduce-scatterに3段、all-gatherに3段かかり、各段で各GPUは2 MBを隣へ送ります。
+
+<EvaluationMarks axes={["段数","1段の送信量","一台からの送信"]} rows={[{"label":"reduce-scatter","cells":["3","2 MB","6 MB"]},{"label":"all-gather","cells":["3","2 MB","6 MB"]},{"label":"合計","cells":["6","2 MB",{"text":"12 MB","focus":true}]}]} caption="送信だけを数えた一台の量。送信＋受信の両方向のカウンタ、全GPUの合計とは数字が違う。" />
+
+P台・データM Byteなら各rankの送信は2(P−1)M/P。4台全体の送信なら48 MBです。これだけで完了時間は決まりません。各段の起動、リンクの共有、加算処理、異なる転送を重ねられるかが影響します。

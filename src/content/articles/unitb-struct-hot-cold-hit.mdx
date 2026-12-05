@@ -1,0 +1,31 @@
+---
+uid: technology:unitb-struct-hot-cold-hit
+kind: technology
+title: よく使うニューロンの配置と、今のTokenで必要なニューロンの予測を別々に測る
+description: 発火頻度から常駐させる重みを選び、GPUに載った割合と重要な活性を取り逃した割合を区別する。
+domains: [systems, mlp, inference]
+aliases: ["hot neuron","activation locality","predictor recall"]
+status: published
+prerequisites: ['lesson:transformer-block', 'lesson:inference-memory']
+related: [{"id":"paper:unitb-struct-powerinfer","reason":"GPUとCPUへ分けたFFNの実行を見る"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2312.12456","locator":"§3–5、hot/cold分割とニューロン予測"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 過去に頻出する成分を残せば、次の入力も全部を読める？
+
+4成分の発火を3 Tokenで観察し、GPUへ2成分だけ置く教育例です。ここでは重みサイズを同じとし、発火していれば1回と数えます。
+
+| Token | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|
+| A | 1 | 1 | 0 | 0 |
+| B | 1 | 0 | 1 | 0 |
+| C | 1 | 1 | 0 | 1 |
+| 合計 | 3 | 2 | 1 | 1 |
+
+1と2をGPUへ常駐させると発火7回中5回が常駐です。Cでは必要なのは｛1,2,4｝なので、GPUにある割合は2/3。4をCPUから正しく処理すれば全寄与を保てます。もし予測器が1と2しか選ばなければ、必要な4を取り逃します。**置き場所のヒット率と予測の再現率**は別の指標です。
+
+<Formula tex={String.raw`r_{\rm GPU}=|S(x)\cap H|/|S(x)|,\quad r_{\rm predicted}=|S(x)\cap\hat S(x)|/|S(x)|`} />
+
+ここでHは固定したGPU集合、S(x)は現在必要な成分、Ŝ(x)は予測集合です。よく使われない成分でも、ある言語や話題に偏って重要になる場合があります。較正データと実トラフィックの両方で頻度を測り、予測器・CPU計算・転送の待ち時間を分けると、どの原因で速度や品質が変わったか追えます。

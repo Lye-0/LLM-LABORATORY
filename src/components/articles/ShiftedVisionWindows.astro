@@ -1,0 +1,9 @@
+---
+const group=(r:number,c:number,shift:number)=>Math.floor((r+shift)/2)*3+Math.floor((c+shift)/2);
+---
+<figure><svg viewBox="0 0 350 190" role="img" aria-label="4×4格子を2×2の窓に分ける。中央の左側と右側の位置P,Qは初回別窓、1行1列ずらした次回は同じ窓。端をまたぐ結合は許さない。">
+ {[0,1].map((shift,i)=><g transform={`translate(${i*171+7},0)`}><text x="65" y="17" text-anchor="middle">{shift?'次の層：ずらす':'最初の層：通常窓'}</text>{Array.from({length:16},(_,k)=>{const r=Math.floor(k/4),c=k%4;return <g><rect x={c*31} y={29+r*30} width="29" height="28" fill="var(--surface)" stroke="var(--line)"/><text x={14+c*31} y={48+r*30} text-anchor="middle">{k===5?'P':k===6?'Q':group(r,c,shift)+1}</text></g>})}
+ {(!shift?[0,2]:[1]).map(row=>(!shift?[0,2]:[1]).map(col=><rect x={col*31} y={29+row*30} width="60" height="58" fill="none" stroke="var(--accent)" stroke-width="2.5"/>))}</g>)}
+ <text x="9" y="173">太枠内で参照。PとQは2枚目で同じ窓に入る。</text>
+</svg><figcaption>左のP・Qは画像の二列目・三列目、同じ行にある隣接位置。階層的な縮小の前でも、窓をずらすと隣の窓へ情報が渡ります。</figcaption></figure>
+<style>svg{width:min(100%,35rem);display:block}text{fill:var(--text);font:12px system-ui}</style>

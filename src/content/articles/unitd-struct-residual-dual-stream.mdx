@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-residual-dual-stream
+kind: paper
+title: ResiDualで正規化する経路と更新を蓄える経路を追う
+description: 同じ枝出力を2回計算せず、異なる二つの残差経路へ渡す。
+domains: [architectures, normalization]
+aliases: ["residual-dual-stream"]
+year: 2023
+originalTitle: "ResiDual: Transformer with Dual Residual Connections"
+authors: "Shufang Xie, Huishuai Zhang, Junliang Guo, Xu Tan, Jiang Bian, Hany Hassan Awadalla, Arul Menezes, Tao Qin, Rui Yan"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2304.14802v1"}
+identifiers: ['arxiv:2304.14802']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-hyper-streams","reason":"重みを再利用する場所と深さ方向の情報の渡し方を比べる"}]
+sources: [{"title":"ResiDual: Transformer with Dual Residual Connections","url":"https://arxiv.org/pdf/2304.14802v1","locator":"§3 Pre-Post-LN、翻訳実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 正規化をどこへ入れるかが、次の層への経路を変える
+
+Post-LNは入力と枝出力を足した後に正規化する。Pre-LNは正規化した入力から枝出力を作り、元の値には直接足す。前者には深いモデルでの勾配伝播、後者には隣接層で表現が似るという課題がある。ResiDualは二つの完全なTransformerを並走させる代わりに、共通する枝出力を二つの状態へ書く。
+
+<Formula tex={String.raw`u_k=F_k(x_k),\quad x_{k+1}=\mathrm{LN}(x_k+u_k),\quad s_{k+1}=s_k+u_k`} />
+
+教育例で x=(1,3)、u=(2,0) とすると和は(3,3)。実装の微小定数あり、アフィンのバイアス0なら正規化結果は(0,0)。同じ更新を初期状態(1,3)のもう一方へ足すと(3,3)のまま保存される。下の層が書いた結果をどれだけの正規化を通して読むかが分岐する。最後に正規化した累積側を主経路と合わせる。
+
+## 理論と翻訳実験で比較したもの
+
+著者は勾配の下界の議論と層間の表現の違いを検討し、深い翻訳モデルで学習・性能を比較した。理論は論文内の仮定に基づく。共通の枝を一回だけ評価しても、二つの残差を保持するコストは残る。層ごとの勾配ノルムと出力表現の類似度は違う問いに答える指標である。

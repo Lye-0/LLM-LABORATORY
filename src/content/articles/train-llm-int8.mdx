@@ -1,0 +1,39 @@
+---
+uid: "paper:train-llm-int8"
+kind: "paper"
+title: "LLM.int8()は外れ値の次元だけをどう高精度で計算するか"
+description: "入力特徴を列で分け、整数積と浮動小数点積を足し戻す。"
+domains: ["compression","inference"]
+aliases: ["llm-int8"]
+year: 2022
+originalTitle: "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale"
+authors: "Tim Dettmers, Mike Lewis, Younes Belkada, Luke Zettlemoyer"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2208.07339"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:quantization"]
+related: [{"id":"paper:smoothquant","reason":"外れ値を倍率で移す方式と比較する"}]
+sources: [{"title":"LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale","url":"https://arxiv.org/pdf/2208.07339v2","locator":"§3 vector-wise quantization・mixed-precision decomposition、175B評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import OutlierProduct from '../../components/articles/OutlierProduct.astro';
+
+## 一つの大きな値が小さな値の刻みを決める
+
+例えば1行の活性が (0.1,100,0.2) なら、最大絶対値を127へ写す対称8-bit量子化の刻みは約0.787。0.1と0.2はどちらも0へ丸まります。大規模モデルの一部の特徴次元で極端な活性が繰り返し現れることに着目したのがLLM.int8()です。
+
+## 行列積を特徴方向に分解する
+
+教育例で重みを (2,3,4) とすれば正確な出力は0.2＋300＋0.8＝301。真ん中を高精度に回せば300を別に保てます。残りの入力の最大値は0.2になり、刻みは約0.00157まで小さくできます。二つの部分積の出力は同じShapeなので足し合わせられます。
+
+<Formula tex={String.raw`XW=X_{:,I}W_{I,:}+X_{:,O}W_{O,:}`} />
+
+Iは通常次元、Oは外れ値次元の添字です。通常側では入力の行と重みの列ごとに倍率を求め、整数内積に倍率を戻します。外れ値側は16-bitで計算します。
+
+<OutlierProduct />
+
+## 著者の比較範囲
+
+著者は175B規模までを調べ、99.9%を超える値で8-bit演算を使いながら16-bit基準の性能を保つ条件を報告しました。外れ値が多ければ高精度経路が膨らみます。また保存量が減る割合と処理時間が短くなる割合は、機器と行列サイズにより異なります。

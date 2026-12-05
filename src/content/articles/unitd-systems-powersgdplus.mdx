@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-powersgdplus"
+kind: "paper"
+title: "PowerSGD+で、勾配を投影する方向を定期的に調べ直す"
+description: "前に有効だった方向と直交する新しい勾配が出る例から、SVDによる方向の更新を読む。"
+domains: ["systems","optimization"]
+aliases: ["powersgdplus","From PowerSGD to PowerSGD+: Low-Rank Gradient Compression for Distributed Optimization with Convergence Guarantees"]
+year: 2025
+originalTitle: "From PowerSGD to PowerSGD+: Low-Rank Gradient Compression for Distributed Optimization with Convergence Guarantees"
+authors: "Shengping Xie, Chuyan Chen, Kun Yuan"
+version: "2026年IEEE掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://ieeexplore.ieee.org/document/11465020/"}
+identifiers: ["arxiv:2509.11254"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"From PowerSGD to PowerSGD+: Low-Rank Gradient Compression for Distributed Optimization with Convergence Guarantees","url":"https://arxiv.org/pdf/2509.11254","locator":"反例・periodic SVD・収束条件とLLM実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-powersgd","reason":"元の低ランク集約を理解する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 昨日の射影を今日も使い続けてよい？
+
+勾配行列の近似では前のステップの方向を使えば速く始められます。しかし現在の部分空間の外に主要な勾配が出れば、その成分は捨てられます。PowerSGD+は既存法が最適解へ収束しない反例を扱い、部分空間をSVDで定期的に再推定しました。
+
+<EvaluationMarks axes={["本来の方向","e₁方向へ圧縮","取り逃す大きさ"]} rows={[{"label":"初期","cells":["(3,0)","(3,0)","0"]},{"label":"方向が変化","cells":["(0,4)","(0,0)",{"text":"4","focus":true}]},{"label":"e₂へ選び直す","cells":["(0,4)","(0,4)","0"]}]} caption="固定射影が失う情報を見る教材。元のPowerSGDや理論の反例の全反復を再現した図ではない。" />
+
+著者は仮定の下で収束を示し、LLMの実験でも検査しました。再推定間隔を短くすれば方向変化に応じやすくなる一方、SVDに支払う時間も増えます。元論文の経験的な高速化と、後続研究が特定の条件で理論保証を調べたことは、評価している問いが異なります。

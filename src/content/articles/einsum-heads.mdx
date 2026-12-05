@@ -1,0 +1,29 @@
+---
+uid: "technology:einsum-heads"
+kind: "technology"
+title: "einsumでAttentionのどの軸を残し、どの軸を足すか"
+description: "QueryとKeyを添字で結び、1要素の内積と出力全体のshapeを照合する。"
+domains: ["foundations","attention"]
+status: "published"
+aliases: ["einsum heads"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"recipe:qkv","reason":"Head分割後の軸を確認する"}]
+sources: [{"title":"PyTorch — einsum","url":"https://docs.pytorch.org/docs/stable/generated/torch.einsum.html","locator":"添字式と出力の指定"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 転置を何回行ったかより、何を計算したいかを書く
+
+Qは [B,H,T,D]、Kは [B,H,S,D]。バッチとHeadが同じものだけを組にし、Query位置とKey位置の全組について成分Dを掛けて足します。
+
+<Formula tex={String.raw`s_{bhts}=\sum_d q_{bhtd}\,k_{bhsd}`} />
+
+PyTorchなら演算式は **bhtd,bhsd→bhts** です（APIの文字列では矢印に半角の -> を使います）。出力に残らなかったdが和の軸です。tとsを同じ文字にすると、異なる位置の全組を作る計算ではなくなります。
+
+| 1 Headの例 | Key 0=(1,2) | Key 1=(0,3) |
+|---|---:|---:|
+| Query 0=(2,1) | 2×1＋1×2＝4 | 2×0＋1×3＝3 |
+| Query 1=(0,2) | 4 | 6 |
+
+結果は2×2のスコア表。これは正規化前の内積なので、幅2の例なら√2で割り、MaskとSoftmaxを適用してからVを混ぜます。実装の検証では同じQとKについて行列積 Q @ K.transpose(-1,-2) と比べると、添字と軸順の取り違えを見つけられます。

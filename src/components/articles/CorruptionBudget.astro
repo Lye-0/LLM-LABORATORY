@@ -1,0 +1,21 @@
+---
+const cases=[
+  {name:'15%破損・15%予測',mask:3,predict:3},
+  {name:'40%破損・15%予測',mask:8,predict:3},
+  {name:'40%破損・40%予測',mask:8,predict:8}
+];
+---
+<figure>
+  <svg viewBox="0 0 310 178" role="img" aria-label="20位置のうち3または8を隠す。隠した8位置のうち予測するものを3または8にすると、入力を共通にして教師数を変えられる。">
+    {cases.map(({name,mask,predict},r)=><g>
+      <text x="6" y={15+r*49}>{name}</text>
+      {Array.from({length:20},(_,i)=><g>
+        <rect x={7+i*15} y={22+r*49} width="11" height="13" class:list={{hidden:i<mask}} />
+        {i<predict && <path d={`M ${8+i*15} ${28+r*49} l 3 3 5 -7`}/>}
+      </g>)}
+    </g>)}
+    <text x="6" y="163">枠 · 本文　色枠 · 隠す　✓ · 採点</text>
+  </svg>
+  <figcaption>教育用に20位置を使い、個数が見えるよう対象を左に寄せました。論文のuniform maskingは先頭から順に隠す方式ではありません。</figcaption>
+</figure>
+<style>svg{width:100%;height:auto;max-width:38rem}text{fill:var(--text);font-size:11px}rect{fill:transparent;stroke:var(--muted)}rect.hidden{fill:var(--surface);stroke:var(--accent);stroke-width:2}path{fill:none;stroke:var(--text);stroke-width:1.6}</style>

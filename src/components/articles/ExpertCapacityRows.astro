@@ -1,0 +1,8 @@
+---
+const counts=[5,2,1];
+---
+<figure><svg viewBox="0 0 370 182" role="img" aria-label="Expert別の実行行は5、2、1。最大に揃えると15枠に実データ8個。容量3の線で切るとExpert Aの2 Tokenがあふれる。">
+ {counts.map((n,i)=><g><text x="4" y={43+i*35}>Expert {['A','B','C'][i]}</text>{Array.from({length:5},(_,j)=><rect x={81+51*j} y={25+35*i} width="43" height="26" fill={j<n?'var(--accent)':'none'} stroke="var(--muted)" stroke-dasharray={j<n?undefined:'2 3'}/>)}</g>)}
+ <path d="M229 15V129" stroke="var(--amber)" stroke-width="2"/><text x="182" y="151">固定容量3の境界</text><text x="5" y="174">塗り＝実Token、破線＝最大5にそろえると空く枠</text>
+</svg><figcaption>濃い枠を数えると8件。固定容量3ならAの最後の2件があふれ、容量5ならBとCに合計7枠の空きが出ます。</figcaption></figure>
+<style>svg{display:block;width:min(100%,35rem);height:auto}text{font:12px system-ui;fill:var(--text)}</style>

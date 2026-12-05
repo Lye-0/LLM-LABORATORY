@@ -1,0 +1,10 @@
+---
+interface Props { mode: 'sequence' | 'student' }
+const {mode}=Astro.props;
+const student=mode==='student';
+---
+<figure><figcaption>{student?'同じ質問で、生徒が訪れた位置にも教師を呼ぶ':'教師の翻訳探索から、訓練用の一つの文を選ぶ'}</figcaption>
+<div class="tree"><b>入力文</b><div class="branches"><section class:list={[!student&&'chosen']}><strong>最初の語 A</strong><p>次の語 X · Y</p><small>{student?'参照訳を入力したときの文脈':'教師が選んだ完結文 A X を保存'}</small></section><section class:list={[student&&'chosen']}><strong>最初の語 B</strong><p>次の語 U · V</p><small>{student?'生徒がBを生成。教師にBの続きを採点させる':'別の訳候補 B U は今回保存しない'}</small></section></div></div>
+<p>{student?'Bの後にA用の正解Xを強制せず、その時点に条件付いた教師分布を問い合わせます。':'A X の2語は順番に次語教師になります。Xを学ぶときには選ばれた先頭語Aを入力します。'}</p>
+</figure>
+<style>figure{border:1px solid var(--line);padding:1rem;margin:1rem 0}figcaption{font-weight:700}.tree{display:flex;gap:.8rem;align-items:center;margin-block:.7rem}.branches{display:grid;gap:.5rem;flex:1;border-left:2px solid var(--line);padding-left:.7rem}section{padding:.45rem;border:1px solid var(--line)}.chosen{border-color:var(--accent);border-left-width:4px}p{margin:.2rem 0}small{color:var(--muted)}</style>

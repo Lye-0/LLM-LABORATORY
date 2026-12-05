@@ -1,0 +1,39 @@
+---
+uid: "paper:unita-eval-bleu"
+kind: "paper"
+title: "BLEUは同じ語を繰り返す訳をなぜ高く採点しないのか"
+description: "参照訳を使って一致回数に上限を置き、複数文を合算する。短すぎる訳の長さ補正も別々に追う。"
+domains: ["evaluation","tokenization"]
+aliases: ["bleu","Bleu: a Method for Automatic Evaluation of Machine Translation"]
+year: 2002
+originalTitle: "Bleu: a Method for Automatic Evaluation of Machine Translation"
+authors: "Kishore Papineni, Salim Roukos, Todd Ward, Wei-Jing Zhu"
+version: "Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics 2002 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P02-1040/"}
+identifiers: ["doi:10.3115/1073083.1073135","acl:P02-1040"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Bleu: a Method for Automatic Evaluation of Machine Translation","url":"https://aclanthology.org/P02-1040.pdf","locator":"§2–3、modified n-gram precision、brevity penalty、人手評価との比較"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:eval-bertscore","reason":"意味に近い別語も対応させる評価と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 翻訳を直すたびに人へ採点を頼むと時間がかかる
+
+同じ原文に対する複数の正しい訳があっても、良い訳なら人の訳と部分的な単語の並びが重なることが多い。BLEUはこの性質を使い、モデルが生成し終えた翻訳を参照訳と比較します。モデルへの学習信号そのものでも、正しい訳の確率でもありません。
+
+## 参照側の個数を使って票を制限する
+
+候補「the the bus」と参照「the blue bus」を単語に分けます。候補側のtheは2個ですが、参照側のtheは1個だけ。2個とも一致に数えれば、多く繰り返すだけで票を増やせます。そこで各n-gramについて、候補の回数と、参照群の中で最も多かった回数の小さい方を採ります。
+
+<EvaluationMarks axes={["候補での回数","参照での上限","数える一致"]} rows={[{"label":"the","cells":["2","1",{"text":"1","focus":true}]},{"label":"bus","cells":["1","1",{"text":"1","focus":true}]},{"label":"unigram全体","cells":["3","—","2 / 3"]}]} caption="教材例。参照のblueは未生成なので候補側の分母に入らない。bigram「the the」「the bus」はどちらも一致しない。" />
+
+nが大きいほど局所的な順序まで要求します。BLEUは各次数について文ごとの一致数と候補総数をコーパス全体で足してから精度を求め、通常は1〜4次の幾何平均を使います。この一文だけでbigramが0なら、平滑化をしていない多次数の積は0。短文の単独BLEUと大規模テスト集合のBLEUを同じ読み方で扱うと不安定です。
+
+## 短い正解語だけを出せば得か
+
+候補総長をc、有効な参照総長をrとすると、cがrより短いときの係数は exp(1−r/c)。たとえばc＝8、r＝10なら約0.779です。幾何平均が0.50でも最終値は約0.389。この長さ補正は欠けた内容を語ごとに特定する仕組みではありません。
+
+著者は中国語から英語への翻訳等で、システムの得点と人の採点との対応を調べました。一致率は自然な言い換えを低く扱う場合があり、一つの文の意味の正しさを保証しません。再現には参照数、分割、大文字小文字、平滑化、コーパスの版までそろえます。

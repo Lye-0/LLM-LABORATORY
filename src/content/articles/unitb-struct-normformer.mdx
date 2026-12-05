@@ -1,0 +1,39 @@
+---
+uid: paper:unitb-struct-normformer
+kind: paper
+title: NormFormerがHead、Attention出力、FFNの途中へ異なる操作を置く理由
+description: Headごとの倍率と、各Tokenの特徴次元を横切る正規化の違いを二つのHeadで計算する。
+domains: [normalization, mlp, attention]
+aliases: ["normformer"]
+year: 2021
+originalTitle: "NormFormer: Improved Transformer Pretraining with Extra Normalization"
+authors: "Sam Shleifer, Jason Weston, Myle Ott"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2110.09456v2"}
+identifiers: ['arxiv:2110.09456']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:attention']
+related: [{"id":"paper:unitb-struct-periln","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"NormFormer: Improved Transformer Pretraining with Extra Normalization","url":"https://arxiv.org/pdf/2110.09456v2","locator":"§2、Fig. 1、§4–5、1.3B baselineの同PPLへの訓練効率"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## Pre-LNで初期の不安定さが減っても、層ごとの更新量はそろう？
+
+原論文はPre-LN Transformerで初期層の勾配が後段より大きい現象を観察し、各ブロック内でも出力の大きさを調整できるようにしました。変更は一つの「Norm追加」にまとめず、適用する対象を三つに分けて読みます。
+
+| 場所 | 変更 | 尺度を扱う単位 |
+|---|---|---|
+| 複数Headを連結する前 | 学習可能な係数で各Headを乗算 | Headごと |
+| Attention枝の出力 | LayerNormを追加 | 各位置のモデル幅 |
+| FFNの第1線形変換側 | 中間特徴へLayerNormを追加 | 各位置のFFN中間幅 |
+
+<Formula tex={String.raw`z=\mathrm{Concat}(a_1 h_1,\ldots,a_H h_H)W_O`} />
+
+1成分ずつのHead出力(2,4)、倍率(1,.25)なら連結値は(2,1)。出力投影を単純に足し算とした教育例では3になります。これはHeadの**出力値**を変える操作で、各Head内のAttention確率をもう一度正規化したのではありません。同様にFFN側は 語数×中間幅 の各行を整えてからモデル幅へ戻すので、語彙全体へSoftmaxを掛ける操作ではありません。
+
+## 検証では何を揃えた？
+
+著者は125M〜2.7B規模で因果LMとマスクLMを比較しました。最も強い1.3B基準に追加した例では同じPPLへ24%速く到達し、同じ計算予算でPPLを0.27改善したと報告しています。前者は同一品質に要する訓練コスト、後者は同じコストでの品質です。追加パラメータは約0.4%でしたが、これはGPU実行時間の増加率という意味ではありません。3操作のどれが必要かは各操作を外したablationで調べています。

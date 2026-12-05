@@ -1,0 +1,37 @@
+---
+uid: "paper:unitc-vocab-adaptbpe"
+kind: "paper"
+title: "AdaptBPEで、語彙に使える枠を対象言語へ振り替える"
+description: "すでに学習済みの結合から同じ数だけ選び直す。対象文章のToken数を減らす基準、仮想結合とモデルで使えるIDの関係を追う。"
+domains: ["tokenization","representations"]
+aliases: ["adaptbpe","AdaptBPE: From General Purpose to Specialized Tokenizers"]
+year: 2026
+originalTitle: "AdaptBPE: From General Purpose to Specialized Tokenizers"
+authors: "Vijini Pilana Liyanage, François Yvon"
+version: "Proceedings of the 19th Conference of the European Chapter of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.eacl-long.119/"}
+identifiers: ["doi:10.18653/v1/2026.eacl-long.119","acl:2026.eacl-long.119","arxiv:2601.21665"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"AdaptBPE: From General Purpose to Specialized Tokenizers","url":"https://aclanthology.org/2026.eacl-long.119.pdf","locator":"Algorithm 1・付録A.1、Table 2（Wikipedia・15k）"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitb-vocab-rebpe","reason":"結合の依存関係を修復する別の方法を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## すでにIDがあるのに、どうして使われない？
+
+広い分野向けのBPEには、対象分野でよく出る文字列の結合が後ろの順位に入っている場合があります。小さい語彙へ縮めるため先頭からN個の規則だけを使うと、その便利な結合も落ちます。AdaptBPEでは、元の学習済み規則の範囲で、出力に使う規則N個を組み替えます。入力の埋め込み行がすでにあるので、同じ表記の行を再利用できます。
+
+## 1枠を交換するとToken数はいくつ減る？
+
+教育例で最初の規則を a+b→ab、後ろの規則を x+y→xy とします。2文字の語だけがあり、ab は2回、xy は8回出ます。元の2規則から予算1を使うとします。
+
+<EvaluationMarks axes={["ab の2出現","xy の8出現","計"]} rows={[{"label":"先頭のabを残す","cells":["2×1","8×2","18 Token"]},{"label":"後ろのxyを採る","cells":["2×2","8×1",{"text":"12 Token","focus":true}]}]} caption="対象コーパスの文字列は固定。交換で失う2回分より得る8回分が多く、6 Token減る。" />
+
+実際には他の結合が ab を部品として使うこともあります。親をリストから無条件に消すと子まで作れません。原論文の仮想結合は、このような途中の構成を可能にしつつ、単独で出力するときは部品へ戻します。採用する規則の親が利用可能かを確かめ、交換後には単語・隣接対の出現数を数え直します。一度作った頻度表で全交換を決めると、途中で消えた対まで有益と誤判定します。
+
+## 圧縮と予測はどう関係したか
+
+原論文Table 2の英語Wikipedia・GPT-2、実結合15,000個では、先頭だけの方式で圧縮utility 0.62・表のperplexity 13.2、AdaptBPEで0.64・10.1でした。全語彙の元モデルは0.66・9.9です。比較には言語と予算を指定する必要があります。開発文書で頻出する対を選ぶため、分野が変わると同じ6 Tokenの得にはなりません。

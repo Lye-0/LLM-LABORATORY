@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-byteps"
+kind: "paper"
+title: "BytePSで、勾配を足す仕事とoptimizerの更新を別の計算資源へ割り当てる"
+description: "GPU中心の学習で空いているCPUとネットワークを利用し、同じ集約結果を作る過程を読む。"
+domains: ["systems","optimization"]
+aliases: ["byteps","A Unified Architecture for Accelerating Distributed DNN Training in Heterogeneous GPU/CPU Clusters"]
+year: 2020
+originalTitle: "A Unified Architecture for Accelerating Distributed DNN Training in Heterogeneous GPU/CPU Clusters"
+authors: "Yimin Jiang, Yibo Zhu, Chang Lan, Bairen Yi, Yong Cui, Chuanxiong Guo"
+version: "OSDI 2020掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi20/presentation/jiang"}
+identifiers: ["usenix:osdi20-jiang"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A Unified Architecture for Accelerating Distributed DNN Training in Heterogeneous GPU/CPU Clusters","url":"https://www.usenix.org/system/files/osdi20-jiang.pdf","locator":"summation service・heterogeneous GPU/CPU training"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-switchml","reason":"加算をネットワークスイッチに置く方式と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 全部をGPUでやらなければならないのか
+
+分散学習のoptimizerには、各workerの勾配を合計する処理と、その結果からモデルのパラメータをどう更新するかという処理があります。BytePSはあらゆる更新則に共通する足し算をsummation serviceとして切り出し、データセンターのCPU・帯域の余力を利用します。
+
+<EvaluationMarks axes={["入力例","加算後","更新に別途必要なもの"]} rows={[{"label":"worker 0と1","cells":["g₀=2, g₁=4","和6、等しいbatchなら平均3","SGDの学習率"]},{"label":"同じ勾配をAdamへ","cells":["平均3","同じ加算結果",{"text":"過去の一・二次モーメント","focus":true}]}]} caption="合計から平均へどこで変換するかはbatchの取り方に依存。異なる件数の平均を単純に再平均しない。" />
+
+原論文はall-reduce型とparameter server型を一般化して、GPU・CPU・リンクの異種資源を使える構成を設計し、分散DNN訓練で検証しました。空いたCPUがあっても転送コストで高くつけば役立ちません。集約のthroughputと、その結果を使って行うモデル更新の正しさを分けて確認します。

@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-mt5"
+kind: "paper"
+title: "mT5はなぜ正解を「別の言語」で答えてしまうか"
+description: "多言語共通のtext-to-textモデルで、生成できる言語の広さとゼロショット転移時の出力言語を区別する。"
+domains: ["data","architectures"]
+aliases: ["mt5","mT5: A massively multilingual pre-trained text-to-text transformer"]
+year: 2020
+originalTitle: "mT5: A massively multilingual pre-trained text-to-text transformer"
+authors: "Linting Xue, Noah Constant, Adam Roberts, Mihir Kale, Rami Al-Rfou, Aditya Siddhant, Aditya Barua, Colin Raffel"
+version: "arXiv v3を参照。NAACL 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2010.11934"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.naacl-main.41/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-t5"]
+related: [{"id":"paper:unita-train-mbart","reason":"多言語単言語事前学習と翻訳の関係を見る"}]
+sources: [{"title":"mT5: A massively multilingual pre-trained text-to-text transformer","url":"https://arxiv.org/pdf/2010.11934v3","locator":"§2–5、mC4、Figure 3、accidental translation"},{"title":"NAACL 2021 掲載記録","url":"https://aclanthology.org/2021.naacl-main.41/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 英語だけで質問応答を学び、他言語の記事に答える
+
+mT5は101言語のmC4を用い、一つの共有モデルで欠損区間を復元する多言語text-to-textモデルです。単一言語のQAへfine-tuningしても、意味を理解して他言語へ転移できる可能性があります。ところがDecoderが答えを自由に生成できると、意味は合っていても、学習した言語へ訳した答えを返すことがあります。
+
+<Matrix corner="日本語の記事に『青い橋』" columns={["出力","原文の連続区間か","意味だけの妥当性"]} rows={["回答A","回答B","回答C"]} cells={[["青い橋","はい","色と対象が合う"],["blue bridge","いいえ","英語へ翻訳"],["赤い橋","いいえ","色が異なる"]]} emphasis={[[1],[2],[]]} caption="教育用。原文スパンを要求する場合、BとCはともに不一致だが失敗理由は違う。答えの生成を許す設計と、原文スパンを返す採点規則を区別する。" />
+
+## 語彙、不均衡、fine-tuningの影響
+
+原論文は言語別サンプリングで低資源言語がほとんど現れないことを抑え、広い共通語彙で多言語入力を表します。それでも英語でのみ出力するfine-tuningが続けば、訓練例の目的から他言語を出す機会は薄れます。著者はタスク学習に多言語の事前学習目的の少量のデータを混ぜ、他言語での生成を保つ方法を調べました。見かけの不一致には正規化できる表記差もあるため、すべてを誤訳と数えません。
+
+Figure 3ではXQuADのzero-shotで、不正解、入力内に文字列がない出力、Unicode NFKC正規化後も入力にない出力を言語別に比較します。この区別があると、新しい言語でスコアが下がったときに、根拠の理解、文字表現、回答言語のどれを改めて検査するべきか判断できます。

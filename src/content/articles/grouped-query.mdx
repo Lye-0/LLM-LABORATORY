@@ -1,0 +1,101 @@
+---
+uid: paper:ainslie-gqa
+kind: paper
+title: GQA論文を読む — 過去のKとVをどのHeadで共有するか
+description: 8つのQueryを2組に分ける小例から、学習済みMHAをGQAへ変換して追加学習する提案を追う。
+domains: [attention, inference]
+aliases: [GQA, MQA, grouped-query attention, KV Cache]
+year: 2023
+originalTitle: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+authors: Joshua Ainslie, James Lee-Thorp, Michiel de Jong, Yury Zemlyanskiy, Federico Lebron, Sumit Sanghai
+version: EMNLP 2023 掲載版
+identifiers: ['doi:10.18653/v1/2023.emnlp-main.298', 'arxiv:2305.13245']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention', 'lesson:kv-cache']
+related:
+  - {id: 'lesson:attention-heads', reason: QwenでQ HeadとKV Headの対応を観察する}
+sources:
+  - {title: 'GQA — Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints', url: 'https://aclanthology.org/2023.emnlp-main.298.pdf', locator: '§2–3、Table 1、Fig. 2–6。変換法、追加学習、速度と品質の比較'}
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import HeadGroups from '../../components/articles/HeadGroups.astro';
+
+## 1 Tokenを生成するとき、何を何度も読む？
+
+Query（Q）は今探している特徴、Key（K）は過去の各位置を照合する特徴、Value（V）はそこから取り出す情報です。Headはこの照合と集約を行う単位です。
+
+次のTokenを1個選ぶとき、新しいQueryは蓄積済みのKとVを参照します。MHAでは各Query Headに専用のKとVがあります。生成が進むほど、それらをメモリから読む量も増えます。MQAで全Queryが1組のKVを共有すれば読み出し量は小さくなりますが、別々の情報を保持できるKV Headの数も減ります。GQAは共有の単位をグループとして選べるようにします。
+
+## Queryを共有するのか、KeyとValueを共有するのか？
+
+教育用にQueryを8本とし、同じ入力、同じHead幅で比べます。MHAでは8通りのK投影とV投影を持ちます。GQAでは連続する4本のQueryが同じ組を使い、MQAでは8本すべてが同じ組を使います。
+
+<HeadGroups />
+
+**同じKVを読むと答えも同じになる？** 過去の2位置を、成分1個のHeadで計算します。両位置とも参照可能とし、共有Kは上から1、−1、共有Vは10、20。Q0の値は1、Q1は−1です。行はQuery Head、列は過去の位置です。
+
+<Formula tex={String.raw`Q=\begin{pmatrix}1\\-1\end{pmatrix},\ K=\begin{pmatrix}1\\-1\end{pmatrix},\ V=\begin{pmatrix}10\\20\end{pmatrix}`} />
+<Formula tex={String.raw`S=QK^\top/\sqrt{1}=\begin{pmatrix}1&-1\\-1&1\end{pmatrix}`} />
+<Formula tex={String.raw`P=\operatorname{softmax}_{\rm row}(S)\approx\begin{pmatrix}0.881&0.119\\0.119&0.881\end{pmatrix}`} />
+<Formula tex={String.raw`PV\approx\begin{pmatrix}0.881(10)+0.119(20)\\0.119(10)+0.881(20)\end{pmatrix}=\begin{pmatrix}11.19\\18.81\end{pmatrix}`} />
+
+たとえば左上の0.881は exp(1) を exp(1)＋exp(−1) で割った値です。KとVを保存したのは各1組でも、2本のQueryは異なる位置に強く反応しました。ここではHeadを行に並べて手計算しています。実装ではHead軸とToken軸を別に保ちます。
+
+## Cacheはどれだけ減る？
+
+1層、Batch 1、過去100位置、Head幅4とします。KとVのshapeはそれぞれ [1, KV Head数, 100, 4]。両方の要素数を足すと次の通りです。
+
+| 方式 | KV Head数 | KとVを保存する要素数 |
+|---|---:|---:|
+| MHA | 8 | 2 × 8 × 100 × 4 = 6,400 |
+| GQA | 2 | 1,600 |
+| MQA | 1 | 800 |
+
+<Formula tex={String.raw`N_{\rm cache}=2BT H_{\rm KV}d`} />
+
+Bはバッチ数、Tは保存位置数、dはHead幅です。先頭の2はKとVを別々に保存する分です。この例を1要素2バイトで保持すれば、1層のGQAは3,200バイト、MHAは12,800バイトです。新しいQのshapeは全方式で [1,8,1,4]、過去位置に対するスコアは [1,8,1,100]。減るのは保持するKV Head数です。Queryごとの内積と重み付き和は引き続き必要です。
+
+## 既に8組ある学習済みの重みをどう使う？
+
+**第1段階はチェックポイントの変換です。** 学習済みMHAから、各Head用のK投影重みを取り出します。同じグループで対応する行・列の要素を平均し、1組のK投影を作ります。V投影についても別に同じ操作をします。Query投影の本数と出力投影の形は保ちます。
+
+列ベクトル入力を2成分、Head幅を1とした小例です。グループ0に属する4本のK投影が次の行ベクトルなら、平均後のshapeは1行2列です。
+
+<Formula tex={String.raw`\begin{aligned}\bar W_K^{(0)}&=\tfrac14\big([2,0]+[4,2]\\ &\qquad+[0,2]+[2,4]\big)\\&=\tfrac14[8,8]=[2,2].\end{aligned}`} />
+<Formula tex={String.raw`x=\begin{pmatrix}1\\2\end{pmatrix},\quad \bar W_K^{(0)}x=2(1)+2(2)=6`} />
+
+変換前のKはこの入力に対して順に2、8、4、10。平均の6を全員が読むようになるので、個別のHeadが得意だった照合パターンが薄れることがあります。実装ではKの重みを「8 Head × Head幅 × 入力幅」から「2組 × 4 Head × Head幅 × 入力幅」に見立て、組の中の4 Headだけを平均します。時間方向のTokenはここに登場しません。生成時には変換済みの重みを使って各TokenのKとVを作り、Cacheに保存します。
+
+PyTorchの `Linear.weight` は出力成分が行、入力成分が列です。次は連続するHeadの順に並んだ、バイアスなしのK・V投影を扱うコードです。KとVを個別に変換し、変換後の投影層の初期値として使います。
+
+```python
+def pool_heads(weight, head_dim):
+    # weight: [8 * head_dim, input_dim]
+    input_dim = weight.shape[1]
+    grouped = weight.reshape(2, 4, head_dim, input_dim)
+    pooled = grouped.mean(dim=1)  # [2, head_dim, input_dim]
+    return pooled.reshape(2 * head_dim, input_dim)
+
+new_k_weight = pool_heads(old_k_weight, head_dim)
+new_v_weight = pool_heads(old_v_weight, head_dim)
+```
+
+この関数の引数はモデルが持つ投影重みです。Cacheのテンソルにはバッチ軸と位置軸があり、この変換関数には渡しません。
+
+**第2段階は追加の事前学習（uptraining）です。** 平均で開始すると元の重みの情報は残りますが、Softmaxを含むAttention全体の出力を平均前と一致させる保証はありません。著者らは公開T5.1.1からDecoderのSelf-AttentionとCross-Attentionを変換し、元の事前学習と同じデータ・設定で学習を続けました。Encoderは入力列を並列処理するので、今回の変換対象から外しています。その後、各評価課題についてFine-tuningを行います。
+
+5%は**元の事前学習ステップ数に対する追加ステップ数の割合**です。平均する重みの割合ではありません。初期化を比較したFig. 4では平均が単一Headの選択やランダム初期化より良好でした。Fig. 5では5%までの改善が大きく、その先の10%までの改善は小さくなりました。
+
+## 実モデルで品質と速度を両立できたか？
+
+以下は著者報告（Table 1）のT5-XXL、開発セットでの比較です。上の教育用GQAは2組ですが、論文のGQA-8はKVを8組保持します。
+
+| 方式 | CNN/Daily Mail（ROUGE-1） | TriviaQA（F1） |
+| --- | ---: | ---: |
+| MHA | 43.8 | 81.9 |
+| GQA-8・追加学習5% | 43.5 | 81.6 |
+| MQA・追加学習5% | 43.0 | 81.3 |
+
+この2課題ではGQAがMHAに近い値を保ちました。推論時間もFig. 3でMQAに近い位置にあります。測定にはTPUv4を8個使い、各方式に合わせて並列化とバッチサイズを調整しています。Cacheの要素数から手元のGPUの速度向上率を直接求めることはできません。Qwenの関連教材では、すでにGQAとして学習されたモデルのQ HeadとKV Headの対応を観察できます。

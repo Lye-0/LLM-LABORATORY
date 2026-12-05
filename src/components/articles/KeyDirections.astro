@@ -1,0 +1,10 @@
+<figure>
+  <svg viewBox="0 0 330 155" role="img" aria-label="Qは右向き。正規化前の長いKey Bは横成分4でKey Aの横成分1より大きい。単位長にするとAは1、Bは0.8になり順序が入れ替わる。">
+    <g fill="none" stroke="var(--muted)"><path d="M17 24V116H151M179 24V116H318"/></g>
+    <g fill="none" stroke-width="3"><path d="M17 116L121 38M179 116L247 65" stroke="var(--amber)"/><path d="M17 116H43 M179 116H264" stroke="var(--accent)"/></g>
+    <path d="M179 31A85 85 0 0 1 264 116" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>
+    <g fill="var(--text)" font-size="11"><text x="103" y="28">B (4,3)</text><text x="37" y="107">A (1,0)</text><text x="219" y="53">B (0.8,0.6)</text><text x="266" y="111">A (1,0)</text><text x="25" y="143">元のKey</text><text x="187" y="143">単位円上のKey</text></g>
+  </svg>
+  <figcaption>左右で座標目盛りは異なります。Qが右向きなので内積を決めるのは横軸への投影です。角度は同じまま、Keyごとの長さがそろいます。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:40rem;margin:auto}</style>

@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-prefix-success"
+kind: "technology"
+title: "途中式の成功率を、有限回の続き生成でどう読むか"
+description: "ゼロ回の成功を「絶対に解けない」と誤読せず、生成器の能力と試行予算を分けて評価する。"
+domains: ["posttraining","reasoning"]
+aliases: ["rollout success probability","Monte Carlo prefix value","process supervision"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-shepherd","reason":"成功数から途中式へラベルを付ける用途を見る"}]
+sources: [{"title":"Math-Shepherd","url":"https://aclanthology.org/2024.acl-long.510/","locator":"§2.2、soft/hard estimations"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ途中式なのに、採点が実行ごとに変わるのはなぜ？
+
+ある途中式から、固定した生成器で続きを一度サンプルすると正解確率が0.2だと仮定します。4回試して成功が出なかったとしても、実際のpが0とは限りません。この状態から正解へ進めるかどうかは、残りToken予算・温度・採点規則にも依存します。
+
+<Matrix corner="独立な続きを生成" columns={["一度も成功しない","一度以上成功","成功割合の期待値"]} rows={["1回","4回","10回"]} cells={[["0.8","0.2","0.2"],["0.8⁴≈0.410","約0.590","0.2"],["0.8¹⁰≈0.107","約0.893","0.2"]]} emphasis={[[1],[1],[1]]} caption="固定したp=0.2での確率計算。成功したことが一度でもあるかを見る判定は、試行回数を変えると意味が変わる。" />
+
+成功割合s/Kはpの推定値。独立なベルヌーイ試行なら分散はp(1−p)/Kです。K=4の標準偏差は0.2、K=16で0.1。試行数4倍で揺らぎは半分です。一方、同じ乱数で同じ続きを何度も再生成した場合に、この独立試行の式は適用できません。
+
+数学的に正しい途中式でも、弱い生成器が続きを解けなければ低く推定します。途中式の妥当性を問うなら、人手の局所採点や別生成器での評価も手掛かりになります。

@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-paraphrase-answer-check"
+kind: "technology"
+title: "質問の言い換え後にも元の回答が使えるか点検する"
+description: "文字列の存在、質問の意味、回答の一意性を独立に検査し、合成QAに混じる教師の誤りを探す。"
+domains: ["evaluation"]
+aliases: ["answer-preserving paraphrase","質問の意味保存"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-multiwiki","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MultiWikiQA: A Reading Comprehension Benchmark in 300+ Languages","url":"https://aclanthology.org/2026.lrec-1.499.pdf","locator":"§3–4、verbatim spanとquestion rephrasing"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 元の答えが本文に残っているだけでよいか
+
+本文に「1997年に着工し、2002年に開館した」とあります。「何年に開館？」の正解は2002年。質問を変えても、本文に2002年が残るという確認は常に合格します。新しい質問に対してその区間が正しいかは別に点検します。
+
+<EvaluationMarks axes={["言い換え後の質問","元の答えは記事内？","同じ答えを問う？"]} rows={[{"label":"表現だけ変更","cells":["一般客が入れるようになったのは何年？","はい",{"text":"開館と対応すればはい","focus":true}]},{"label":"別の出来事へ変更","cells":["工事を始めたのは何年？","はい",{"text":"いいえ。1997年","focus":true}]},{"label":"曖昧化","cells":["始まったのは何年？","はい",{"text":"出来事を特定できない","focus":true}]}]} caption="教育例。最後の問いは文法的でも、着工と開館のどちらを指すかが定まらない。" />
+
+品質検査では、回答が本文から抜けるか、質問が読みやすいか、元の質問と同じ事実を問うかを分けて記録します。「以前」「初めて」「全て」など一語の変化が正解に影響することもあります。人が少数の言語に流暢さ評点を付けても、残る全言語の対応関係までは証明されません。
+
+回答を隠して本文と新しい問いだけを別の人に示し、選んだ区間を照らし合わせると、元回答を見せたことで起きる誘導を減らせます。異なる表記が同じ出来事を指す場合には単純な文字列不一致も再検討します。

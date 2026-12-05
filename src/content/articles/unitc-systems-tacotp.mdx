@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-tacotp"
+kind: "paper"
+title: "TACOで、Tensor並列の途中でやり取りする活性をFP8へ圧縮する"
+description: "層をまたぐ通信の前後の変換、値の偏り、二重のscaleを組み合わせ、減らすByteと誤差を区別する。"
+domains: ["systems","optimization"]
+aliases: ["tacotp","TACO: Efficient Communication Compression of Intermediate Tensors for Scalable Tensor-Parallel LLM Training"]
+year: 2026
+originalTitle: "TACO: Efficient Communication Compression of Intermediate Tensors for Scalable Tensor-Parallel LLM Training"
+authors: "Man Liu, Xingchen Liu, Xingjian Tian, Bing Lu, Shengkay Lyu, Shengquan Yin, Wenjing Huang, Zheng Wei, Hairui Zhao, Guangming Tan, Dingwen Tao"
+version: "2026年ACM掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3806645.3807584"}
+identifiers: ["arxiv:2604.24088"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TACO: Efficient Communication Compression of Intermediate Tensors for Scalable Tensor-Parallel LLM Training","url":"https://arxiv.org/pdf/2604.24088","locator":"通信圧縮設計・FP8とHadamard変換・GPT/Qwen実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-zeropp","reason":"データ並列の重みと勾配を圧縮する設計と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 重みが低精度でも、別GPUへ渡すTensorも小さい？
+
+Tensor並列では各GPUの積の結果や途中の表現を頻繁に交換します。重みの保存を小さくしても、その境界を越えるTensorが16bitのままなら通信量は減りません。TACOはデータに応じた形の変更とscale・Hadamard変換、二段階の尺度でFP8通信の誤差を制御し、圧縮演算を融合しました。
+
+<EvaluationMarks rowHeading="2成分の教育例" axes={["元のベクトル","正規化Hadamard後"]} rows={[{"label":"一成分に集中","cells":["(4,0)","(2√2,2√2)"]},{"label":"両成分に広がる","cells":["二乗和16",{"text":"8＋8＝16","focus":true}]}]} caption="直交変換自体はノルムを保つ。有限精度への丸めが加わった後まで厳密に同じ値とは限らない。" />
+
+送信時に値を変換・圧縮し、必要な形式へ戻す処理に時間がかかります。論文は通信との重なりやFP8で学習中に蓄積する誤差を扱い、GPT系・Qwenの比較でend-to-end throughput最大1.87倍を報告しました。メッセージの要素を半分のbitで送るだけで訓練時間が半分になるわけではありません。

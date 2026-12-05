@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-cutloss"
+kind: "paper"
+title: "Cut Cross-Entropyで、巨大なlogits行列を保存せず全語彙の損失を計算する"
+description: "正解語のlogitと全語のlog-sum-expに必要な縮約だけを残す。損失の計算と勾配の近似を分ける。"
+domains: ["systems","optimization"]
+aliases: ["cutloss","Cut Your Losses in Large-Vocabulary Language Models"]
+year: 2024
+originalTitle: "Cut Your Losses in Large-Vocabulary Language Models"
+authors: "Erik Wijmans, Brody Huval, Alexander Hertzberg, Vladlen Koltun, Philipp Krähenbühl"
+version: "ICLR 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/aa963ac256590bb7ad5fc26c68229a3a-Abstract-Conference.html"}
+identifiers: ["arxiv:2411.09009"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Cut Your Losses in Large-Vocabulary Language Models","url":"https://arxiv.org/pdf/2411.09009","locator":"§2–4、CCE forward・gradient filtering、Gemma 2メモリ"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-vocab-kernelsample","reason":"語を抽選して訓練する場合との違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 損失はTokenごとに一つなのに、なぜ表は巨大になる？
+
+入力N位置、語彙Vなら、隠れ状態と出力重みの積でN×Vのスコアができます。しかし各位置の交差エントロピーに必要なのは正解のスコアと、全語で取ったlog-sum-expです。CCEは語彙をタイルごとに走査し、小さなオンチップメモリで集約して全行列をGPUのグローバルメモリへ書く工程を避けます。
+
+<EvaluationMarks rowHeading="語彙のタイル" axes={["指数質量","保存すべき情報"]} rows={[{"label":"語A,B","cells":["2,3","局所合計5"]},{"label":"語C,D","cells":["4,1","局所合計5、正解Cの質量4"]},{"label":"最終","cells":["合計10",{"text":"−log(4/10) ≈ 0.916","focus":true}]}]} caption="数値を簡単にするため指数化後を示す。実装は最大値を更新しながら安定なlog-sum-expを使う。" />
+
+このForwardでは負例を間引いて分母を変えていません。Backwardの高速化には数値的に小さい勾配ブロックの計算をスキップする選択もあり、全語計算の厳密さとは区別します。Gemma 2 2Bの原報告では損失計算の占有量が24 GB→1 MB、分類ヘッド全体が28 GB→1 GB。全モデルのメモリが1 MBになった数字ではありません。

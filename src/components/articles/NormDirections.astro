@@ -1,0 +1,20 @@
+---
+const p=(a:number,b:number)=>[74+31*a,140-24*b];
+const rays=[{a:1,b:3,label:'x',color:'var(--accent)'},{a:2,b:4,label:'x＋1',color:'var(--amber)'}];
+---
+<figure>
+  <svg viewBox="0 0 325 204" role="img" aria-label="二次元の原点から(1,3)と(2,4)へ向かう二本の線は異なる傾き。各ベクトルから自身の平均を引くと両方とも(−1,1)。">
+    <path d="M20 140H269 M74 170V14" stroke="var(--muted)" fill="none"/>
+    {rays.map(({a,b,label,color})=>{
+      const [x,y]=p(a,b);
+      return <g><path d={`M74 140L${x} ${y}`} fill="none" stroke={color} stroke-width="2"/>
+        <circle cx={x} cy={y} r="3" fill={color}/><text x={x+8} y={y+2}>{label} ({a},{b})</text></g>
+    })}
+    <path d="M105 68L43 116 M136 44L43 116" fill="none" stroke="var(--muted)" stroke-dasharray="3 4"/>
+    <circle cx="43" cy="116" r="4" fill="var(--text)"/><text x="6" y="102">(−1,1)</text>
+    <text x="23" y="16">成分2</text><text x="251" y="159">成分1</text>
+    <text x="31" y="189">破線：各入力から自身の平均を引く</text>
+  </svg>
+  <figcaption>二つの入力の差は全成分共通の＋1です。中心化すると同じ点へ移ります。中心化せず長さだけを揃える場合は、各入力が原点から見てどちらを向いているかが残ります。横軸と縦軸は異なる描画縮尺です。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:36rem;margin:auto}text{font:13px system-ui;fill:var(--text)}</style>

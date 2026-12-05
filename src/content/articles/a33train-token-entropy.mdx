@@ -1,0 +1,39 @@
+---
+uid: "technology:a33train-token-entropy"
+kind: "technology"
+title: "生成のどの位置で候補が割れたかを語彙分布から読む"
+description: "選んだTokenの驚きと分布全体の迷いを分け、語彙上位だけを保存した場合に失う情報を三語の例で測ります。"
+domains: ["reasoning","evaluation"]
+aliases: ["predictive entropy","token entropy","surprisal","分岐位置"]
+prerequisites: ["paper:a33train-deepseekmath"]
+related: [{"id":"paper:a33train-high-entropy-tokens","reason":"同じ操作を用いる論文の仮定・実験条件を読む"}]
+status: "published"
+sources: [{"title":"Beyond the 80/20 Rule: High-Entropy Minority Tokens Drive Effective Reinforcement Learning for LLM Reasoning","url":"https://arxiv.org/html/2506.01939v1","locator":"§3・5、位置別の語彙エントロピーと上位位置選択"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つのTokenを読む前に、モデルは何通りを考えていた？
+
+文を一度生成すると、観察できるのは各位置で選ばれたTokenだけです。けれども同じTokenが出ても、元の分布がほぼ一択だった場合と、多くの候補が拮抗していた場合があります。その**位置の予測分布**の広がりをエントロピーで測ります。問題qとそれまでの列を固定してから計算します。
+
+<Formula tex={String.raw`p_{t,v}=\mathrm{softmax}(z_t)_v,\qquad H_t=-\sum_{v=1}^{V}p_{t,v}\log p_{t,v}`} />
+
+[B,T,V] のLogitsから最後の語彙軸を集約するので、出力は [B,T]。対数の底がeならnat、2ならbitです。語彙が一様なときの最大値はlog Vなので、別の語彙・Tokenizerでの絶対値を比べるときは、この軸が違うことにも注意します。
+
+## Top-1が同じでも、残りの候補を見たい理由
+
+教育用に3語の分布で考えます。どちらも一位はAで、その確率は0.6です。
+
+| 分布 | A | B | C | H（nat） |
+|---|---:|---:|---:|---:|
+| 1 | 0.60 | 0.39 | 0.01 | 約0.720 |
+| 2 | 0.60 | 0.20 | 0.20 | 約0.950 |
+
+Aが出たときのsurprisalは両方とも−log 0.6 ≈ 0.511。一方、エントロピーは「A以外」がほぼBの一択か、BとCにも割れているかを反映します。小さい確率の項では0 log 0を連続極限の0として扱います。
+
+## Top-kを再正規化してから計算してよいか？
+
+分布2から上位2語だけ残し、0.6と0.2を足して0.8で割ると、条件付き分布は(0.75,0.25)です。このエントロピーは約0.562。元の全語彙の約0.950とは違う値です。残した語の対数確率を再正規化しなかった場合も、不足した語の寄与を計算できません。
+
+実験では温度・top-p・禁止Tokenのマスクを適用する**前**のモデルの予測を測るのか、**後**の実際の抽選分布を測るのかを記録します。前者はモデルの曖昧さ、後者はデコーダ設定を含む選択肢の広さです。微調整用の位置選択では有効な回答位置だけを同じ規則で比較します。エントロピーの高い位置が意味のある推論分岐かどうかは、前後の文や別候補を実際に生成して確かめます。

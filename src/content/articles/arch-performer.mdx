@@ -1,0 +1,56 @@
+---
+uid: "paper:arch-performer"
+kind: "paper"
+title: "Performerは指数内積をどう分解して全位置を集約するのか"
+description: "正のランダム特徴でSoftmaxカーネルを近似し、分子と分母を別に足す。"
+domains: ["attention","foundations"]
+aliases: ["performer"]
+year: 2020
+originalTitle: "Rethinking Attention with Performers"
+authors: "Krzysztof Choromanski, Valerii Likhosherstov, David Dohan, Xingyou Song, Andreea Gane, Tamas Sarlos, Peter Hawkins, Jared Davis, Afroz Mohiuddin, Lukasz Kaiser, David Belanger, Lucy Colwell, Adrian Weller"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2009.14794"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:linear"]
+related: [{"id":"paper:arch-linear-transformer","reason":"カーネルを選び直す線形Attentionと比べる"}]
+sources: [{"title":"Rethinking Attention with Performers","url":"https://arxiv.org/pdf/2009.14794v4","locator":"§2–4、FAVOR+の正ランダム特徴・直交化、系列モデリング実験"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 1 Headの内部で、どの表が巨大になる？
+
+各位置の隠れ状態からQuery・Key・Valueを投影するところは通常のTransformerと共通です。長さをT、Headの幅をdとすると、QueryとKeyはともにT行d列。すべてのQueryとKeyの内積を取ると、行に「読む位置」、列に「読まれる位置」を持つT行T列の表ができます。各行で指数を取り、行の合計で割った重みでValueを混ぜた後は、元と同じ長さの出力を次の層へ渡します。
+
+倍の長さではこの表の要素数が4倍になります。遠い位置を捨てずに、すべてのKeyから「この種類の問い合わせに答えるための集計」を一度だけ作れないか。それがランダム特徴を使う出発点です。
+
+## 全ての位置を読みつつスコア表を省く
+Softmax Attentionの分子には exp(qᵀk) が現れます。これを有限次元の特徴φ(q)とφ(k)の内積で近似できれば、各Queryに対してKを最初から走査する必要がありません。PerformerのFAVOR+は正のランダム特徴を使い、直交化で推定のばらつきを抑えます。疎なマスクで特定の位置を切り捨てる方法とは誤差の発生箇所が違います。
+
+<Formula tex={String.raw`y_i\approx\frac{\phi(q_i)^\top\sum_j\phi(k_j)v_j^\top}{\phi(q_i)^\top\sum_j\phi(k_j)}`} />
+
+## なぜ指数を特徴の内積へ移せる？
+
+QueryとKeyをそれぞれHead幅dの4乗根で割った列ベクトルをxとyとします。標準正規分布から方向ωを一つ取ります。下式はガウス分布の積率母関数を使います。最後の等号で、二つのベクトルの二乗ノルムが打ち消され、内積の指数だけが残ります。
+
+<Formula tex={String.raw`\psi_\omega(x)=\exp(\omega^\top x-\|x\|^2/2)`} />
+<Formula tex={String.raw`\mathbb E[\psi_\omega(x)\psi_\omega(y)]=\exp\!\left(\tfrac12\|x+y\|^2-\tfrac12\|x\|^2-\tfrac12\|y\|^2\right)=e^{x^\top y}`} />
+
+r本の方向ごとの値を並べて√rで割ると、その特徴ベクトル同士の内積は上の期待値の標本平均になります。FAVOR+は正の特徴により分母に負の重みが混ざることを避け、ランダム方向の直交化でばらつきを抑えます。有限本の近似であり、正規化した出力が常に不偏になることまでこの式は示しません。
+
+## 2位置の分子と分母を先に計算する
+教育用の特徴値をφ(k₁)=(1,2)、φ(k₂)=(3,1)、Valueを2と8、φ(q)=(1,1)とします。内積は3と4なので直接の混合は(3×2＋4×8)/7＝38/7です。先に特徴側で集計しても分子のベクトルは(26,12)、分母は(4,3)。最後にQueryと掛けて同じ38/7になります。
+
+この等しさは**与えた特徴での集計順**について厳密です。元の指数カーネルと特徴内積がどの程度近いかは別の問題です。特徴数をr、Valueの幅をdとすると集計行列はr×d。特徴数を増やすと近似の分散を減らせますがメモリと積和が増えます。
+
+<Arch33Matrix corner="位置" columns={["特徴1 × V","特徴2 × V","特徴のみ"]} rows={["位置1","位置2","全位置の和"]} cells={[["1×2＝2","2×2＝4","(1, 2)"],["3×8＝24","1×8＝8","(3, 1)"],["26","12","(4, 3)"]]} emphasis={[[],[],[0,1,2]]} caption="下段を先に作ると、次のQueryは2位置のValueを再び読み出さずに分子38、分母7を計算できる。" />
+
+因果マスクがある生成では、位置iの出力に使えるのはiまで。上の集計を左から1位置ずつ更新し、その時点の和でQueryを読むと未来のValueが混ざりません。幅rを固定すれば系列長に対して線形ですが、rを増やすほど各位置の更新は重くなります。
+
+著者のTable 2では長さ1,024の単一タンパク質配列を双方向に扱ったとき、テスト正解率は通常のTransformerで33.32%、Softmax版Performerで33.00%でした。分布外では25.07%と23.48%に変わります。同じ表のgeneralized版はカーネル自体も異なるため、FAVOR+でSoftmaxを近似した結果とは列を分けて読みます。
+
+## 何を確かめた？
+著者はAttention行列の近似誤差を測る実験と、画像ピクセル・系列・タンパク質配列などの下流比較を行いました。長いタンパク質配列でも局所と遠方の対応をもつパターンを扱い、既存の効率的Attentionと競合する結果を報告しています。ある入力で近似出力が近いことから、任意のモデルに無調整で差し替えた際の品質まで保証はできません。

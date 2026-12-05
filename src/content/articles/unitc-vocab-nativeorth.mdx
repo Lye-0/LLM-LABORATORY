@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-vocab-nativeorth"
+kind: "paper"
+title: "文字体系をそろえるなら、事前学習から替えるか、微調整のときに替えるか"
+description: "同じ多言語モデルを原綴り・ローマ字化・発音表記で育て、語彙の共有と入力分布のずれが生じる位置を追う。"
+domains: ["tokenization","data","representations"]
+aliases: ["nativeorth","One Form to Transfer Them All: Pretraining Multilingual Language Models Beyond Native Orthography"]
+year: 2026
+originalTitle: "One Form to Transfer Them All: Pretraining Multilingual Language Models Beyond Native Orthography"
+authors: "Muge Zhang, Aaron Jencks, Krishna Badikela, Yulia Tsvetkov, Sachin Kumar"
+version: "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.emnlp-main.1838/"}
+identifiers: ["doi:10.18653/2026.emnlp-main.1838","acl:2026.emnlp-main.1838","arxiv:2608.25904"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"One Form to Transfer Them All: Pretraining Multilingual Language Models Beyond Native Orthography","url":"https://aclanthology.org/2026.emnlp-main.1838.pdf","locator":"§3–5、Figure 2、Tables 1–3"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-vocab-unktransfer","reason":"新文字体系の入力行を後から増やす方法と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 言語AとBに共通の単語があっても、文字列として共有できるか
+
+別の文字体系で似た発音の語を書けば、表記に基づくTokenizerは別々の行へ割り当てます。文字列をローマ字化すれば共有する部分語が生まれ得ます。IPAは発音を表しますが、ローマ字転写は表記を写す操作なので、二つは同じ規則ではありません。どちらも、異なる元表記が同じ列へ写る場合があります。
+
+<EvaluationMarks axes={["原綴り","共通表記へ変換","モデル入口"]} rows={[{"label":"架空の語A","cells":["甲・乙","ka・na","行 ka、行 na"]},{"label":"架空の語B","cells":["丙・丁","ka・mi",{"text":"先頭の行 ka を共有","focus":true}]},{"label":"別の語C","cells":["戊・己","ka・na","Aと同列。元の違いは文脈頼み"]}]} caption="特定言語の転写規則を再現したものではない。共有の利点と、区別を失う場合を同時に示す教育例。" />
+
+原論文では自己回帰モデルを8言語・4組の設定で、原綴り、IPA、ローマ字化という異なる入力で初めから訓練しました。さらに元の表記で育てたモデルを微調整の段階でだけローマ字へ切り替える対照を設けました。前者は初期から共有行に勾配が集まり、後者は学習済みの語彙と文脈の規則をもつところへ入力分布の変化を持ち込みます。
+
+## 何を固定して比べたか
+
+Table 2のsmall（467M）・既知8言語のXNLI macro F1は原綴り69.36、IPA 70.45、ローマ字化72.61でした。原綴りで事前学習し、ローマ字で微調整すると63.47。原論文は規模を709M、1.03Bへ変え、未見言語への転移も評価しました。表記が似ることは意味の一致を保証しません。言語の組、転写器、対象課題により有用な区別は変わるため、ローマ字化を施すだけでどの現行モデルでも向上すると扱うのは早計です。

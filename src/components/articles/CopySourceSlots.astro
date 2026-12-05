@@ -1,0 +1,6 @@
+<figure>
+  <div class="slots">{[['駅','.20'],['ミナ','.35'],['から','.10'],['ミナ','.35']].map(([s,w],i)=><div class:list={[{seen:s==='ミナ'}]}><small>位置{i+1}</small><strong>{s}</strong><span>{w}</span></div>)}</div>
+  <p>位置2と4が同じ出力語を指すので、コピー分布では「ミナ」へ 0.35＋0.35＝0.70。</p>
+  <figcaption>数値は元の単語列に対する教育用Attention。コピーは入力位置を選び、同じ表記に入った質量を合算します。</figcaption>
+</figure>
+<style>figure{margin:1.2rem 0}.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}.slots div{display:grid;gap:.22rem;text-align:center;border:1px solid var(--line,currentColor);padding:.45rem}.slots .seen{border:2px solid var(--accent,currentColor)}p,figcaption{margin:.5rem 0}</style>

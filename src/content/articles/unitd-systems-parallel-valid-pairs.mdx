@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-parallel-valid-pairs"
+kind: "technology"
+title: "位置ごとの候補集合を積にしても、文全体の制約にならない場合"
+description: "二文字の相関を必要とする規則で、許される値の和集合と許される組合せを区別する。"
+domains: ["systems","inference","tokenization"]
+aliases: ["joint validity","constrained mean-field sampling"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-diffautomata","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Constrained Decoding for Diffusion Language Models via Efficient Inference over Finite Automata","url":"https://arxiv.org/pdf/2607.07026","locator":"mean-field posterior with automaton constraints"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+二つの位置にはAかBを置けるが、異なる文字を続けることだけ許すとします。各位置単体の許可集合はどちらも`{A, B}`。各位置のマスクだけでは、不適格なAAとBBまで同時に残ります。
+
+<EvaluationMarks axes={["位置2=A","位置2=B"]} rows={[{"label":"位置1=A","cells":["不可",{"text":"AB（可）","focus":true}]},{"label":"位置1=B","cells":[{"text":"BA（可）","focus":true},"不可"]}]} caption="仮に両位置でAが0.9、Bが0.1なら、有効な質量はABの0.09＋BAの0.09＝0.18だけ。" />
+
+有効性に条件付けるとABとBAは半々です。一方、位置ごとに同じ最大値を採用すればAAになります。制約を保持したまま並列な値を選ぶには、片方の選択がもう片方の許される候補を変える依存を扱う必要があります。

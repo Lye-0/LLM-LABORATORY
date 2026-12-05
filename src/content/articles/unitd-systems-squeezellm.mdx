@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-squeezellm"
+kind: "paper"
+title: "SqueezeLLMで、数の誤差の大きさよりもモデルに響く誤差を減らす"
+description: "重みを非一様な代表値へ写し、一部を疎な高精度成分として保持する狙いを、感度の異なる二つの座標で読む。"
+domains: ["systems","inference","tokenization"]
+aliases: ["squeezellm","SqueezeLLM: Dense-and-Sparse Quantization"]
+year: 2023
+originalTitle: "SqueezeLLM: Dense-and-Sparse Quantization"
+authors: "Sehoon Kim, Coleman Hooper, Amir Gholami, Zhen Dong, Xiuyu Li, Sheng Shen, Michael W. Mahoney, Kurt Keutzer"
+version: "ICML 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/kim24f.html"}
+identifiers: ["arxiv:2306.07629"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SqueezeLLM: Dense-and-Sparse Quantization","url":"https://arxiv.org/pdf/2306.07629","locator":"sensitivity-based nonuniform quantization・dense and sparse representation"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:gptq","reason":"学習済み重みを量子化する従来手法と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 絶対誤差が同じなら、どの重みを粗くしても同じか
+
+推論の小バッチではGPUメモリから重みを読む帯域が律速になる場合があります。SqueezeLLMは保存量を減らす際に、重みの頻度だけでなく損失感度も考慮する非一様な量子化を行い、難しい少数の重みを別の疎な経路へ残します。
+
+<EvaluationMarks axes={["重みの誤差δ","教育用の曲率H","二次損失増分Hδ²/2"]} rows={[{"label":"座標A","cells":["0.1","2","0.01"]},{"label":"座標B","cells":["0.1","20",{"text":"0.10","focus":true}]}]} caption="局所二次近似で一次項を0と仮定。同じ誤差でも感度が10倍の座標では損失の推定増加も10倍。" />
+
+実際の代表値選択では多くの重みが同じコードブックを使うので、一つの重みごとの単独最適値を選べません。著者は低bitでの言語モデル精度と実GPUの推論速度を調べました。3bitという本体の値に加え、疎な値の添字・精度・コードブックも記憶量に含める必要があります。

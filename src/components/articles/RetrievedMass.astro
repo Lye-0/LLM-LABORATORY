@@ -1,0 +1,13 @@
+---
+const weights = [.6,.2,.15,.05];
+const rows = [
+  {title:'全件', keep:[0,1,2,3]}, {title:'検索①',keep:[0,2]}, {title:'検索②',keep:[1,2]}
+];
+---
+<figure>
+  {rows.map(row=><section><strong>{row.title}</strong><div class="strip">{weights.map((w,i)=><span class:list={[{included:row.keep.includes(i)}]} style={'flex-grow:'+w}>{'ABCD'[i]}</span>)}</div>
+    <small>残した質量 {row.keep.reduce((s,i)=>s+weights[i],0).toFixed(2)}</small>
+  </section>)}
+  <figcaption>全行で横幅は候補を絞る前の同じ確率。実線枠を足した割合が残った質量です。AだけがValue 10を運ぶので、検索②では再正規化してもAの寄与を取り戻せません。</figcaption>
+</figure>
+<style>section{margin:.4rem 0}.strip{display:flex;width:100%;max-width:36rem}.strip span{flex-basis:0;box-sizing:border-box;min-width:0;text-align:center;border:1px dashed var(--muted);font-size:.85rem}.strip .included{background:var(--surface);border:2px solid var(--accent);font-weight:bold}</style>

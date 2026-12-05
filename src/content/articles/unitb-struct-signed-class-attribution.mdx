@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-signed-class-attribution
+kind: technology
+title: 入力語の寄与が、選んだ分類ラベルで反転するところを計算する
+description: 分解ベクトルが同じでもクラスごとの読み出しとバイアスで解釈が変わる。
+domains: [interpretability, attention, foundations]
+aliases: ["class-specific attribution","classifier readout"]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:linear']
+related: [{"id":"paper:unitb-struct-decompx","reason":"分類Headまで分解を運ぶ仕組みへ"}]
+sources: [{"title":"原典で確かめる","url":"https://aclanthology.org/2023.acl-long.149/","locator":"classifier decomposition"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じTokenが、肯定にも否定にも同じだけ重要？
+
+分類器の直前で文のベクトルを二つの入力Tokenの寄与c₁=(2,1)、c₂=(−1,1)に分けたとします。肯定クラスの行を(1,0)、否定クラスを(0,1)、バイアスはいったん0とします。
+
+| 寄与 | 肯定Logit | 否定Logit | 肯定－否定 |
+|---|---:|---:|---:|
+|語1|2|1|＋1|
+|語2|−1|1|−2|
+|合計|1|2|−1|
+
+<Formula tex={String.raw`z_+-z_-=(w_+-w_-)^\top(c_1+c_2)+(b_+-b_-)`} />
+
+語2は絶対値の大きい一つの「重要度」を持つというより、ここでは否定側への差を2つくっています。モデルにクラスごとのバイアス差＋3を戻せば、合計の差は＋2になり、最終順位が変わります。入力ごとに帰属させる部分と固定のバイアスを明確に分けると、数値を再構成できます。
+
+これは最後の線形層に対する計算です。語そのものを削って文章を再入力すると、前のEncoderの全位置でc₁,c₂の分解も変わります。単語の削除、直前ベクトルの操作、最終行への投影は三つの異なる質問です。

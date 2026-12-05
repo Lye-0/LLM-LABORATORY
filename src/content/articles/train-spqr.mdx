@@ -1,0 +1,41 @@
+---
+uid: "paper:train-spqr"
+kind: "paper"
+title: "SpQRは量子化で壊れやすい少数の重みをどう残すか"
+description: "密な低ビット本体と、位置を記録した高精度の例外を合わせる。"
+domains: ["compression","inference"]
+aliases: ["spqr"]
+year: 2023
+originalTitle: "SpQR: A Sparse-Quantized Representation for Near-Lossless LLM Weight Compression"
+authors: "Tim Dettmers, Ruslan Svirschevski, Vage Egiazarian, Denis Kuznedelev, Elias Frantar, Saleh Ashkboos, Alexander Borzunov, Torsten Hoefler, Dan Alistarh"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2306.03078"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:quantization"]
+related: [{"id":"paper:gptq","reason":"出力誤差を使う量子化と共通点を探す"}]
+sources: [{"title":"SpQR: A Sparse-Quantized Representation for Near-Lossless LLM Weight Compression","url":"https://arxiv.org/pdf/2306.03078v1","locator":"§3 圧縮形式、§4 perplexityとGPU測定"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+import SpqrPackedWeights from "../../components/articles/SpqrPackedWeights.astro";
+
+## 全部を同じ精度にすると困る重み
+
+4個の重みを4個の格子点へ丸めたとき、3個の出力誤差は小さいのに1個の誤差だけが支配的だとします。全体のビット幅を上げる方法ではその3個の保存量まで増えます。SpQRは較正データを使い、丸めたときの出力への影響が特に大きい重みを見つけ、高精度で別に格納します。外れ値は重みの絶対値の大小だけでは決まりません。
+
+## 例外の位置情報にも費用がかかる
+
+<SpqrPackedWeights />
+
+原典の保存例では256個を16個ずつのグループに分けます。3-bitコード本体が256×3＝768 bit。グループごとのscaleとzero pointが各3 bitなら16×2×3＝96 bit。さらに二段目の統計が4×16＝64 bitです。合計928 bit、例外を足す前の平均は3.625 bit/重み。小さいコードの幅と、モデルの実効ビット数が違う理由がここにあります。
+
+教育例で256個の重みを3-bitの本体に収めると768 bit。例外が2個あり、各々の位置を8 bit、高精度値を16 bitで別に持つ単純な形式なら合計816 bit、平均3.1875 bitです。実形式ではさらにグループの尺度・オフセットなどが必要で、これら自体もまとめて量子化します。
+
+<CalculationPath steps={[{"label":"較正","value":"丸め誤差の影響から例外を特定"},{"label":"保存","value":"グループ量子化値＋例外の位置と高精度値"},{"label":"推論","value":"密な積に例外の寄与を取り込む"}]} caption="例外率とメタデータの両方が実際の容量を決める。" />
+
+GPU向けの原論文実装は、例外の位置にも量子化コードを置き、別領域へ保存する高精度成分でその寄与を補償します。教育例である重みの復元コードが0.5、元の値が0.8、対応する入力が2なら、密な積から1.0、疎な補正から(0.8−0.5)×2＝0.6が加わり、その位置の出力は1.6です。元の0.8をそのまま重ねて加算すれば、その位置を二重に数えてしまいます。
+
+## 何を「ほぼ損失なし」としたか
+
+著者はLLaMA・Falconでperplexityの相対増加が1%未満になる設定を報告し、33Bモデルを24 GBの単一GPUで動作させました。これは圧縮前後で全回答が一致するという意味ではありません。例外を細かく拾うほど精度は保ちやすい一方、疎な位置の読み出しと専用実装の負担が増えます。

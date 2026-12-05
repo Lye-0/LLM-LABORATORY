@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-mbr"
+kind: "paper"
+title: "MBR復号は、最も出やすい訳と何を違う基準で選ぶか"
+description: "候補集合と仮の参照訳集合を分け、期待効用が高い訳を小さい行列で選ぶ。"
+domains: ["reasoning","evaluation"]
+aliases: ["mbr","Sampling-Based Approximations to Minimum Bayes Risk Decoding for Neural Machine Translation"]
+year: 2021
+originalTitle: "Sampling-Based Approximations to Minimum Bayes Risk Decoding for Neural Machine Translation"
+authors: "Bryan Eikema, Wilker Aziz"
+version: "arXiv v2を参照。EMNLP 2022掲載。初回投稿年で分類"
+identifiers: ["arxiv:2108.04718"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.emnlp-main.754/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-testscale","reason":"複数候補から提出解を選ぶ費用を比べる"}]
+sources: [{"title":"Sampling-Based Approximations to Minimum Bayes Risk Decoding for Neural Machine Translation","url":"https://arxiv.org/pdf/2108.04718v2","locator":"§2–4、decision space / Monte Carlo estimates / coarse-to-fine MBR"},{"title":"EMNLP 2022 掲載記録","url":"https://aclanthology.org/2022.emnlp-main.754/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一番確率の高い訳と、よい訳全体に似た訳は一致するか？
+
+モデルは同じ原文に多数の妥当な訳を出せます。MAPは確率が最大の**一つの列**を選びます。MBRは候補ごとに、「モデル分布から他の妥当な訳を引いたとき、評価したい効用が平均して高いか」を比べます。本物のテスト参照訳は予測時に使えず、モデルからのサンプルを疑似参照として使います。
+
+<Matrix corner="候補＼等重みの疑似参照" columns={["r₁","r₂","r₃","平均効用"]} rows={["候補A","候補B"]} cells={[["1","0.2","0.3","0.50"],["0.7","0.6","0.8","0.70"]]} emphasis={[[0],[3]]} caption="教育例。r₁と完全一致のAより、3参照で安定したBを選ぶ。表のセルはモデル確率でなく、候補と疑似参照の効用。" />
+
+N候補・M参照をそのまま総当たりすれば効用評価はN×M回。原論文は候補を考えるdecision spaceと、期待効用を推定するサンプル集合を切り分け、粗い推定で候補を絞ってから精密に評価する方法も調べました。両集合が必ず同じである必要はありません。
+
+著者は英語とドイツ語・ルーマニア語・ネパール語の翻訳方向で、参照サンプル数・候補の作り方・計算量を比較しました。近い訳が多いという効用が固有名詞や否定の誤りを見逃せば、MBRもそれを選び得ます。正解を先に知るoracleや、人による評価と同一ではありません。

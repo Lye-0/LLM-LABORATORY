@@ -1,0 +1,28 @@
+---
+uid: "technology:repetition-penalty"
+kind: "technology"
+title: "反復ペナルティは正負のLogitsにどう作用する？"
+description: "既出Tokenだけを減点してから確率へ戻し、生成の履歴と禁止の違いを理解する。"
+domains: ["inference"]
+status: "published"
+aliases: ["repetition penalty"]
+prerequisites: ["lesson:sampling"]
+related: [{"id":"recipe:top-p","reason":"候補の切捨てとの組み合わせを読む"}]
+sources: [{"title":"Transformers — Generation strategies and settings","url":"https://huggingface.co/docs/transformers/main_classes/text_generation","locator":"beam、長さ補正、繰り返し抑制"}]
+---
+
+## 同じ語を繰り返す傾向を弱める
+
+生成時のLogits加工はモデルの重みを更新せず、次に抽選する候補を調整します。代表的なrepetition penaltyでは、既出IDに対応する正のスコアを係数で割り、負のスコアには係数を掛けます。係数を1より大きくすると、どちらも選ばれにくい向きへ動きます。
+
+| 係数2の例 | 元のスコア | 加工後 |
+|---|---:|---:|
+| 既出A | 4 | 2 |
+| 既出B | −1 | −2 |
+| 未出C | 3 | 3 |
+
+加工前はAが一位、加工後はCが一位です。負の値も2で割ると−0.5に上がってしまうため符号で処理を分けます。この規則では同じIDが履歴に何回あっても、1ステップで出現回数ぶん繰り返し掛けるわけではありません。
+
+## 固有名詞まで変わったら？
+
+繰り返すべき人名や記号も同じIDであれば減点されます。decoder-only生成では入力Promptも既出列に含まれる設定があるので、対象範囲を記録します。完全禁止するn-gram制約や、上位何件かだけを残すTop-kとは違い、加工後も元の候補を選ぶ余地があります。比較では同じ接頭辞の加工前後のスコアと、最終文章の両方を確認します。

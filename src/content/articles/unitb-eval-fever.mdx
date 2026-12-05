@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-fever"
+kind: "paper"
+title: "FEVERで真偽ラベルと、それを支える文の組を同時に採点する"
+description: "支持・反証・情報不足に加えて、正しい結論をどの証拠から出したかを追う。"
+domains: ["evaluation","data"]
+aliases: ["fever","FEVER: a Large-scale Dataset for Fact Extraction and VERification"]
+year: 2018
+originalTitle: "FEVER: a Large-scale Dataset for Fact Extraction and VERification"
+authors: "James Thorne, Andreas Vlachos, Christos Christodoulopoulos, Arpit Mittal"
+version: "Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers) 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/N18-1074/"}
+identifiers: ["doi:10.18653/v1/N18-1074","acl:N18-1074"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FEVER: a Large-scale Dataset for Fact Extraction and VERification","url":"https://aclanthology.org/N18-1074.pdf","locator":"§3–5、evidence sets、retrieval・verification、FEVER score"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-m2tabfact","reason":"文章とグラフの証拠を組み合わせる場合へ進む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正しい「支持」を返しても、その根拠は合っているか
+
+架空の主張「白い塔の設計者は北町生まれ」を検査します。資料Aには「白い塔はルイが設計」、資料Bには「ルイは北町生まれ」とあります。二文を合わせて初めて主張を支持できます。別の記事Cに「北町で塔が人気」とあるだけでは、同じ語が出ても足りません。
+
+<EvaluationMarks axes={["予測ラベル","提出した文","何が足りないか"]} rows={[{"label":"システム1","cells":["支持","Aだけ","設計者の出生地"]},{"label":"システム2","cells":["支持","AとB",{"text":"根拠集合がそろう","focus":true}]},{"label":"システム3","cells":["支持","Cだけ","人物と出身地の結び付き"]}]} caption="複数の有効な根拠集合が登録されていれば、どれか一つの完全な集合を提出できればよい。" />
+
+FEVERではWikipedia由来の主張を支持・反証・情報不足へ分類します。情報不足は「反対の事実が実証された」とは別で、証拠集合の要件も支持・反証とは異なります。モデルは関連ページを取り、文を選び、ラベルを決めます。答えを決める部分と資料を取りに行く部分は別の誤りを起こせます。
+
+原典の185,445件に対し、著者のパイプラインの証拠も要求する指標は31.87%、証拠を無視したラベル精度は50.91%。差は19.04ポイントです。これは証拠文の再現率そのものではなく、通常はラベルと証拠の両方を満たす問いの割合であることが差に表れています。

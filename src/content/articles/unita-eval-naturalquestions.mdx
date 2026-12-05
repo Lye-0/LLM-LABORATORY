@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-naturalquestions"
+kind: "paper"
+title: "Natural Questionsで記事の段落と短い回答を別々に選ぶ"
+description: "自然な検索質問に対する長い根拠・短い答え・無回答を区別し、複数人の注釈で評価する理由をたどる。"
+domains: ["evaluation","data"]
+aliases: ["naturalquestions","Natural Questions: A Benchmark for Question Answering Research"]
+year: 2019
+originalTitle: "Natural Questions: A Benchmark for Question Answering Research"
+authors: "Tom Kwiatkowski, Jennimaria Palomaki, Olivia Redfield, Michael Collins, Ankur Parikh, Chris Alberti, Danielle Epstein, Illia Polosukhin, Jacob Devlin, Kenton Lee, Kristina Toutanova, Llion Jones, Matthew Kelcey, Ming-Wei Chang, Andrew M. Dai, Jakob Uszkoreit, Quoc Le, Slav Petrov"
+version: "Transactions of the Association for Computational Linguistics 2019 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/Q19-1026/"}
+identifiers: ["doi:10.1162/tacl_a_00276","acl:Q19-1026"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Natural Questions: A Benchmark for Question Answering Research","url":"https://aclanthology.org/Q19-1026.pdf","locator":"§2–6、Table 3、Google検索の質問・long/short answer・複数注釈者"}]
+prerequisites: []
+related: [{"id": "paper:unita-eval-tydiqa", "reason": "言語を広げた自然な問いと段落選択を見る"}, {"id": "technology:unita-eval-passage-span-factorization", "reason": "長い根拠を取り違えた割合と区間の読み違いを分ける"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「どこを読めば分かるか」と「一言で何か」を分ける
+
+利用者が「駅前ホールの開館はいつ」と検索したとします。Wikipedia記事全体を渡されたモデルには、建物の沿革の段落を見つける仕事と、その段落から日付を取り出す仕事があります。Natural Questionsは実際の検索クエリを起点に記事を割り当て、人が十分な答えの有無を判定したデータセットです。
+
+<EvaluationMarks axes={["段落1 構造","段落2 沿革","段落3 交通"]} rows={[{"label":"長い回答","cells":["—",{"text":"「1998年に開館し…」を含む段落","focus":true},"—"]},{"label":"短い回答","cells":["—",{"text":"「1998年」","focus":true},"—"]},{"label":"記事に記載がない別の問い","cells":["該当なし","該当なし","該当なし"]}]} caption="同じ問いの二段の教師情報。短答があれば常に数語とは限らず、Yes/Noを返す形式も扱う。" />
+
+## 片方だけ正しい場合をどう読む？
+
+教育例でモデルAが沿革の段落を正しく選び、その後に出る改装年「2010年」を返したなら、長い回答は正しく短い回答は誤りです。モデルBが無関係な段落から数字を見つけたなら、文字列だけがたまたま一致する可能性があります。モデル内部で独立に二つの予測を実装することと、二つの評価対象を設定することは別です。
+
+## 実際に人が同じ記事を読んでも意見は割れる
+
+著者は訓練307,373件を各1注釈、開発7,830件とテスト7,842件を各5注釈で収集しました。質問の意図や段落が答えを含むかで人が異なる判断をするため、複数人の判断とモデルを比較できる設計です。原典では長答と短答の適合率・再現率を別に報告します。評価は指定記事内で答える範囲です。ウェブ全体から最初の一ページを探す能力を同時に測る設定とは区別します。

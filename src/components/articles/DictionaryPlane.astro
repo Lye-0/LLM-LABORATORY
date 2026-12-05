@@ -1,0 +1,46 @@
+<figure>
+  <svg
+    viewBox="0 0 320 182"
+    role="img"
+    aria-label="二つの単位軸に沿って進む場合と、対角方向を√2倍する場合の終点が同じ (1,1) になる。"
+  >
+    <g fill="none" stroke="currentColor" opacity=".45">
+      <path d="M45 145H280 M64 167V15" />
+    </g>
+    <g fill="none" stroke="var(--accent)" stroke-width="3">
+      <path d="M64 145H174V35" stroke-dasharray="6 3" />
+      <path d="m168 44 6 -9 6 9" />
+    </g>
+    <g fill="none" stroke="var(--teal)" stroke-width="3">
+      <path d="M64 145L174 35m-11 3 11 -3 -3 11" />
+    </g>
+    <g fill="currentColor" font-size="13">
+      <text x="44" y="163">
+        0
+      </text>
+      <text x="106" y="165">
+        横 1
+      </text>
+      <text x="184" y="92">
+        縦 1
+      </text>
+      <text x="192" y="36">
+        x = (1,1)
+      </text>
+      <text x="53" y="81">
+        対角 × √2
+      </text>
+    </g>
+  </svg>
+  <figcaption>
+    破線は2本の辞書ベクトルを足す経路、実線は対角の単位ベクトルを伸ばす経路です。同じ点への復元でも係数と疎性が違います。
+  </figcaption>
+</figure>
+<style>
+  svg {
+    display: block;
+    max-width: 24rem;
+    width: 100%;
+    margin: auto;
+  }
+</style>

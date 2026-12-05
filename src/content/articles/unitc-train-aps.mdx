@@ -1,0 +1,40 @@
+---
+uid: "paper:unitc-train-aps"
+kind: "paper"
+title: "適合予測は、簡単な入力には一つ、難しい入力には複数の候補をどう返すか"
+description: "入力によって変わる確率順位をスコアにし、保留した正解ラベルで境界を校正する。"
+domains: ["evaluation","foundations"]
+aliases: ["aps","Classification with Valid and Adaptive Coverage"]
+year: 2020
+originalTitle: "Classification with Valid and Adaptive Coverage"
+authors: "Yaniv Romano, Matteo Sesia, Emmanuel J. Candès"
+version: "arXiv v1を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2006.02544"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2020/hash/244edd7e85dc81602b7615cd705545f5-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"technology:confidence-calibration","reason":"単一予測の確信度の校正との違い"}]
+sources: [{"title":"Classification with Valid and Adaptive Coverage","url":"https://arxiv.org/pdf/2006.02544v1","locator":"§2–4、generalized inverse quantile、split conformalとCV+"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.neurips.cc/paper/2020/hash/244edd7e85dc81602b7615cd705545f5-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Wheel from '../../components/articles/CumulativeLabelWheel.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## どの例にも上位3ラベルを返せば十分か
+
+モデルが一つのクラスに90%を置く場合と、五つのクラスに20%ずつ置く場合があります。固定個数の候補では、簡単な入力には余分な候補を、難しい入力には少なすぎる候補を返すかもしれません。著者は各例のクラスを予測確率順に並べ、正解クラスに達するまでにどれだけ確率質量を積み上げたかを校正用スコアにします。
+
+<Wheel />
+
+## 正解ラベルが分かる校正用の例と、これから予測する例
+
+図の確率で正解がBなら、Bの手前の質量は0.50、Bまで含めると0.75です。原論文のランダム化スコアは、正解の幅の中の位置も一様乱数で選びます。たとえばBの幅の40%の位置ならスコア0.50+0.4×0.25=0.60。これはBそのものの確率0.25とは違う量です。
+
+モデルとは別に確保したn個の校正例でスコアを計算し、求める周辺被覆率に合う順位の値を境界とします。新しい入力では各ラベルを正解と仮定して同じスコアを調べ、境界に入るラベルを集合として返します。境界は固定でも、同じ累積量へ達するまでに必要な候補数は入力ごとに違います。交換可能な校正点とテスト点に対して全体で正解を含む頻度を制御できることが、単なる「確率を90%まで足す」との違いです。
+
+## 全体で90%と、どの入力でも90%は同じか
+
+原論文はsplit、cross-validation+、jackknife+を扱い、α=0.1の条件でMNIST等の実データを含む比較を行いました。全体の被覆率に加えて、部分集団での被覆や集合の大きさを評価しています。難しい少数群だけで外している場合、周辺被覆率90%でもその群の被覆率は低くなり得ます。既知の正解が一つの分類問題での保証を、長文のすべての主張が同時に正しい保証へ置き換えることもできません。

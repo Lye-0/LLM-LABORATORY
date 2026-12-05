@@ -1,0 +1,47 @@
+---
+uid: paper:unita-struct-svcca
+kind: paper
+title: SVCCAは異なるニューロンの組み合わせをどう照合するか
+description: 二つの混ざった表現から共通の変動を取り出し、SVDで残す方向とCCAで合わせる方向を区別する。
+domains: [interpretability, representations, foundations]
+aliases: ["SVCCA"]
+year: 2017
+originalTitle: "SVCCA: Singular Vector Canonical Correlation Analysis for Deep Learning Dynamics and Interpretability"
+authors: "Maithra Raghu, Justin Gilmer, Jason Yosinski, Jascha Sohl-Dickstein"
+identifiers: ["arxiv:1706.05806"]
+version: "NeurIPS 2017掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2017/hash/dc6a7e655d7e5840e66733e9ee67cc69-Abstract.html"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'lesson:tensor']
+related: [{"id":"paper:unita-struct-cka","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://proceedings.neurips.cc/paper_files/paper/2017/file/dc6a7e655d7e5840e66733e9ee67cc69-Paper.pdf","locator":"§2、Fig. 1–4、学習チェックポイントと層凍結実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import CanonicalMix from '../../components/articles/CanonicalMix.astro';
+
+## ニューロン単位で比べて見落とすもの
+
+同じ画像を見せた二層が、一方は「明るさ」と「輪郭」を別々の成分で表し、他方は二つの和と差で表すとします。成分番号同士を照合すると異なって見えても、一方の座標を混ぜ直せばもう一方を読めます。SVCCAはサンプル全体の変動を用い、二層の線形結合のうち最も相関が高い組を探します。
+
+<CanonicalMix />
+
+| 観測例 | 層Xの成分 a,b | 層Yの成分 c＝a＋b, d＝a−b | (c＋d)/2 |
+|---|---|---|---:|
+| 1 | (1,1) | (2,0) | 1 |
+| 2 | (1,−1) | (0,2) | 1 |
+| 3 | (−1,1) | (0,−2) | −1 |
+| 4 | (−1,−1) | (−2,0) | −1 |
+
+右端はaを完全に再現するので相関1。bも(c−d)/2で再現できます。ここで係数は全観測に共通です。CCAは最初の相関だけを最大化せず、既に得た変量と無相関な次の組も順に取り出します。
+
+<Formula tex={String.raw`\rho_1=\max_{u,v}\mathrm{corr}(Xu,Yv),\qquad \bar\rho=k^{-1}\sum_{j=1}^k\rho_j`} />
+
+## なぜ最初にSVDを使う？
+
+本番の層にはほぼ動かない座標やノイズもあります。二層を**別々に**中心化して特異値分解し、主要な変動を残してからCCAへ渡します。この前処理がSVの部分です。SVDが各層単独で大きな方向を選び、CCAが二層に共通する方向を探すので目的が違います。共通でも分散がごく小さい方向は最初の段階で落ち得ます。保持閾値と、同じ入力例が同じ順に並ぶかを記録する理由です。
+
+## 学習の途中を見ると何が分かる？
+
+著者はCIFARの畳み込みネットや残差ネットで、学習中の各層と学習終了時の対応層を同じ入力で比較しました。入力側が上層より早く最終表現と似る傾向を観測し、下層から順に凍結する訓練も調べました。これは類似度がそのモデルで変化を測れた実験です。低分散だが重要な区別を捨てていてもスコアは高くなるので、似ているという測定だけで別タスクの層を凍結して安全とは結論できません。

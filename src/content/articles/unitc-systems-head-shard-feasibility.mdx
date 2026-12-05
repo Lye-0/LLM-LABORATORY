@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-head-shard-feasibility"
+kind: "technology"
+title: "AttentionのHeadを均等に分担できる台数を調べる"
+description: "系列×Headの所有権の交換で、Query head数とKV head数が異なるときの割り切れ方を読み分ける。"
+domains: ["systems","optimization"]
+aliases: ["Ulysses head divisibility","all-to-all shape"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-ulysses","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models","url":"https://arxiv.org/pdf/2309.14509","locator":"Attention前後のall-to-all"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+GPUが全位置に対する頭の部分集合を各々担当する単純な設計を考えます。Queryが8頭、KVが2頭なら、Queryが割り切れる台数がそのままKVも均等に割れる台数とは限りません。
+
+<EvaluationMarks axes={["GPU数","一台あたりQ頭","一台あたり独立KV頭"]} rows={[{"label":"2台","cells":["2","4",{"text":"1","focus":true}]},{"label":"4台","cells":["4","2",{"text":"0.5となり、頭単位の等分は不可","focus":true}]}]} caption="4台でもKVの複製や異なる並列設計を加えることはできる。その場合は保存量と通信を再計算する。" />
+
+Head次元をさらに分ける方式では内積の部分和を集める通信も必要です。最終的に出したいShapeは同じでも、どのTensorを複製するか、どの軸の和を装置間で取るかで費用が変わります。設定の可否は単に隠れ幅が台数で割れることだけでは決まりません。

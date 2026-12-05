@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-cosine-skip-blindspot
+kind: technology
+title: ブロックの入出力の向きが似ていても、重要な差はどこに残る？
+description: cosineの平均、残差ノルム、最終の語彙方向の感度を同じ二成分で比較する。
+domains: [compression, architectures]
+aliases: ["cosine similarity block pruning","block influence blind spot"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-shortgpt-block-influence","reason":"Block Influenceの使い方と評価へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2403.03853","locator":"Block Influence"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 1に近いcosine similarityは、どの出力にも安全か
+
+元状態x=(100,0)、枝を加えた出口y=(100,1)なら、cos(x,y)=100/√10001≈.99995。一見ほとんど変わっていません。しかし次の分類行が(0,5)なら、選ぶ出力Logitは0から5へ動きます。
+
+<Formula tex={String.raw`1-\cos(x,y)\approx .00005,\quad u^\top(y-x)=5\quad (u=(0,5))`} />
+
+方向の角度と、次の読み出しに沿った差は別です。逆に大きく動いた方向が後の投影の零空間なら、その読み出しのLogitは変わりません。全Tokenの平均を取ると、質問の末尾など一部の重要位置の差が埋もれる場合もあります。
+
+校正上の類似度は候補を絞る手掛かりとして使い、除去したモデルで同じ入力のLogit差と対象課題の成績を測ります。残差が続くモデルでは別層が補う可能性もあるので、一層の角度だけで最終効果を確定できません。

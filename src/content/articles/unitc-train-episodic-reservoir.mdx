@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-episodic-reservoir"
+kind: "technology"
+title: "容量Kのメモリで、ずっと前の例にも同じ保存確率を与える"
+description: "3件目と4件目が流入したときの残存確率を掛け、バッファ内の抽選とストリームでの抽選を区別する。"
+domains: ["optimization","representations"]
+aliases: ["reservoir sampling","replay buffer"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-der","reason":"ロジットも添えて保存する例"},{"id":"paper:unitc-train-tinyreplay","reason":"クラス別枠との比較"}]
+sources: [{"title":"Dark Experience for General Continual Learning","url":"https://arxiv.org/pdf/2004.07211","locator":"§3、reservoir samplingによるバッファ更新"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 最新の例だけ入れていると、序盤の課題がまるごと消える
+
+データを一回ずつ順に見て、保存できるのはK件だけ。過去の例を新しい例と同じ確率で残すには、t件目を必ず入れることも、一定確率で入れ続けることも適切ではありません。最初のK件を入れ、それ以降のt件目ではK/tの確率で採用し、採用した場合は既存のK枠から一つを一様に選んで置換します。
+
+<Matrix corner="K=2" rows={["1件目の古い例","3件目に来た例","4件目に来た例"]} columns={["3件目を見た直後","4件目のあとも残る確率"]} cells={[["1−(2/3)(1/2)=2/3","(2/3)(3/4)=1/2"],["2/3","(2/3)(3/4)=1/2"],["未到着","2/4=1/2"]]} emphasis={[[1],[1],[1]]} caption="4件目で既存の特定枠が追い出される確率は(2/4)×(1/2)=1/4。2件目の確率は1件目と同じ。" />
+
+各出現が最終的にK/tの確率で残ることと、ラベル別の例数が常に同じことは別です。80件中の少数クラスの出現が1件なら、K=2のバッファにそれが残る確率は2/80。更新するたびにメモリから一件を等確率で再生しても、メモリにないクラスは再提示できません。
+
+抽選の単位は一つの出現です。同じデータがストリームに何回も来れば、その内容がバッファに含まれる機会も増えます。クラスごとの保持を優先したい場合はクラス別枠との比較が必要で、全出現に等確率という利点とはトレードオフになります。

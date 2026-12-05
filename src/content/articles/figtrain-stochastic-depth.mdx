@@ -1,0 +1,43 @@
+---
+uid: "paper:figtrain-stochastic-depth"
+kind: "paper"
+title: "Stochastic Depthでは、残差枝を休ませた層を何が通るか"
+description: "学習時のベルヌーイ選択と推論時の生存確率を分け、深さが確率変数になる意味を追う。"
+domains: ["optimization","architectures"]
+aliases: ["stochastic-depth","Deep Networks with Stochastic Depth"]
+year: 2016
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://link.springer.com/chapter/10.1007/978-3-319-46493-0_39"}
+originalTitle: "Deep Networks with Stochastic Depth"
+authors: "Gao Huang, Yu Sun, Zhuang Liu, Daniel Sedra, Kilian Q. Weinberger"
+version: "arXiv v3。ECCV 2016掲載、初投稿年で分類"
+identifiers: ["arxiv:1603.09382"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:linear"]
+related: [{"id":"paper:figtrain-layerdrop","reason":"学習後にも浅いサブネットを使う目的との違いを比べる"}]
+sources: [{"title":"Deep Networks with Stochastic Depth","url":"https://arxiv.org/pdf/1603.09382v3","locator":"§3–4、生存確率とテスト時の補正、Fig. 4–5"}]
+---
+
+
+import ResidualSurvivalRows from '../../components/articles/ResidualSurvivalRows.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 1,000層の候補を毎回全部計算する必要がある？
+
+残差ブロックは入力をそのまま運ぶ経路と、学習した変化量を加える枝を持ちます。著者は、訓練の各ミニバッチで残差枝をブロック単位に抽選し、多くの異なる深さの経路を学習させました。捨てた枝で0にするのは**足すはずの変化量**。入力全体を消すと以後の計算まで途切れます。
+
+<ResidualSurvivalRows />
+
+## 枝を休ませたときの値と勾配
+
+説明用に入出力幅を同じにします。以下のh′は残差を足した直後の値です。原論文のブロックではこの後にReLUがあり、今回の正の値はそのまま通ります。入力h=3、残差変換F(h)=2、生存確率p=0.75なら、生きた回の出力は5、休んだ回は3です。休んでも恒等経路から前の層へ勾配を返せます。
+
+<Formula tex={String.raw`h'=h+bF(h),\quad b\sim{\rm Bernoulli}(p),\qquad \mathbb E_b[h'\mid h]=3+0.75\times2=4.5`} />
+
+原論文のテスト時は全ブロックを使い、残差項を生存確率で重み付けします。これは**一つの加算に入る値**を揃える計算です。全層の非線形変換を通した予測まで、すべての抽選結果の平均に厳密に一致するとはいえません。実装によっては訓練時の枝を1/p倍して推論時をそのままにするため、どちらで補正するかも確かめます。
+
+## 浅い層と深い層のどちらを残しやすくする？
+
+著者は生存確率を浅い側から深い側へ直線的に下げる設定を調べました。L個の残差枝について、評価される個数の期待値は各pの和です。例えば4枝のpを(1,0.9,0.8,0.7)とすると3.4枝。すべての場合に3.4枝が動くのではなく、多数のミニバッチにわたる平均です。恒等スキップを前提とするため、入出力の幅を変えるブロックには形を合わせる経路が要ります。
+
+著者のCIFAR-10実験では1,202層のResNetを確率的深さで訓練した構成でテスト誤り4.91%でした。これは推論でも枝を同じ確率で無効化したときの成績ではありません。言語モデルの推論を短縮したいなら、どの層を推論時に使うかを決めたサブネットで品質と速度を改めて測る必要があります。

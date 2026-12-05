@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-eos-extendability"
+kind: "technology"
+title: "「まだ続けられる」と「ここでEOSを出してよい」を分ける"
+description: "文法に適した接頭辞の集合と完了可能な状態の部分集合を、短い出力リストから構成する。"
+domains: ["systems","inference","tokenization"]
+aliases: ["EOS acceptance","valid prefix"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-outlines","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Efficient Guided Generation for Large Language Models","url":"https://arxiv.org/pdf/2307.09702","locator":"finite-state transitionsと次Tokenの許可"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+有効な全文がXYとXYZの二つだけとします。XYはすでに有効で、さらに続きを出しても有効になり得ます。一方、Xは有効な全文の先頭ですが、ここで停止すると不完全です。
+
+<EvaluationMarks axes={["有効な全文まで延長できる？","EOSを許せる？","許す次の記号"]} rows={[{"label":"X","cells":["はい","いいえ","Y"]},{"label":"XY","cells":["はい",{"text":"はい","focus":true},"EOS または Z"]},{"label":"XYZ","cells":["はい","はい","EOS"]},{"label":"XZ","cells":["いいえ","いいえ","なし"]}]} caption="XYで強制終了すれば有効性は守れてもXYZを失い、XでEOSを許せば不完全な文が混入する。" />
+
+実装では「まだ失敗していない」という一つの真偽値だけでは足りません。受理状態と、その先に到達可能な状態を分け、EOSのIDは通常の文字Tokenとは別の終了として照合します。最大生成長に達した場合に、中途半端な接頭辞を完了済みと扱わない評価も必要です。

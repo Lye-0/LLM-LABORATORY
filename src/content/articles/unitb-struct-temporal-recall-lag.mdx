@@ -1,0 +1,34 @@
+---
+uid: paper:unitb-struct-temporal-recall-lag
+kind: paper
+title: 並びを見せてもう一度一語を置くと、次の項目が思い出されるか
+description: 語の意味と提示順を分け、反復位置からのずれごとに次語の確率を集計する。
+domains: [interpretability, attention, representations]
+aliases: ["temporal-recall-lag"]
+year: 2026
+originalTitle: "Temporal Dependencies in In-Context Learning: The Role of Induction Heads"
+authors: "Anooshka Bajaj, Deven Mahesh Mistry, Sahaj Singh Maini, Yash Aggarwal, Billy Dickson, Zoran Tiganj"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2604.01094v1"}
+identifiers: ['arxiv:2604.01094']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-induction-heads","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"Temporal Dependencies in In-Context Learning: The Role of Induction Heads","url":"https://arxiv.org/pdf/2604.01094v1","locator":"free recall、lag conditional probability、matched head ablations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「月・木・川・石」の後に「木」を提示する
+
+自由な順で項目を再生できる課題でも、モデルが「木」の次にかつて並んだ「川」を優先する場合があります。元の位置を0から数えると木は1、川は2なので、取り出す位置の差は＋1。最初の「木」への注目とは区別します。出力で＋1を優先する傾向と、過去を読むAttentionの行をそれぞれ観察します。
+
+| 元のリスト中の候補 | 月 | 木 | 川 | 石 |
+|---|---:|---:|---:|---:|
+| 木からのずれ | −1 | 0 | ＋1 | ＋2 |
+| 教育用の次語確率 | .06 | .08 | .32 | .09 |
+
+掲載例ではリスト外にも.45あります。リスト内の選択だけに条件付ければ、川の割合は.32/.55≒.582。全語彙での確率.32と条件付きの割合を混同すると、同じモデルの効果が異なって見えます。
+
+著者は複数の公開モデルで、反復語の直後に位置した項目への偏りを測りました。induction scoreの高いHeadを除去すると＋1の偏りが弱まり、ランダムに選んだHeadの除去では同程度に減りませんでした。少数例で順に再生する課題でも成績を比較しています。人間の記憶の実験に着想を得た手順ですが、モデル内のHead除去の結果から、人の記憶に同じ部品があるとは言えません。

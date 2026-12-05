@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-reduction-vs-spatial-axis"
+kind: "technology"
+title: "ループを二つに割ったとき、並べるか、足すかを添字から決める"
+description: "同じ2分割でも出力軸と縮約軸で再構成の方法が違うことを一つの行列で確認する。"
+domains: ["systems","optimization"]
+aliases: ["spatial iteration","reduction axis"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-tensorcomp","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Tensor Comprehensions: Framework-Agnostic High-Performance Machine Learning Abstractions","url":"https://arxiv.org/pdf/1802.04730","locator":"添字による定義と縮約"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+Aの一行(1,2)とBの二列(3,4)、(5,6)の積を計算します。列ごとに作業を分けた二人は、異なる出力位置の値を返します。内積の成分kごとに分けた二人は、各出力の部分和を返します。
+
+<EvaluationMarks axes={["最初の担当が返す","次の担当が返す","正しい後処理"]} rows={[{"label":"出力列で分割","cells":["11","17",{"text":"並べて(11,17)","focus":true}]},{"label":"縮約軸で分割","cells":["(3,5)","(8,12)",{"text":"足して(11,17)","focus":true}]}]} caption="小さな行列積でも、要素数が合うことだけでは正しい再構成にならない。" />
+
+同じ話はGPU間の分散だけでなく、一つのthread block内のスレッド間でも発生します。ワーカー間で足し合わせる順序が変わると、浮動小数点では小さな差が出ることがあります。期待される数学的な縮約と、検証で許す数値誤差をそれぞれ明示します。

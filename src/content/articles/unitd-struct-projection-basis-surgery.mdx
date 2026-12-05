@@ -1,0 +1,26 @@
+---
+uid: technology:unitd-struct-projection-basis-surgery
+kind: technology
+title: 残差の座標を回したまま隣接する重みを直さないと何が壊れる？
+description: 入力と出力の基底に合わせて行列を変換し、次元を削る前後で何を保存できるかを見る。
+domains: [compression, architectures]
+aliases: ["basis rotation pruning","orthogonal invariance"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-slicegpt-rotation","reason":"計算を保つ回転とPCAによる圧縮へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2401.15024","locator":"computational invariance"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import SliceAxis from '../../components/articles/SliceAxis.astro';
+
+座標を90°回す行列Qを使い、列ベクトルx′=Qxへ変更します。次のLinearが元のy=Wxを返すには、その入力側をWQᵀへ直します。片側だけ回すと同じモデルではありません。
+
+<Formula tex={String.raw`(WQ^\top)(Qx)=Wx,\quad Q^\top Q=I`} />
+
+x=(1,2)、W=(3,1)なら元は5。Qx=(−2,1)に元Wを当てると−5、対応するWQᵀ=(−1,3)なら2＋3＝5です。次に新しい座標の第2成分を捨てると−1×(−2)=2となり、初めてここで情報を失います。
+
+<SliceAxis />
+
+この等式は線形な境界での直交変換です。任意の位置でReLUなどの成分別の非線形を挟んで自由に回せるわけではありません。どの演算の前後で隣接行列に基底を吸収できるかを確認します。

@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-token-mask-backprop"
+kind: "technology"
+title: "Tokenの損失をゼロにした位置へ、なぜ勾配が戻るのか"
+description: "損失を取る位置と計算経路に使う位置を分け、先行の隠れ状態へ返る微分を小例で読む。"
+domains: ["optimization","representations"]
+aliases: ["loss mask","gradient flow","selective language modeling"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-rhoone","reason":"高い超過損失の位置だけを学ぶ"},{"id":"paper:unitc-train-eslm","reason":"系列とTokenで別々に選ぶ"}]
+sources: [{"title":"Rho-1: Not All Tokens Are What You Need","url":"https://arxiv.org/pdf/2404.07965","locator":"§3、各位置の損失マスク"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 回答部分だけに損失を掛けると、質問の計算は学習に影響しなくなるか
+
+二つの位置の隠れ状態をh₁=2、h₂=3とします。後の位置が文脈を読んで予測値 z=h₂+0.5h₁=4 を作り、教師値1に対する損失 L=(z−1)²/2=4.5 を取る教育例です。先頭位置には、その位置の予測を採点する損失を置いていません。
+
+<Matrix corner="どこへ勾配が戻る？" rows={["後の予測 z","後の状態 h₂","前の状態 h₁"]} columns={["局所微分","最終損失からの勾配"]} cells={[["z−1=3","3"],["dz/dh₂=1","3"],["dz/dh₁=0.5", "1.5"]]} emphasis={[[],[],[1]]} caption="損失の直接項がなくても、後続の予測がh₁を使ったため、その経路の微分は残る。" />
+
+ここでh₁を丸ごと入力から取り除くと、後の予測自体が4から3に変わります。h₁をdetachして数値だけ渡すなら後の予測は4のままでも、この経路のh₁への勾配は0です。損失の対象外・入力の除去・勾配の遮断という三操作を区別できます。
+
+実際の因果言語モデルでは後続のQueryから先行位置のKeyやValueに依存する経路があり、同じ重みは複数位置にも使われます。訓練ログの「損失対象Token数」だけでは、どのTokenの中間状態へ勾配が戻ったかも、どれだけ計算を省けたかも決まりません。

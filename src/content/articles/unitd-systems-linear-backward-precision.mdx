@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-linear-backward-precision"
+kind: "technology"
+title: "同じLinear層の三つの積で、丸め誤差がどのTensorへ戻るか"
+description: "入力と上流を固定してdXとdWを順に再計算し、低精度化した場所を切り分ける。"
+domains: ["systems","optimization"]
+aliases: ["Fprop Dgrad Wgrad","gradient path precision"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-pretrainmx","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Pretraining large language models with MXFP4 on Native FP4 Hardware","url":"https://arxiv.org/pdf/2605.09825","locator":"Fprop/Dgrad/Wgradのablation"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+二例を含む入力X=(1,2)、重みw=3、上流dY=(0.2,0.1)を考えます。ここではwとXを正確に持ち、丸める対象を一つずつ変えます。
+
+<EvaluationMarks axes={["行う積","基準","対象だけを丸めた場合"]} rows={[{"label":"Forward","cells":["Xw","(3,6)","wを丸めれば両例へ影響"]},{"label":"入力勾配","cells":["dY w","(0.6,0.3)","dYを(0.2,0)なら(0.6,0)"]},{"label":"重み勾配","cells":["XᵀdY",{"text":"0.4","focus":true},"同じdYでも合計0.2へ変化"]}]} caption="教育例は丸めが0.1を落としたと仮定。特定のFP4形式で常に0.1が消えると言っているわけではない。" />
+
+dXは前段へ伝わり、dWはoptimizerの履歴と次の重みに届きます。どちらが重要かは演算、スケール、モデル次第です。経路を一つずつ切り替えると、全経路を一度に低精度化して最終Lossだけを見るより劣化の発生箇所を特定できます。

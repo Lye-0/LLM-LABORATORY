@@ -1,0 +1,7 @@
+<figure><svg viewBox="0 0 310 146" role="img" aria-label="横軸は読んだToken数。同じ100Tokenで小バッチは4回、大バッチは1回更新する">
+<g fill="var(--text)" font-size="11"><text x="8" y="16">小バッチ · 25 Token/更新</text><text x="8" y="71">大バッチ · 100 Token/更新</text></g>
+{[0,1,2,3].map(i=><g><rect x={11+i*68} y="25" width="66" height="21"/><circle cx={78+i*68} cy="35" r="2.5"/></g>)}
+<rect x="11" y="80" width="269" height="21"/><circle cx="281" cy="91" r="2.5"/>
+<g fill="var(--text)" font-size="10"><text x="9" y="122">0</text><text x="70" y="122">25</text><text x="138" y="122">50</text><text x="206" y="122">75</text><text x="270" y="122">100</text><text x="103" y="140">読んだToken数</text></g>
+</svg><figcaption>各枠の右端でOptimizerの更新。Token数を同じにすると更新回数は違い、更新ごとに掛けるEMA係数の意味も変わります。</figcaption></figure>
+<style>svg{width:100%;max-width:37rem;height:auto}rect{fill:var(--surface);stroke:var(--accent)}circle{fill:var(--text)}</style>

@@ -1,0 +1,38 @@
+---
+uid: "paper:unitc-train-focalloss"
+kind: "paper"
+title: "Focal Lossは、簡単な背景の数が多すぎる問題をどう抑えるか"
+description: "正解クラスの確率を横軸に置き、損失と勾配の変化を描いてRetinaNetの学習へ結びつける。"
+domains: ["optimization","multimodal"]
+aliases: ["focalloss","Focal Loss for Dense Object Detection"]
+year: 2017
+originalTitle: "Focal Loss for Dense Object Detection"
+authors: "Tsung-Yi Lin, Priya Goyal, Ross Girshick, Kaiming He, Piotr Dollár"
+version: "arXiv v2を参照。ICCV 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1708.02002"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content_ICCV_2017/papers/Lin_Focal_Loss_for_ICCV_2017_paper.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-precal","reason":"確率を調整する別の目的と区別する"}]
+sources: [{"title":"Focal Loss for Dense Object Detection","url":"https://arxiv.org/pdf/1708.02002v2","locator":"§3–5、RetinaNet、Fig. 1、COCOの評価"},{"title":"ICCV 2017 掲載記録","url":"https://openaccess.thecvf.com/content_ICCV_2017/papers/Lin_Focal_Loss_for_ICCV_2017_paper.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import FocalCurve from '../../components/articles/FocalCurve.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## すでに正しく分類できる背景が、なぜ学習を妨げるか
+
+一段型の物体検出器は画像の多数の候補枠でクラスを判定します。その大半は簡単な背景です。一例ずつの損失が小さくても、何万個も足せば、難しい物体の信号に比べて無視できません。著者はモデルが各例の正解クラスにどれだけ自信を持っているかを、訓練中の重みとして使いました。
+
+<FocalCurve />
+
+<Formula tex={String.raw`L=-(1-p_t)^\gamma\log p_t`} />
+
+pₜは背景であってもその例の**正解**に与えた確率です。γ=2のとき、pₜ=.9なら元のCEの1%、pₜ=.1なら81%が残ります。例えば簡単な背景100件、難しい物体1件という教育例で、背景側の損失合計は約10.5から約0.105へ下がり、難しい1件は約2.303から1.865になります。クラスごとに固定係数を掛ける方法と違い、同じクラスの中で正解しやすくなった例の効きも変わります。
+
+この係数はモデル自身の予測から出るので、勾配では −log pₜ の微分だけでなく係数の微分も現れます。PyTorchで係数をdetachした実装は、同じForwardの値が出ても元の手法と勾配が異なります。原論文ではクラスの不均衡を調整するαも組み合わせました。
+
+著者は特徴ピラミッドと分類・回帰ヘッドを持つRetinaNetをCOCOで評価し、ResNet-101-FPN構成でtest-dev AP 39.1を報告しました。これは検出器全体の測定で、Focal Lossだけで全タスクの精度が一定幅上がるという値ではありません。また予測困難な例が誤ラベルなら、その例を強く残すことが有益とは限りません。

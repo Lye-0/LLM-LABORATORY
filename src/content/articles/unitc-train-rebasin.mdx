@@ -1,0 +1,42 @@
+---
+uid: "paper:unitc-train-rebasin"
+kind: "paper"
+title: "Git Re-Basinは、同じ働きをするニューロンをどう揃えるか"
+description: "入力と出力の接続を対で入れ替え、同じ関数なのに平均すると壊れる理由を追う。"
+domains: ["architectures","optimization"]
+aliases: ["rebasin","Git Re-Basin: Merging Models modulo Permutation Symmetries"]
+year: 2022
+originalTitle: "Git Re-Basin: Merging Models modulo Permutation Symmetries"
+authors: "Samuel K. Ainsworth, Jonathan Hayase, Siddhartha Srinivasa"
+version: "arXiv v6を参照。ICLR 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2209.04836"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://personalrobotics.cs.washington.edu/publications/ainsworth2023gitrebasin/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"lesson:embedding","reason":"行番号と機能の対応を振り返る"}]
+sources: [{"title":"Git Re-Basin: Merging Models modulo Permutation Symmetries","url":"https://arxiv.org/pdf/2209.04836v6","locator":"§2–5、Permutation symmetry、Weight matching、線形補間"},{"title":"ICLR 2023 掲載記録","url":"https://personalrobotics.cs.washington.edu/publications/ainsworth2023gitrebasin/","locator":"正式書誌・掲載形態"}]
+---
+
+import HiddenSwap from '../../components/articles/HiddenSwap.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つのモデルが同じ答えを出せば、重みの平均も同じ答えになるか
+
+同じ形のネットワークを別々に学習すると、一方では1番目、もう一方では2番目の隠れユニットが同じ特徴を担当することがあります。両者の重みをファイル上の順番で足すと、違う役割の重みを混ぜてしまいます。モデル合成を推論前に一度だけ行い、合成後は通常どおり一つのモデルを使うことを考えます。
+
+<HiddenSwap />
+
+図のAは正の側を第1経路で、負の側を第2経路で扱います。任意の実数で ReLU(x) − ReLU(−x) = x。Bでは受け取る重みも出ていく重みも交換したので答えは同じです。ところが1番目の入力重みを平均すると (1−1)/2 = 0、対応する出力重みも0になり、両経路とも消えます。Bの隠れユニットを先に並べ替えると、AとBの中間でも関数を保てます。
+
+## 入る行と出る列を一緒に動かす
+
+<Formula tex={String.raw`\begin{aligned}W_1'&=P W_1\\W_2'&=W_2P^\top\\W_2'\sigma(W_1'x)&=W_2\sigma(W_1x)\end{aligned}`} />
+
+ここで2ユニットなら P は2×2の置換行列です。ReLUのように成分ごとに同じ演算をする場合、並べ替えと活性化の順序を交換できます。その後の行列積では並べ替えと逆の並べ替えが打ち消し合います。バイアスがあれば同じ順番に並べ直します。残差で二つの経路が加算される構造では、両側で座標の対応を保つ必要があります。
+
+## 大きなモデルでどう見つけるか
+
+著者は、同じ入力への活性化で対応を求める方式、前後の重みの類似度で割り当てを解く方式、補間点の損失を使う方式を比較しました。重み照合では一つの層の並びを決めると隣接する層の対応問題が変わるため、ほかの層の順を固定して一層ずつ割り当てを更新します。機能が厳密に等しくない二つの学習済みネットでは、並べ替え後にも差が残ります。
+
+MNISTやCIFAR上のMLP・畳み込みモデル・ResNetで補間経路を評価し、独立に訓練したResNetでも、照合後に経路の損失障壁を観測しない条件を報告しました。異なるデータで訓練したモデルの合成で両端よりテスト損失が改善した実験では、正解率まで両端を超えたわけではありません。深さ・幅・学習段階・アーキテクチャで結果は変わり、任意のLLMの合成を保証する定理ではありません。

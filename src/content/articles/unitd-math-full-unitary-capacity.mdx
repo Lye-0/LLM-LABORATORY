@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-math-full-unitary-capacity
+kind: paper
+title: ユニタリになることと、すべてのユニタリ行列を表せること
+description: 学習可能な実数の個数を数え、状態遷移の表現範囲を検査する。
+domains: [architectures, mlp]
+aliases: ["full-unitary-capacity"]
+year: 2016
+originalTitle: "Full-Capacity Unitary Recurrent Neural Networks"
+authors: "Scott Wisdom, Thomas Powers, John R. Hershey, Jonathan Le Roux, Les Atlas"
+version: "NeurIPS 2016、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1611.00035v1"}
+identifiers: ['arxiv:1611.00035']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-unitary-recurrent-factors","reason":"同じ線形写像をどの因子・制約で実装するかを比べる"}]
+sources: [{"title":"Full-Capacity Unitary Recurrent Neural Networks","url":"https://arxiv.org/pdf/1611.00035v1","locator":"capacity theorem、complex Stiefel update、Table 3"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 保存則を満たすモデルにも自由度の違いがある
+
+対角行列の各対角を単位複素数にすれば、どんな入力の長さも保存できる。しかし対角だけでは異なる座標を入れ替えられない。既存のuRNNはもっと豊かな因子を用いるが、その積が作れる範囲をどう検査するかが本論文の問いである。
+
+<Formula tex={String.raw`\dim_{\mathbb R}U(n)=n^2,\qquad 7n<n^2\ \ (n>7)`} />
+
+複素n×n行列は2n²個の実数を持ち、U*U=Iはエルミート行列のn²個の実条件を課す。以前の滑らかな因子構成にあるパラメータは高々7n。n=8なら56対64で、全体を覆うには自由度が足りない。逆に数が足りている場合だけを見て全射とは断定できない。
+
+## どう更新し、何を測ったか
+
+著者はすべてのユニタリ行列を候補に持つよう遷移行列自体を扱い、制約に沿った更新を使った。学習中の行列がユニタリであり続けることと、望ましい解に到達したかは別である。ユニタリ写像の学習、系列コピー、画素を順に読むMNISTなどで制限版と比較した。Table 3の分類は検証損失で選んだ重みを採点する。より広い表現範囲はより多くのパラメータと行列演算を伴い、すべてのタスク・隠れ幅での優越を意味しない。

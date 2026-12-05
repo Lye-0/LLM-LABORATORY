@@ -1,0 +1,37 @@
+---
+uid: "paper:unitc-train-der"
+kind: "paper"
+title: "Dark Experience Replayは、昔の正解ラベルのほかに何を保存するか"
+description: "過去の入力を見た時点のロジットを固定し、再学習時のMSEと正解IDの損失を比較する。"
+domains: ["optimization","representations"]
+aliases: ["der","Dark Experience for General Continual Learning: a Strong, Simple Baseline"]
+year: 2020
+originalTitle: "Dark Experience for General Continual Learning: a Strong, Simple Baseline"
+authors: "Pietro Buzzega, Matteo Boschini, Angelo Porrello, Davide Abati, Simone Calderara"
+version: "arXiv v2を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2004.07211"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.nips.cc/paper/2020/file/b704ea2c39778f07c617f6b7ce480e9e-Paper.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-gem","reason":"メモリ上の過去勾配を制約にする場合と比較"}]
+sources: [{"title":"Dark Experience for General Continual Learning: a Strong, Simple Baseline","url":"https://arxiv.org/pdf/2004.07211v2","locator":"§3–4、DERとDER++、Table 2"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.nips.cc/paper/2020/file/b704ea2c39778f07c617f6b7ce480e9e-Paper.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## ラベルAをまだ当てられるなら、昔の振る舞いは残っているか
+
+分類問題で正しいラベルがAでも、過去のモデルがBをCより似ていると扱ったという情報は、AというIDだけからは復元できません。DERは訓練ストリームから保存した入力に、その時点のモデルの**正規化前のロジット**を添えます。後で再生するとき、同じ入力で現在の出力を計算し、保存したベクトルへ近づけます。教師モデルを丸ごと保存する必要はありません。
+
+<Matrix corner="同じ旧入力" rows={["見た時点","学習が進んだ後","差の二乗"]} columns={["A","B","C","最大"]} cells={[["4","2","0","A"],["4","−1","1","A"],["0","9","1","—"]]} emphasis={[[],[],[1,2]]} caption="正解予測はどちらもA。ロジットの二乗距離は10、3成分で平均すれば10/3になる教育例。" />
+
+原論文の損失では新しい訓練例に通常の分類損失を使い、サンプルした旧入力には保存ロジットとの差の二乗を使います。DER++は旧入力の正解ラベルによる分類損失も加えます。このラベルは過去モデルの誤りを繰り返さずに済む追加信号になります。古いロジットは当時の近似であり、保存時のモデルが常に正しいとは仮定できません。
+
+## 限られた保存枠をどう使うか
+
+リザーバサンプリングを使うと、ストリームが長くなっても過去に見た各出現が同じ確率で候補に残ります。クラス数が均等に残る方式とは異なり、実際の頻度や乱数に依存します。画像だけを保持する方式とのメモリ比較では、保存ロジットのクラス数ぶんの容量も数える必要があります。
+
+原論文Table 2は10回の試行の平均を報告しました。保存200例のSequential CIFAR-10・Class-ILではER 44.79%、DER 61.93%、DER++ 64.88%。課題IDにより出力候補を制限できるTask-ILの値は別列です。単純な「正解が何個だったか」では見えないずれを補える一方、古いクラスの特徴を保存していない領域でモデルが変わる可能性は残ります。

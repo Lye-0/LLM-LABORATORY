@@ -1,0 +1,41 @@
+---
+uid: paper:sparsemax-projection
+kind: paper
+title: 合計を1にしながら、いくつかのAttention重みをちょうど0にする
+description: 3個のスコアを確率単体へ射影し、残った位置の間で勾配がどう移るかを計算する。
+domains: [foundations, attention, optimization]
+aliases: [Sparsemax, probability simplex, 確率単体への射影]
+year: 2016
+originalTitle: 'From Softmax to Sparsemax: A Sparse Model of Attention and Multi-Label Classification'
+authors: André F. T. Martins, Ramón Fernandez Astudillo
+version: ICML 2016採録版
+identifiers: ['arxiv:1602.02068']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.mlr.press/v48/martins16.html'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{id: 'paper:adaptive-entmax-head', reason: '疎さの決め方を各Headが学ぶ方法へ進む'}]
+sources: [{title: 'From Softmax to Sparsemax', url: 'https://proceedings.mlr.press/v48/martins16.html', locator: '§2–4、単体への射影、Jacobian、疎な損失と自然言語推論'}]
+---
+import AttentionSupport from '../../components/articles/AttentionSupport.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 参照先を何個残すか、先に決めずに選びたい
+
+1個のQueryが三つのKeyを照合した後、スコアを非負かつ合計1の重みに変え、その比率でValueを足します。通常のSoftmaxは有限のスコアなら全てに正の重みを与えます。Sparsemaxは「条件を満たす確率ベクトルのうち、元のスコアに二乗距離で最も近い点」を選びます。これなら、結果が確率単体の縁に乗って一部が0になり得ます。
+
+<AttentionSupport />
+
+## なぜ同じ定数を引いて、負になったものを0にする？
+
+正の値を持つ成分同士では、合計を調整するための補正を均等に分けると二乗距離が最小です。ある位置を引きすぎて負になりそうなら、そこを0に固定し、残りだけで引く量を計算し直します。
+
+<Formula tex={String.raw`p_i=\max(z_i-\tau,0),\qquad \sum_i p_i=1`} />
+
+図の最後の行ではτ＝1。もう少し近いスコア (1, 0.4, −0.3) ならどうでしょう。全員が正と仮定するとτは約0.033で、第3成分が負になります。上位2個だけを残せば τ＝(1＋0.4−1)/2＝0.2、結果は (0.8,0.2,0)。落とした成分は閾値以下で、合計は1です。
+
+## 逆伝播でどこに変化が伝わる？
+
+同じ例で最初のスコアを0.1上げると、τは半分の0.05だけ上昇します。重みは (0.85,0.15,0)。第1成分が増えた分だけ第2成分が減り、第3成分は変わりません。残る集合が変わる境界をまたぐと、この局所的な線形計算も変わります。著者はこの性質からJacobianを効率よく計算し、分類でも使える対応する凸損失を導きました。正解の確率が0になり得るため、出力をそのまま対数に入れるだけでは扱えません。
+
+著者は自然言語推論のAttentionで、通常のSoftmaxと近い予測成績を保ちつつ参照を少数に絞れる例を報告しています。0の位置はその演算ではValueを渡しませんが、前の層ですでに情報が混ざった可能性があります。また、全スコアを先に計算する実装では、出力が疎でもQKの計算が自動的に減るわけではありません。

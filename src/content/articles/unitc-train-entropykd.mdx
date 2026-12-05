@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-entropykd"
+kind: "paper"
+title: "EOPDは、先生も迷っている位置でどの信号を増やすか"
+description: "同じ質問の異なる生成位置を比べ、教師のエントロピーが高い区間でforward KLを追加する理由を読む。"
+domains: ["optimization","reasoning"]
+aliases: ["entropykd","Entropy-Aware On-Policy Distillation of Language Models"]
+year: 2026
+originalTitle: "Entropy-Aware On-Policy Distillation of Language Models"
+authors: "Woogyeol Jin, Taywon Min, Yongjin Yang, Dennis Wei, Yi Zhou, Swanand Ravindra Kadhe, Nathalie Baracaldo, Kimin Lee"
+version: "arXiv v3を参照。ICML 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2603.07079"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/jin26e.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-minillm","reason":"系列の逆KLの役割を確認する"}]
+sources: [{"title":"Entropy-Aware On-Policy Distillation of Language Models","url":"https://arxiv.org/pdf/2603.07079v3","locator":"§3–4、Algorithm 1、Qwen3各サイズのPass@8"},{"title":"ICML 2026 掲載記録","url":"https://proceedings.mlr.press/v306/jin26e.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 「続きが一つに決まる位置」と「多くの書き方がある位置」
+
+生徒の作文を教師に採点させます。次が閉じ括弧でほとんど決まる位置と、別の解法を選び得る位置で、教師の確率分布の形は違います。生徒がある答えしか出さなくなっても、その答え自体を教師も認める場面では、生徒が出す語だけを見続けると抜け落ちた選択肢を知らせる信号が弱くなります。
+
+<Matrix corner="2語に簡略化" columns={["教師T(A), T(B)","H(T) [nat]","閾値0.5で追加する項"]} rows={["ほぼ一択","二通り同程度"]} cells={[["0.99, 0.01","0.056","追加なし"],["0.50, 0.50","0.693","forward KL"]]} emphasis={[[],[1,2]]} caption="熱力学的な温度や生徒の自信を測るのでなく、同じ接頭辞に対する教師の予測で計算する教育例。" />
+
+<Formula tex={String.raw`H(T)=-\sum_vT(v)\log T(v)`} />
+
+二つ目の位置で生徒がBの確率を0.01にしてしまったとします。教師側を重みとするforward KLにはBから 0.5 ln(0.5/0.01) ≈ 1.96 という正の寄与が出ます。逆KLのB側の重みは0.01です。これは一語分の寄与で、KLそのものを得るにはAも含めて合計します。
+
+## いつ、どのモデルへ問い合わせるか
+
+著者の方式はまず更新前のStudentで一つの軌道を生成します。各接頭辞についてTeacherに選んだTokenの対数確率・エントロピー・上位候補を問い合わせます。逆KL由来の学習を続けながら、閾値を超える位置に追加のforward方向の信号を用います。実装では上位k候補を利用して語彙全体の記録費を抑えます。出力を生徒が生成するというon-policyの軸は保ったままです。
+
+六つの数学Reasoningベンチマークで、原論文のon-policy比較条件に対するPass@8改善はQwen3-0.6B-Baseで+1.37、1.7Bで+2.39、4Bで+5.05と報告されました。8回に一度でも解ける機会を測る指標と、1回の回答の精度は違います。高い教師エントロピーは候補の多さを表し、それだけで各候補が数学的に正しいと認定はできません。

@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-tanh-input-range
+kind: technology
+title: tanhの出力が収まることと、勾配が通ることを別々に測る
+description: 入力、出力、局所の傾きを同じ尺度で見て、飽和に入る成分と中央で変化する成分を選ぶ。
+domains: [normalization, mlp]
+aliases: ["tanh saturation","local derivative","pre-tanh range"]
+status: published
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitb-struct-bhyt","reason":"変換の前の尺度をデータから決める設計へ進む"}]
+sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v306/byun26a.html","locator":"§3、入力範囲と飽和"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 出力が常に±1に収まるなら、深いモデルも安定？
+
+値の発散を抑えられても、入力に応じて値を変えられるかは別です。y＝tanh(z)では、変換後のyを一つ知るとその点の導関数は1−y²です。
+
+| z | tanh(z) | 導関数 |
+|---:|---:|---:|
+| 0 | 0 | 1 |
+| 1 | .762 | .420 |
+| 3 | .995 | .0099 |
+
+<Formula tex={String.raw`\frac{d}{dx}\gamma\tanh(\alpha x)=\gamma\alpha\left[1-\tanh^2(\alpha x)\right]`} />
+
+αを大きくすると中央での傾きは増えますが、同じ入力でもより早く飽和域に入ります。γは出力範囲と勾配をまとめて変えます。入力分布の95%がz＝3付近に集中していれば出力の大きさは安定に見えても、多くの成分の局所勾配は小さいままです。
+
+層の動作を観察するには変換前zの分位点、|tanh(z)|が例えば.99を超えた成分の割合、入力へ戻る勾配を一緒に見ます。.99は診断用に決めた値で、論文の普遍的最適値ではありません。外れ値だけが飽和する場合と、ほぼすべてが飽和する場合を一つの最大値で同一視しないようにします。

@@ -1,0 +1,34 @@
+---
+uid: paper:unitb-struct-greater-than-years
+kind: paper
+title: 「1732年から17…」に続く下二桁をモデルはどう絞る？
+description: 開始年を運ぶHeadと、終了年の候補をまとめて押し上げるMLPを区別する。
+domains: [interpretability, attention, representations]
+aliases: ["greater-than-years"]
+year: 2023
+originalTitle: "How does GPT-2 compute greater-than?: Interpreting mathematical abilities in a pre-trained language model"
+authors: "Michael Hanna, Ollie Liu, Alexandre Variengien"
+version: "NeurIPS 2023、参照版 arXiv v5"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2305.00586v5"}
+identifiers: ['arxiv:2305.00586']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-successor-heads","reason":"Headの読み取りと、出力への効果を別の条件で比べる"}]
+sources: [{"title":"How does GPT-2 compute greater-than?: Interpreting mathematical abilities in a pre-trained language model","url":"https://arxiv.org/pdf/2305.00586v5","locator":"Fig. 1、greater-than circuit・year-span task・related tasks"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 次の答えが一つに決まらない問題
+
+「ある出来事は1732年から17…年まで続いた」。下二桁が33でも75でも、終了年は開始年より後です。候補33が1位かだけを見ると、複数の有効な答えを無視します。GPT-2 smallを対象にした著者は、妥当な終了年側の確率の集まりを扱い、どの回路が開始年に応じて境界を変えるかを調べました。
+
+| 説明用に四候補だけを再正規化 | 30 | 31 | 32 | 33 | 開始年より後の合計 |
+|---|---:|---:|---:|---:|---:|
+| 開始下二桁30 | .1 | .2 | .3 | .4 | .9 |
+| 開始下二桁32 | .05 | .05 | .2 | .7 | .7 |
+
+先にある開始年の位置の信号を終端へ運び、後段のMLPが開始下二桁より大きい広い語群のLogitを上げれば、モデル全体は次の年を一つずつ列挙せずにこの形を表せます。著者は計算経路を置換する実験でHeadと終盤MLPの役割を調べ、MLPのLogitへの寄与が候補年に沿ってどう分布するかを分析しました。
+
+数字以外の文脈でも同じ部分回路が動く場面がありましたが、算術一般の解法の獲得とは範囲が異なります。Token化で下二桁が一つの候補語として扱える条件、開始・終了が同じ世紀という制約、どの無効年を指標の分母に含めたかを確認して読みます。

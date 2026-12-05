@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-multisource-contrast"
+kind: "technology"
+title: "二つの資料を両方使わないと解けないかを検査する"
+description: "同じ片側資料を保ち、反対側の値や指示対象だけを変えて支持・反証の変化を確かめる。"
+domains: ["evaluation"]
+aliases: ["multisource evidence necessity","証拠の必要性"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-m2tabfact","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"M2-TabFact: Multi-Document Multi-Modal Fact Verification with Visual and Textual Representations of Tabular Data","url":"https://aclanthology.org/2025.findings-acl.1345.pdf","locator":"§3–5、compare・coreference・math。両側独立の差替は教育用"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「資料が二つある」と「二つとも必要」は違う
+
+資料Aは「基準年の首位は東、120件」と言い、資料Bは東150件・西140件の現況表です。「基準年首位の支店は30件増えた」という主張に、資料Aだけでいつも支持と答えられないか、また資料Bだけでも当てられないかを試します。
+
+<EvaluationMarks axes={["資料Aの指す支店・件数","資料Bの東・西","主張の判断"]} rows={[{"label":"元の組","cells":["東120","150・140",{"text":"支持。150−120=30","focus":true}]},{"label":"Aだけ交換","cells":["西120","150・140",{"text":"反証。140−120=20","focus":true}]},{"label":"Bだけ交換","cells":["東120","130・140",{"text":"反証。130−120=10","focus":true}]}]} caption="問いの文章は同じ。Aだけを読む方式は元とB交換を区別できず、Bだけを読む方式は元とA交換を区別できない。" />
+
+元の例しか測らないと、常に支持を返すモデルも正解します。三例の結果をまとめれば正解ラベルの偏りと片側だけの近道を点検できます。ただし決まった文体が常に交換後にだけ出るなら、モデルは文体から反証を学べます。元と変更後の語彙・書式をそろえ、ラベルの偏りも確認します。
+
+実資料を使う際は、支店の改名・単位の違い・時期のずれも残し、照合時に必要な前提を明示します。人工的な変更で二つの資料が矛盾して解釈不能になった状態と、主張の明確な反証とを区別します。

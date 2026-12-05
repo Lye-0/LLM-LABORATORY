@@ -1,0 +1,24 @@
+---
+uid: technology:unitb-struct-pre-rope-key-rank
+kind: technology
+title: RoPEを掛ける前後で、Key行列のrankは同じか
+description: 同じKeyを二位置で別の角度に回し、圧縮する側と復元して回す側の順番を確かめる。
+domains: [position, inference, representations]
+aliases: ["pre-RoPE Key","low-rank KV cache","row-wise rotation"]
+status: published
+prerequisites: ['lesson:position', 'lesson:linear']
+related: [{"id":"paper:unitb-struct-shadowkv","reason":"生成時のKey復元と位置回転を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2410.21465v3","locator":"§3、pre-RoPE Keyの低ランク性と復元"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 各回転が長さを保つなら、行列全体のrankも保存される？
+
+異なる二位置に同じ内容のKey (1,0)があるとします。回転前のKey行列は同じ行が重なるためrank 1です。第1位置を0度、第2位置を90度回す教育例では、回転後は異なる二つの軸へ伸びます。
+
+<Formula tex={String.raw`K_{\rm pre}=\begin{bmatrix}1&0\\1&0\end{bmatrix}\; (r=1),\qquad K_{\rm post}=\begin{bmatrix}1&0\\0&1\end{bmatrix}\; (r=2)`} />
+
+両行に**同じ**直交行列を右から掛ければrankは変わりません。RoPEでは位置ごとに異なる回転を使うので、行ごとの長さを保存しても、行の間の依存が保存されるとは限りません。この例はrankが上がり得ることを示すだけで、実モデルで常に上がるという主張ではありません。
+
+圧縮して保存するなら、pre-RoPE Keyを低ランク因子へ分解し、必要な位置の行を復元してから、その**元の位置**の回転を適用できます。位置100を短い取得リストの3番目に並べた場合、回転に使うのは3ではなく100です。またVはKの回転位置を流用して構成するものではありません。近似rankの選択では行列の再構成誤差に加えて、最終スコアと生成品質も調べます。

@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-sentence-entailment-grid"
+kind: "technology"
+title: "要約の各文に対して原文のどこが支持するかを行列で調べる"
+description: "原文×要約の得点行列を縦または横に集約し、忠実性と網羅性を取り違えない。"
+domains: ["evaluation"]
+aliases: ["sentence entailment matrix","文単位の含意行列"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-summac","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"SummaC: Re-Visiting NLI-based Models for Inconsistency Detection in Summarization","url":"https://aclanthology.org/2022.tacl-1.10.pdf","locator":"§3、sentence-pair score matrixと集約"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一番高いマスだけを読むと、どの一文を見落とすか
+
+原文3文、要約2文を一文ずつ組にして、原文の文が要約の文を支持するスコアを計算します。同じ3×2の行列でも読む方向が違えば問いが変わります。
+
+<EvaluationMarks axes={["要約A","要約B"]} rows={[{"label":"原文1","cells":[{"text":"0.95","focus":true},"0.10"]},{"label":"原文2","cells":["0.90","0.15"]},{"label":"原文3","cells":["0.20",{"text":"0.30","focus":true}]}]} caption="各要約文で一番強い証拠に印を付けた。要約Bの最良値は0.30にとどまる。" />
+
+列ごとの最大を平均すると(0.95＋0.30)/2＝0.625。原文1・2の明確な記述はいずれも同じ要約Aへの支持で、要約Bへの証拠が強いわけではありません。行最大を平均すれば(0.95＋0.90＋0.30)/3≒0.717で、元記事の各文に近い要約があるかを見る方向になります。しかし含意は一般に非対称なので、行と列を入れ替えただけで「要約が原文を含意する」確率が得られるわけではありません。
+
+一つの要約文に二つの独立した事実が入っている場合、各原文文は片方ずつしか支えないことがあります。候補文を分割する、原文の隣接文を一緒に読むなど、比較単位を変えた際に数字がどう動くか記録します。

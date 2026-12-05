@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-backward-stage-deadline"
+kind: "technology"
+title: "入力勾配を送った後、重み勾配をどこまで遅らせられる？"
+description: "ひとつ前のステージとoptimizerという二つの待ち手から、Backwardの実行期限を見つける。"
+domains: ["systems","optimization"]
+aliases: ["backward split","weight gradient scheduling"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-zerobubble","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Zero Bubble Pipeline Parallelism","url":"https://arxiv.org/pdf/2401.10241","locator":"B/W splitと同期制約"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+あるステージで入力勾配を出す計算を2 ms、重み勾配を出す計算を3 msとします。他のステージが入力勾配を待ち、optimizerは時刻8 msまでに重み勾配を必要とします。
+
+<EvaluationMarks axes={["先に実行する区間","入力勾配の到着","重み勾配の到着"]} rows={[{"label":"Wを先に計算","cells":["0–3 W、3–5 X","5 ms","3 ms"]},{"label":"Xを先に計算","cells":["0–2 X、2–5 W",{"text":"2 ms","focus":true},"5 ms"]},{"label":"後の空き枠へW","cells":["0–2 X、5–8 W",{"text":"2 ms","focus":true},"8 ms"]}]} caption="全て同じ5 msの局所計算をする。第三の配置ではWに使う活性を時刻8まで保持する。" />
+
+遅らせたWが次のパラメータ更新に間に合わない場合、その配置では同期訓練の意味を保てません。ノルムの集約や他ランクとのoptimizer準備が先に必要なら、実際の締切はさらに早まることもあります。待ち手がどこか、解放が遅れる保存領域がいくつあるかを一つの時間軸で確認します。

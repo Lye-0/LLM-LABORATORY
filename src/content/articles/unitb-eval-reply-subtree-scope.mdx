@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-reply-subtree-scope"
+kind: "technology"
+title: "掲示板の返信枝だけを集計する"
+description: "投稿時刻順と親子関係を区別し、別枝の意見を同じ反対意見の根拠として混ぜない。"
+domains: ["evaluation"]
+aliases: ["reply subtree","返信先の範囲"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-longsocial","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"LongSocialBench: Do Long-Context LLMs Understand Online Discussion Threads?","url":"https://aclanthology.org/2026.emnlp-main.896.pdf","locator":"§3–5、parent–reply relationsとscoped subtrees"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 投稿2にどんな反論が寄せられたか
+
+番号順に5件の投稿があり、2と3は1への返信、4は3への返信、5は2への返信です。「2の下で議論されたこと」には投稿5が入り、後に書かれた4は入りません。
+
+<EvaluationMarks axes={["投稿1","投稿2","投稿3","投稿4","投稿5"]} rows={[{"label":"返信先","cells":["なし","1","1","3","2"]},{"label":"2の部分木","cells":["—",{"text":"出発点","focus":true},"—","—",{"text":"子","focus":true}]},{"label":"2以降の時系列","cells":["—","2","3","4","5"]}]} caption="部分木の二件と、時系列で2以降の四件を区別する。直近の発言を結んだだけでは2→5を取り出せない。" />
+
+親を逆にたどる方法でも検算できます。投稿5は5→2→1、4は4→3→1です。2を通るかを確認すれば包含判定になります。親・子・子孫の範囲は設問ごとに異なり、「直接返信だけ」の設問ではさらに下の孫を数えません。
+
+引用が文章中にあっても、プラットフォーム上の返信先IDと異なるケースがあります。発言の意図の推測と明示的な親リンクを区別し、どの関係を問うのかを最初に決めます。

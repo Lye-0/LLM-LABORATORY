@@ -1,0 +1,40 @@
+---
+uid: "paper:unitc-train-zipit"
+kind: "paper"
+title: "ZipIt!は、二つのモデルをどこまで一本のネットにできるか"
+description: "特徴を一対一に揃える制約を外し、共通化する層数と推論コスト・タスク精度の関係を追う。"
+domains: ["architectures","optimization"]
+aliases: ["zipit","ZipIt! Merging Models from Different Tasks without Training"]
+year: 2023
+originalTitle: "ZipIt! Merging Models from Different Tasks without Training"
+authors: "George Stoica, Daniel Bolya, Jakob Bjorner, Pratik Ramesh, Taylor Hearn, Judy Hoffman"
+version: "arXiv v3を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2305.03053"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/7dbb5bfab324e3b86af9bd0df15498dd-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-rebasin","reason":"順列による一対一の対応との違い"}]
+sources: [{"title":"ZipIt! Merging Models from Different Tasks without Training","url":"https://arxiv.org/pdf/2305.03053v3","locator":"§3–5、merge/unmerge、partial zipping、Table 1"},{"title":"ICLR 2024 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/7dbb5bfab324e3b86af9bd0df15498dd-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import ZippedDepth from '../../components/articles/ZippedDepth.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## Aの各特徴にBから一つずつ相手を選ぶと、何を失うか
+
+互いに異なるクラスを学んだモデルでは、Aの特徴二つがほぼ同じで、Bのある特徴にはA側に対応先が全くない場合があります。強制的にモデルをまたぐ一対一の対応を作ると、その独自の特徴まで別物と混ぜてしまいます。ZipIt!は両モデルの特徴を一つの集合に並べ、同じモデル内の似た特徴も候補にしてまとめます。さらに後半の層は別々のまま残す選択を導入しました。
+
+<Matrix corner="元の特徴" rows={["A1","A2","B1","B2"]} columns={["例1","例2","例3"]} cells={[["2","1","0"],["2","1","0"],["0","1","2"],["1","0","1"]]} emphasis={[[0,1,2],[0,1,2],[],[]]} caption="教育例の活性化。A1とA2は同じ並びで、限られた例では区別できない。B1とB2は各々別の並びを保つ。" />
+
+上の4特徴を3本まで圧縮するなら、まずA1とA2を平均してCとします。二つの特徴値が本当に等しければ、次層がもともとA1を3倍・A2を2倍していたところは、Cの値を5倍すれば同じ出力です。実際の特徴は完全には等しくないため近似になります。論文のmerge行列は特徴を共有状態へまとめ、unmerge行列は次の計算が元の特徴位置に対応する値を読むために使います。共通の少量の入力で活性化の相関を測り、対応が一方のモデルに偏りすぎることも制御します。
+
+## 深い層を別々に残すと、推論時の経路はどうなるか
+
+ある層までを統合した場合は共通のひとつの前半を計算し、その出力から各モデルの後半へ分かれます。末端までまとめる場合は計算量が減りますが、異なるクラスに特化した後半の特徴間の衝突が増えます。逆に1層もまとめなければ両方の特徴を維持できますが、アンサンブルの計算費用が残ります。
+
+<ZippedDepth />
+
+原論文Table 1(b)のCIFAR-100はクラスを50ずつ分けた幅8倍のResNet-20です。20層全部をzipした場合は計算量2.72 GFLOPs、100択のjoint accuracy 54.9%。13層だけでは3.63 GFLOPsで70.2%、両ネットをそのまま実行する条件は5.45 GFLOPsで73.5%でした。タスク既知で各50択にしたときの平均精度は同じ表の別列です。各方式でBatchNormの統計を訓練データから再設定しており、追加の勾配更新の有無とデータ使用の有無は別です。

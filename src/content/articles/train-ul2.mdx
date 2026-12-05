@@ -1,0 +1,43 @@
+---
+uid: "paper:train-ul2"
+kind: "paper"
+title: "UL2は穴埋めと続き生成を一つのモデルでどう使い分けるか"
+description: "同じ文からR・S・Xの異なる復元問題を作り、mode switchingの役割を見る。"
+domains: ["architectures","data"]
+aliases: ["ul2"]
+year: 2022
+originalTitle: "UL2: Unifying Language Learning Paradigms"
+authors: "Yi Tay, Mostafa Dehghani, Vinh Q. Tran, Xavier Garcia, Jason Wei, Xuezhi Wang, Hyung Won Chung, Siamak Shakeri, Dara Bahri, Tal Schuster, Huaixiu Steven Zheng, Denny Zhou, Neil Houlsby, Donald Metzler"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2205.05131"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:first-generation"]
+related: [{"id":"paper:train-t5","reason":"通常のspan corruptionから広げる"}]
+sources: [{"title":"UL2: Unifying Language Learning Paradigms","url":"https://arxiv.org/pdf/2205.05131v3","locator":"§3、Table 1 mixture of denoisers、Table 2、UL2 20Bの評価"}]
+---
+
+
+## 一種類の事前学習課題だけでよい？
+
+短い欠落語を周囲から補う課題と、長い続きを書く課題では必要な推論が違います。UL2はMixture-of-Denoisersとして、通常のspan復元R、接頭辞から後半を生成するS、欠落率や欠落長を大きくするXを混ぜます。パラメータを三組に増やすのではなく、同じモデルへ異なる問題を提示します。
+
+## 入力の何割を隠すかで難しさは変わる
+
+| 元の列 A B C D E F | 説明用の入力 | 学ぶこと |
+|---|---|---|
+| R | A B 〈X〉 D E F | 前後を使って短い欠落を復元 |
+| S | A B C | D E Fという続きを生成 |
+| X | A 〈X〉 F | 長く不確かな区間を復元 |
+
+教育例のXでは6位置中4位置を隠します。実際のTable 1は複数の長さ・ノイズ率を持ち、Xは一つの固定設定ではありません。学習時にモードを示すTokenを付けることで、同じ重みに「どの種類の補完を求めるか」を条件として渡せます。これがmode switchingです。
+
+## モードを変えると同じ単語の見え方はどう変わる？
+
+表のCを予測する場面を比較します。RではEncoder側にDやEが残るので、Decoderは右側の文脈からもCの手掛かりを拾えます。XではB〜Eが一つの穴なら、Encoderに残る右側の語はFだけ。Cを出す時点でBはDecoder側の履歴に入ります。SでCまでを接頭辞に含めた場合には、Cはそもそも予測目標にならず、最初に予測するのはDです。
+
+同じToken列でも「どの位置を入力に残すか」「出力側でどの続きを条件にできるか」「損失に数える正解IDは何か」が変わります。訓練に三種類のモードを混ぜた効果を調べるなら、学習後、課題に適したモードを与える場合とモードを変えた場合を同じ設問で比べられます。
+
+## 何をそろえて混合の効果を測る？
+
+著者は同じ32B Tokenで事前学習する比較などで目的の混合を検討したうえ、20Bモデルへ拡張しました。UL2 20Bはone-shot要約やzero-shot SuperGLUEなどで強い結果を示し、FLAN指示学習を加えたモデルも別に評価しています。後者の結果には指示データの効果も入ります。欠落率を増やすとDecoder側の予測Token数や不確実性も増えるため、単に入力文書数だけをそろえた比較ではありません。

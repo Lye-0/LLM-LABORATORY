@@ -1,0 +1,30 @@
+---
+uid: "comparison:unitb-vocab-vocab-readout-choice"
+kind: "comparison"
+title: "次の語の確率は、語彙行・希少語の枝・原文・文字列のどこから来るか"
+description: "一つの人名を固定し、頻度別の確率木、原文位置のコピー、文字生成で候補に入る条件を比較する。"
+domains: ["tokenization"]
+aliases: ["open vocabulary","adaptive softmax","pointer generator","character output"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-adaptivesoft","reason":"§2–3、頻度群の条件付き確率"},{"id":"paper:unitb-vocab-ptrgen","reason":"§2.2、生成/コピーの混合"},{"id":"paper:unitb-vocab-reusewords","reason":"§2、文字またはキャッシュの混合"},{"id":"paper:unitb-vocab-charoutput","reason":"§2–4、文字で構築した固定候補の出力表現"}]
+sources: [{"title":"Efficient softmax approximation for GPUs","url":"https://proceedings.mlr.press/v70/grave17a/grave17a.pdf","locator":"§2–3、頻度群の条件付き確率"},{"title":"Get To The Point: Summarization with Pointer-Generator Networks","url":"https://aclanthology.org/P17-1099.pdf","locator":"§2.2、生成/コピーの混合"},{"title":"Learning to Create and Reuse Words in Open-Vocabulary Neural Language Modeling","url":"https://aclanthology.org/P17-1137.pdf","locator":"§2、文字またはキャッシュの混合"},{"title":"Character and Subword-Based Word Representation for Neural Language Modeling Prediction","url":"https://aclanthology.org/W17-4101.pdf","locator":"§2–4、文字で構築した固定候補の出力表現"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 語「ラミナ」が固定出力語彙にないとき
+
+語単位のモデルを仮定します。同じ固有名ラミナを、人が渡した記事から要約する場合と、記事なしで物語の続きを書く場合で比較します。ここで「語彙外」は単語をひとまとめで出す語彙に入っていないという条件です。バイトを必ず表現できる現代のサブワード分割では、同じ綴りを複数Tokenから作れることがあります。
+
+<EvaluationMarks axes={["固定語彙の外・元記事にある","元記事になく、まだ一度も出していない","同じ語が履歴に再登場"]} rows={[{"label":"Adaptive Softmax","cells":["単語の葉がなければ不可","同左","葉に追加されることはない"]},{"label":"Pointer-Generator","cells":[{"text":"記事内の位置をコピー","focus":true},"記事外・語彙外なら不可","元記事にあるかで決まる"]},{"label":"文字生成＋キャッシュ","cells":[{"text":"綴りから新語を作れる","focus":true},{"text":"終了まで綴る","focus":true},"過去に出した語をコピー可能"]},{"label":"文字CNNで候補行を構成","cells":["候補集合になければ不可","同左","固定集合にあるかで決まる"]}]} caption="モデルの出力候補と確率を定義する場所を固定した比較。文字を扱う2方式でも生成できる集合は同じとは限らない。" />
+
+## 同じ0.15が出ても、どこを学習したのか
+
+希少語群を選ぶ確率0.20、その群で対象語を選ぶ確率0.75なら積は0.15です。これは両方が必要な一つの経路。Pointer-Generatorで語彙からの寄与0.05、コピーからの寄与0.10を合わせて0.15なら、二つの代替経路の和です。コピー内では同じ名前が出現する各位置の確率も足します。文字生成で完成語に割り当てる確率は、各文字と語の終了を順に条件付けた積です。
+
+出力候補の内部表現を文字から作る仕組みは、語形が似た候補でパラメータを共有できる一方、最後に正規化する候補集合が固定なら、その外の単語まで一度に選べるようになるわけではありません。この区別は「文字ベース」という名称だけでは見えません。
+
+## 選択するときの制約
+
+大語彙で教師の正解を速く評価したい場合は頻度分布とバッチ条件、元資料の未知名を忠実に写したいなら入力位置との対応、読んだことのない名前を発明したいなら文字やサブワードから構成できるかを検査します。文字を順に生成する費用や、全語の分布を列挙する費用も異なり、原典の異なるタスクのPPLやROUGEを順位としては使えません。

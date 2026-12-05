@@ -1,0 +1,26 @@
+---
+uid: technology:unitd-struct-token-channel-axis-check
+kind: technology
+title: T×Dのどちら側から掛ければ、隣のTokenと情報交換できる？
+description: 行と列を固定して同じ演算の共有範囲を追い、右からの積だけでは位置が混ざらないことを確認する。
+domains: [architectures, mlp, foundations]
+aliases: ["token mixing axis","channel mixing axis"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitd-struct-mlp-mixer-axes","reason":"パッチ方向とチャネル方向を交互に混ぜる実例へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2105.01601","locator":"Mixer axes"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MixerAxes from '../../components/articles/MixerAxes.astro';
+
+<MixerAxes />
+
+入力Xの行をToken、列をチャネルと決めると、位置を混ぜるPは左、チャネルを混ぜるCは右から掛けます。ここでは線形な段だけを置きます。
+
+<Formula tex={String.raw`(PX)_{td}=\sum_sP_{ts}X_{sd},\qquad (XC)_{td}=\sum_e X_{te}C_{ed}`} />
+
+一つ目で足した成分は同じチャネルdの別の行s、二つ目は同じ行tの別の特徴eです。位置信号を各行へ最初に足しても、XCだけでは他のTokenの実際の値を運べません。
+
+すべてを線形とすればP(XC)=(PX)Cですが、途中にReLUや入力依存ゲートを含めば順序が効きます。位置間の係数を入力から作るAttentionと、Pを学習済みの固定行列として使う場合も区別します。

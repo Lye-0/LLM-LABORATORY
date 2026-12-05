@@ -1,0 +1,71 @@
+{
+  "pages": 280,
+  "lessons": 36,
+  "page_kinds": {
+    "案内": 4,
+    "実験": 14,
+    "教材": 36,
+    "教材一覧": 1,
+    "旧地図互換": 6,
+    "教材実行例": 1,
+    "地図": 18,
+    "動き": 1,
+    "改造課題": 7,
+    "コード": 68,
+    "リファレンス": 114,
+    "周辺技術": 10
+  },
+  "search_entries": 459,
+  "search_kinds": {
+    "コード": 67,
+    "地図": 18,
+    "地図の地点": 175,
+    "教材": 37,
+    "API": 70,
+    "用語": 30,
+    "比較": 8,
+    "実験": 13,
+    "課題": 6,
+    "周辺技術": 9,
+    "トークン": 26
+  },
+  "search_index_bytes": 497900,
+  "total_dist_bytes": 20319625,
+  "html_bytes": 6082078,
+  "file_count": 612,
+  "broken_internal_hrefs": [],
+  "missing_anchors": [],
+  "animation_dependency_files": 26,
+  "baseline": {
+    "test": 0,
+    "check": 0,
+    "pagefind": 0,
+    "build": 0,
+    "totalWallSeconds": 23.0408115,
+    "output": 0,
+    "public": 0,
+    "buildWallSeconds": 6.1963799
+  },
+  "browser_baseline": {
+    "files": [
+      "motion.spec.ts",
+      "motion-playback.spec.ts",
+      "motion-shape-metadata.spec.ts",
+      "navigation.spec.ts",
+      "site.spec.ts"
+    ],
+    "passed": 14,
+    "failed": 1,
+    "duration_seconds": 34.2,
+    "failure": "Existing ambiguous hasText=学ぶ selector also matches 動きで学ぶ in site.spec.ts:8",
+    "browser": "Edge",
+    "default_viewport": [
+      1440,
+      1000
+    ],
+    "additional_mobile_viewport": [
+      390,
+      844
+    ]
+  }
+}

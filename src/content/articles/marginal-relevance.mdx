@@ -1,0 +1,30 @@
+---
+uid: technology:marginal-relevance
+kind: technology
+title: MMRで、次に渡す段落の関連性と重複を比べる
+description: 既に選んだ段落があるとき、よく似た段落と別の根拠を含む段落の順位が切り替わる条件を手で求める。
+domains: [external, inference]
+aliases: [MMR, maximal marginal relevance, reranking]
+status: published
+prerequisites: ['paper:eval-dpr']
+related: [{id: 'technology:reciprocal-rank-fusion', reason: '同じ文書への順位票を足す操作と区別する'}, {id: 'paper:eval-fid', reason: '選んだ段落を読む生成器へ進む'}]
+sources: [{title: 'The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries', url: 'https://www.cs.cmu.edu/afs/cs/Web/People/jgc/publication/MMR_DiversityBased_Reranking_SIGIR_1998.pdf', locator: 'MMRの定義と反復選択'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import NoveltyLines from '../../components/articles/NoveltyLines.astro';
+
+## 生成器の文脈にあと一段落だけ入る
+
+既に答えの原因を述べる段落Aを選んだとします。次候補Bは同じ原因を言い換え、Cはその結果を説明します。単純に質問との近さで並べるとBばかりが残るかもしれません。MMRは、候補が既に選んだ集合Sのどれと最も似ているかも計算し、次の一枠を決めます。
+
+<Formula tex={String.raw`s(d\mid S)=\lambda\,\mathrm{sim}(d,q)-(1-\lambda)\max_{a\in S}\mathrm{sim}(d,a)`} />
+
+最初はSが空なので、ここでは質問に最も合うAを選んで始めます。Bの関連性を0.91、Aとの類似度を0.95、Cの関連性を0.78、Aとの類似度を0.20と仮定します。λ＝0.8ならBは0.728−0.190＝0.538、Cは0.624−0.040＝0.584となり、Cを選びます。
+
+<NoveltyLines />
+
+BとCの関連性の差は0.13、重複度の差は0.75です。関連性に与える重みが0.75/(0.75＋0.13)≒0.85を超えると順位が反転します。この境界は今回の数値に固有です。Cを選んだ次の回には、残る候補とA・Cの両方の類似度を使い、罰則を更新します。
+
+## 異なる段落を集めれば、必ず根拠が強くなる？
+
+多様な語彙を含んでいても、内容が質問と無関係なら回答には役立ちません。相互確認のため似た証拠を複数残したい場合もあります。質問との関連性と段落間の重複度を別の関数で測るなら、その値域とλの意味を合わせて検証します。最終的な評価は、選択済み文書の重複だけでなく、必要な証拠が文脈に揃い回答に使えたかまで追います。

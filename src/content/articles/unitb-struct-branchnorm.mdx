@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-branchnorm
+kind: paper
+title: BranchNormは訓練の初期だけ新しい枝の音量を絞ると何が変わるか
+description: 学習率のwarm-upと枝のForward倍率を分け、Post-LNで残差を足す前の値と勾配を追う。
+domains: [normalization, optimization, architectures]
+aliases: ["branchnorm"]
+year: 2023
+originalTitle: "BranchNorm: Robustly Scaling Extremely Deep Transformers"
+authors: "Yijin Liu, Xianfeng Zeng, Fandong Meng, Jie Zhou"
+version: "Findings of ACL 2024、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.findings-acl.695/"}
+identifiers: ['arxiv:2305.02790']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
+related: [{"id":"paper:unitb-struct-deepnorm","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"BranchNorm: Robustly Scaling Extremely Deep Transformers","url":"https://arxiv.org/pdf/2305.02790v1","locator":"§3.2 式7–8、機械翻訳実験、DeepNormとの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 最初に枝を弱くしたい。でも最後まで弱いままでよい？
+
+深いTransformerでは更新の小さなずれが積み重なります。DeepNormは通過する状態の倍率を固定して更新を抑えます。BranchNormは逆に、**新しく計算した非恒等枝**の倍率を訓練ステップに応じて変えます。初期は枝の影響を抑え、その後は通常のPost-LNと同じ倍率へ戻す設計です。
+
+<Formula tex={String.raw`y=\mathrm{LN}(x+\alpha_tF(x)),\qquad\alpha_t=\min(1,t/T)`} />
+
+| 教育例 T＝4、枝の1成分F＝8 | t＝0 | t＝1 | t＝2 | t＝4以降 |
+|---|---:|---:|---:|---:|
+| α | 0 | .25 | .5 | 1 |
+| 加算前の枝の寄与 | 0 | 2 | 4 | 8 |
+
+勾配にも経路があり、枝のパラメータにはαとLayerNormの微分が関わります。αを上げる操作はOptimizerの学習率を上げる操作と同じではありません。重みが完全に固定されていても、αを切り替えればForwardの出力は一般に変わります。t＝0でも出力はLN(x)であり、正規化を持たないReZeroの初期恒等写像とは異なります。
+
+著者は深いEncoder–Decoder翻訳モデルを使い、初期の勾配ノルムだけでなく収束後の翻訳性能や層間の表現も比較しました。初期を安定させても枝を抑え続ければ深層を十分に活用できない可能性があり、Tをどの程度にするかには訓練長との関係があります。表はスケジュールの説明であり、T＝4が原論文の学習設定という意味ではありません。

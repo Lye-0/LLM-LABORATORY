@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-passage-span-factorization"
+kind: "technology"
+title: "段落選択で失った答えと段落内の読み違いを分ける"
+description: "正しい段落が必要な抽出パイプラインで、段落到達率と条件付きの回答正解率を組み合わせる。"
+domains: ["evaluation"]
+aliases: ["oracle passage","conditional span accuracy","段落オラクル"]
+prerequisites: []
+related: [{id: 'atlas:evidence-and-abstention', reason: '根拠選択と回答の保留判断を区別する'},{"id":"paper:unita-eval-tydiqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TyDi QA: A Benchmark for Information-Seeking Question Answering in Typologically Diverse Languages","url":"https://aclanthology.org/2020.tacl-1.30.pdf","locator":"§8、Gold Passageと元課題の違い"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 読解器を直しても得点が伸びないのはどんなときか
+
+教育用に、答えのある100問すべてで正しい段落が一つだけあり、最終評価はその段落の正しい範囲を求めるとします。検索で段落を60問だけ取り出し、その60問のうち45問で答えの範囲を正しく選びました。
+
+<EvaluationMarks axes={["最終正解","最終不正解","合計"]} rows={[{"label":"正しい段落へ到達","cells":[{"text":"45","focus":true},"15","60"]},{"label":"別の段落を選択","cells":["0",{"text":"40","focus":true},"40"]},{"label":"全問","cells":["45","55","100"]}]} caption="誤った段落から偶然同じ答え文字列を出しても、この設定では正しい出典と答えの組に含めない。" />
+
+到達率0.60、到達した場合の正解率45/60＝0.75を掛けて0.45。これは条件付き確率の積で、検索と読解が独立だという仮定を置いていません。読解を完璧にしても現在の検索での上限は60/100です。
+
+## 正しい段落を初めから与える評価をどう使う？
+
+全100問に正解の段落を渡す再評価では、もともと検索に失敗した難しい40問も読みます。60問で得た0.75をそのまま全問の読解成績とみなせません。逆に検索が向上すれば、到達した集合の難しさが変わり、条件付き正解率が下がっても最終正解数は増え得ます。実験には答えのない問いや複数の有効段落があるので、上の分母と採点規則が適用できるかを先に確認します。

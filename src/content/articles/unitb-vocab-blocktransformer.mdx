@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-blocktransformer"
+kind: "paper"
+title: "Block Transformerでブロックをまたぐ文脈と、次Tokenを出す局所計算を分担する"
+description: "長いKV Cacheを毎Token読む費用を、ブロック単位の履歴と短い局所キャッシュに分けて考える。"
+domains: ["tokenization","architectures"]
+aliases: ["blocktransformer","Block Transformer: Global-to-Local Language Modeling for Fast Inference"]
+year: 2024
+originalTitle: "Block Transformer: Global-to-Local Language Modeling for Fast Inference"
+authors: "Namgyu Ho, Sangmin Bae, Taehyeon Kim, Hyunjik Jo, Yireun Kim, Tal Schuster, Adam Fisch, James Thorne, Se-Young Yun"
+version: "arXiv著者版 v2・2024-11-01（NeurIPS 2024掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/579b5b84311e122584dedab1d3b7613f-Abstract-Conference.html"}
+identifiers: ["arxiv:2406.02657"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Block Transformer: Global-to-Local Language Modeling for Fast Inference","url":"https://arxiv.org/pdf/2406.02657v2","locator":"§2–4、block embedder/decoder・token decoder、prefill/decodeの比較"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"マルチスケールのByteモデルと比較する"}]
+---
+
+
+import BytePatchCausality from '../../components/articles/BytePatchCausality.astro';
+
+## 計算だけでなく、何個の過去状態をメモリから読むかが効く
+
+通常のDecoderは次のTokenごとに各層の長いKV Cacheへアクセスします。Block Transformerは過去のTokenを固定幅のブロック表現へまとめ、大域モデルがブロック間の文脈を処理し、その結果を条件に局所のToken Decoderが一個ずつ出力します。入力単位は任意の元Tokenで、常にByteである必要はありません。
+
+<BytePatchCausality />
+
+上図は元の単位を1 Byteとした教育例です。最後のパッチを生成するとき、全8位置から毎回グローバルに読む代わりに、過去のまとまりに対応する大域状態と、現パッチで既に生成された0〜3位置を局所に使います。大域モデルがまだ完成していない現在ブロックの内容を読むと未来の情報が入るため、どのブロックの状態を次に渡すかが重要です。
+
+原典はブロックを表現へ変換するEmbedder、ブロックの系列を読むモデル、出力Tokenを復号するモデルの容量も変えて比較しました。ブロックが大きいほど履歴は短くなる一方、局所モデルが一つの大域表現を使って決めるTokenが増えます。全キャッシュの削減率がそのまま速度になるわけではなく、演算の並列性やバッチ、初回入力も影響します。
+
+著者は同等のPPLやzero-shot性能を目安に学習した条件で、通常Transformerに対して10〜20倍の推論スループットを得た設定を報告しました。これは対応する実験構成で処理できた量で、単一の短い応答が常に10〜20倍早く返るという結論ではありません。

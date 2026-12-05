@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-serverless"
+kind: "paper"
+title: "ServerlessLLMで、空いているGPUより早くモデルを起動できるGPUを選ぶ"
+description: "重みがローカルSSD・DRAM・GPUのどこにあるかと、実行中の要求の移動費用を合わせて開始時刻を見積もる。"
+domains: ["systems","inference"]
+aliases: ["serverless","ServerlessLLM: Low-Latency Serverless Inference for Large Language Models"]
+year: 2024
+originalTitle: "ServerlessLLM: Low-Latency Serverless Inference for Large Language Models"
+authors: "Yao Fu, Leyang Xue, Yeqi Huang, Andrei-Octavian Brabete, Dmitrii Ustiugov, Yuvraj Patel, Luo Mai"
+version: "OSDI 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi24/presentation/fu"}
+identifiers: ["arxiv:2401.14351"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ServerlessLLM: Low-Latency Serverless Inference for Large Language Models","url":"https://arxiv.org/pdf/2401.14351","locator":"§3–6、multi-tier loading・token migration・startup scheduling"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-llumnix","reason":"KVを移動する設計と、履歴から再計算する設計を区別する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 空いた台に重みがなければ、いつ返答を始められる？
+
+巨大なモデルは計算要求が少ない間もGPUに常駐させ続けるのが難しく、起動ごとのネットワーク読込が待ち時間を支配します。ServerlessLLMはローカルのcheckpointを使いやすい形式で保存し、保存階層を跨ぐ読込と、どの台で起動するかの判断を結び付けました。
+
+<EvaluationMarks axes={["GPU待ち","重みのロード","最初の計算開始"]} rows={[{"label":"遠隔から取得","cells":["0秒","10秒","10秒後"]},{"label":"ローカルSSDに重み","cells":["2秒","3秒",{"text":"5秒後","focus":true}]},{"label":"すでにGPU上に重み","cells":["7秒","0秒","7秒後"]}]} caption="単純に直列時間を足した教育例。GPUが今空いていることと、重みを揃えて処理が始まる時刻は異なる。" />
+
+## 生成中の要求を引き継ぐ費用
+
+実行中の要求の移動ではToken履歴を送り、移動先でKVを再構成しながら残る生成を引き継ぎます。巨大なKVを全送信する費用を避ける一方、再計算や切り替えの遅延が生じます。著者のサーバーレス比較では負荷とモデルにより10–200倍のレイテンシ削減を報告。すでに単一モデルが常駐する定常時の1 Token当たり計算速度の指標ではありません。

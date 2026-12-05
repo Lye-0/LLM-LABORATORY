@@ -1,0 +1,36 @@
+---
+uid: "paper:unitc-train-raps"
+kind: "paper"
+title: "RAPSは、正解を含む予測集合が大きくなりすぎるのをどう抑えるか"
+description: "上位の累積質量に順位の罰則を加え、正解を含む割合と集合サイズを別々に測る。"
+domains: ["evaluation","foundations"]
+aliases: ["raps","Uncertainty Sets for Image Classifiers using Conformal Prediction"]
+year: 2020
+originalTitle: "Uncertainty Sets for Image Classifiers using Conformal Prediction"
+authors: "Anastasios Angelopoulos, Stephen Bates, Jitendra Malik, Michael I. Jordan"
+version: "arXiv v5を参照。ICLR 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2009.14193"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=eNdiU_DbM9"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-aps","reason":"累積質量による校正へ戻る"}]
+sources: [{"title":"Uncertainty Sets for Image Classifiers using Conformal Prediction","url":"https://arxiv.org/pdf/2009.14193v5","locator":"§2–3、Theorem 1、Table 1、Fig. 2"},{"title":"ICLR 2021 掲載記録","url":"https://openreview.net/forum?id=eNdiU_DbM9","locator":"正式書誌・掲載形態"}]
+---
+
+import Wheel from '../../components/articles/CumulativeLabelWheel.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 小さな確率の候補が何百個もあったら
+
+画像分類器の下位候補にごく薄い確率が長く続くと、確率の累積値は一候補増えてもわずかしか増えません。累積質量で正解を含むよう校正すると、一部の難しい画像で巨大な集合ができ、読む人にとって候補の絞り込みにならない場合があります。RAPSはある順位を超えると、一段下がるごとに累積スコアへ追加の費用を課します。
+
+<Wheel regularized />
+
+<Formula tex={String.raw`s(r)=\sum_{j=1}^r p_{(j)}+\lambda \max(0,r-k_{\rm reg})`} />
+
+図は境界での乱数を省き、上位2位まで罰則なし、λ=0.1です。Cは順位3なので0.90+0.1=1.00、Dは0.96+0.2=1.16。値は確率でなく選択スコアなので1を超えて構いません。原論文のランダム化では境界を部分的に含める操作も行います。正解が何番目だったかが分かる独立の校正例を使って、罰則を組み込んだスコア自体の境界を求め直します。旧境界のままで一律に候補を削れば、元の被覆保証は引き継げません。
+
+Fig. 2・Table 1のImageNet-Val、ResNet-152、誤被覆率の目標10%では、比較するAPSとRAPSはいずれも被覆をほぼ満たしつつ、平均集合サイズは概数で約19と約2でした。平均2はすべての画像に2クラスという意味ではありません。また交換可能な校正例・新しい例についての全体保証で、どの特定クラスや難易度帯でも同じ被覆という保証ではありません。出現頻度の低いクラスを大きく犠牲にしていないかは、別に確認します。

@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-hidden-unit-conductance
+kind: paper
+title: 入力からの出力差が、どの中間ニューロンを通ったかを積分する
+description: 入力座標の寄与を、途中のユニットへの経路ごとに連鎖律で分ける。
+domains: [interpretability, representations, evaluation]
+aliases: ["hidden-unit-conductance"]
+year: 2018
+originalTitle: "How Important Is a Neuron?"
+authors: "Kedar Dhamdhere, Mukund Sundararajan, Qiqi Yan"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1805.12233v1"}
+identifiers: ['arxiv:1805.12233']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-integrated-gradients","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"How Important Is a Neuron?","url":"https://arxiv.org/pdf/1805.12233v1","locator":"§2–4、hidden-unit conductance・ablation・feature selection"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力が効いたとして、どの中間ユニットから伝わったか
+
+xからh₁=2x, h₂=−xを作り、F=3h₁+h₂とします。基準x′=0からx=2まで動かしたとき、h₁経由の出力差は3×(4−0)=12、h₂経由は1×(−2−0)=−2で、合計10がF(2)−F(0)になります。中間の大きさだけを見ても、次の層が掛ける3を読み落とします。
+
+<Formula tex={String.raw`\mathrm{Cond}(h)=\int_0^1\frac{\partial F}{\partial h}(x(t))\frac{d h(x(t))}{dt}\,dt`} />
+
+x(t)は基準からの経路です。途中で非線形なゲートが開閉すれば、hが変わるタイミングとFがその変化に敏感なタイミングの両方が必要です。経路を横切る同じ完全な層のユニットを足すと出力差へ戻る一方、残差の素通しを除いた枝だけなら全経路は含まれません。
+
+著者は画像モデルやレビューの感情分析で、conductanceが高いユニットの除去実験、特徴選択などを使い重要度を検査しました。ある入力について求めた経路寄与の符号と、ネット全体でそのユニットを永続的に消した後の精度は異なる量です。

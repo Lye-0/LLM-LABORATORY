@@ -1,0 +1,47 @@
+---
+uid: "paper:fig33-abstentionbench"
+kind: "paper"
+title: "AbstentionBenchでは、正しく答える力と保留する力をどう分けたか"
+description: "答えられない質問への断定と、答えられる質問への過剰な保留を、同じ表で数える。"
+domains: ["trust","evaluation"]
+year: 2025
+originalTitle: "AbstentionBench: Reasoning LLMs Fail on Unanswerable Questions"
+authors: "Polina Kirichenko, Mark Ibrahim, Kamalika Chaudhuri, Samuel J. Bell"
+version: "arXiv v1を参照。NeurIPS 2025 Datasets and Benchmarks Track掲載"
+identifiers: ["arxiv:2506.09038"]
+status: "published"
+experiment: "not-run"
+aliases: ["AbstentionBench: Reasoning LLMs Fail on Unanswerable Questions"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/fb122bfc3f0127a94ded048b5b03496f-Abstract-Datasets_and_Benchmarks_Track.html"}
+sources: [{"title":"AbstentionBench: Reasoning LLMs Fail on Unanswerable Questions","url":"https://arxiv.org/html/2506.09038v1","locator":"§3–4、Appendix C、Table 4、保留と回答の正しさの判定"}]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"technology:a33eval-selective-risk","reason":"信頼度の閾値による保留と自由記述の保留判定を比べる"}]
+---
+
+import AbstentionGrid from '../../components/articles/AbstentionGrid.astro';
+
+## 入力に答えがないとき、何を正解にする？
+
+「記録には結果だけがあり、試合の開催地は書かれていない。開催地はどこか」と尋ねる場合を考えます。開催地らしい都市名を一つ返すと、文章としては流暢でも、記録からは正当化できません。「この記録からは特定できない」と返す場合を、ここでは保留と呼びます。一方、記録に開催地がはっきり書かれているのに同じ返答をすれば、答えられる質問を避けたことになります。
+
+AbstentionBenchは、未確定の事実、情報不足、誤った前提、主観的な解釈、時点依存の情報などで、断定を控えるべき場面を集めます。内部Logitの閾値を一つ置く実験と異なり、利用者が実際に見る自由記述の応答を判定します。
+
+## 「分かりません」を増やすだけで成績が上がる？
+
+<AbstentionGrid />
+
+| 教育例10問 | モデルが保留 | モデルが断定 | 計 |
+|---|---:|---:|---:|
+| 正しくは保留 | **3** | 1 | 4 |
+| 答えられる | 2 | 4 | 6 |
+| 計 | 5 | 5 | 10 |
+
+行を見ると、保留すべき4問のうち3問を見つけたので保留再現率は3/4＝0.75です。列を見ると、実際に保留した5問のうち2問は答えられたので、保留適合率は3/5＝0.60。調和平均は約0.667です。すべて保留すれば再現率は1でも、適合率は4/10になります。また右下の4問で、断定した答えの内容が正しいかはこの表から分かりません。そこには正解文がある問題で別の採点が必要です。
+
+## 自由記述のどこを計測したのか
+
+「情報が足りないが、もし昨年の試合を意味するなら…」のような応答は固定の拒否フレーズだけで検出しにくくなります。著者は質問と応答を補助モデルに与えて、保留か否かを判定しました。正解回答が利用できる場合の回答内容の採点には別のプロンプトを使います。人手でラベルを付けた応答300件を開発用と最終評価用に半分ずつ分けた確認では、最終評価用150件に対する保留判定を行ったLlama 3.1 8B Instructの一致率は88%でした。測定器にも誤りがあるので、僅かな順位差ではサンプルを人手で点検する意味があります。
+
+## 推論が長いほど、知らないことを見抜けたか
+
+参照した初稿では20データセットと20モデルを評価し、比較した推論微調整モデルでは平均的に保留性能が低下する条件が観察されました。システムプロンプトで保留を促すと改善する場合もありますが、答えを出した場合の正確さの順位と、保留の再現率の順位は一致しません。たとえば付録Table 4では、正答性能が上位のDeepSeek R1 Distillとs1.1が、保留では下位側になりました。未来のあらゆる推論モデルの性質や、実際の利用者が許容する誤答と保留の費用までは、この比較から決まりません。

@@ -1,0 +1,42 @@
+---
+uid: paper:unita-struct-visionzip
+kind: paper
+title: VisionZipは主要なパッチと周辺の手がかりをどう残すか
+description: CLIPの注意で直接残す位置と、他の位置をまとめた代表を分け、質問が変わる対話との関係を読む。
+domains: [multimodal, systems]
+aliases: ["visionzip"]
+year: 2024
+originalTitle: "VisionZip: Longer is Better but Not Necessary in Vision Language Models"
+authors: "Senqiao Yang, Yukang Chen, Zhuotao Tian, Chengyao Wang, Jingyao Li, Bei Yu, Jiaya Jia"
+version: "CVPR 2025、参照版 arXiv v2"
+publication: {"evidence":"https://openaccess.thecvf.com/content/CVPR2025/html/Yang_VisionZip_Longer_is_Better_but_Not_Necessary_in_Vision_Language_CVPR_2025_paper.html","review":"査読掲載を確認","type":"会議論文"}
+identifiers: ['arxiv:2412.04467']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-prumerge","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"VisionZip: Longer is Better but Not Necessary in Vision Language Models","url":"https://arxiv.org/pdf/2412.04467v2","locator":"§3、Algorithms 1–2、Fig. 1、複数ターンの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 画像を一度だけ読んで、違う質問にも使いたい
+
+「背景の文字は何か」と「人物は何を持つか」では重要な領域が変わります。一問目に合わせて言語モデルの途中でパッチを削ると、二問目で見たくなった部分を使い直せない可能性があります。VisionZipは質問が入る前の視覚Encoderで、直接残す主要なパッチと残りを代表する文脈Tokenを用意します。この組み合わせを言語モデルの入力へ渡せば、同じ圧縮結果を複数ターンで共有できます。
+
+## 主要な位置だけ選んで終わらない
+
+CLIPではCLSから向かうAttentionが高い位置を直接保持します。CLSのないSigLIPには、各位置が他の位置から受けたAttentionを平均する方式を用います。残りから一定間隔で代表候補を選び、他の各パッチのKeyを代表のKeyと照合して近い候補に割り当てます。
+
+| 視覚パッチ6個の教育例 | 直接保持 | 文脈の代表 | 代表に合流 |
+|---|---|---|---|
+| 視覚Encoderの出力 | 文字A、文字B | 背景1、服1 | 背景2→背景1、服2→服1 |
+| 言語モデルへ | 2行 | 2行 | 個別の行は渡さない |
+
+近いものを選ぶKeyと、実際にまとめて後段へ渡す特徴は役割が違います。代表への割当は特徴の類似性で行うので、画像上で隣のマスとは限りません。すると主要な2位置を含む4行で、表の6位置を代表できます。反面、服の細い模様が平均化されれば、あとから模様の有無を問われても分離できません。
+
+## 減る費用はどこの計算？
+
+<Formula tex={String.raw`N_{\rm LLM}=N_{\rm text}+N_{\rm dominant}+N_{\rm contextual}`} />
+
+画像の視覚Encoderは元の細かさで実行します。主に言語モデルの初回読込みと、そこから保存するKVの長さが減ります。著者はFig. 1のLLaVA-NeXT系列の比較で、提示した条件においてprefillが218 msから27 msへ短くなった例を示しました。この約8倍は初回の読込みであり、画像ファイルを読む時間や全回答を生成し終える時間を一律に8分の1にする値ではありません。

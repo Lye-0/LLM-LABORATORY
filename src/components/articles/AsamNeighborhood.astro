@@ -1,0 +1,18 @@
+---
+import TrainingPlot from './TrainingPlot.astro';
+---
+<TrainingPlot label="二つの重みに許される摂動の違い" caption="横は第1重みの変化、縦は第2重みの変化で、両パネルの目盛は同じです。元の重み (1,4)、半径0.25の教育例。中心はどちらも変化0。">
+  <svg viewBox="0 0 520 274" role="img" aria-label="左SAMの摂動範囲は両軸0.25の円。右ASAMは横0.25、縦1の楕円。同じ勾配(1,1)でも内側の上昇方向が違う。">
+    {['SAM · 絶対距離','ASAM · 重みで換算'].map((name,i)=><g transform={`translate(${129+i*258},141)`}>
+      <text text-anchor="middle" y="-120">{name}</text>
+      <path class="axis" d="M-98 0h196 M0 99V-101"/>
+      <text class="note" x="60" y="20">Δw₁</text><text class="note" x="8" y="-91">Δw₂</text>
+      <ellipse rx="20" ry={i?80:20} fill="var(--teal)" fill-opacity=".09" stroke="var(--teal)" stroke-width="2"/>
+      <line x1="0" y1="0" x2={i?4.85:14.14} y2={i?-77.61:-14.14} stroke="var(--accent)" stroke-width="3"/>
+      <circle cx={i?4.85:14.14} cy={i?-77.61:-14.14} r="4" fill="var(--accent)"/>
+      <text class="note" x="-8" y="-77" text-anchor="end">1</text><text class="note" x="80" y="-7">1</text>
+      <path class="axis" d="M-3 -80h6 M80 -3v6"/>
+      <text text-anchor="middle" y="122">{i?'(0.061, 0.970)':'(0.177, 0.177)'}</text>
+    </g>)}
+  </svg>
+</TrainingPlot>

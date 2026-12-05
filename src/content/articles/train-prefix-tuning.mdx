@@ -1,0 +1,36 @@
+---
+uid: "paper:train-prefix-tuning"
+kind: "paper"
+title: "Prefix-Tuningは文章の前に何を学習して置くのか"
+description: "仮想位置のKeyとValueを追加し、既存TokenのAttention出力だけを変える。"
+domains: ["posttraining","attention"]
+aliases: ["prefix-tuning"]
+year: 2021
+originalTitle: "Prefix-Tuning: Optimizing Continuous Prompts for Generation"
+authors: "Xiang Lisa Li, Percy Liang"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2101.00190"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:fine-tuning"]
+related: [{"id":"paper:train-prompt-tuning","reason":"入力Embeddingだけに接頭辞を置く方式と比べる"}]
+sources: [{"title":"Prefix-Tuning: Optimizing Continuous Prompts for Generation","url":"https://arxiv.org/pdf/2101.00190v1","locator":"§2–4、table-to-textと要約の評価、少量データ実験"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 指示文を手で探す代わりに、Attentionが読む記憶を学ぶ
+
+モデル全体を固定し、タスク固有の連続ベクトル列を先頭にある過去のように読ませます。通常の語彙から「翻訳して」という文字列を選ぶ必要はありません。各層で通常Tokenの表現がprefix側も参照できることが提案の肝です。生成する回答にはprefix自体を含めません。
+
+## 参照先が一つ増えるとどう変わる？
+
+教育用に1 Head・幅1とします。過去の本物の1位置はK=0,V=2。Q=1なら参照先が一つなので結果は2です。仮想位置にK=ln 3,V=6を加えると、二つのスコアは ln 3 と0。Softmax後は0.75と0.25なので出力は0.75×6＋0.25×2＝5になります。
+
+<CalculationPath steps={[{"label":"固定のQuery","value":"通常Tokenから計算"},{"label":"参照先","value":"学習したprefixのK/V＋実際の文脈"},{"label":"生成","value":"混合した表現から回答の次Tokenを予測"}]} caption="Query投影の重みが同じでも、参照する記憶を追加すれば出力は変わります。" />
+
+論文では最適化を安定させる再パラメータ化も使い、学習後はタスク別prefixを保存できます。長すぎれば実Tokenが使える文脈長やAttentionコストに影響します。
+
+## 得意な条件はどこか
+
+著者はGPT-2の表から文章への生成、BARTの要約で全文微調整と比較し、約0.1%の学習対象で、全量データでは近い成績、少量データや未見トピックでは有利な条件を報告しました。モデル本体を固定できる保存上の利点と、実タスクで正しい情報を生成するかは別の評価です。

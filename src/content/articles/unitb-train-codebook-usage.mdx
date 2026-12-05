@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-codebook-usage"
+kind: "technology"
+title: "コードブックの容量と、実際によく使うコード数を区別する"
+description: "4種類のIDの使用頻度からエントロピーとperplexityを計算し、復元品質とは別に点検する。"
+domains: ["optimization","representations"]
+aliases: ["codebook perplexity","code utilization","codebook collapse"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-vqvae","reason":"使われた辞書行へ学習信号が届く仕組みを見る"},{"id":"paper:unitb-train-fsq","reason":"格子の理論的な容量と利用率を分ける"}]
+sources: [{"title":"Neural Discrete Representation Learning","url":"https://arxiv.org/abs/1711.00937","locator":"§3–4、discrete codesと利用の分析"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 4個のIDを用意しても、4種類の情報が使われるとは限らない
+
+100位置を符号化して何番が何回選ばれたか数えます。ID分布のエントロピーHを底2で計算し、2ᴴを「同程度に均等なID数」として解釈できます。
+
+<Matrix corner="4 IDの回数" columns={["使った種類数","H（bit）","2ᴴ"]} rows={["25,25,25,25","50,50,0,0","100,0,0,0"]} cells={[["4","2","4"],["2","1","2"],["1","0","1"]]} emphasis={[[2],[2],[2]]} caption="ストレージで全IDを同じ幅に詰めれば、どの行も1位置2 bit。観測頻度から計算したエントロピー値と実際の固定幅は別。" />
+
+少しだけ使われるIDもある場合、使用種類数は4でもperplexityは4未満になります。ID列の位置間で強い関係があれば、周辺分布のHだけでは系列をどこまで圧縮できるかも決まりません。
+
+均等な利用が良い復元を意味するわけでもありません。意味に無関係なランダムIDを返しても使用頻度だけは均等にできます。復元誤差、同じ入力条件での下流性能と一緒に観察します。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-structured-product-reach
+kind: technology
+title: ブロック疎な二層をつないだら、各出力からどの入力まで届く？
+description: 並べ替え前後のグループを手で合成し、経路の存在と任意の密行列を表現する自由度を分ける。
+domains: [architectures, mlp, foundations]
+aliases: ["block permutation connectivity","structured matrix support"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitd-struct-monarch-factorization","reason":"Monarchのブロック因子へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2204.00595","locator":"block-diagonal factors"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import BlockShuffle from '../../components/articles/BlockShuffle.astro';
+
+<BlockShuffle />
+
+第1段でu=a+b、v=a−b、w=c+d、z=c−dとします。第2段は順番を入れ替えて(u,w)を同じ群にします。その群でu−wを作れば、出力はa+b−c−d。各因子の全行列は疎でも、合成の一行に四入力の全てが現れます。
+
+並べ替えをせず(u,v)だけを二段目で混ぜても、その二つはa,bだけから成るのでc,dは含まれません。固定の並べ替えは重みを増やさずに到達範囲を変えます。並べ替え単体は足し算ではなく、要素の位置を移すだけです。
+
+全入力へ経路があるという主張は非零の場所についてのもの。各因子の係数を共有する制約が残るので、一般の大きい密行列の全要素を自由に独立調整できるとは限りません。

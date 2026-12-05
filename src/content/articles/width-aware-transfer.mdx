@@ -1,0 +1,44 @@
+---
+uid: paper:width-aware-transfer
+kind: paper
+title: 小さいモデルで選んだ学習率を、幅の大きなモデルへどう移すか
+description: ランダムな重みの和と、入力に向きがそろった更新の和を同じ一行で比較し、幅に依存する係数と探索する倍率を区別する。
+domains: [foundations, optimization, architectures]
+year: 2021
+originalTitle: 'Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer'
+authors: Greg Yang, Edward J. Hu, Igor Babuschkin, Szymon Sidor, Xiaodong Liu, David Farhi, Nick Ryder, Jakub Pachocki, Weizhu Chen, Jianfeng Gao
+version: arXiv v2（2022年）。会議版は2021年に先行掲載
+identifiers: ['arxiv:2203.03466']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.neurips.cc/paper_files/paper/2021/hash/8df7c2e3c3c3be098ef7b382bd2c37ba-Abstract.html'}
+aliases: [μP, muP, μTransfer, maximal update parametrization, 幅スケーリング]
+status: published
+experiment: not-run
+prerequisites: ['paper:glorot-initialization', 'lesson:linear']
+related: [{id: 'paper:wide-linearized-training', reason: '初期の接線に従う場合と特徴を更新する場合の違いを読む'}]
+sources: [{title: 'Tensor Programs V', url: 'https://arxiv.org/pdf/2203.03466v2', locator: '§3–4、Table 3、§7.4のGPT-3実験と比較上の制約'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 幅を広げたら、一つの重みを同じだけ変えてよい？
+
+入力がn個あるLinear層の出力一つを観察します。初期重みが独立で平均0なら、出力は正負が打ち消し合う和です。しかし学習中の更新は損失を下げる方向へそろいます。初期の出力分散をうまくそろえられても、更新後の出力の動きまでそろうとは限りません。
+
+教育例では、各入力 xᵢ＝±1、各重みの更新を Δwᵢ＝ηxᵢ とします。入力を変えず、更新分だけを計算すると符号が消えます。
+
+<Formula tex={String.raw`\Delta y=\sum_i \Delta w_i x_i=\eta\sum_i x_i^2=n\eta`} />
+
+<EvaluationMarks axes={['ηを0.1に固定','ηを0.4/nに設定']} rows={[
+  {label:'入力幅4',cells:['4×0.1＝0.4',{text:'0.4',focus:true}]},
+  {label:'入力幅16',cells:['16×0.1＝1.6',{text:'0.4',focus:true}]}
+]} caption="同じ出力の移動量を比べています。この例では幅に応じた係数1/nを掛けると、探索する倍率0.4の意味が一致します。" />
+
+## μPはすべての学習率を一律に1/nへ変える方法？
+
+原論文は入力層・隠れ層・出力層の役割と、幅を変えると各重み行列のどの軸が増えるかを区別します。どの初期分散、forwardの倍率、Optimizerの更新尺度を幅とともに変えるかをそろえ、有限な大きさの特徴更新を可能にします。Table 3はSGDとAdamを分けて示しています。表の一行の教育例から、全パラメータに共通の補正を推奨することはできません。
+
+μTransferでは、この幅依存の規則を小型と大型に共通して実装してから、幅以外の条件をできるだけそろえた小型モデルで倍率を探索し、大型モデルへ移します。小さいモデルの学習済みの重みをコピーする操作ではありません。
+
+## 著者がどこまで大きくして試したか
+
+著者は幅256・約4,000万パラメータの代理モデルで設定を調べ、幅4,096・32残差ブロックの67億パラメータモデルへ移しました。この探索の費用は大型モデルの事前学習費用の7%でした。§7.4には、比較用に再学習した基準モデルと位置情報の扱いが一致しなかったこと、数値安定性のため移植先はFP32、基準側はFP16だったことも記されています。報告された品質差をすべて幅の規則の因果効果として扱うことはできません。

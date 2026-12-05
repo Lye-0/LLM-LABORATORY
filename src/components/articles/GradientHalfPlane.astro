@@ -1,0 +1,12 @@
+---
+interface Props { averaged?: boolean }
+const {averaged=false}=Astro.props;
+---
+<figure><svg viewBox="0 0 300 205" role="img" aria-label={averaged?'平均制約は斜め半平面で、第1成分が負の勾配も一部通す':'右上の許容象限と、第1成分を0にする勾配の射影'}>
+{averaged?<path d="M35 18H229V186H203Z" fill="var(--surface)" stroke="var(--accent)" stroke-dasharray="4 3"/>:<rect x="132" y="18" width="96" height="97" fill="var(--surface)" stroke="var(--accent)" stroke-dasharray="4 3"/>}
+<g stroke="var(--muted)" fill="none"><path d="M35 115H245M132 185V12"/></g>
+<path d="M132 115L96 43" fill="none" stroke="var(--text)" stroke-width="3"/><circle cx="96" cy="43" r="4" fill="var(--text)"/>
+{!averaged&&<><path d="M96 43H132" stroke="var(--muted)" stroke-dasharray="3 3"/><path d="M132 115V43" stroke="var(--accent)" stroke-width="3"/><circle cx="132" cy="43" r="4" fill="var(--accent)"/></>}
+<g><text x="43" y="35">g = (−1,2)</text><text x="236" y="132">第1成分</text><text x="138" y="14">第2成分</text>{!averaged&&<text x="142" y="52">射影 (0,2)</text>}<text x="143" y="137">0</text></g></svg>
+<figcaption>{averaged?'破線側はg₁＋g₂ ≥ 0。g=(−1,2)はこの条件を満たすが、旧課題1の g₁ ≥ 0 は満たさない。':'破線の右上が旧2課題の制約 g₁ ≥ 0、g₂ ≥ 0 を同時に満たす領域。gから最も近い許容点が(0,2)。'}矢印の代わりに線分の端の丸を勾配の先端として表示した。重みを動かす向きはその負方向。</figcaption></figure>
+<style>svg{display:block;width:min(100%,26rem);height:auto}text{fill:var(--text);font:10px system-ui}figure{border:1px solid var(--line);padding:.7rem;margin:1rem 0}figcaption{color:var(--muted)}</style>

@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-humaneval"
+kind: "paper"
+title: "HumanEvalのpass@kは何本のコードを実行して測るのか"
+description: "生成コードの文字列でなくテストの通過を調べ、k回までに一つ正答する確率を計算する。"
+domains: ["evaluation", "reasoning"]
+aliases: ["humaneval"]
+year: 2021
+originalTitle: "Evaluating Large Language Models Trained on Code"
+authors: "Mark Chen, Jerry Tworek, Heewoo Jun, Qiming Yuan, Henrique Ponde de Oliveira Pinto, Jared Kaplan, Harri Edwards, Yuri Burda, Nicholas Joseph, Greg Brockman, Alex Ray, Raul Puri, Gretchen Krueger, Michael Petrov, Heidy Khlaaf, Girish Sastry, Pamela Mishkin, Brooke Chan, Scott Gray, Nick Ryder, Mikhail Pavlov, Alethea Power, Lukasz Kaiser, Mohammad Bavarian, Clemens Winter, Philippe Tillet, Felipe Petroski Such, Dave Cummings, Matthias Plappert, Fotios Chantzis, Elizabeth Barnes, Ariel Herbert-Voss, William Hebgen Guss, Alex Nichol, Alex Paino, Nikolas Tezak, Jie Tang, Igor Babuschkin, Suchir Balaji, Shantanu Jain, William Saunders, Christopher Hesse, Andrew N. Carr, Jan Leike, Josh Achiam, Vedant Misra, Evan Morikawa, Alec Radford, Matthew Knight, Miles Brundage, Mira Murati, Katie Mayer, Peter Welinder, Bob McGrew, Dario Amodei, Sam McCandlish, Ilya Sutskever, Wojciech Zaremba"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2107.03374"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:sampling", "lesson:evaluation"]
+related: [{"id": "paper:eval-mbpp", "reason": "別のPython合成課題と評価予算を比較する"}]
+sources: [{"title": "Evaluating Large Language Models Trained on Code", "url": "https://arxiv.org/pdf/2107.03374v2", "locator": "HumanEval、pass@k estimator、Codex modelsの比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 同じ関数を違うコードで書ける
+
+リストの合計を返す関数は繰返しでも組込み関数でも書けます。参照コードとの文字一致では動作の同一性を見落とします。著者はdocstringと関数シグネチャを与えて実装を生成し、用意した単体テストで機能的正しさを評価するHumanEvalを作りました。Codexはコードで訓練した言語モデルです。
+
+## 5候補中2本が通ったらpass@2はいくつ？
+
+同じ問題に対してn本生成し、c本がテストをすべて通ったとします。そこから重複なくk本を選び、全部外す確率を1から引きます。
+
+<Formula tex={String.raw`\widehat{\mathrm{pass@}k}=1-\binom{n-c}{k}/\binom nk`} />
+
+n=5、c=2、k=2なら全組合せは10、失敗3本から2本選ぶ組は3。よって推定値は0.7です。これを問題ごとに計算して平均します。5本を生成したときの観測に基づく推定で、ユーザーが正解コードを自動で選べた確率ではありません。pass@1なら2/5です。
+
+## 多数生成の利益と費用
+
+著者のTable 1ではCodex-12Bのpass@1は28.81%、pass@10は46.81%、pass@100は72.31%でした。テストを使って候補を確かめる予算を増やした結果です。単体テストが漏らした入力で誤る可能性や、公開問題の訓練データ混入も残ります。関数生成の評価では、同じ問題分割・生成温度・候補数・実行制限をそろえます。

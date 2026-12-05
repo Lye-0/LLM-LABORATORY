@@ -1,0 +1,46 @@
+---
+uid: "paper:a33train-simplescaling-rl"
+kind: "paper"
+title: "SimpleRL-Zooは、基盤が違うと強化学習の軌跡がどう変わることを示したか"
+description: "回答長・正答率・打ち切り・解き直しの有無を別々に記録し、共通の訓練方式を複数モデルへ適用した比較を読みます。"
+domains: ["posttraining","reasoning"]
+aliases: ["SimpleRL-Zoo","zero RL","stopped length","reasoning behavior ratio"]
+year: 2025
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://colmweb.org/2025/AcceptedPapers.html"}
+originalTitle: "SimpleRL-Zoo: Investigating and Taming Zero Reinforcement Learning for Open Base Models in the Wild"
+authors: "Weihao Zeng, Yuzhen Huang, Qian Liu, Wei Liu, Keqing He, Zejun Ma, Junxian He"
+version: "arXiv v1（初稿）、COLM 2025 掲載"
+identifiers: ["arxiv:2503.18892"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"同じ問題で作る相対的な学習信号の出発点を読む"}]
+sources: [{"title":"SimpleRL-Zoo: Investigating and Taming Zero Reinforcement Learning for Open Base Models in the Wild","url":"https://arxiv.org/html/2503.18892v1","locator":"§2、Table 1、Fig. 2–5、§2.3の評価指標"}]
+---
+
+## 初稿から強化学習して、どのモデルにも同じ変化が起きる？
+
+「最初に正しい思考過程のお手本を示し、それを模倣させる」段階を置かず、基盤モデルが生成した回答を採点して改善する手法を、ここではzero RLと呼びます。基盤が既に問題に対する適切な応答を生成できるかどうかによって、最初に収集できる報酬の分布は変わります。SimpleRL-Zooは一つのモデルの学習曲線だけを読む代わりに、複数の公開基盤でこの訓練を比較しました。
+
+## 一問を学習に使うと、どんな値が残る？
+
+同じ問題から候補を複数生成し、答えを抽出して正誤を採点します。その問題内での相対点を使い、採点結果がよい候補のTokenを選びやすくします。論文が使った実装では、クリップ付き方策項を全応答Token数で正規化します。初期基盤の画一的な誤答ばかりでグループ内の点差がなければ、解答を増やすだけで直ちに学ぶ方向が生じるわけではありません。
+
+教育用に、質問Aの8回答のうち1回答が正解だったとします。単一回答を一様に一つ取り出すと成功率は1/8ですが、この8回答をひとまとまりとして正答を含むかと尋ねれば「はい」です。1回の回答を正しくする能力と複数回引いたときの可能性の両方を追うと、一回の得点だけより学習の変化が見えます。
+
+## 平均長が増えたことを、どう解釈する？
+
+| 教育例・上限100 Token | 発生回数 | 実際に観測した長さ | 終了記号まで到達 |
+|---|---:|---:|---|
+| 短い解答 | 2 | 各40 | はい |
+| 打ち切られた解答 | 2 | 各100 | いいえ |
+
+観測長の平均は70ですが、自然に終了したものだけの平均は40で、打ち切り率は1/2です。未完了の二本が自然に何Tokenで終わったかは観測できません。原典では長さ制限に達した割合と自然終了例の長さを区別して追っています。終了例の平均だけを見ても、終了できない例が増えた変化は拾えません。
+
+著者はさらに出力中の検証・後戻り・小目標設定・場合の列挙を別のモデルで同定しました。単語「Wait」の出現回数は、実際の計算をやり直した回数に等しくありません。自動分類器のラベルにも誤りがあり得るので、出力例を直接読む必要があります。
+
+## 同じレシピでも結果が違うとは、何を比較したのか？
+
+初稿Table 1でQwen2.5-Math-7Bは、GSM8Kが65.5から90.2、MATH500が63.6から80.2。Fig. 5では、検証・列挙の頻度が変化する基盤と、最初からそれらの動作が多く訓練中の変化が小さい基盤がありました。特定の表現がRL後に頻出したことだけから、全モデルに同じ時点で新しい能力が創発したとは判定できません。
+
+実験では、どの初期重みから始め、どの入力形式・上限で生成したかを固定します。そのうえで、正答率の上昇と、採点器・長さ制限に合わせた表面的な変化を分けるため、途中式と別の問題分布でも結果を照合します。

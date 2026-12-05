@@ -1,0 +1,36 @@
+---
+uid: "paper:train-kto"
+kind: "paper"
+title: "KTOは一件ずつの良い・悪い評価で方策を学ぶ"
+description: "同じ質問への回答ペアを用意しにくい場合の、基準点と効用を読む。"
+domains: ["posttraining","optimization"]
+aliases: ["kto"]
+year: 2024
+originalTitle: "KTO: Model Alignment as Prospect Theoretic Optimization"
+authors: "Kawin Ethayarajh, Winnie Xu, Niklas Muennighoff, Dan Jurafsky, Douwe Kiela"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:2402.01306"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:fine-tuning"]
+related: [{"id":"paper:dpo","reason":"ペアで与える選好と必要なデータを比較する"}]
+sources: [{"title":"KTO: Model Alignment as Prospect Theoretic Optimization","url":"https://arxiv.org/pdf/2402.01306v5","locator":"§3 KTO objective・KL推定、§4 instruction tuning"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 履歴に残ったのが一つの回答への評価だけなら
+
+別々の質問に対し「役立った」「役立たなかった」が一件ずつ残った場面を考えます。この二つを勝者・敗者の対にすると、質問の難しさまで比較に混ざります。KTOは各入力と出力に付いた二値ラベルをそのまま使い、参照方策との比較で出力の効用を学びます。
+
+## 何を基準に得・損とみなすか
+
+回答の対数確率が参照方策からどれだけ上がったかをrとします。さらに方策全体の変化の基準zを引き、望ましい例と望ましくない例で符号を反転します。βは変化への敏感さです。
+
+<Formula tex={String.raw`r=\log\frac{\pi(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)},\qquad v_+=\lambda_+\sigma(\beta(r-z)),\quad v_-=\lambda_-\sigma(\beta(z-r))`} />
+
+例えばβ=1、重みはともに1、r−z=ln 3なら、良い例の効用は0.75、悪い例なら0.25。効用を高めるために同じ確率変化でも逆向きに動きます。zは正確な全回答の列挙が難しく、論文ではバッチ内の回答と入力を組み替えてKLの基準を推定し、基準の勾配を止めます。
+
+## 比較ペアを省いても必要なもの
+
+著者らは1B〜30B規模の実験で、二値ラベルを使うKTOが選好対を使う手法に匹敵または上回る条件を示しました。良い例と悪い例の数、各重み、参照方策は依然として結果を左右します。異なる人の評価を常に一つの効用で表せると証明した結果でもありません。

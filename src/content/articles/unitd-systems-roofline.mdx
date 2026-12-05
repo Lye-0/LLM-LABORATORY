@@ -1,0 +1,36 @@
+---
+uid: "paper:unitd-systems-roofline"
+kind: "paper"
+title: "Roofline図で、GPUを速くするために演算器と帯域のどちらを見るか"
+description: "演算数を実際に動かすバイト数で割り、二つの性能上限の交点を求める。"
+domains: ["systems","foundations"]
+aliases: ["roofline","Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures"]
+year: 2008
+originalTitle: "Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures"
+authors: "Samuel Webb Williams, Andrew Waterman, David A. Patterson"
+version: "UC Berkeley技術報告 UCB/EECS-2008-134（2008年10月17日）"
+publication: {"type":"技術報告","review":"査読状況未確認","evidence":"https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html"}
+identifiers: ["ucb:EECS-2008-134"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures","url":"https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf","locator":"§2–4、operational intensity・bandwidth ceilings・4 kernels"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"technology:unitd-systems-tile-traffic-intensity","reason":"タイルへの入力だけを数えた密度と、実際の転送量の違いを見る"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import RooflineKnee from '../../components/articles/RooflineKnee.astro';
+
+## 演算器の数を2倍にしても速くならない場合
+
+ある演算が1 GBのデータをメモリから運び、200 GFLOPを実行するとします。仮に機器のピークが12 TFLOP/s、持続可能な帯域が0.3 TB/sなら、演算だけで約16.7 ms、転送だけで約3.3 ms必要です。反対に同じ1 GBでも4 GFLOPしか計算しなければ、転送のほうが長くかかります。Williamsらはこの二つを共通の座標平面に重ねました。
+
+<Formula tex={String.raw`I=\frac{\mathrm{FLOP}}{\mathrm{byte}},\qquad P_{\rm attainable}\le\min(P_{\rm peak}, B_{\rm sustained}I),\qquad I_{\rm ridge}=\frac{12}{0.3}=40\;\mathrm{FLOP/byte}`} />
+
+<RooflineKnee />
+
+## 計算密度はプログラムだけで決まるか
+
+同じ行列積でも、タイル化で値をキャッシュに再利用できればDRAMとの往復は減り、点は右へ動きます。一方、単に演算器のピークを上げれば水平な上限は高くなりますが、左側の帯域の傾きは変わりません。計測するメモリ階層を混ぜると、定義の違うIを同じ図に置いてしまいます。
+
+原技術報告は4種類のマルチコア機と4種の浮動小数カーネルを扱い、ハードウェアの上限だけでなく特定の最適化を適用する前後の制約も可視化しました。この図のGPU数値は教育用です。実測点が屋根より低ければ、同期、逐次依存、命令の種類、実効帯域などさらに要因を調べます。

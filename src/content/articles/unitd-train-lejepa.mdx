@@ -1,0 +1,38 @@
+---
+uid: "paper:unitd-train-lejepa"
+kind: "paper"
+title: "LeJEPAは、二つのビューの表現を近づけても全員が同じ点になるのをどう防ぐか"
+description: "高次元の点群を多くの一次元方向へ投影し、正規分布らしさから学習信号を作る。"
+domains: ["representations","foundations"]
+aliases: ["lejepa","LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics"]
+year: 2025
+originalTitle: "LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics"
+authors: "Randall Balestriero, Yann LeCun"
+version: "arXiv v3を参照。初回投稿年で分類"
+identifiers: ["arxiv:2511.08544"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2511.08544v3"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitd-train-vicreg","reason":"分散・共分散だけを罰する場合"},{"id":"paper:unitd-train-lejeparevisit","reason":"仮定と実際の分布の一致を検証した研究"}]
+sources: [{"title":"LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics","url":"https://arxiv.org/pdf/2511.08544v3","locator":"§2–6、SIGReg、予測損失、ImageNet-1k frozen linear evaluation"}]
+---
+
+import Scatter from '../../components/articles/EmbeddingScatter.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 各成分の平均0・分散1・共分散0なら、点群の形まで決まるか
+
+四隅に4点が等確率で置かれていても、対角行列の共分散を持てます。しかし連続的に広がった標準正規分布とは形が違います。LeJEPAは入力の複数ビューの表現を近づける項と、得られた点群の分布を等方的なガウスへ近づけるSIGRegを組み合わせます。著者は下流予測リスクについて置いた条件の中でこの目標を導きました。
+
+<Scatter />
+
+2次元の四隅(±1,±1)を方向u=(1,1)/√2へ写すと、投影値は −√2、0、0、√2。同じ点群を第1軸で観察すると−1と1だけです。どの単位方向へ写しても標準正規になるという母集団での特徴に着目すれば、共分散だけでは区別できなかった点群の形を調べられます。
+
+<Formula tex={String.raw`\begin{aligned}t_i&=u^\top z_i\\\widehat\phi_u(s)&=\tfrac1n\sum_i e^{\mathrm i s t_i}\\\phi_{\cal N}(s)&=e^{-s^2/2}\end{aligned}`} />
+
+SIGRegはバッチからの投影サンプルの経験特性関数と、ガウスの特性関数とのずれを複数の方向・周波数で測ります。高次元密度全体を直接推定するのを避け、全例を一点にまとめた解にコストを掛けます。有限個の射影・有限バッチの正則化が小さくなったことと、学習対象のすべての表現が厳密にガウスになったことは同値ではありません。
+
+著者原稿は10を超えるデータセット、60を超えるアーキテクチャの条件を扱い、ImageNet-1kでViT-H/14を自己教師あり事前学習して凍結後に線形分類器を当てる条件で79%を報告しました。推論時に画像をガウスノイズへ変える手法ではありません。どの段階の表現が実際にどの分布になったかについては、後続の実測と合わせて読む必要があります。

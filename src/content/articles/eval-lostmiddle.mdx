@@ -1,0 +1,44 @@
+---
+uid: "paper:eval-lostmiddle"
+kind: "paper"
+title: "Lost in the Middleは文脈に入ることと使えることをどう分けるか"
+description: "正解の証拠だけを先頭・中央・末尾へ動かし、長文読解の位置依存を測る。"
+domains: ["position", "evaluation", "inference"]
+aliases: ["lostmiddle"]
+year: 2023
+originalTitle: "Lost in the Middle: How Language Models Use Long Contexts"
+authors: "Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni, Percy Liang"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2307.03172"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:position", "lesson:attention"]
+related: [{"id": "paper:rag", "reason": "取得した文書の順序が生成に及ぼす影響を見る"}]
+sources: [{"title": "Lost in the Middle: How Language Models Use Long Contexts", "url": "https://arxiv.org/pdf/2307.03172v3", "locator": "multi-document QA、key-value retrieval、位置・長さの対照実験"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 最大入力長を超えていなくても、根拠を読めない？
+
+モデルが32K Tokenを受理できることは、その全ての位置の情報を同じ精度で使えるという意味ではありません。本論文は、多文書QAと合成key-value検索の二つを使い、正解情報の位置や総文脈長を操作しました。重みや正解内容を変えずに、どこに置いたかによる差を調べます。
+
+<CalculationPath steps={[{"label": "固定する", "value": "質問・正解文書・妨害文書の集合"}, {"label": "入れ替える", "value": "正解文書を先頭／中央／末尾へ"}, {"label": "記録する", "value": "各位置条件での回答正解率"}]} caption="例：同じ5文書で正解文書の順位だけを1、3、5へ変えます。" />
+
+## 二つの実験を組み合わせる理由
+
+QAで誤ったときは、根拠を見つけられなかったのか、根拠を理解できなかったのか切り分けにくくなります。キーと値の表から指定キーの値を取る合成課題なら、必要な操作を比較的単純に保ち、位置と長さを細かく動かせます。一方、表検索で成功しても複数文書の意味を結合できるとは限りません。
+
+## 同じ五つの文書をどう並べると位置の効果を測れる？
+
+| 条件 | 1番目 | 2番目 | 3番目 | 4番目 | 5番目 |
+|---|---|---|---|---|---|
+| 先頭 | **証拠** | A | B | C | D |
+| 中央 | A | B | **証拠** | C | D |
+| 末尾 | A | B | C | D | **証拠** |
+
+A〜Dは同じ妨害文書、質問も3行で同一です。この比較なら回答成績の差に、候補へ正解文書が入るかどうかの確率差が混ざりません。10件、20件と増やす別の比較では、文脈長も各文書の相対位置も変わり得ます。実験結果を読むときは、横軸が絶対Token位置、文書順位、文書総数のどれかを先に確かめます。各文書の長さが違えば、3番目がちょうど全Tokenの中央にあるとも限りません。
+
+## U字型の観測をどう使う？
+
+著者は複数モデルで、関連情報が入力の最初または最後にあるときに高く、中央で低下する条件を観察しました。長文向けモデルでも位置依存が残る例があります。RAGで取得文書を増やすと証拠を拾いやすくなる半面、既に拾った証拠が中央へ押し込まれます。取得件数だけ変えた比較には両効果が混ざるので、正解文書を常に含む条件を別に設けます。全モデル・全長で必ず同じ曲線になるという法則ではありません。

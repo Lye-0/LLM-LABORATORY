@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-picard"
+kind: "paper"
+title: "PICARDで、問い合わせを生成途中にparserで点検する"
+description: "完成したSQLを後で調べる場合と、完成できない候補を途中で棄却する場合を、読み取り問い合わせで比べる。"
+domains: ["systems","inference","tokenization"]
+aliases: ["picard","PICARD: Parsing Incrementally for Constrained Auto-Regressive Decoding from Language Models"]
+year: 2021
+originalTitle: "PICARD: Parsing Incrementally for Constrained Auto-Regressive Decoding from Language Models"
+authors: "Torsten Scholak, Nathan Schucher, Dzmitry Bahdanau"
+version: "EMNLP 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.emnlp-main.779/"}
+identifiers: ["acl:2021.emnlp-main.779","arxiv:2109.05093"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"PICARD: Parsing Incrementally for Constrained Auto-Regressive Decoding from Language Models","url":"https://arxiv.org/pdf/2109.05093","locator":"incremental parsing・beam search・Spider/CoSQL"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-outlines","reason":"状態ごとの語彙索引と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## どの候補を先へ進めればよい？
+
+資料から列を取り出す問い合わせを作るとき、最後だけ点検すれば文法的に完成できない候補もそこまでbeam枠を占有します。PICARDは上位Tokenを付け足した部分列をincremental parserで検査し、継続不可能な枝を除きます。
+
+<EvaluationMarks rowHeading="部分列の例" axes={["検査","結果"]} rows={[{"label":"SELECT","cells":["ここから構文を完成できる？","継続可能"]},{"label":"列名","cells":["対象表にその列がある？","schemaの検査が可能"]},{"label":"途中でEOS","cells":["構文を完了できる？",{"text":"未完了なら除外","focus":true}]}]} caption="必要な列の値が正しいかは、構文や表名が正しいことだけでは分からない。" />
+
+原論文はT5系をSpiderとCoSQLで比較し、モデルの再学習を必要とせずデコード時の検査を強くする効果を示しました。上位候補に出なかったTokenをparserが新しく発明するわけではないため、検査する候補数とbeam幅も結果に影響します。

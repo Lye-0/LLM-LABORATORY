@@ -1,0 +1,38 @@
+---
+uid: "paper:unita-train-shepherd"
+kind: "paper"
+title: "Math-Shepherdは途中式の良さを、続きの生成からどう推定するか"
+description: "同じ途中式から枝分かれした4本の続きを採点し、局所の妥当性と正解へ到達する可能性を分ける。"
+domains: ["reasoning","posttraining"]
+aliases: ["shepherd","Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations"]
+year: 2023
+originalTitle: "Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations"
+authors: "Peiyi Wang, Lei Li, Zhihong Shao, R. X. Xu, Damai Dai, Yifei Li, Deli Chen, Y. Wu, Zhifang Sui"
+version: "arXiv v3を参照。ACL 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2312.08935"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.acl-long.510/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:a33train-verify-steps"]
+related: [{"id":"paper:unita-train-star","reason":"正しい最終答えで全経路を選ぶ方法と比べる"}]
+sources: [{"title":"Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations","url":"https://arxiv.org/pdf/2312.08935v3","locator":"§2–4、soft / hard estimation、GSM8K・MATH検証"},{"title":"ACL 2024 掲載記録","url":"https://aclanthology.org/2024.acl-long.510/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import ShepherdRollouts from '../../components/articles/ShepherdRollouts.astro';
+
+## 一行ごとに人が丸を付けなくても、途中式を採点できるか？
+
+問題に対する生成途中の解法を一つ固定し、そこから何通りか続きを生成します。各枝は既知の最終答えと照合できます。まだ解法全体ができていない地点にも、続きがどれだけ正解しやすいかという信号を返せます。そのように集めた例で各ステップを評価するモデルを学びます。
+
+<ShepherdRollouts />
+
+ソフトラベルは例では0.5。ハード推定で「1本でも成功するか」と定義すれば同じ4本から1になります。成功率がpなら独立なK本で少なくとも一度成功する確率は1−(1−p)ᴷ。同じ途中式でも試行数と続きを生成するモデルの強さでラベルが変わり得ます。誤った途中式から自己修正して最終正解できることもあるので、個々の数学的導出の正当性を直接証明する信号ではありません。
+
+## 学んだ採点器はどこで使う？
+
+推論時には候補解法を複数生成してステップごとの評価から選びます。訓練時には途中で得られる報酬をPPOの学習へ渡す別用途もあります。単に最高得点の候補を返す場合と、モデルの重み自体を更新する場合では費用の発生時点が異なります。
+
+Mistral-7Bでの原論文比較は、ステップ報酬を利用するPPOでGSM8K 77.9%→84.1%、MATH 28.6%→33.0%。さらに候補の検証を組み合わせた89.1%・43.5%は、単一の学習済み生成器の数値と区別します。

@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-recall-loss-partition
+kind: technology
+title: 想起が必要なTokenだけの改善は、全体Lossをどれだけ動かす？
+description: 位置群の出現率と群内損失を分け、perplexityをそのまま平均しない理由を示す。
+domains: [attention, architectures, evaluation]
+aliases: ["recall loss stratification","per-token NLL"]
+status: published
+prerequisites: ['lesson:attention', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-zoology-associative-recall","reason":"文脈内想起に関係する損失差を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2312.04927","locator":"language-model loss と associative recall"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 10%の位置に集中して改善した例
+
+1000 Tokenのうち、先に出た対応を取り出す対象が100、それ以外が900とします。想起位置の平均負の対数尤度が4から2へ下がり、残りが1で同じなら、全体Lossは1.3から1.1へ下がります。
+
+<Formula tex={String.raw`L=.1L_R+.9L_O,\quad \mathrm{PPL}=e^L,\quad e^{1.3}\approx3.67,\ e^{1.1}\approx3.00`} />
+
+想起対象は全位置の10%ですが、この例では全体Lossの**改善分の100%**を担います。位置の割合と改善への寄与率を取り違えないよう分母を明記します。先に各群のperplexityを求めて算術平均すると、指数を取る順番が違うため同じ値にはなりません。
+
+実データでは、同じ表記の反復だけを想起と数えるか、言い換えや暗黙の参照も含めるかでRの構成が変わります。どの条件で分けたかを記録し、群の数が少ない場合の揺れにも注意します。

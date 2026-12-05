@@ -1,0 +1,31 @@
+---
+uid: "paper:unita-eval-deepsea"
+kind: "paper"
+title: "DeepSEAで東南アジア言語の同じ課題を直接解く経路と英語経由で比べる"
+description: "問題の意味、モデルが処理する言語、得点の単位を分けて、12言語・5課題の評価をたどる。"
+domains: ["evaluation","data"]
+aliases: ["deepsea","DeepSEA: A Multilingual Evaluation Benchmark for Southeast Asia"]
+year: 2026
+originalTitle: "DeepSEA: A Multilingual Evaluation Benchmark for Southeast Asia"
+authors: "Jiuzhou Han, Abhishek Bijay Mishra, Trevor Cohn, Shubham Mittal"
+version: "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.emnlp-main.1/"}
+identifiers: ["doi:10.18653/2026.emnlp-main.1","acl:2026.emnlp-main.1","arxiv:2610.26155"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"DeepSEA: A Multilingual Evaluation Benchmark for Southeast Asia","url":"https://aclanthology.org/2026.emnlp-main.1.pdf","locator":"§3–5、Table 2–3、Figure 4–5、英語経由の比較とTokenizer fertility"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xnli","reason":"推論の前に英語を介する基準モデルと比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ある言語での計算が苦手なのか、問題そのものが難しいのか
+
+同じ「箱が3個、それぞれ4本」の問いを、ある言語で直接解けば12です。英語に訳して解く場合も計算は3×4です。英語経由で改善したときに見たいのは、言語の違いと問題内容の違いのどちらが得点に寄与したかです。DeepSEAは既存の課題を専門の翻訳者が東南アジアの12言語へ訳し、数学・科学の推論、QA、要約、翻訳を比較します。
+
+<EvaluationMarks axes={["元の入力","途中で使う言語","採点対象"]} rows={[{"label":"直接の数学","cells":["現地語の同じ問題","現地語",{"text":"最終値12","focus":true}]},{"label":"英語を介した数学","cells":["現地語の同じ問題","英語へ変換して推論",{"text":"同じ尺度の最終値","focus":true}]},{"label":"要約","cells":["現地語の元文","直接か英語経由か","参照要約との対応"]}]} caption="独自の計算例。実験のタスクにより経由する段階と採点法を確認する。数字だけの正答と自然文要約を同じ百分率として並べない。" />
+
+もし訳すときに「それぞれ」を落とせば、別問題になります。途中の訳を検査することで、推論本体の誤りと変換の誤りを分けられます。原典は言語によるToken分割の細かさも分析しました。同じ内容の表現に必要なToken数の違いは文脈長やコストに関わりますが、それだけで推論の誤りを説明できるとは限りません。
+
+著者は数学課題MGSMで資源の多い側1,000・少ない側2,000件、科学のIndoMMLUでは2,940・5,880件を収録しました。比較した条件で一部の推論・要約が英語を介して改善し、小型モデルで低資源言語の低下が目立ちました。人が翻訳して条件をそろえた問題の比較で、各地域独自の知識の代表性は別の問いです。

@@ -1,0 +1,34 @@
+---
+uid: "paper:train-lora-plus"
+kind: "paper"
+title: "LoRA+でAとBの学習率を分ける理由"
+description: "積BAの二つの因子へ、異なる大きさの勾配が届く様子を追う。"
+domains: ["posttraining","optimization"]
+aliases: ["lora-plus"]
+year: 2024
+originalTitle: "LoRA+: Efficient Low Rank Adaptation of Large Models"
+authors: "Soufiane Hayou, Nikhil Ghosh, Bin Yu"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2402.12354"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:lora","lesson:autograd"]
+related: [{"id":"paper:hu-lora","reason":"元のLoRAと同じ推論経路を確認する"}]
+sources: [{"title":"LoRA+: Efficient Low Rank Adaptation of Large Models","url":"https://arxiv.org/pdf/2402.12354v2","locator":"理論解析・学習率比の実験、微調整速度の比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 同じ形のOptimizer設定で、特徴も同じ速さで学ぶか
+
+LoRAは入力をAで小さな特徴へ写し、Bで出力へ戻します。両者に同じ学習率を指定するのは便利ですが、パラメータの役割も幅に対する勾配の大きさも異なります。LoRA+は広いネットワークでのスケーリングを調べ、二組に異なる学習率を割り当てます。追加する行列の個数や推論時の式は同じです。
+
+<Formula tex={String.raw`y=W_0x+B(Ax),\qquad \nabla_B L=g(Ax)^\top,\qquad \nabla_A L=B^\top g x^\top`} />
+
+## 最初の一歩に差が現れる
+
+教育用に各行列を数1個とし、x=1、A=2、B=0、出力勾配g=1と置きます。Bの勾配は2、Aの勾配は0です。SGDでBの学習率が0.1ならBは−0.2、0.2なら−0.4へ動きます。次の入力でもgを1と仮定すれば、今度はAへもそれぞれ−0.2、−0.4の勾配が届きます。片方の一歩はもう片方の次の学習にも影響します。この初期例だけで最適比が決まるわけではありません。
+
+## 比較実験でいう「速さ」
+
+著者はB側を速く動かす比率を探索し、微調整実験で性能を1〜2%改善し、設定によって既定のLoRAの約半分のステップで同等の性能に到達したと報告しています。各ステップの行列積を半分にした値ではありません。幅・初期化・Optimizer・学習率の組合せに応じ、同じステップ予算と検証集合で比率を選びます。

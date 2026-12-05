@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-psychtoks"
+kind: "paper"
+title: "読者が見た文字範囲の驚きを、Token境界と独立に測る"
+description: "同じ語の前半・後半を測るときを例に、文字接頭辞の確率比でsurprisalを計算し、視線データとの対応を検討する。"
+domains: ["tokenization","foundations"]
+aliases: ["psychtoks","On the Proper Treatment of Tokenization in Psycholinguistics"]
+year: 2024
+originalTitle: "On the Proper Treatment of Tokenization in Psycholinguistics"
+authors: "Mario Giulianelli, Luca Malagutti, Juan Luis Gastaldi, Brian DuSell, Tim Vieira, Ryan Cotterell"
+version: "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing 2024 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.emnlp-main.1032/"}
+identifiers: ["doi:10.18653/v1/2024.emnlp-main.1032","acl:2024.emnlp-main.1032","arxiv:2410.02691"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"On the Proper Treatment of Tokenization in Psycholinguistics","url":"https://aclanthology.org/2024.emnlp-main.1032.pdf","locator":"§2–5、Table 1、Figure 1、焦点領域と視線計測"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-vocab-byteprobs","reason":"Byte接頭辞に対応する複数の生成経路を調べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 視線の測定区間を、一つのTokenがまたいでいたら？
+
+「star」の直後に読者が「t」を読んだとします。モデルが「start」を一つのTokenにも分けられるなら、完成済みの「star」Tokenだけを条件にすると別の読み方を捨ててしまいます。原論文はモデルを文字列の確率として扱い、実験者が調べたい任意の区間を焦点領域として切り分けます。
+
+<EvaluationMarks axes={["観測した接頭辞","接頭辞を持つ全生成の質量","追加の条件付き確率"]} rows={[{"label":"最初の区間","cells":["star","0.08","—"]},{"label":"次の1文字","cells":["start","0.02",{"text":"0.02/0.08＝0.25","focus":true}]},{"label":"さらに空白","cells":["start␣","0.01",{"text":"0.01/0.02＝0.50","focus":true}]}]} caption="教育例。開始位置を固定し焦点をtだけにすると2 bit、tと空白を含めると3 bit。" />
+
+<Formula tex={String.raw`I(y\mid x)=-\log_2\frac{P(\text{prefix }xy)}{P(\text{prefix }x)}`} />
+
+この比の分子には、目的の文字位置でTokenがちょうど終わらず先まで延びる経路も入ります。著者らはToken列に対するモデルを近似的に周辺化し、その上で焦点領域を変えました。領域とTokenの境界を無理にそろえる必要がなくなります。
+
+原論文は語を丸ごと使った予測と、前後をずらしたり先の文字まで含めたりした予測を視線データで比較し、領域によってスキップ率などの心理測定値をより良く予測できると報告しました。回帰での予測力向上は、読者が内部で同じTokenizerや同じ数の先読み文字を使うことの直接の証明とは異なります。

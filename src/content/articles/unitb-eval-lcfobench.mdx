@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-lcfobench"
+kind: "paper"
+title: "LCFOで長文を段階的に縮め、失われた詳細を区別する"
+description: "原文の20%、10%、5%の要約を並べ、どの質問がまだ答えられるかを使って拡張と創作を分ける。"
+domains: ["evaluation","external"]
+aliases: ["lcfobench","LCFO: Long Context and Long Form Output Dataset and Benchmarking"]
+year: 2024
+originalTitle: "LCFO: Long Context and Long Form Output Dataset and Benchmarking"
+authors: "Marta R. Costa-jussà, Pierre Andrews, Mariano Coria Meglioli, Joy Chen, Joe Chuang, David Dale, Christophe Ropers, Alexandre Mourachko, Eduardo Sánchez, Holger Schwenk, Tuan A. Tran, Arina Turkatenko, Carleigh Wood"
+version: "Findings of the Association for Computational Linguistics: ACL 2025 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-acl.556/"}
+identifiers: ["doi:10.18653/v1/2025.findings-acl.556","acl:2025.findings-acl.556","arxiv:2412.08268"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"LCFO: Long Context and Long Form Output Dataset and Benchmarking","url":"https://aclanthology.org/2025.findings-acl.556.pdf","locator":"§3–5、3段階の要約とQA対応、summarization・expansionの人手評価"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-questeval","reason":"元記事の問いを要約で答えられるかを確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 短い要約を長くするのは、圧縮の逆演算か？
+
+架空の原文は「橋が開通」「工費200」「開通は6月」「夜間は閉鎖」の四事項を含みます。短くなると優先度の低い事項が消えます。「橋が開通した」だけから月や工費を一意に復元することはできません。LCFOは同じ原文に複数の長さの要約を用意し、各段階でどの問いに答えられるかを資料として残します。
+
+<EvaluationMarks axes={["開通した？","何月？","工費は？","夜間は？"]} rows={[{"label":"長い要約","cells":[{"text":"有","focus":true},{"text":"有","focus":true},"有","有"]},{"label":"中くらい","cells":[{"text":"有","focus":true},"有","—","—"]},{"label":"短い要約","cells":[{"text":"有","focus":true},"—","—","—"]}]} caption="架空例。短い要約から長い要約を作っても、欠けた数字を元資料なしに確定できるとは限らない。" />
+
+重要情報の維持、言い換えの自然さ、元資料への帰属を分けて見ます。文字数の指定に合っていても、本来ない工費を足せば忠実性は落ちます。逆に毎回全事項を詰め込むと読みやすさが落ち、短さの制約を破る場合もあります。
+
+原典は7領域、平均約5,000語の原文につき、長さ20%、10%、5%の三種類の要約と約15問のQAを整えました。人が作った出力やモデル出力を評価し、自動指標と人の総合評価の相関は約0.4、流暢さ・帰属など特定観点では約0.6と報告しました。単に長いものを短く書けたかと、短いものを根拠に沿って展開できたかは別々の測定です。

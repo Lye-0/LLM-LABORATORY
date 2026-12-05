@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-pollux"
+kind: "paper"
+title: "GPU当たりの処理量を増やしても学習が早く終わらないとき、Polluxは何を最適化する？"
+description: "データ処理速度と統計効率を掛けたgoodputで、GPU数とバッチの配分を一緒に決める。"
+domains: ["systems","optimization"]
+aliases: ["pollux","Pollux: Co-adaptive Cluster Scheduling for Goodput-Optimized Deep Learning"]
+year: 2020
+originalTitle: "Pollux: Co-adaptive Cluster Scheduling for Goodput-Optimized Deep Learning"
+authors: "Aurick Qiao, Sang Keun Choe, Suhas Jayaram Subramanya, Willie Neiswanger, Qirong Ho, Hao Zhang, Gregory R. Ganger, Eric P. Xing"
+version: "OSDI 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi21/presentation/qiao"}
+identifiers: ["arxiv:2008.12260"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Pollux: Co-adaptive Cluster Scheduling for Goodput-Optimized Deep Learning","url":"https://arxiv.org/pdf/2008.12260","locator":"goodput model、cluster schedulingとジョブ完了時間"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitb-train-dataeffects","reason":"データ並列の統計的な効果を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 毎秒のサンプル数と、学習が進む速さの差
+
+GPUを倍にしてバッチを大きくすると、一秒あたりの処理量は増えても追加のサンプルから得られる情報が同じ割合では増えない場合があります。Polluxはシステムのthroughputに統計効率を掛け、リソースを増減したときの有用な進捗を予測します。
+
+<EvaluationMarks axes={["GPU数","処理量","相対的な統計効率","goodput"]} rows={[{"label":"構成A","cells":["2","100例/s","1.0",{"text":"100","focus":true}]},{"label":"構成B","cells":["4","160例/s","0.55","88"]},{"label":"構成C","cells":["4","150例/s","0.8",{"text":"120","focus":true}]}]} caption="教育例の統計効率は基準バッチとの比較のため仮定した値。測定された正答率ではない。" />
+
+GPU数の割当は他ジョブの待ちにも影響します。Polluxは個別ジョブのバッチサイズなどと、クラスタ全体での配分を協調させ、公平性も扱いました。原論文は実ジョブとトレースに基づくシミュレーションで平均完了時間が37–50%短くなったと報告。推論サービスでSLO内に返せるリクエスト数を指すgoodputとは定義が異なります。

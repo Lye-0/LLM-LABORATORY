@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-flatcake"
+kind: "paper"
+title: "FlatCakeで、KVブロックを作った時点からDRAMかSSDへ直接置く"
+description: "長いセッションを呼び戻すときの断片化と途中の待機バッファを図にして、保存配置が最初のTokenの遅さに響く理由を読む。"
+domains: ["systems","inference"]
+aliases: ["flatcake","A Flat KV Cache Storage Architecture for LLM Serving"]
+year: 2026
+originalTitle: "A Flat KV Cache Storage Architecture for LLM Serving"
+authors: "Xin Huang, Teng Ma, Zhuoran Li, Yibo Zhao, Zhaoshi Li, Qianchao Zhu, Wei Yang, Chenxi Wang, Tao Xie, Youwei Zhuo"
+version: "arXiv v2（2026年11月18日改訂）"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2610.38355v2"}
+identifiers: ["arxiv:2610.38355"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A Flat KV Cache Storage Architecture for LLM Serving","url":"https://arxiv.org/pdf/2610.38355v2","locator":"アーキテクチャ・session/layer layout、実負荷比較"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-mooncake","reason":"階層化したKV保存との比較条件を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 長いセッションをSSDからまとめて戻す
+
+DRAMをSSDの手前の必須バッファにすると、長いセッションの履歴を戻す途中でDRAMが占有されます。追い出し順にSSDへ書いた複数セッションの区画も散らばり、まとめ読みしにくくなります。著者らは一度書いたKVが同じprefix内で不変であることを利用し、DRAMとSSDを同じ論理アドレス空間の並列な置き先として扱いました。
+
+<EvaluationMarks axes={["物理的な並びの教育例","Xの3ブロックを読む","途中の資源"]} rows={[{"label":"交互に追い出す","cells":["X0 Y0 X1 Y1 X2","離れた3区間","CPU stagingを使う場合がある"]},{"label":"先に配置を決める","cells":["X0 X1 X2 Y0 Y1",{"text":"連続1区間","focus":true},"SSDから有界なGPU窓へ"]}]} caption="実際のFlatCakeはセッションと層の順序を考え、まとめたSSD読込をGPUDirect Storageで運ぶ。" />
+
+## 共有する待ち列を分けると何が変わる？
+
+別の要求のSSD待ちがDRAMヒットの要求を塞がないよう、キューも分けます。著者のDeepSeek-V4-Flash・三つの運用トレースでは高負荷付近の平均TTFTが最速比較方式に対し1.40–2.42倍改善。agenticトレースのヒット率は91.6%対71.1%でした。論文のSSD・GDS環境とセッション再利用の分布に依存し、どんなサイズの読み出しでもSSDがDRAMと同等という主張ではありません。

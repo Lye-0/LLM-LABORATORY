@@ -1,0 +1,35 @@
+---
+uid: "technology:confidence-calibration"
+kind: "technology"
+title: "正答率と「自信が当たる度合い」を別に測る"
+description: "同じ正答数でも確信度が違う分類器を、binごとの誤差で比較する。"
+domains: ["evaluation","trust"]
+status: "published"
+aliases: ["confidence calibration"]
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:bert","reason":"下流評価での予測と確率を区別する"}]
+sources: [{"title":"On Calibration of Modern Neural Networks","url":"https://arxiv.org/pdf/1706.04599","locator":"§2、reliability diagram・ECE"}]
+---
+
+import CalibrationPlot from '../../components/articles/CalibrationPlot.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 80%と言った予測は、本当に8割当たる？
+
+最大確率の候補を選び、その確率を予測の確信度とします。確信度の近い予測を集め、平均確信度と実際の正答率を比べると校正を評価できます。これはTop-1の正答数と別の性質です。
+
+| 教育用のbin | 件数 | 平均確信度 | 正答数 | 正答率 |
+|---|---:|---:|---:|---:|
+| 低い側 | 4 | 0.60 | 2 | 0.50 |
+| 高い側 | 6 | 0.90 | 4 | 約0.667 |
+
+<Formula tex={String.raw`{\rm ECE}=\sum_b\frac{n_b}{N}\left|\operatorname{acc}_b-\operatorname{conf}_b\right|`} />
+
+全10件の正答率は60%。ECEは0.4×0.10＋0.6×(0.90−4/6)＝0.18です。高い側の確信度が実際より強すぎます。予測したクラスが同じままでも確信度が変わればECEは動きます。図にするなら横軸が確信度、縦軸が観測された正答率で、理想は対角線です。
+
+<CalibrationPlot />
+
+## 何を一つの予測としている？
+
+Tokenの最大確率と、複数Tokenから成る回答全体の正しさは同じ事象ではありません。質問単位で確信度を作るなら、その決め方と正誤基準を記録します。少数サンプルではbin分割で値が揺れ、bin内で異なる傾向が打ち消されることもあります。温度を調整する検証データと最終評価データを分けます。

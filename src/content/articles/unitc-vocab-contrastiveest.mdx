@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-contrastiveest"
+kind: "paper"
+title: "NCEで正規化定数を全件で計算せず、データと既知のノイズを見分ける"
+description: "モデル密度とノイズ密度を比として扱い、二値分類の正例確率と元データの確率を区別する。"
+domains: ["foundations","representations"]
+aliases: ["contrastiveest","Noise-contrastive estimation: A new estimation principle for unnormalized statistical models"]
+year: 2010
+originalTitle: "Noise-contrastive estimation: A new estimation principle for unnormalized statistical models"
+authors: "Michael Gutmann, Aapo Hyvärinen"
+version: "Proceedings of the Thirteenth International Conference on Artificial Intelligence and Statistics 2010 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v9/gutmann10a.html"}
+identifiers: ["pmlr:gutmann10a"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Noise-contrastive estimation: A new estimation principle for unnormalized statistical models","url":"https://proceedings.mlr.press/v9/gutmann10a/gutmann10a.pdf","locator":"§2–3、NCEの二値分類・正規化定数の推定、自然画像データ"}]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-jeanvocab","reason":"全語から一部を選んだ近似勾配との違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## スコアを計算できても、分布全体の総和を計算しにくいとき
+
+データの候補wに未正規化スコアを与えられても、Zを全ての候補で足す費用が高いとします。Noise-Contrastive Estimationは観測データと、密度が既知のノイズ分布qからの標本を混ぜ、「このwはどちらから出たか」という識別を利用してモデルを合わせます。
+
+<Formula tex={String.raw`P(D=1\mid w)=\frac{p_\theta(w)}{p_\theta(w)+kq(w)},\quad\operatorname{logit}P(D=1\mid w)=\log p_\theta(w)-\log(kq(w))`} />
+
+正例1つにノイズをk個使うと仮定します。pθ(w)=0.2、q(w)=0.05なら、k=1でデータ側確率は0.8、k=4なら0.5。語w自体のモデル確率はどちらも0.2です。ノイズが4倍多い事前比を無視すると、識別確率を元の事実確率と混同します。
+
+<EvaluationMarks axes={["データ由来の項","ノイズ由来の項","識別確率"]} rows={[{"label":"k=1","cells":["0.20","1×0.05","0.80"]},{"label":"k=4","cells":["0.20","4×0.05","0.50"]}]} caption="二値分類で同じ語が正例にも負例にも出現し得る。語そのものが常に負例という意味ではない。" />
+
+未正規化モデルの対数スコアに正規化に関わる定数もパラメータとして組み込み、分類から推定します。原論文は一定の正則条件のもとでの一致性や分散とノイズ選択を調べ、自然画像の統計モデルなどで検証しました。語彙例は仕組みの説明であり、元論文がLLMでその値を測ったわけではありません。

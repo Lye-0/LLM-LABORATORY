@@ -1,0 +1,10 @@
+---
+const panels=[{name:'直交する2パッチ',vectors:[[1,0],[0,1]],off:'0'},{name:'両方を同じ角度回転',vectors:[[.7071,.7071],[-.7071,.7071]],off:'0'},{name:'同じ方向へ重なる',vectors:[[1,0],[1,0]],off:'1'}];
+---
+<figure><svg viewBox="0 0 390 158" role="img" aria-label="二つの単位パッチ方向を共通回転しても内積0。共通回転ではなく両方を同じ向きにすると内積1へ変わる。">
+ {panels.map((p,i)=><g transform={`translate(${i*129},0)`}><text x="62" y="18" text-anchor="middle">{p.name}</text>
+ <circle cx="61" cy="78" r="36" fill="none" stroke="var(--line)"/>
+ {p.vectors.map(([x,y],j)=><line x1="61" x2={61+36*x} y1={78} y2={78-36*y} stroke={j?'var(--amber)':'var(--accent)'} stroke-width={j?2:4} stroke-dasharray={j?'4 2':undefined}/>)}
+ <text x="62" y="139" text-anchor="middle">内積 {p.off}</text></g>)}
+</svg><figcaption>実線と破線は二つのパッチ。Gram行列の非対角項は両者の内積です。向きを一斉に変えても互いの角度は保たれます。</figcaption></figure>
+<style>svg{display:block;width:min(100%,38rem)}text{font:11px system-ui;fill:var(--text)}</style>

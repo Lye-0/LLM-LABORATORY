@@ -1,0 +1,41 @@
+---
+uid: paper:unita-struct-sparsevlm
+kind: paper
+title: SparseVLMは質問中のどの語に視覚パッチを評価させるか
+description: 画像に関連する質問位置を選び、その行だけでパッチへの注意を集約する。削除候補の再利用までを追う。
+domains: [multimodal, systems]
+aliases: ["sparsevlm"]
+year: 2024
+originalTitle: "SparseVLM: Visual Token Sparsification for Efficient Vision-Language Model Inference"
+authors: "Yuan Zhang, Chun-Kai Fan, Junpeng Ma, Wenzhao Zheng, Tao Huang, Kuan Cheng, Denis Gudovskiy, Tomoyuki Okuno, Yohei Nakata, Kurt Keutzer, Shanghang Zhang"
+version: "ICML 2025、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2410.04417v4"}
+identifiers: ['arxiv:2410.04417']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-fastv","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"SparseVLM: Visual Token Sparsification for Efficient Vision-Language Model Inference","url":"https://arxiv.org/pdf/2410.04417v4","locator":"§3、Fig. 2、§4 Table 1、rankとtoken recycling"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「どの」「色」「ですか」を同じ投票者にしてよい？
+
+質問「車の色は何ですか」に対して、画像と結び付きやすい語と定型的な言い回しでは、どの視覚パッチを見るかが違います。SparseVLMはすべての質問Tokenを等しく数える前に、視覚特徴と関係の強いテキストTokenを選んで評価者にします。新しい選別器を訓練せず、推論中の表現と注意を利用します。
+
+| 教育例・テキストからの注意の一部 | 車体 | 道路 | 空 |
+|---|---:|---:|---:|
+| 「車」 | .40 | .20 | .10 |
+| 「色」 | .35 | .05 | .10 |
+| 「ですか」 | .05 | .10 | .35 |
+
+仮に「車」と「色」が選ばれたなら、二行の平均は(.375,.125,.10)で、車体が先です。三行全部を平均したときとは道路と空の順が入れ替わります。表は視覚列だけを抜き出したため各行は1に足りません。実LLMのSelf-Attentionは読めるテキスト位置にも確率を割り当てます。
+
+<Formula tex={String.raw`s_j=|R|^{-1}\sum_{i\in R}a_{ij},\qquad j\in\text{視覚位置}`} />
+
+Rは視覚評価に使う質問位置です。さらに原論文は視覚とテキストの注意行列のrankを冗長性の手がかりにして層別の削減量を選び、捨てる候補の一部を似たもの同士で集約して少数のTokenへ戻します。どこを削るか、何個削るか、消した情報をどう回収するかは三つの異なる判断です。rankが低くても一つの稀なパッチが回答を決める場合はあります。
+
+## 相対性能99.1%の中身を読む
+
+Table 1の576→192 Tokenの条件では、基準の4.62 TFLOPs・57.82 msからSparseVLMは2.14 TFLOPs・36.50 msでした。各課題の基準に対する性能比の集約は99.1%。絶対GQA得点では61.9→59.5、一方MMVetでは30.9→33.1です。一つの集約値が「全質問の99.1%で同じ答え」を表しているわけではありません。文章のどのTokenが画像を見るかを取る費用や使用するAttention実装も、速度を比較する際の条件になります。

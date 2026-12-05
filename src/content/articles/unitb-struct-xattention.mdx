@@ -1,0 +1,43 @@
+---
+uid: paper:unitb-struct-xattention
+kind: paper
+title: XAttentionは小さなタイルの逆対角線から、なぜ参照先を推定できるか
+description: 縦列と斜めの帯を横切る探査位置を図で確認し、見逃すピークとブロック選択の費用も考える。
+domains: [attention, systems]
+aliases: ["xattention"]
+year: 2025
+originalTitle: "XAttention: Block Sparse Attention with Antidiagonal Scoring"
+authors: "Ruyi Xu, Guangxuan Xiao, Haofeng Huang, Junxian Guo, Song Han"
+version: "ICML 2025、参照版 arXiv v1"
+publication: {"evidence":"https://proceedings.mlr.press/v267/xu25ag.html","type":"会議論文","review":"査読掲載を確認"}
+identifiers: ['arxiv:2503.16428']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-minference","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"XAttention: Block Sparse Attention with Antidiagonal Scoring","url":"https://arxiv.org/pdf/2503.16428v1","locator":"§3、Fig. 1、antidiagonal strideと累積閾値、RULER・VideoMME・VBench"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import SparseProbePatterns from '../../components/articles/SparseProbePatterns.astro';
+
+## 重要なブロックを知るために全スコアを計算したら節約にならない
+
+XAttentionでは、長いAttention地図をブロックに分け、各ブロックの重みを推定してから本計算する位置を絞ります。ブロックに一つの点だけを取ると、ある列に沿って多くのQueryが同じTokenを読むパターンを外すことがあります。著者は間引いた逆対角方向の点を取る方式を提案しました。
+
+<SparseProbePatterns mode="probe" />
+
+| 教育用4×4の探査点 | K₀ | K₁ | K₂ | K₃ |
+|---|---|---|---|---|
+| Q₀ | · | · | · | ● |
+| Q₁ | · | · | ● | · |
+| Q₂ | · | ● | · | · |
+| Q₃ | ● | · | · | · |
+
+この線は全行と全列を1回ずつ通ります。一例としてK₁列が全行で.8なら、Q₂の探査値に.8が現れます。一点しか取らなければK₁を避けてしまうかもしれません。しかしQ₀,K₀のみにある単独のピークはこの探査では観測できません。図は周期的なstrideで行う原典の探査を一局所タイルだけに単純化した例です。
+
+<Formula tex={String.raw`\hat m_B\propto\sum_{(i,j)\in\mathcal A_B}a_{ij}\quad (\mathcal A_B:\text{タイル内の探査位置})`} />
+
+推定値でブロックの重要度を並べ、必要な重みをカバーするブロックを選んで疎Attentionを実行します。●だけから最終Valueの加重和を作るわけではありません。選んだブロックは内部の有効な位置を本計算します。strideを大きくすると探査は安くなりますが見落とす形も増えます。
+
+著者は言語のRULER・LongBenchに加え、VideoMME、VBenchでも比較し、Attention計算で最大13.5倍の加速を報告しました。これは制約の異なる全タスクに同じ答えを出せるという保証でも、生成システム全体が13.5倍という値でもありません。

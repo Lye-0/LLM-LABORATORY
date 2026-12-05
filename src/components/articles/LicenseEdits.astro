@@ -1,0 +1,7 @@
+---
+const variants=[['否定を残す','not','否定の範囲で利用'],['手掛かりを削除','∅','語数も変化'],['副詞へ置換','also','語数をそろえる']];
+---
+<figure><div class="rows">{variants.map(([name,op,effect])=><div class="row"><b>{name}</b><div class="sentence">Mira has <em>{op}</em> <strong>ever</strong> skated here.</div><small>{effect}</small></div>)}</div>
+  <figcaption>ハイライトした編集位置と、影響を測るeverの位置をそろえた英語の教育例。∅は削除位置を示す記号で、モデルに入れるTokenではありません。</figcaption>
+</figure>
+<style>.row{padding:.5rem .1rem;border-bottom:1px solid var(--line);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.row b{flex-basis:7.5rem}.sentence{flex:1 1 15rem}.sentence em{display:inline-block;text-align:center;width:3.2em;border:1px dashed var(--accent);font-style:normal}.sentence strong{color:var(--accent)}small{color:var(--muted)}</style>

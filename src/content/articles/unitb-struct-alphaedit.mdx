@@ -1,0 +1,39 @@
+---
+uid: paper:unitb-struct-alphaedit
+kind: paper
+title: AlphaEditは変えたくないKeyをどちら側の零空間で保護するか
+description: 入力方向の射影を更新行列の右側へ掛け、保護できるキーと保護できない入力を区別する。
+domains: [interpretability, mlp, posttraining]
+aliases: ["alphaedit"]
+year: 2024
+originalTitle: "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models"
+authors: "Junfeng Fang, Houcheng Jiang, Kun Wang, Yunshan Ma, Shi Jie, Xiang Wang, Xiangnan He, Tat-seng Chua"
+version: "ICLR 2025、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2410.02355v4"}
+identifiers: ['arxiv:2410.02355']
+status: published
+experiment: not-run
+prerequisites: ['lesson:model-editing', 'lesson:linear']
+related: [{"id":"paper:unitb-struct-emmet","reason":"内部表現の観測、編集操作、その最終評価を比較する"}]
+sources: [{"title":"AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models","url":"https://arxiv.org/pdf/2410.02355v4","locator":"§3–5、preserved keysの零空間、GPT-J・GPT2-XL・LLaMA3の編集"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import EditProjectionPlane from '../../components/articles/EditProjectionPlane.astro';
+
+## 新しいValueを作る更新が古い入力にも響く
+
+<EditProjectionPlane />
+
+重みWをW＋Δへ変更すると、古いKey kの出力はΔkだけ変わります。編集前に保ちたいKeyをいくつかサンプルしてその張る空間を作り、その方向へは更新が作用しないようにするのがAlphaEditの考え方です。残す対象はモデルのVocabulary全体ではなく、指定した層の保存用Keyが持つ方向です。
+
+<Formula tex={String.raw`W'=W+\Delta P,\quad P K_0=0\ \Longrightarrow\ W'K_0=WK_0`} />
+
+| 1行の候補更新Δ＝(3,4) | 古い方向に出る変化 | 新方向に出る変化 |
+|---|---:|---:|
+| そのまま | e₁に3 | e₂に4 |
+| P＝diag(0,1)を右から掛ける | e₁に0 | e₂に4 |
+
+保護Keyの和や定数倍も、その張る空間内なら線形性から保たれます。一方、新しく直したいKeyが完全にe₁なら、この射影を守ったまま出力を変更できません。どの程度まで小さい固有値方向を零空間と見なすか、保護Keyがどれだけデータを代表するかが実装上の問題です。
+
+原論文は数式で保持制約を導入し、複数のlocate-and-edit手法とLLMで連続編集を比較しました。著者の集約では平均36.7%の改善と報告されています。これは指定された条件の評価指標で、全入力の全logitsが完全不変になる割合ではありません。多層ネットワークの別の場所を編集すると上流から到着するKey自体も変わり得るため、線形層での恒等式とモデル全体での局所性の実測を区別します。

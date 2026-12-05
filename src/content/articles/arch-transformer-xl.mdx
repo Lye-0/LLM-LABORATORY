@@ -1,0 +1,38 @@
+---
+uid: "paper:arch-transformer-xl"
+kind: "paper"
+title: "Transformer-XLが文の切れ目をまたいで記憶を渡す仕組み"
+description: "前の区間の状態を保存する場所、参照する層、勾配を止める境界を追う。"
+domains: ["architectures","position"]
+aliases: ["transformer xl"]
+year: 2019
+originalTitle: "Transformer-XL: Attentive Language Models Beyond a Fixed-Length Context"
+authors: "Zihang Dai, Zhilin Yang, Yiming Yang, Jaime Carbonell, Quoc V. Le, Ruslan Salakhutdinov"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:1901.02860"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:decoder-stack","lesson:kv-cache"]
+related: [{"id":"paper:arch-relative-position","reason":"区間をまたぐ位置表現の前提を学ぶ"}]
+sources: [{"title":"Transformer-XL: Attentive Language Models Beyond a Fixed-Length Context","url":"https://arxiv.org/pdf/1901.02860v3","locator":"§3、segment-level recurrenceとrelative positional encoding、Table 1"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 長文を短い区間に切ると何が失われる？
+長さをそろえて学習すると、区間の先頭は直前の文章を読めません。Transformer-XLは前区間の隠れ状態をメモリとして次区間へ渡し、各層のAttentionに過去からの入力を追加します。絶対位置を区間ごとに0へリセットするとメモリ内外の位置が衝突するので、相対位置も組み合わせます。
+
+## 2位置ずつ処理するなら
+A,Bを読み終えた後、C,Dを処理します。ある層のQは現在の下位層から2行、K/Vの入力は前区間の下位層の2行と現在の2行を連結した4行です。
+
+| Query | 参照できる位置 | 見えない未来 |
+|---|---|---|
+| C | A,B,C | D |
+| D | A,B,C,D | なし |
+
+<Formula tex={String.raw`\tilde h_{\tau}^{\,l-1}=[\operatorname{stopgrad}(h_{\tau-1}^{l-1});\, h_\tau^{l-1}]`} />
+
+CのLossから現在区間の投影重みには勾配が流れます。保存したA,Bの計算グラフには逆伝播しません。したがって長い過去をForwardで利用できることと、何区間も遡って勾配を計算できることは別です。より上の層では、以前の区間でさらに古い内容を取り込んだ表現も参照できます。
+
+## 生成用KV Cacheとどこが違う？
+どちらも計算結果を使い回しますが、本論文は訓練時の区間分割と文脈断絶を扱います。原論文のTable 1ではWikiText-103で257MモデルがテストPerplexity 18.3、151Mモデルは24.0でした。単純な窓の再計算を省く評価速度の改善と、言語予測の改善とは測る量が異なります。メモリ長を増やせば参照するK/Vも増え、保持・読出しのコストが残ります。

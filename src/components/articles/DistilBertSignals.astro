@@ -1,0 +1,26 @@
+---
+import TrainingPlot from './TrainingPlot.astro';
+const x=(i:number)=>48+38*i;
+---
+<TrainingPlot label="DistilBERTの層の引継ぎと事前学習の三つの信号" caption="上段の破線は初期化時だけのコピーを示します。下段の分布や隠れ表現は各バッチで取り直し、三項の加重和を逆伝播してStudentを更新します。">
+  <svg viewBox="0 0 530 400" role="img" aria-label="Teacherの12層から一つおきにStudentの6層を初期化。蒸留損失・MLM損失・コサイン損失は三種類の対象を比較する。">
+    <text x="14" y="22">初期化　層を一つおきにコピー</text>
+    <text class="note" x="14" y="48">Teacher　12層・固定</text>
+    {Array.from({length:12},(_,i)=><g><rect x={x(i)} y="57" width="31" height="25" class="box"/><text x={x(i)+15.5} y="75" text-anchor="middle">{i+1}</text></g>)}
+    {Array.from({length:6},(_,i)=><g><path d={`M${x(2*i)+15.5} 82v21`} stroke="var(--accent)" stroke-dasharray="3 2"/><rect x={x(2*i)} y="104" width="31" height="25" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text x={x(2*i)+15.5} y="122" text-anchor="middle">{i+1}</text></g>)}
+    <text class="note" x="14" y="151">Student　6層・学習　（層番号は模式例）</text>
+    <path class="grid" d="M14 169h495"/>
+    <text x="14" y="192">事前学習　同じマスク入力を両Encoderに通す</text>
+    <text class="note" x="22" y="220">お手本</text><text class="note" x="213" y="220">比較するもの</text><text class="note" x="393" y="220">Student</text>
+    {[
+      ['元のToken ID','MLMの正解','語彙分布'],
+      ['教師の温度付き分布','蒸留（温度 T）','温度付き分布'],
+      ['教師の隠れ状態','コサイン類似度','隠れ状態'],
+    ].map(([target,loss,student],i)=><g transform={`translate(0,${234+48*i})`}>
+      <rect x="12" width="143" height="32" class="box" rx="3"/><text x="83.5" y="21" text-anchor="middle">{target}</text>
+      <text x="169" y="21">→</text><text x="265" y="21" text-anchor="middle">{loss}</text><text x="343" y="21">←</text>
+      <rect x="373" width="141" height="32" fill="var(--surface)" stroke="var(--accent)" rx="3"/><text x="443" y="21" text-anchor="middle">{student}</text>
+    </g>)}
+    <text class="note" x="265" y="389" text-anchor="middle">語彙分布の幅は V、隠れ状態の幅は d（1位置）</text>
+  </svg>
+</TrainingPlot>

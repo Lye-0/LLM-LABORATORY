@@ -1,0 +1,37 @@
+---
+uid: "technology:a33arch-softmax-merge"
+kind: "technology"
+title: "別々に計算したSoftmaxの部分和を正しく合成する"
+description: "数値オーバーフローを避けつつ、異なる装置で処理した二つの位置集合の出力を合流させる。"
+domains: ["systems","attention"]
+aliases: ["online softmax","streaming softmax","log-sum-exp merge"]
+prerequisites: ["lesson:attention"]
+related: [{"id":"paper:arch-ring-attention","reason":"この原理を使うモデルと著者の比較条件を調べる"}]
+status: "published"
+sources: [{"title":"Ring Attention · blockwise attention","url":"https://arxiv.org/pdf/2310.01889v4","locator":"Ring Attention · blockwise attention"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 別々に正規化すると、何を失う？
+
+二つのブロックで1本のQueryに対するAttentionを分担します。AではValue 2だけ、BではValue 8だけがあり、どちらも局所Softmaxでは重み1です。出力2と8を受け取るだけでは全体の答えは分かりません。AとBの元のスコアが同じなら5、Aが3倍の指数質量を持てば3.5です。必要なのは、各ブロックを正規化する前の質量です。
+
+## 最大値を引き、三つの値を残す
+
+スコアs、Valueベクトルvに対し、mはブロックの最大スコア、lはその最大値を引いた指数の合計、uは同じ重みでのValueの和です。mとlはQuery行ごとにスカラー、uはValue幅のベクトルです。
+
+<Formula tex={String.raw`m=\max_i s_i,\qquad l=\sum_i e^{s_i-m},\qquad u=\sum_i e^{s_i-m}v_i`} />
+
+Aのスコア1000、Bのスコア1000−ln 3なら、各ブロック内ではlがともに1。しかし最大値を1000に合わせると、Bの重みを1/3にしなければいけません。
+
+| 部分 | 補正係数 | 共通基準でのl | 共通基準でのu |
+|---|---:|---:|---:|
+| A | 1 | 1 | 2 |
+| B | 1/3 | 1/3 | 8/3 |
+
+合計のuを合計のlで割ると(2＋8/3)/(1＋1/3)＝3.5。exp(1000)の巨大な値は一度も作りません。3個目のブロックがあれば、統合した(m,l,u)を新たな一部分として同じ計算を続けます。
+
+## 実装して確かめる境界条件
+
+マスクで読める位置が一つもないブロックの寄与はゼロです。空ブロック同士で−∞から−∞を引くとNaNになるので、空状態を識別して結合する必要があります。全位置がマスクされた行をどう扱うかは演算の仕様に合わせて別に決めます。また異なるQuery行のu・lを混ぜてはいけません。これらの条件を満たすと、系列のブロック境界がどこにあるかに依存せず同じ実数値が得られます。浮動小数点では加算順序で最後の桁が変わり得ます。

@@ -1,0 +1,22 @@
+---
+const teachers = Array.from({length: 12}, (_,i)=>i+1);
+const students = [1,2,3,4];
+---
+<figure>
+  <svg viewBox="0 0 320 245" role="img" aria-label="12層教師の3、6、9、12層と4層学生の各層をつなぐ">
+    <text x="8" y="18">Teacher · 12層</text><text x="210" y="18">Student · 4層</text>
+    {teachers.map((n)=><g><rect x="32" y={24+n*13} width="48" height="11" rx="1" class:list={{selected:n%3===0}}/>{n%3===0 && <text class="number" x="55" y={33+n*13} text-anchor="middle">{n}</text>}</g>)}
+    {students.map((n)=><g>
+      <path d={`M 80 ${30+n*39} H 238`} /><rect class="selected" x="238" y={22+n*39} width="43" height="17" rx="2"/><text class="number" x="260" y={35+n*39} text-anchor="middle">{n}</text>
+    </g>)}
+    <text x="12" y="211">各線で合わせる量</text>
+    <text x="12" y="229">位置対ごとのAttentionスコア・幅を揃えた隠れ状態</text>
+  </svg>
+  <figcaption>学習時の対応（線）はTeacher層をStudentの順伝播に挿入する操作とは異なります。両モデルに同じToken列を与え、それぞれ計算した結果を線の両端で照合します。</figcaption>
+</figure>
+<style>
+  svg {width:100%;max-width:38rem;height:auto} text{fill:var(--text);font-size:11px}
+  rect{fill:var(--surface);stroke:var(--line)} rect.selected{stroke:var(--accent);stroke-width:1.6}
+  path{stroke:var(--accent);stroke-width:1.4;stroke-dasharray:4 3;fill:none}
+  text.number{font-size:10px}
+</style>

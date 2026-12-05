@@ -1,0 +1,45 @@
+---
+uid: "paper:switch"
+kind: "paper"
+title: "Switch TransformerはTokenをどの専門家へ送るのか"
+description: "Top-1ルータで選ばれる経路と、Expertが満員になる場面を4 Tokenで追う。"
+domains: ["moe","systems"]
+aliases: ["switch"]
+year: 2021
+originalTitle: "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity"
+authors: "William Fedus, Barret Zoph, Noam Shazeer"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2101.03961"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:transformer-block","lesson:batch"]
+related: [{"id":"paper:mla","reason":"MoEを含む大規模モデルの実装例を読む"}]
+sources: [{"title":"Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity","url":"https://arxiv.org/pdf/2101.03961v3","locator":"§2、Switch routing・capacity・負荷分散、T5との比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 保存できる重みを増やし、毎回使う重みを抑えたい
+
+通常のTransformerでは全Tokenが同じFFNを通ります。MoEは複数のFFN（Expert）を持ち、Tokenの隠れ状態からルータが使うExpertを選びます。Switchの提案は1 Tokenにつき1 Expertに絞り、複数のExpertを走らせる負担と通信を軽くする設計です。Attentionで過去位置を選ぶ操作とは異なり、ここでは通るFFNを選びます。
+
+<Formula tex={String.raw`p=\operatorname{softmax}(W_r x),\quad j=\arg\max_i p_i,\quad y=p_j E_j(x)`} />
+
+ルータの行数はExpert数です。入力幅がdなら各Expertはd成分を受け、再びd成分を返します。選んだ確率を掛けるので、選択自体が離散でも、選ばれた経路の確率には勾配を流せます。
+
+## 4 Tokenを2 Expertへ振り分ける
+
+| Token | Expert Aの確率 | Expert Bの確率 | 第1候補 |
+|---|---:|---:|---|
+| 赤 | .9 | .1 | A |
+| 青 | .7 | .3 | A |
+| 白 | .6 | .4 | A |
+| 黒 | .2 | .8 | B |
+
+説明用に各Expertの受入枠を2とし、この順に割り当てます。白はAの3個目なので枠を超えます。原論文の方式ではそのTokenのExpert計算を飛ばして残差経路を通します。Bの枠が余っていても、自動的に第2候補に回す方式とは結果が違います。枠を増やすほど取りこぼしは減りますが、空きに備えた容量や通信の費用が増えます。
+
+## 人気のExpertばかりが学ぶのをどう防ぐ？
+
+著者は実際に選んだ割合と平均ルータ確率をExpertごとに掛けて足す補助損失を加えます。偏った割当てに高い確率まで集中すると損失が増えます。均等化だけを最適化すれば言語予測が良くなるとは限らず、主損失に小さな重みで加えます。
+
+著者はT5を基準に事前学習の品質へ到達する速さを比較し、同じ計算資源で設定により最大約7倍の高速化を報告しました。全Expertを格納するメモリ、マシン間のToken転送、割当ての偏りは残ります。「使うパラメータ」と「モデルを載せるためのパラメータ」を分けることが、この結果を読む前提です。

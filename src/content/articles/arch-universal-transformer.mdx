@@ -1,0 +1,33 @@
+---
+uid: "paper:arch-universal-transformer"
+kind: "paper"
+title: "Universal Transformerは同じ層を何回使うのか"
+description: "位置方向の並列処理と深さ方向の反復を分け、位置別の停止が表現をどう決めるかを見る。"
+domains: ["architectures","reasoning"]
+aliases: ["universal transformer"]
+year: 2018
+originalTitle: "Universal Transformers"
+authors: "Mostafa Dehghani, Stephan Gouws, Oriol Vinyals, Jakob Uszkoreit, Łukasz Kaiser"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:1807.03819"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:transformer-block","lesson:decoder-stack"]
+related: [{"id":"paper:transformer","reason":"異なる重みの層を積む元の構造と比べる"}, {"id":"paper:unitd-struct-fixed-core-simulation","reason":"内部を固定して埋め込みに対象計算を記述する別の普遍性を読む"}]
+sources: [{"title":"Universal Transformers","url":"https://arxiv.org/pdf/1807.03819v3","locator":"§2–3、recurrent transition・Adaptive Computation Time、翻訳実験"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 一つの操作を繰り返し、文中の関係を解きほぐす
+普通のTransformerは深さごとに別の重みを持ちます。Universal TransformerはAttentionと遷移関数を深さ方向に繰り返し使います。同じ反復内のTokenは並列に処理し、反復番号と位置の信号で「今どこで何回目か」を区別します。
+
+<Formula tex={String.raw`H^{(s+1)}=F_\theta(H^{(s)},s)`} />
+
+教育用に補正を「隣から受け取った値を半分加える」と単純化します。3位置の初期状態(4,0,0)から、右へ情報を送る1反復で(4,2,0)、2反復で(4,4,1)。同じ規則が2回でも到達範囲は広がります。実際のSelf-Attentionは全位置を直接参照でき、この例は反復で中間計算を重ねる意味だけを切り出しています。
+
+## 簡単なTokenと難しいTokenに同じ深さを使う？
+固定回数版に加え、著者はAdaptive Computation Timeを用います。各位置が停止に向けた重みを累積し、閾値に達するまで状態を更新して、各反復の寄与を重み付きでまとめます。重みを共有するだけなら反復数を増やした分だけ計算は必要です。学習するパラメータ数と推論時に適用する回数を分けて数えます。
+
+## どんな課題で試したか
+著者はアルゴリズム的な系列課題・文章理解・翻訳で試し、WMT14英独で比較Transformerを0.9 BLEU上回る結果を報告しました。位置別停止が全設定で有利という結論ではありません。停止コスト、最大反復数、実際にGPU上で可変回数の計算を省けるかまで確認します。

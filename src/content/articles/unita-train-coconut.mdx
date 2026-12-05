@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-coconut"
+kind: "paper"
+title: "Coconutは思考の一歩をTokenにせず何を次に渡すか"
+description: "語彙上の離散選択をはさむ経路と、直前の隠れ状態を直接次の入力にする経路を比べる。"
+domains: ["reasoning","architectures"]
+aliases: ["coconut","Training Large Language Models to Reason in a Continuous Latent Space"]
+year: 2024
+originalTitle: "Training Large Language Models to Reason in a Continuous Latent Space"
+authors: "Shibo Hao, Sainbayar Sukhbaatar, DiJia Su, Xian Li, Zhiting Hu, Jason Weston, Yuandong Tian"
+version: "arXiv v4を参照。COLM 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2412.06769"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.colm.cc/paper_files/paper/2025/hash/ed032b08a8822c3635cdcd961012ce60-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-quietstar","reason":"文章上の思考をサンプルする別の方法を見る"}]
+sources: [{"title":"Training Large Language Models to Reason in a Continuous Latent Space","url":"https://arxiv.org/pdf/2412.06769v4","locator":"§2–4、Table 1、ProsQAでの探索の分析"},{"title":"COLM 2025 掲載記録","url":"https://proceedings.colm.cc/paper_files/paper/2025/hash/ed032b08a8822c3635cdcd961012ce60-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 毎回「次の言葉」を選ぶ必要はある？
+
+通常の自己回帰生成では隠れ状態h∈ℝᵈを語彙スコアに変え、一つのToken IDを選び、その埋め込みを次に入れます。Coconutは潜在的に考える区間だけ、最後の隠れ状態を次の入力ベクトルへ直接戻します。答えを書く区間では語彙からTokenを選びます。
+
+<Matrix corner="教育例 · 幅2" columns={["今回のh","途中の選択","次の入力（幅2）"]} rows={["通常生成","連続思考"]} cells={[["(0.8,0.2)","ID 5を選ぶと仮定","埋め込み表の5行目"],["(0.8,0.2)","語彙への変換を省く","(0.8,0.2)"]]} emphasis={[[2],[2]]} caption="選ぶIDと隠れ状態は別物。連続思考でも新しい位置を1個進めてモデルを計算する。一歩のベクトルが自然言語の一語へ直訳できる保証はない。" />
+
+## 内容のないベクトルを回すだけにならないか？
+
+訓練を言葉のCoTから始め、説明の最初のステップから順に、所定数の潜在ステップへ置き換えるカリキュラムを使います。隠れ状態を渡した後にまだ残っている言葉の途中式と最終答えを予測させます。そのLossを通じて、潜在状態に先へ進む情報が載るよう学びます。別々の候補を明示的な木のノードとして実装するアルゴリズムではありません。分岐候補が潜在中にどう保持されるかは実験的分析の対象です。
+
+## どの問題で効いたか
+
+Table 1でGSM8KのCoTは42.9%、Coconutは34.1%、思考を出力しない基準は16.5%。一方、探索を含むProsQAではCoT 77.5%、Coconut 97.0%でした。同じ手法でも課題の種類で順序が変わります。生成長の短縮も1回の全推論時間と同一ではなく、潜在思考に必要なforwardも数える必要があります。

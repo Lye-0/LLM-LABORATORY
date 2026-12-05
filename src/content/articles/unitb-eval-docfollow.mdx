@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-docfollow"
+kind: "paper"
+title: "DocFollowで長い出力の見出しと細部の制約を別々に検査する"
+description: "文章全体の形だけ合っていても、人名・関係・配置を取り違える例から階層的な制約検査を学ぶ。"
+domains: ["evaluation","external"]
+aliases: ["docfollow","DocFollow: A Hierarchical Fine-Grained Constraints Following Benchmark in Long Contexts for LLMs"]
+year: 2026
+originalTitle: "DocFollow: A Hierarchical Fine-Grained Constraints Following Benchmark in Long Contexts for LLMs"
+authors: "Yanji He, Zhao Yang, Yuxin Jiang, Yiqian Yang, Jiaheng Wei, Wei Wang"
+version: "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.emnlp-main.261/"}
+identifiers: ["doi:10.18653/2026.emnlp-main.261","acl:2026.emnlp-main.261"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"DocFollow: A Hierarchical Fine-Grained Constraints Following Benchmark in Long Contexts for LLMs","url":"https://aclanthology.org/2026.emnlp-main.261.pdf","locator":"§3–5、階層制約、rule-based protocol、13モデルによる比較"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-lcfobench","reason":"長文出力の長さと内容を異なる観点で測る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 長い報告書を形式通り書いても、内容の指定まで守れたか
+
+教育例の指定を「目的・結果の二節」「結果にA社とB社を両方登場させる」「AがBを支援と書く」とします。生成文「結果：B社がA社を支援した」は見出しも会社名も合いますが、方向だけが反転しています。
+
+<EvaluationMarks axes={["全体の節","対象の実体","実体間の関係"]} rows={[{"label":"期待","cells":["目的・結果","AとB",{"text":"A→B","focus":true}]},{"label":"生成例","cells":["目的・結果","AとB",{"text":"B→A","focus":true}]},{"label":"個別判定","cells":["合格","合格","不合格"]}]} caption="三条件の教育例なら個別成功2/3・全条件成功0/1。元研究の5種類を三つに例示したもので、同じ集約値の再現ではない。" />
+
+DocFollowは長い資料を受け取り長い文章を出す状況で、粗い構成から細かな実体まで階層的な制約を評価します。評価用LLMへ丸ごと印象点を尋ねるのでなく、実体・関係の抽出と規則による照合を分けます。抽出器が社名を見逃せば本当は守った制約を落とし得るので、抽出の不確かさと生成の失敗も切り分けます。
+
+原典は5分野・20下位分野、専門家が検証した2,436例と5種類の制約を用いて13モデルを比較し、粗い条件より細かい条件、特に実体に関する条件が難しい傾向を示しました。特定ベンチマークの成績差だけから、どの内部層が原因かは決まりません。

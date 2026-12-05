@@ -1,0 +1,45 @@
+---
+uid: "paper:figtrain-attention-transfer"
+kind: "paper"
+title: "Attention Transferで合わせるのは、画像のどこに出た反応か"
+description: "チャネル方向の集約と位置方向の正規化を分け、幅の違うCNNの反応分布を比較する。"
+domains: ["representations","compression"]
+aliases: ["attention-transfer","Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer"]
+year: 2016
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=Sks9_ajex"}
+originalTitle: "Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer"
+authors: "Sergey Zagoruyko, Nikos Komodakis"
+version: "arXiv v3。ICLR 2017掲載、初投稿年で分類"
+identifiers: ["arxiv:1612.03928"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:linear"]
+related: [{"id":"paper:figtrain-fitnets","reason":"全チャネルを合わせるヒント方式と比べる"}]
+sources: [{"title":"Paying More Attention to Attention: Improving the Performance of Convolutional Neural Networks via Attention Transfer","url":"https://arxiv.org/pdf/1612.03928v3","locator":"§3、§4.1、Table 1、CIFAR-10の5試行中央値"}]
+---
+
+
+import Arch33Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ場所を見ていても、同じ名前のチャネルとは限らない
+
+教師の画像分類器が動物の頭付近で強く反応しているとします。Studentのチャネル数が少なく、どのチャネルが教師の「頭」のチャネルかも分からない場合、各チャネル値のコピーは難しいでしょう。著者は、**空間の各位置にどれだけ強い反応が集まったか**を中間層ごとに転送します。この論文のattention mapはCNNの位置別集約で、QとKから求めるToken間のAttention行列とは異なる量です。
+
+## 位置を残し、どの軸を潰す？
+
+教育用に1行3位置、教師2チャネルを使います。各セルを二乗して縦に足せば、符号が反対の反応も強さとして数えられます。Studentのチャネル数は1でも比較できます。
+
+<Arch33Matrix corner="特徴" columns={['左','中央','右']} rows={['教師 ch0','教師 ch1','教師 二乗和','学生 ch0','学生 二乗和']} cells={[['1','0','2'],['0','2','0'],['1','4','4'],['1','2','2'],['1','4','4']]} emphasis={[[],[],[1,2],[],[1,2]]} caption="同じ強さの空間分布を、異なるチャネルで実現した教育例。枠は反応が大きな位置です。" />
+
+両者のマップは(1,4,4)で、空間軸に並べてL2正規化するとどちらも(1,4,4)/√33。Student側の全活性を2倍すると二乗和は4倍ですが、正規化後の距離は依然0です。
+
+<Formula tex={String.raw`M_{hw}=\sum_c |A_{chw}|^2,\quad Q=\operatorname{vec}(M),\quad L_{\rm AT}\propto\left\|\frac{Q_S}{\|Q_S\|_2}-\frac{Q_T}{\|Q_T\|_2}\right\|_2`} />
+
+この計算で合うのは位置の相対的な強弱です。どんな特徴がそこに反応したかまでは一意に決まりません。対応層どうしの空間解像度も揃える必要があります。実装で全ゼロのマップが生じる場合は、ノルムが0の除算を避けます。
+
+## 学習中だけ加える損失
+
+通常の分類損失に複数の対応層のマップの差を加えます。原論文は活性ベースのほか、出力の入力勾配から得る注意の転送も調べています。推論時にはStudentだけを実行します。
+
+CIFAR-10のWRN-16-2教師、WRN-16-1学生では、5試行中央値の誤り率が学生のみ8.77%、活性ベース転送7.93%、通常の出力蒸留7.41%、両者の併用7.51%でした。したがって併用があらゆる組で最良とは読めません。LLMに応用するには、この空間マップのどの軸を位置・チャネルへ対応させるか、何を保存するのかを改めて定義します。

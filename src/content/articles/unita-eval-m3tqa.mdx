@@ -1,0 +1,31 @@
+---
+uid: "paper:unita-eval-m3tqa"
+kind: "paper"
+title: "M³TQAで同じ表からセル・差・真偽・説明を取り出す"
+description: "多言語の表に対する四つの問いを区別し、採点用の人手データと訓練用の合成データを読み分ける。"
+domains: ["evaluation","data"]
+aliases: ["m3tqa","M3TQA: Massively Multilingual Multitask Table Question Answering"]
+year: 2025
+originalTitle: "M3TQA: Massively Multilingual Multitask Table Question Answering"
+authors: "Daixin Shu, Jian Yang, Zhenhe Wu, Xianjie Wu, Xianfu Cheng, Guan Xiangyuan, Yanghai Wang, Pengfei Wu, Tingyang Yang, Hualei Zhu, Wei Zhang, Ge Zhang, Jiaheng Liu, Zhoujun Li"
+version: "Findings of the Association for Computational Linguistics: ACL 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-acl.1134/"}
+identifiers: ["doi:10.18653/v1/2026.findings-acl.1134","acl:2026.findings-acl.1134","arxiv:2508.16265"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"M3TQA: Massively Multilingual Multitask Table Question Answering","url":"https://aclanthology.org/2026.findings-acl.1134.pdf","locator":"§2–5、Table 2、BENCHの4課題と合成INSTRUCT"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-multifinben","reason":"表の読み取りと言語間の資料統合を比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 表を丸暗記しても引き算と説明はできない
+
+架空の資料で春の参加者を12人、夏を18人とします。同じ表について「夏は何人？」「増分は？」「倍になった？」「変化を説明して」と聞けます。モデルが読むセルも、最後に返す形も違います。
+
+<EvaluationMarks axes={["見るセル","操作","回答"]} rows={[{"label":"抽出","cells":["夏18","そのまま読む",{"text":"18人","focus":true}]},{"label":"数値計算","cells":["春12、夏18","18−12",{"text":"6人","focus":true}]},{"label":"事実検証","cells":["春12、夏18","18=2×12か",{"text":"偽","focus":true}]},{"label":"自由回答","cells":["春12、夏18","増減の方向と量を言語化",{"text":"6人増えた","focus":true}]}]} caption="独自例。倍増の判定を差が正という条件に置き換えると、同じ数表から誤答する。" />
+
+表見出しを翻訳するときは行・列の意味と数値の単位を保存します。たとえば「千人」を人へ変えて数値を据え置けば、セルの数字の転記だけが正しくても、表を使う問いの意味が変わります。著者は中国語・英語の表から多数言語へ拡張し、人手評価用データと指示調整に使う合成資料を別にしました。
+
+Table 2のBENCHには数値計算3,699、セル抽出1,439、事実検証222、自由回答1,246で計6,606問があります。97言語へ拡張した枠組みであって、各言語の各課題を同じ件数だけ人が新規に作ったという意味ではありません。著者は合成学習データにより評価成績が改善する条件を調べました。全体平均の前に、件数の大きい数値計算が他の弱い課題を隠していないかも確かめます。

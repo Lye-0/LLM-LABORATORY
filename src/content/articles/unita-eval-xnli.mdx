@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-xnli"
+kind: "paper"
+title: "翻訳してから推論するか、多言語表現のまま判断するか"
+description: "同じ前提・仮説を15言語で比較し、どこで言語をまたぐかによって異なる基準モデルを読む。"
+domains: ["evaluation","data"]
+aliases: ["xnli","XNLI: Evaluating Cross-lingual Sentence Representations"]
+year: 2018
+originalTitle: "XNLI: Evaluating Cross-lingual Sentence Representations"
+authors: "Alexis Conneau, Ruty Rinott, Guillaume Lample, Adina Williams, Samuel R. Bowman, Holger Schwenk, Veselin Stoyanov"
+version: "Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D18-1269/"}
+identifiers: ["doi:10.18653/v1/D18-1269","acl:D18-1269"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"XNLI: Evaluating Cross-lingual Sentence Representations","url":"https://aclanthology.org/D18-1269.pdf","locator":"§2–4、Table 4、15言語の開発・テストセットと翻訳条件"}]
+prerequisites: []
+related: [{"id": "paper:fig33-anli", "reason": "NLIを別の難しさから評価する"}, {"id": "technology:unita-eval-parallel-eval-intersection", "reason": "同じ問題IDだけで言語を比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 英語で学んだ「必ずそう言える」は別言語でも通じる？
+
+前提が「箱には青い球だけが二つ入っている」なら、仮説「青い球がある」は含意、「球は一つもない」は矛盾、「箱は紙でできている」は中立です。文に青・箱という語が現れるかだけでは区別できません。XNLIは、この三択のテストを人が翻訳して対応付け、英語の訓練データから別言語へ移せるかを調べます。
+
+<EvaluationMarks axes={["訓練に使う文","テストで分類器に渡す文","翻訳が行われる場所"]} rows={[{"label":"Translate Train","cells":["英語の訓練例を対象言語へ","対象言語",{"text":"訓練前","focus":true}]},{"label":"Translate Test","cells":["英語","テスト例を英語へ",{"text":"予測前","focus":true}]},{"label":"共有Encoder","cells":["英語で分類器を学習","対象言語をそのまま符号化",{"text":"言語をまたぐ表現を用意","focus":true}]}]} caption="いずれも最終出力は前提と仮説の関係。学習用に翻訳する場合と評価中に翻訳する場合では混ざる誤りが違う。" />
+
+## 同じ内容を並べた利点と弱点
+
+7,500の前提・仮説の組を15言語で扱うので112,500言語別ペアがあります。異なる言語で同じ意味関係を問うことができ、言語ごとに別のトピックを選んだ場合の差を抑えられます。一方、数量表現や否定を翻訳で弱めると元のラベルが保存されないことがあります。英語発の題材の翻訳である点も、各言語の自然な書き言葉から新規に問題を採る場合と分けて読みます。
+
+## 実験では翻訳の場所が得点にどう表れたか
+
+Table 4でBiLSTM-maxを使ったスワヒリ語の正解率は、Translate Trainが58.2%、Translate Testが61.8%、英語自体の条件が73.7%です。対象言語を英語へ訳す手順が当時の一つの強い基準になりました。この差には翻訳器と分類器の両方が関わります。別の翻訳器や現代のモデルで同じ順序を保証する値ではありません。

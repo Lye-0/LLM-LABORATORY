@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-counterfactual-step-label"
+kind: "technology"
+title: "一行を改変しただけでは、その行を「初めの誤り」と決められない理由"
+description: "異なる証明経路が同じ結論を支える例から、親となる前提と変更後の続きを確認する。"
+domains: ["optimization","data"]
+aliases: ["counterfactual process labels","prefix validity"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-verifysynth","reason":"制御した誤ステップから学習データを作る"},{"id":"technology:unitd-train-earliest-fault-score","reason":"どのステップに採点を与えるか"}]
+sources: [{"title":"Verifiable Counterfactual Supervision for Process Reward Models","url":"https://arxiv.org/abs/2605.02395","locator":"verified symbolic chainと再導出によるfirst-errorラベル"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 証明の一行の単語を書き換えれば、自動的に誤答になるか
+
+「赤なら丸い」「赤なら軽い」「箱は赤い」が与件だとします。元の一歩は「箱は丸い」。これを「箱は軽い」に書き換えても、二つ目の規則があるため、新しい文も与件から導けます。単に元の文と違うというラベルを「推論が誤り」として学習させると、検証モデルへ誤った教師を与えます。
+
+<Matrix corner="同じ前提から差し替え" rows={["元の一歩","編集案A","編集案B"]} columns={["結論","元の接頭辞の規則で導ける？","最初の無根拠な一歩？"]} cells={[["丸い","はい","いいえ"],["軽い","はい","いいえ"],["青い","いいえ","はい（別の根拠は無いと仮定）"]]} emphasis={[[],[],[2]]} caption="ここでの「誤り」は元の有限な規則集合からの導出不能。現実世界で青くないことまで証明したという意味ではない。" />
+
+編集後の続きを古いまま残すと、文体のぎこちなさや唐突な語から簡単に改変を見抜ける場合があります。改変後の状態から後続ステップを計算し直すと、下流は局所的に整合しているのに最初の遷移だけ根拠がない事例を作れます。記号的な検査を自然文に移した場合は、新たな曖昧さや翻訳での意味変化も別に点検します。

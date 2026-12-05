@@ -1,0 +1,38 @@
+---
+uid: "paper:eval-openbookqa"
+kind: "paper"
+title: "OpenBookQAで知識を渡してもなぜ答えが決まらないのか"
+description: "明示された科学事実と暗黙の常識をつなぎ、検索の失敗と推論の失敗を分ける。"
+domains: ["external", "evaluation", "reasoning"]
+aliases: ["openbookqa"]
+year: 2018
+originalTitle: "Can a Suit of Armor Conduct Electricity? A New Dataset for Open Book Question Answering"
+authors: "Todor Mihaylov, Peter Clark, Tushar Khot, Ashish Sabharwal"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1809.02789"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:evaluation"]
+related: [{"id": "paper:eval-arc", "reason": "検索器が苦手な科学問題を選ぶ方式と比べる"}]
+sources: [{"title": "Can a Suit of Armor Conduct Electricity? A New Dataset for Open Book Question Answering", "url": "https://arxiv.org/pdf/1809.02789v1", "locator": "open book・question construction、oracle experiments"}]
+---
+
+## 持ち込み可の試験をモデルに出す
+
+OpenBookQAは小さな科学事実の本を用意し、そこにある事実と一般常識を組み合わせて解く選択問題を作ります。問題を作る時点で中心となる事実が分かるため、検索器がそれを見つけたか、読解器が使えたかを別々に調べられます。
+
+## 一つの事実を答えに変える橋は何か
+
+教育例では本に「金属は熱を伝えやすい」とあります。質問は「鍋の取っ手の素材として熱が手に届きにくいものは？」です。本にある文だけでは選択肢が金属か木かを決められません。
+
+| 情報 | 用途 |
+|---|---|
+| 科学事実 | 材料と熱伝導を結ぶ |
+| 常識 | 木と金属の性質や、手に熱を伝えたくない目的を補う |
+| 選択肢 | 条件に合う候補を選ぶ |
+
+正しい事実を検索候補に必ず含めるoracle条件を作り、通常検索と比べます。両条件の差は検索が改善する余地を示しますが、正しい事実が入っても読解できる保証はありません。著者は中心事実に加えて補助事実を与えた条件も設け、知識の組合せが役立つことを確かめました。
+
+## 解答の正しさと知識の使い方
+
+著者の人手正答率は約92%。当時の複数の事前学習済みQA手法は一部の簡単なニューラル基準にも及びませんでした。人が容易に補える橋渡し知識と、文書を検索する技術は同じではありません。実装比較では、検索に使ったコーパス、取得件数、正解事実を前もって渡したかを明記します。

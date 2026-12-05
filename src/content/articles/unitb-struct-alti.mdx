@@ -1,0 +1,33 @@
+---
+uid: paper:unitb-struct-alti
+kind: paper
+title: 大きなベクトルでも、合計と反対向きなら寄与は大きいか
+description: ALTIが層の出力との距離で位置ごとの相互作用を数値にし、それを何層もたどる理由。
+domains: [interpretability, attention, evaluation]
+aliases: ["alti","Measuring the Mixing of Contextual Information in the Transformer"]
+year: 2022
+originalTitle: "Measuring the Mixing of Contextual Information in the Transformer"
+authors: "Javier Ferrando, Gerard I. Gállego, and Marta R. Costa-jussà"
+version: "ACL Anthology 会議録掲載版 2022.emnlp-main.595"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.emnlp-main.595/"}
+identifiers: ["doi:10.18653/v1/2022.emnlp-main.595"]
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:transformer-block']
+related: [{"id":"paper:unitb-struct-globenc","reason":"注意重みと入力への帰属が異なる条件を比較する"}]
+sources: [{"title":"Measuring the Mixing of Contextual Information in the Transformer","url":"https://aclanthology.org/2022.emnlp-main.595/","locator":"Fig. 4、式9–11、感情分類・主語動詞一致"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きさだけ見れば、逆向きの信号も強い寄与になる
+
+あるAttentionブロックの出力yが、残差と正規化を含めて入力位置ごとの変換ベクトルtⱼの和として分けられるとします。ALTIは個々の長さだけではなく、合計のyにどれだけ近いかをL1距離で評価し、近さを位置間で正規化します。
+
+<Formula tex={String.raw`d_j=\|y-t_j\|_1,\qquad s_j=\max(0,\ \|y\|_1-d_j),\qquad c_j=s_j/\sum_k s_k`} />
+
+教育例でt₁=(3,0), t₂=(−1,1)、和y=(2,1)なら基準の長さは3。t₁までの距離は2でs₁＝1、t₂までは3でs₂＝0。二つ目のベクトルも実際に足されましたが、距離で作った非負のスコアは0です。これは消しても同じ出力になるという意味ではありません。消去するとy自体が(3,0)に変わります。
+
+## 何層か先の語が、入力時のどの語に由来するか
+
+各出力位置でこの計算を繰り返して行列Cを作り、後の層の行列を左に掛けて入力へたどります。単なる注意確率を掛けた場合に比べて、向きや元の残差が局所スコアに入る点が特徴です。著者はSST-2などの感情分類と、動詞の数を予測する主語動詞一致課題で、勾配ベースの方法などと忠実性・頑健性を比較しました。入力量の帰属は選んだ局所尺度に依存し、数学的に唯一の正しさを表すスコアではありません。

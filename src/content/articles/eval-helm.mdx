@@ -1,0 +1,37 @@
+---
+uid: "paper:eval-helm"
+kind: "paper"
+title: "HELMはなぜ正答率だけでモデルを並べないのか"
+description: "同じ課題・同じ手順で、多面的な指標と測定できた範囲を比較する。"
+domains: ["evaluation", "trust"]
+aliases: ["helm"]
+year: 2022
+originalTitle: "Holistic Evaluation of Language Models"
+authors: "Percy Liang, Rishi Bommasani, Tony Lee, Dimitris Tsipras, Dilara Soylu, Michihiro Yasunaga, Yian Zhang, Deepak Narayanan, Yuhuai Wu, Ananya Kumar, Benjamin Newman, Binhang Yuan, Bobby Yan, Ce Zhang, Christian Cosgrove, Christopher D. Manning, Christopher Ré, Diana Acosta-Navas, Drew A. Hudson, Eric Zelikman, Esin Durmus, Faisal Ladhak, Frieda Rong, Hongyu Ren, Huaxiu Yao, Jue Wang, Keshav Santhanam, Laurel Orr, Lucia Zheng, Mert Yuksekgonul, Mirac Suzgun, Nathan Kim, Neel Guha, Niladri Chatterji, Omar Khattab, Peter Henderson, Qian Huang, Ryan Chi, Sang Michael Xie, Shibani Santurkar, Surya Ganguli, Tatsunori Hashimoto, Thomas Icard, Tianyi Zhang, Vishrav Chaudhary, William Wang, Xuechen Li, Yifan Mai, Yuhui Zhang, Yuta Koreeda"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2211.09110"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:data-evaluation"]
+related: [{"id": "paper:eval-calibration", "reason": "正答率と確信度の対応を詳しく読む"}]
+sources: [{"title": "Holistic Evaluation of Language Models", "url": "https://arxiv.org/pdf/2211.09110v2", "locator": "§2–4、core scenariosとcoverageの集計"}]
+---
+
+## 正答率が並んだ二つのモデルをどう選ぶか
+
+FAQへの正答数が同じでも、語順を変えると誤答が増えるモデルや、間違えるときにも強く断言するモデルがあります。HELMは用途を「どの入力に何を答えるか」というシナリオに分け、同じ条件で複数の観点を測る枠組みを作りました。
+
+## 表の1行を作るまで
+
+シナリオごとに例を準備し、モデルへの入力形式・例示・生成条件を揃えるアダプターで回答を取得します。同じ回答に正確性、較正、頑健性、公平性、バイアス、有害性、効率のうち適用可能な指標を対応させます。すべての課題で全項目を定義できるわけではありません。
+
+|教育例・10問|元の正答|表記変更後の正答|元の平均確信度|
+|---|---:|---:|---:|
+|モデルA|8|5|0.98|
+|モデルB|8|8|0.82|
+
+正答率0.8は同じでも、Aのほうが表記変更に敏感です。平均確信度と全体正答率の近さだけでは、確信度別の較正は分かりません。各指標がどの問いに答えるかを保ったまま読みます。
+
+## 著者の96%とは何の割合か
+
+論文時点で30モデルを16の中心シナリオと26の個別シナリオにわたって調査しました。モデルごとに中心シナリオの何割で評価されていたかの平均は、従来の17.9%から統一評価後に96.0%になりました。これは課題の正答率ではなく評価範囲です。評価に含まれない言語・利用環境、APIの版やプロンプトの選び方には依存性が残り、全利用者に共通の最良モデルはこの表だけでは決まりません。

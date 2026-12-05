@@ -1,0 +1,39 @@
+---
+uid: "paper:train-rdrop"
+kind: "paper"
+title: "R-Dropは同じ文を2回通して何を一致させるのか"
+description: "異なるDropoutマスクの予測を、正解ラベルと双方向KLの両方で学習する。"
+domains: ["optimization","posttraining"]
+aliases: ["rdrop"]
+year: 2021
+originalTitle: "R-Drop: Regularized Dropout for Neural Networks"
+authors: "Xiaobo Liang, Lijun Wu, Juntao Li, Yue Wang, Qi Meng, Tao Qin, Wei Chen, Min Zhang, Tie-Yan Liu"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2106.14448"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:fine-tuning"]
+related: [{"id":"paper:train-dropout","reason":"訓練時のマスクの役割を読む"}]
+sources: [{"title":"R-Drop: Regularized Dropout for Neural Networks","url":"https://arxiv.org/pdf/2106.14448v2","locator":"§2、WMT14翻訳と事前学習モデルの微調整実験"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 正解は同じでも、マスクごとに答えが揺れる
+
+Dropoutを有効にしたモデルに同じ入力を2回通すと、違うサブネットが働きます。通常は各回の正解ラベルへの損失だけを最小化します。R-Dropは同じモデルを共有する2経路の出力分布のずれにも罰を与え、予測の一貫性を学びます。
+
+<Formula tex={String.raw`R=\tfrac12[D_{\rm KL}(p\Vert q)+D_{\rm KL}(q\Vert p)]`} />
+
+## Top-1が同じでも罰則が付く
+
+教育例は正解A、1回目の分布 (0.8,0.2)、2回目 (0.6,0.4)。2回ともAを選びますが、KL(p‖q)は約0.092、逆は約0.105、平均は約0.098です。両方に正解への交差エントロピーも課し、その和または平均と重み付きRを合わせます。分布が同じ誤答に収束してもよいという損失にはなりません。
+
+<CalculationPath steps={[{"label":"同じ入力","value":"別々のDropoutマスクでForward"},{"label":"同じ予測位置","value":"語彙全体の二つの分布を比較"},{"label":"共有Parameter","value":"両方の正解損失と一致項から勾配を加える"}]} caption="推論時に2本の独立モデルを保持する方式ではありません。" />
+
+翻訳の各位置で比べるなら、同じ正解接頭辞を使い、Paddingは計算対象から外します。異なる生成接頭辞での分布差まで罰すると別の問いになります。
+
+## 著者の実験が測ったもの
+
+WMT14の標準Transformer翻訳で、英独30.91 BLEU、英仏43.95 BLEUを報告しています。RoBERTaやBARTの微調整などでも比較しました。一つの入力へのForwardを増やすため、同じ訓練例数と同じ総計算量は両立しません。比較時にはDropout率、KLの係数、更新回数、実時間を分けて記録します。

@@ -1,0 +1,35 @@
+---
+uid: paper:unitb-struct-attention-flow
+kind: paper
+title: 二層分のAttentionを元の入力へたどるには？
+description: 行列積で全経路を足すrolloutと、辺の容量を使うmaximum flowを比較する。
+domains: [interpretability, attention, evaluation]
+aliases: ["attention-flow","Quantifying Attention Flow in Transformers"]
+year: 2020
+originalTitle: "Quantifying Attention Flow in Transformers"
+authors: "Samira Abnar and Willem Zuidema"
+version: "ACL Anthology 会議録掲載版 2020.acl-main.385"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.385/"}
+identifiers: ["doi:10.18653/v1/2020.acl-main.385"]
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:transformer-block']
+related: [{"id":"paper:unitb-struct-globenc","reason":"注意重みと入力への帰属が異なる条件を比較する"}]
+sources: [{"title":"Quantifying Attention Flow in Transformers","url":"https://aclanthology.org/2020.acl-main.385/","locator":"§2、Attention Rollout と Attention Flow、勾配・除去との比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TwoLayerRoute from '../../components/articles/TwoLayerRoute.astro';
+
+## 二層目でBを見たとして、元の語もBだろうか
+
+一層目のBには、すでにAから読んだ値が混ざることがあります。そこで各層を「出力位置が直前層のどの位置の情報を読むか」を表す行列とみなし、残差経路を足して正規化した後に入力までたどります。以下は残差を加味した後の教育用行列です。
+
+<TwoLayerRoute />
+
+<Formula tex={String.raw`R_1=\begin{pmatrix}1&0\\.4&.6\end{pmatrix},\quad R_2=\begin{pmatrix}1&0\\.5&.5\end{pmatrix},\quad(R_2R_1)_{B,A}=.5\cdot1+.5\cdot.4=.7`} />
+
+rolloutでは二つの経路の寄与を掛けて足します。対してflowは、層をまたぐ有向辺の値を輸送容量とみなし、決まった入力位置との間を流せる最大量を計算します。途中で同じ辺を共有すれば、その一本の容量を二度使えません。目的関数が違うので、両者を同じ「情報の確率」と呼ぶと関係を見失います。
+
+著者はBERT等の評価で、両手法の重要度を入力除去や入力勾配による尺度と比較し、生の最終層Attentionより高い相関を報告しました。残差への寄与を単純化し、Valueの向きや後段の非線形性を追跡する方法ではないため、入力Aを本当に削除した後の予測差が0.7になるわけではありません。

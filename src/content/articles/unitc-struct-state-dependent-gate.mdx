@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-state-dependent-gate
+kind: technology
+title: 保持ゲートをそのまま勾配と読める条件を調べる
+description: 前の記憶を使ってゲートを作る場合、状態を通る微分に別の項が加わる。
+domains: [architectures, representations]
+aliases: ["state-dependent forget gate","recurrent Jacobian"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-sru-cell","reason":"SRUのゲートが前状態を読む式へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/1709.02755","locator":"recurrence gate"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 古い状態を半分残すなら、勾配もいつも半分か
+
+一次元の更新h′＝f(h)h＋(1−f(h))zで、入力から作った候補zを固定します。fが前状態hに依存しなければ、h方向の微分はf。前状態からゲートを作る場合は積を微分します。
+
+<Formula tex={String.raw`\frac{d h'}{d h}=f(h)+(h-z)f'(h)`} />
+
+h=0、z=2、f(h)=sigmoid(h)ならf=.5、f′=.25、全微分は.5−2×.25＝0。古い値を直接通す経路は半分残っていても、hが変わるとゲートも変わり、効果がちょうど打ち消し合います。
+
+これはSRUの計算を一座標へ単純化した例です。入力のみから保持率を決めるQRNNやminGRUでは、この座標の前状態からゲートに戻る項はありません。多層の場合は別の層の入力経路からも勾配が戻り、学習中の全パラメータ勾配はさらに別の量です。

@@ -1,0 +1,26 @@
+---
+uid: technology:unitb-struct-norm-anchor-magnitude
+kind: technology
+title: 編集ベクトルの方向とノルムを切り分ける
+description: 同じ方向でも外れた長さが持ち込まれる例で、参照尺度を計算する。
+domains: [interpretability, mlp, evaluation]
+aliases: ["norm anchor","value vector magnitude"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitb-struct-norm-anchor","reason":"連続編集で値のノルムを制御する研究へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2602.02543","locator":"編集値のノルムと参照尺度"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 向きが正しければ、入力に足す強さも適切？
+
+教育例として通常時に観測した2本の値ベクトルの長さを3と4とします。まず長さの二乗を平均し、その平方根を取ると参照値は約3.54です。長さの単純平均3.5や、各成分ごとに求める標準偏差とは集計対象が違います。
+
+<Formula tex={String.raw`s=\sqrt{(3^2+4^2)/2},\quad v=(6,8),\quad v'=s\,v/\|v\|_2\approx(2.12,2.83)`} />
+
+元の長さ10から約3.54へ変わっても、縦横の比4対3は保たれます。更新を受け取る後続の層では、このベクトルが既存の残差に合流します。方向の類似度が1でも元の系列に対する寄与の大きさは異なるわけです。
+
+## 何を記録して比べる？
+
+候補の編集値、参照分布、スケーリング後の値の三つを区別します。目標関係の正答、保持したい質問への波及、何件続けて編集したかも測ります。ノルム一致だけで、モデルが事実を正しく思い出すという保証はありません。

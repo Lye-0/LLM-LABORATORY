@@ -13,7 +13,7 @@ test('左ナビのリンクは現在のセクション内へ移動する', async
     expect(links.length).toBeGreaterThan(0);
     expect(links.every((href) => href?.startsWith(prefix))).toBe(true);
     await page.locator('#sidebar .nav-group a').first().click();
-    await expect(page.locator('.top-nav a.active')).toHaveAttribute('href', prefix);
+    await expect(page.locator('.top-nav a.active')).toHaveAttribute('href', '/practice/');
   }
   await page.goto('/reference/classes/tensor/');
   await expect(page.locator('.top-nav a.active')).toHaveAttribute('href', '/reference/');

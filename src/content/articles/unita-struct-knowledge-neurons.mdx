@@ -1,0 +1,41 @@
+---
+uid: paper:unita-struct-knowledge-neurons
+kind: paper
+title: Knowledge Neuronsは穴埋め回答に関わるFFN成分をどう探すか
+description: ある一成分を0から元の値へ戻す途中の勾配を積分し、言い換え・抑制・別の事実で候補を検査する。
+domains: [interpretability, mlp]
+aliases: ["knowledge-neurons"]
+year: 2021
+originalTitle: "Knowledge Neurons in Pretrained Transformers"
+authors: "Damai Dai, Li Dong, Yaru Hao, Zhifang Sui, Baobao Chang, Furu Wei"
+version: "ACL 2022、参照版 arXiv v2"
+publication: {"review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.acl-long.581/","type":"会議論文"}
+identifiers: ['arxiv:2104.08696']
+status: published
+experiment: not-run
+prerequisites: ['lesson:autograd', 'lesson:transformer-block']
+related: [{"id":"paper:unita-struct-tcav","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Knowledge Neurons in Pretrained Transformers","url":"https://arxiv.org/pdf/2104.08696v2","locator":"§3–5、knowledge attribution、ニューロン抑制・増幅と事実の編集"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 首都を答えたとき、一番大きく発火した成分が原因？
+
+BERTに「フランスの首都は[MASK]」のような文を入れると、空欄位置に候補語の確率が出ます。高い活性は、多くの文で共通に働く成分かもしれません。原論文はTransformerのFFN中間成分について、その活性を0から元の値へ変えたとき特定の正答語の確率がどう変わるかを使い、関連する成分を絞ります。
+
+<Formula tex={String.raw`A_j=w_j\int_0^1\left.\frac{\partial P(y\mid x)}{\partial w}\right|_{w=\alpha w_j}d\alpha`} />
+
+wはここで調べるFFNの中間活性で、重みパラメータではありません。教育例でその活性が2、経路上の平均勾配が.08なら帰属値は.16。活性5でも平均勾配.01の別成分なら.05です。単純な発火量の順位と違うことが分かります。終点だけで勾配が小さくても、途中の状態には大きな勾配がある場合があります。
+
+| 検査 | 固定するもの | 変えるもの |
+|---|---|---|
+| 言い換え | 同じ主語・関係・正答 | プロンプトの表現 |
+| 抑制・増幅 | 同じ入力 | 候補成分の活性 |
+| 副作用 | 同じ操作 | 別の事実や別の関係を問う入力 |
+
+著者は同じ事実を問う複数の形式に共通して高い帰属を示す成分を候補とし、その活性を弱めたり強めたりした場合の正答語の確率も調べました。さらに一部の事例で事実の更新・消去を試しています。帰属の測定、Forward中の活性への介入、持続するパラメータ編集は違う操作です。
+
+## 一つの知識が一つのニューロンに入っている？
+
+同じ事実に複数の成分が関わることや、同じ成分が別の事実でも役割を持つことは排除されません。候補を同時に変える場合も、個別の帰属値の単純和が得られるとは限りません。原典はBERTの穴埋めに関する変化を観察した研究で、任意の生成モデルの長い回答を、単一成分の記憶に還元できる証明ではありません。

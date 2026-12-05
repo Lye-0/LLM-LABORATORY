@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-remax"
+kind: "paper"
+title: "ReMaxのgreedy回答は、学習する答えか報酬の基準か"
+description: "同じプロンプトに対する確率的な回答と決定的な回答の役割を分け、方策勾配の符号を読む。"
+domains: ["posttraining","optimization"]
+aliases: ["remax","ReMax: A Simple, Effective, and Efficient Reinforcement Learning Method for Aligning Large Language Models"]
+year: 2023
+originalTitle: "ReMax: A Simple, Effective, and Efficient Reinforcement Learning Method for Aligning Large Language Models"
+authors: "Ziniu Li, Tian Xu, Yushun Zhang, Zhihang Lin, Yang Yu, Ruoyu Sun, Zhi-Quan Luo"
+version: "arXiv v4を参照。ICML 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2310.10505"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/li24cd.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-rloo","reason":"他のサンプルを基準にする仕組みを見る"}]
+sources: [{"title":"ReMax: A Simple, Effective, and Efficient Reinforcement Learning Method for Aligning Large Language Models","url":"https://arxiv.org/pdf/2310.10505v4","locator":"§3、Algorithm 1、7Bモデルのメモリ実験"},{"title":"ICML 2024 掲載記録","url":"https://proceedings.mlr.press/v235/li24cd.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 各質問で「いつもの回答」を超えたか知りたい
+
+現在の方策を同じ質問に二通りで使います。一方では次Tokenを分布からサンプルし、もう一方では毎回最大のTokenを選びます。ReMaxはgreedyで得た回答の報酬を、その質問の基準にします。PPOでよく学ぶ価値モデルを追加する代わりに、同じ方策の追加生成を使います。
+
+<Matrix corner="質問" columns={["サンプル報酬","greedy報酬","差を掛ける回答"]} rows={["簡単","難しい"]} cells={[["0.80","0.90","サンプルへ−0.10"],["0.60","0.30","サンプルへ＋0.30"]]} emphasis={[[2],[2]]} caption="教育用の報酬。2行目の絶対スコアは低いが、その質問に対する基準を上回っている。同じgreedy回答を正解列として教え込む操作ではない。" />
+
+勾配を取るのは、サンプルした回答に対する対数確率です。greedy報酬を定数の基準として使うと、どの回答を引いたかに基準そのものは依存しません。報酬の質問ごとの大きな違いを相殺できる一方、基準が分散をどれほど減らすかは報酬の分布によります。確率的な生成をやめてすべてgreedyにすると、探索と基準の役割が混ざって差が消えます。
+
+## 追加生成にかかる費用と、節約したメモリ
+
+著者は7Bの比較でPPOよりGPUメモリを約46%削減と報告しました。価値モデルを持たない利点と、greedyの応答も生成し採点する費用が同時にあります。AlpacaEvalなどの勝率は評価器や応答長に左右されるので、メモリの削減率をそのまま品質向上の割合として読むことはできません。

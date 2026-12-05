@@ -8,7 +8,10 @@ Astroの静的生成、Reactの操作部品、MDXの教材で構成する。Type
 
 | 場所                                           | 役割                                 |
 | ---------------------------------------------- | ------------------------------------ |
-| `src/content/lessons/`                         | 29単元のMDX本文                      |
+| `src/content/lessons/`                         | 6段階の教材本文                      |
+| `src/content/articles/` | 技術・論文・研究の記事と原典情報 |
+| `src/lib/article-registry.ts` | 恒久ID、互換URL、前提と関連リンク、検索レコード |
+| `src/data/sections.ts` | 上部6入口と既存ページの所属 |
 | `src/content.config.ts`                        | 教材のメタデータschema               |
 | `src/data/catalog.ts`                          | 段階・実験・出典の情報               |
 | `src/data/api.ts` / `api-groups.ts`            | API詳細とライブラリ・所有者の分類    |

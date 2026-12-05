@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-entropy-and-surprise"
+kind: "technology"
+title: "Byte境界のエントロピーと、実際に出たByteの驚きを分ける"
+description: "同じ予測分布から境界を事前に決められる量と、次を観測して初めて決まる量を計算する。"
+domains: ["tokenization"]
+aliases: ["byte entropy","surprisal","entropy patch boundary"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-blt","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Byte Latent Transformer: Patches Scale Better Than Tokens","url":"https://arxiv.org/pdf/2412.09871","locator":"§2.3、次Byte分布に基づくパッチ境界"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ接頭部から珍しいByteが出たとき、境界は後から変わるか
+
+次の候補をaとbの二つにし、予測分布を(0.9,0.1)とします。Byteを観測する前に計算できるエントロピーは−0.9 log₂0.9−0.1 log₂0.1 ≒0.469 bitです。実際に出た値への驚きは別です。
+
+<EvaluationMarks axes={["次にaが出た","次にbが出た","決まるタイミング"]} rows={[{"label":"分布のエントロピー","cells":["0.469","0.469",{"text":"事前","focus":true}]},{"label":"実現したByteへの驚き","cells":["−log₂.9 ≈ .152","−log₂.1 ≈ 3.322",{"text":"観測後","focus":true}]}]} caption="エントロピーは驚きの期待値であって、たまたま生じた一回の損失とは異なる。" />
+
+もしエントロピー0.8 bit超で次パッチ開始なら、同じ接頭部からはどちらの実現値でも閾値を超えません。一方、実現値への驚きで判定すればbのときだけ境界になり、生成前にはbを知らないため、どの位置へ境界を結び付けるかが変わります。
+
+実装では予測器への入力が前のByteまでか、今のByteを含むかを明示し、学習時と生成時で判定時点をそろえます。エントロピーは不確実性の尺度で、サブワードや形態素の正しい境界を直接教師にしたものではありません。

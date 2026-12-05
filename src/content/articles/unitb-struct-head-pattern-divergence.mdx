@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-head-pattern-divergence
+kind: technology
+title: 注意の形を比べるJensen–Shannon divergenceは何を測るか
+description: 同じ二候補に向けた分布を混ぜ、近似のずれと、残す注意質量を別々に計算する。
+domains: [attention, systems]
+aliases: ["Jensen-Shannon divergence","JS divergence","attention pattern"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-flexprefill","reason":"入力に応じてパターンを切り替える判断を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2502.20766v1","locator":"§3、Query-Aware Sparse Pattern Determination"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 最大の位置が一致していても、集中度は同じ？
+
+モデルが複数の候補へ向ける重みの分布Pと、その近似Qを比べます。単に「一番大きい位置が一致したか」を見ると、2位以下の広がりは消えます。JS divergenceは両方の中間分布Mを作り、PとQがそこからどれだけ違うかを対称に評価します。
+
+<Formula tex={String.raw`M=(P+Q)/2,\quad JS(P,Q)=\tfrac12 KL(P\|M)+\tfrac12 KL(Q\|M)`} />
+
+| P | Q | M | JS（対数の底2） |
+|---|---|---|---:|
+| (1,0) | (1,0) | (1,0) | 0 bit |
+| (1,0) | (0,1) | (.5,.5) | 1 bit |
+| (1,0) | (.5,.5) | (.75,.25) | 約.311 bit |
+
+最後の行ではKL(P‖M)＝log₂(4/3)≈.415、KL(Q‖M)＝.5log₂(2/3)＋.5log₂2≈.208。平均すると.311です。0確率の項は寄与0として扱います。自然対数なら単位はnatに変わるので、論文の閾値を別実装へ移す前に底と集計方法を確かめます。
+
+分布を比べる判断と、Qで重要な位置をいくつ残すかは別です。JSが小さくても、全体が一様に近ければ高い質量を確保するのに多くの位置が要ります。どのQuery・Headで推定し、密な出力との実差がどうだったかを合わせて評価します。

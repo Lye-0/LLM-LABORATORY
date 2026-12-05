@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-megatron3d"
+kind: "paper"
+title: "数千GPUで一つのモデルを学習するとき、何を三方向に分ける？"
+description: "層内の行列、層の並び、学習例を別々の軸に分け、仮想ステージの入れ替えがどの待ち時間を縮めるかを読む。"
+domains: ["systems","optimization"]
+aliases: ["megatron3d","Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM"]
+year: 2021
+originalTitle: "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM"
+authors: "Deepak Narayanan, Mohammad Shoeybi, Jared Casper, Patrick LeGresley, Mostofa Patwary, Vijay Anand Korthikanti, Dmitri Vainbrand, Prethvi Kashinkunti, Julie Bernauer, Bryan Catanzaro, Amar Phanishayee, Matei Zaharia"
+version: "SC 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://sc21.supercomputing.org/proceedings/tech_paper/tech_paper_pages/pap482.html"}
+identifiers: ["arxiv:2104.04473"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM","url":"https://arxiv.org/pdf/2104.04473","locator":"§2–5、interleaved pipelineと1Tのthroughput"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-megatron-lm","reason":"層内Tensor並列の通信位置を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## GPUが増えるたび、同じ行列を小さくすればよいのか
+
+一つの大きな行列を多数に分けると、各GPUの積が小さくなる一方、隣のGPUとの部分結果の集約は毎層残ります。逆に層だけ分けると、最初の小バッチが後の層へ届くまで装置が待ちます。Megatronのこの論文は、通信回線の違いと待ち時間を考え、訓練データを分ける方向まで加えて三つを組み合わせました。
+
+<EvaluationMarks axes={["分けるもの","例の並列度","同じグループにいるGPUの仕事"]} rows={[{"label":"Tensor並列","cells":["層内の行列","2","同じ層・同じデータの部分積を集約"]},{"label":"Pipeline並列","cells":["層のまとまり","4","次のステージへ活性を送る"]},{"label":"Data並列","cells":["別の訓練例","2","同じ重みの担当どうしが勾配を集約"]}]} caption="教育例の総数は2×4×2＝16。モデル一つを8台に置き、それを2組の別データで訓練する。" />
+
+従来の配置で4装置が順に連続した層を受け持つところを、1装置に離れた複数の層のまとまりを置けば、より細かな単位で別のmicrobatchの計算へ切り替えられます。これが原論文のinterleaved scheduleです。空き時間を減らす代わりにステージ間の送受信回数が増えるため、仮想ステージを無制限に細かくしてよいわけではありません。
+
+著者は1兆パラメータの構成を3,072 GPUで動かす学習ステップで502 petaFLOP/s、GPU当たり理論ピークの52%を報告しました。1兆モデルの全訓練完了を報じた数字ではありません。実行時間を見積もるときは、通信するグループが同じノード内か、どれだけの訓練Tokenを通したかも併せて確認します。

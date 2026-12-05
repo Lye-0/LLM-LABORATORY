@@ -1,0 +1,19 @@
+<figure>
+  <div class="root"><strong>投稿1</strong>　朝の便を増やそう</div>
+  <ul aria-label="投稿1への返信">
+    <li><strong>投稿2</strong>　夜の便を先に増やしたい
+      <ul><li><details><summary><strong>投稿4</strong>　理由を読む</summary>夜の便が少なく、別路線への乗り換えが間に合わない。</details></li></ul>
+    </li>
+    <li><strong>投稿3</strong>　朝の増便に賛成</li>
+  </ul>
+  <figcaption>返信先で並べた木。投稿時刻の順番では3→4でも、理由を尋ねるときに戻る先は2です。</figcaption>
+</figure>
+<style>
+  figure {margin:1.3rem 0}
+  .root {font-weight:500}
+  ul {list-style:none;margin:.3rem 0 .4rem .7rem;padding-inline-start:1.2rem;border-inline-start:1px solid currentColor}
+  li {position:relative;padding:.4rem}
+  li::before {content:"";position:absolute;inset-inline-start:-1.2rem;top:1.2rem;width:1rem;border-top:1px solid currentColor}
+  summary {cursor:pointer}
+  figcaption {margin-top:.7rem}
+</style>

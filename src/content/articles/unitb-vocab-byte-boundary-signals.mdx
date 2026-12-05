@@ -1,0 +1,28 @@
+---
+uid: "comparison:unitb-vocab-byte-boundary-signals"
+kind: "comparison"
+title: "Byte列のどこに大域計算を置くかを、固定幅・表記・予測の不確かさで比べる"
+description: "同じ8位置で計算を呼ぶ場所を並べ、境界を決める情報が利用できる時点と追加費用を比べる。"
+domains: ["tokenization"]
+aliases: ["Byte segmentation","fixed patches","entropy patching","spacelike","learned chunking"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"§2、固定幅のパッチと因果予測"},{"id":"paper:unitb-vocab-spacebyte","reason":"§2–3、spacelike bytes"},{"id":"paper:unitb-vocab-blt","reason":"§2–3、エントロピーによるpatching"},{"id":"paper:unitb-vocab-hnet","reason":"§2–3、隣接した投影表現のコサイン境界"}]
+sources: [{"title":"MEGABYTE: Predicting Million-byte Sequences with Multiscale Transformers","url":"https://arxiv.org/pdf/2305.07185","locator":"§2、固定幅のパッチと因果予測"},{"title":"SpaceByte: Towards Deleting Tokenization from Large Language Modeling","url":"https://arxiv.org/pdf/2404.14408","locator":"§2–3、spacelike bytes"},{"title":"Byte Latent Transformer: Patches Scale Better Than Tokens","url":"https://arxiv.org/pdf/2412.09871","locator":"§2–3、エントロピーによるpatching"},{"title":"Dynamic Chunking for End-to-End Hierarchical Sequence Modeling","url":"https://arxiv.org/pdf/2507.07955","locator":"§2–3、隣接した投影表現のコサイン境界"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ短い入力にも、合理的な区切りは複数ある
+
+8 Byteに「ab cd ef」のASCII入力を使います。ID列を元から持つBPEの代わりに、どの位置で大きなモデルに文脈を更新させるかを考えます。境界を印にして、各パッチの先頭位置を1から数えます。
+
+<EvaluationMarks axes={["a₁","b₂","空白₃","c₄","d₅","空白₆","e₇","f₈"]} rows={[{"label":"固定幅4","cells":[{"text":"始","focus":true},"—","—","—",{"text":"始","focus":true},"—","—","—"]},{"label":"空白の直後","cells":[{"text":"始","focus":true},"—","—",{"text":"始","focus":true},"—","—",{"text":"始","focus":true},"—"]},{"label":"エントロピー高（仮定）","cells":[{"text":"始","focus":true},"—","—",{"text":"始","focus":true},{"text":"始","focus":true},"—","—","—"]},{"label":"隣接表現の境界（仮定）","cells":[{"text":"始","focus":true},"—","—",{"text":"始","focus":true},"—","—","—",{"text":"始","focus":true}]}]} caption="各方式で入力は同一。下二行の境界は教育用の予測値に基づき、どのモデルでもこの文字列に同じ区切りが出るという実測ではない。" />
+
+固定幅なら次の大域呼び出し位置を前もって知れますが、幅4はこの文のdの直前を切ります。空白などの手掛かりは文字表記だけで軽く決められますが、語間に空白を書かない言語や空白の意味が違うデータでは性質が変わります。BLTは過去から見た次Byte分布のエントロピーが閾値を超えると新パッチを始めるため、予測器の追加費用と引き換えに内容へ適応できます。H-Netは現在までに得た隣接表現の方向の差を学習して、異なる階層の境界を選べます。
+
+## 予測する前と、観測した後の処理を区別する
+
+入力にeがまだない時点で「eを含むパッチの表現」を使ってeを予測すれば答えが漏れます。過去に完成したパッチの大域状態と、現パッチ内で既に得た細かい表現を区別します。BLTの次Byteのエントロピーは実現値がなくても計算でき、H-Netで現在の表現の変化を使う場合はその入力を既に読んだ時点で境界を選びます。原典のタイムステップをそろえず「境界が前後どちらに出たか」だけを比べると機構を読み違えます。
+
+何を比較するかは、同じ原文バイト数・学習計算・モデル規模で、パッチ数と一パッチの長さの分布、予測損失、Byteごとの実時間を分けます。固定区切りの予測しやすい形と、動的区切りの可変長処理の費用も含まれます。

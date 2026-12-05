@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-prefinstability"
+kind: "paper"
+title: "同じ意味の応答で報酬の順位が反転するとき、内部の何を測るか"
+description: "応答ペアの得点差、言い換え後の符号反転、SAE特徴による検査と補正を順に結びつける。"
+domains: ["posttraining","interpretability"]
+aliases: ["prefinstability","Preference Instability in Reward Models: Detection and Mitigation via Sparse Autoencoders"]
+year: 2026
+originalTitle: "Preference Instability in Reward Models: Detection and Mitigation via Sparse Autoencoders"
+authors: "Shunchang Liu, Xin Chen, Belen Martin Urcelay, Francesco Croce"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2605.16339"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.16339v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-rewardensemble"]
+related: [{"id":"paper:unitb-train-overopt","reason":"一つの得点器を目標にした時のずれを調べる"}]
+sources: [{"title":"Preference Instability in Reward Models: Detection and Mitigation via Sparse Autoencoders","url":"https://arxiv.org/pdf/2605.16339v2","locator":"§2–4、Figure 1、preference instability・SAE feature steering / residual correction"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 正しい回答は同じなのに、文章を言い換えるだけで採点が逆になる
+
+同じ評価基準で正解・誤答の組を作り、意味や正解を変えない変換の前後で、報酬モデルのスカラー差を調べます。得点の絶対値が下がることと、二つの応答の**順序**が変わることは異なります。
+
+<Matrix corner="教育例の表記" columns={["好ましい応答","他の応答","得点差"]} rows={["元","意味を保った言い換え","両方に定数を足すだけ"]} cells={[["2.0","1.4","+0.6"],["1.1","1.3","−0.2"],["3.0","2.4","+0.6"]]} emphasis={[[2],[2],[]]} caption="二行目は順位反転。実験では変換が人の正解を本当に維持することを別に確認する必要がある。" />
+
+著者は報酬モデルの内部表現をSparse Autoencoderの疎な特徴へ写し、元入力と変換後を区別する活性の変化を分析しました。特定特徴の寄与を抑制する方法と、特徴上で残差の修正を学ぶ方法を比較し、基盤の報酬モデル自体の全面再学習を避けています。二群を見分ける特徴が見つかることと、その特徴を動かしたとき本当に順位が安定することは別の検査です。
+
+原論文は無害性と幻覚の比較などで反転を抑えつつ、通常入力の採点と他課題での能力が保たれるかを調べました。順位の安定性だけなら、常に同じ側を選ぶ壊れた採点器でも一部満たせます。元の人選好に対する正確性と、同じ意味を保つ変換への一貫性の両方を記録します。

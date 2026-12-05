@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-trigger-conditional-sinks
+kind: paper
+title: 何もしない出力を求めると、なぜ先頭に注意が集まるのか
+description: トリガーが来た時だけ平均を返す課題を使い、Softmaxの単体制約とReLUのゼロ行を比較する。
+domains: [attention, interpretability, normalization]
+aliases: ["trigger-conditional-sinks"]
+year: 2026
+originalTitle: "Attention Sinks Are Provably Necessary in Softmax Transformers: Evidence from Trigger-Conditional Tasks"
+authors: "Yuval Ran-Milo"
+version: "arXiv、参照版 arXiv v5"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2603.11487v5"}
+identifiers: ['arxiv:2603.11487']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-rectified-attention","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"Attention Sinks Are Provably Necessary in Softmax Transformers: Evidence from Trigger-Conditional Tasks","url":"https://arxiv.org/pdf/2603.11487v5","locator":"§3 定理1–3、§4 図3–5"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 読む時と休む時を一つのHeadで切り替える
+
+特定の印が来たら過去の通常Tokenの表現を平均し、それ以外ではゼロを返す人工課題を考える。教育例で過去の値が2と6なら、トリガー時には4が欲しい。通常時に同じ2値の正の加重平均をとると、その結果は2以上である。出力がゼロのアンカーに注意を逃がせば、通常時の更新をゼロへ近づけられる。
+
+<Formula tex={String.raw`y=2a+6b+0c,\qquad a,b,c\ge 0,\quad a+b+c=1`} />
+
+たとえば a=b=.01, c=.98 なら出力は.08。ReLU係数なら非トリガー時にすべての係数を0にできる。この数例は直感を示す。符号の異なる任意のValueや複数のHeadの組合せに、そのまま下界を当てはめることはできない。
+
+## 論文の定理と実験はどこまで届くか
+
+著者は指定されたデータ分布・トリガー課題・注意モデルで低損失を達成する条件を調べ、Softmaxの単一層・単一Headでは非トリガー位置でアンカーに注意が集中する必要があることを示した。ReLUではSinkなしの解を構成できる。長さ16の系列で、1000例のテスト入力の注意を可視化した単一Head実験と、残差を持つ多層・多Head実験でも両方式を比較している。4層4HeadのSoftmaxではSinkを作らないHeadも観察された。一般の事前学習LMすべてに対する必要条件にはなっていない。

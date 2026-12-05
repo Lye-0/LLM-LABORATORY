@@ -1,0 +1,41 @@
+---
+uid: "paper:train-loftq"
+kind: "paper"
+title: "LoftQはなぜLoRAをゼロ差分から始めないのか"
+description: "量子化で失った成分を低ランク経路の初期値へ割り振り、下流学習と区別する。"
+domains: ["compression","posttraining"]
+aliases: ["loftq"]
+year: 2023
+originalTitle: "LoftQ: LoRA-Fine-Tuning-Aware Quantization for Large Language Models"
+authors: "Yixiao Li, Yifan Yu, Chen Liang, Pengcheng He, Nikos Karampatziakis, Weizhu Chen, Tuo Zhao"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2310.08659"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:lora","lesson:quantization"]
+related: [{"id":"paper:qlora","reason":"量子化基盤とAdapterの訓練経路を確認する"}]
+sources: [{"title":"LoftQ: LoRA-Fine-Tuning-Aware Quantization for Large Language Models","url":"https://arxiv.org/pdf/2310.08659v4","locator":"§3、Algorithm 1、2-bit・mixed-bit下流比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 出発点のモデルがすでに変わっている
+
+通常のLoRAはBをゼロにして元の重みと同じ出力から始めます。しかし基盤を量子化してからゼロ差分を付けると、開始時点の実効重みは量子化済みのQです。LoftQは元の全精度Wを参照できる初期化段階で、量子化重みと低ランク差分の和がWに近づくよう選びます。
+
+<Formula tex={String.raw`\min_{Q,A,B}\|W-Q-BA\|_F^2`} />
+
+## 誤差をどの方向から埋める？
+
+教育例でW−Qの残差が対角 (0.3,0.1) の2×2行列なら、rank 1のBAで第1対角を0.3補えます。二乗誤差は0.3²＋0.1²＝0.10から0.1²＝0.01へ減ります。すべての誤差が消えないのはrankの制約です。
+
+交互更新では、現在の低ランク差分を引いた重みを量子化し、その量子化残差に対して切詰めSVDで低ランク項を更新します。その後は量子化基盤を固定し、タスクのLossでAdapterを学習します。初期化の行列再構成誤差と、下流データの予測損失は異なる目的です。
+
+入力 (2,1)ᵀで残差の働きを見ます。元の残差が入力に加えるべき量は (0.6,0.1)ᵀ。rank 1近似にA=(1,0)、B=(0.3,0)ᵀを使うと、Ax=2、B(Ax)=(0.6,0)ᵀです。差分をゼロで始めると失う0.6を初期化で取り戻せましたが、第2出力の0.1は埋まりません。
+
+<CalculationPath steps={[{label:"初期化時",value:"全精度WからQとBAを交互に推定"},{label:"タスク学習",value:"Qを固定しA・Bに逆伝播"},{label:"推論",value:"量子化層の出力とB(Ax)を加算"}]} caption="全精度Wを参照するのは最初の分解です。タスク学習中の教師は下流データです。" />
+
+## 低ビットで特に調べる理由
+
+著者は理解・QA・要約・生成などで既存の量子化とLoRAの組合せと比較し、厳しい2-bitや2/4-bit混合条件で改善を報告しました。初期化には全精度重みと分解計算が必要です。また重みの誤差が小さくても、実入力で特に重要な方向に残った誤差は大きく効くことがあります。

@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-scoretrain"
+kind: "paper"
+title: "SCoReは、初回回答を壊さずに二度目で直す振る舞いをどう学ぶか"
+description: "同じモデルの初回→再回答を一つの軌道にして、初回の分布と改善による報酬を分ける。"
+domains: ["reasoning","optimization"]
+aliases: ["scoretrain","Training Language Models to Self-Correct via Reinforcement Learning"]
+year: 2024
+originalTitle: "Training Language Models to Self-Correct via Reinforcement Learning"
+authors: "Aviral Kumar, Vincent Zhuang, Rishabh Agarwal, Yi Su, John D Co-Reyes, Avi Singh, Kate Baumli, Shariq Iqbal, Colton Bishop, Rebecca Roelofs, Lei M Zhang, Kay McKinney, Disha Shrivastava, Cosmin Paduraru, George Tucker, Doina Precup, Feryal Behbahani, Aleksandra Faust"
+version: "arXiv v2を参照。ICLR 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2409.12917"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf/933985f70410dda1d58d271d6f55f69812e8c962.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-intrinsiccorrect","reason":"追加学習する前の自然な自己修正の限界"}]
+sources: [{"title":"Training Language Models to Self-Correct via Reinforcement Learning","url":"https://arxiv.org/pdf/2409.12917v2","locator":"§3–5、two-stage training、behavior collapseとreward shaping"},{"title":"ICLR 2025 掲載記録","url":"https://openreview.net/pdf/933985f70410dda1d58d271d6f55f69812e8c962.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 直し方の模範例を学習しても、自分が起こす誤りを直せるか
+
+オフラインの「間違った回答→正しい修正」の組では、最初の回答はデータを作ったモデルのものです。今の生徒が出す種類の誤答や、初めから正解した場合の見直しと分布が違います。SCoReは同じモデルに初回と次回を生成させ、得た正答判定を強化学習に使います。途中で自然言語の正解解説を必須とする手順ではありません。
+
+<Matrix corner="初回→再回答" rows={["誤→正","正→正","正→誤","誤→誤"]} columns={["再回答の正解","改善の符号"]} cells={[["1","+1"],["1","0"],["0","−1"],["0","0"]]} emphasis={[[1],[],[1],[]]} caption="教育例は二値の正誤の差。終点だけなら上二行は同じだが、最初から良い解を保ったのか、実際に直したのかが違う。" />
+
+単に二度目の報酬を最適化すると、ほぼ同じ回答を二度返す方策へ崩れることがあります。著者の一段目は、初回の応答分布を元モデルから大きく変えない制約を強くしつつ、二度目で有効な修正を作る初期方策を得ます。二段目は両方の応答を含む多ターンRLで、特に修正で得点が改善した経路への報酬を増やします。初回だけを意図的に悪くして見せかけの改善を作ることを防ぐため、初回の品質と遷移の両方を評価します。
+
+原論文はGemini 1.0 Proと1.5 Flashを使い、MATHとHumanEvalで基準モデルからの自己修正性能の改善を報告しました。異なる初回データやヒントを使う方式と比べる際は、見直しに渡した情報と生成回数も比較条件になります。

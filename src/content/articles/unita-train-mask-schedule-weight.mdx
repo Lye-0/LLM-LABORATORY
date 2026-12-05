@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-mask-schedule-weight"
+kind: "technology"
+title: "マスク率を変える訓練で、Lossをなぜ率で割るのか"
+description: "低ノイズ時の教師数と、一位置あたりの重みを同じ長さの系列で数える。"
+domains: ["data","architectures"]
+aliases: ["masked diffusion loss","inverse masking probability","absorbing state"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-llada","reason":"質問を固定して答えを学ぶ応用へ進む"},{"id":"paper:unita-train-mdlm","reason":"ノイズ時刻を混ぜた学習目的の導出を見る"}]
+sources: [{"title":"Large Language Diffusion Models","url":"https://arxiv.org/pdf/2502.09992","locator":"§2.1、式3、training objective"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 見えない位置だけ採点すると、採点数が時刻で違う
+
+長さ4の列の各位置を独立に確率tで隠すと、隠れる数の期待値は4t。LLaDAの線形マスクスケジュールでは、各mask位置の損失に1/tが掛かります。その効果を、1回の実測数と期待値を混ぜずに見ます。
+
+<Matrix corner="t" columns={["採点位置数の期待値","各maskの係数","係数合計の期待値"]} rows={["0.25","0.5","1.0"]} cells={[["1","4","4"],["2","2","4"],["4","1","4"]]} emphasis={[[2],[2],[2]]} caption="4位置での教育例。実際の各Tokenの予測Lossは欠損パターンに依存するので、異なるtのLoss全体の期待値が等しいという表ではない。" />
+
+t=0.25で偶然一つも隠れない確率は0.75⁴≈0.316。そのサンプルでmask位置から得る損失和は0です。同じtでも4位置全部が必ず1個ずつ採点されるわけではありません。「観測されたmask数で割る」方法は、1/tで重み付けして全系列長で平均する目的と、一般には同じではありません。
+
+この教材の計算は、各位置の周辺マスク確率がtである場合です。別のノイズスケジュールでは時刻と実際のマスク率の関係、理論式に出る係数の両方を確認します。時刻0で直接1/0を計算する実装にはしません。

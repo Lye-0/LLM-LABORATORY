@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-scalingbeyond"
+kind: "paper"
+title: "一様置換の拡散はPPLだけで候補から外せるか"
+description: "マスクへ吸収する過程と語彙内で置き換える過程を、同じ1語の破損と復元で比較する。"
+domains: ["architectures","optimization"]
+aliases: ["scalingbeyond","Scaling Beyond Masked Diffusion Language Models"]
+year: 2026
+originalTitle: "Scaling Beyond Masked Diffusion Language Models"
+authors: "Subham Sekhar Sahoo, Jean-Marie Lemercier, Zhihan Yang, Justin Deschenaux, Jingyu Liu, John Thickstun, Ante Jukic"
+version: "arXiv v1を参照。ICML 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2602.15014"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/sahoo26a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-d3pm"]
+related: [{"id":"paper:unitb-train-trainingmdlm","reason":"時刻の引き方を変えた場合の学習効率と比較する"}]
+sources: [{"title":"Scaling Beyond Masked Diffusion Language Models","url":"https://arxiv.org/pdf/2602.15014v1","locator":"§2–5、IsoFLOP実験、Tables 1–3、GSM8K"},{"title":"ICML 2026 掲載記録","url":"https://proceedings.mlr.press/v306/sahoo26a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## maskが見えれば、モデルは壊れた位置を知っている
+
+元語Aを半分の確率で壊すとします。mask型はその位置に専用記号を置きます。一様置換型は語彙3語A,B,Cから一様に置換するとします。前向きに壊す確率が同じでも、モデルが観察する値は違います。
+
+<Matrix corner="出発語A" columns={["観察A","観察B","観察C","観察mask"]} rows={["mask型","一様置換型"]} cells={[["1/2","0","0","1/2"],["1/2+1/6=2/3","1/6","1/6","0"]]} emphasis={[[3],[0,1,2]]} caption="教育例。一様置換型でAが観察されても、回避されたのか置換で偶然Aを引いたのかは区別できない。これは学習済み逆過程の確率ではない。" />
+
+著者はmask型、一様状態型、両者の性質を補間する型を計算予算別に学習し、何を指標にするとどれを選ぶか検証しました。学習objective、サンプリング中に修正できる範囲、必要な反復は一緒には動きません。mask型内でも交差エントロピー目的の選択により約12%のFLOPs効率改善が得られたと報告しています。
+
+1.7Bまで規模を拡張した比較では、検証PPLがより悪い一様状態型でもGSM8Kでは自己回帰とmaskedの比較モデルを上回る条件がありました。異なる確率過程間でのPPLだけを実用的な生成速度・品質の順位にするのは危険です。比較したいものが固定学習費用でのLossか、一定待ち時間での回答品質か、下流の正解率かを先に決めます。

@@ -1,0 +1,48 @@
+---
+uid: "paper:arch-residual-attention"
+kind: "paper"
+title: "RealFormerは層をまたいでAttentionの採点表を引き継ぐ"
+description: "隠れ状態の残差とスコアの残差を区別し、前層の好みを次層が打ち消す例を追う。"
+domains: ["attention","normalization"]
+aliases: ["residual attention"]
+year: 2020
+originalTitle: "RealFormer: Transformer Likes Residual Attention"
+authors: "Ruining He, Anirudh Ravula, Bhargav Kanagal, Joshua Ainslie"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2012.11747"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:transformer-block"]
+related: [{"id":"paper:arch-talking-heads","reason":"Head方向のスコア混合と層方向の継承を比べる"}]
+sources: [{"title":"RealFormer: Transformer Likes Residual Attention","url":"https://arxiv.org/pdf/2012.11747v3","locator":"§3–4、residual attention、Table 2のMLM accuracy"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+
+## 次の層に「何を見たか」をどう渡す？
+
+文中の「彼」が指す人物を探す場面を考えます。あるHeadは最初の層で近くの名前を有力候補にし、後の層が動詞との関係から別の候補を支持するかもしれません。通常のTransformerでも前層で読んだValueは隠れ状態に残ります。ただし、位置ごとの候補の採点表をそのまま次のHeadへ渡す経路はありません。RealFormerはここへ、対応するHeadの前層の採点表を加える経路を設けました。
+
+## 残差として運ぶのは隠れ状態だけか
+標準ブロックには入力の表現を次へ足す経路がありますが、どの位置をどれだけ参照するかは次層が改めて計算します。RealFormerはSoftmax前のAttentionスコアにも層をまたぐ経路を設け、以前の採点に現在のQ/Kからの採点を重ねます。
+
+<Formula tex={String.raw`S_\ell=S_{\ell-1}+Q_\ell K_\ell^\top/\sqrt d,\qquad A_\ell=\operatorname{softmax}(S_\ell)`} />
+
+1行の例で前層の採点が(ln 3,0)なら割合は(0.75,0.25)。現層で(0,ln 3)を加えると累積スコアは(ln 3,ln 3)、割合は半々になります。前層のValue出力を混ぜたのではなく、現在のValueに掛ける重みが変わりました。論文では深さによる過大なスコアを抑えるためrunning mean版も検討しています。
+
+<Arch33Matrix corner="1個のQuery" columns={["名前A","名前B"]} rows={["前層のスコア","現層が足す量","合計","現層の重み"]} cells={[["ln 3","0"],["0","ln 3"],["ln 3","ln 3"],["1/2","1/2"]]} emphasis={[[0],[1],[],[0,1]]} caption="各列は読まれるToken。強調した採点が異なる列に入ると、層をまたいで選好を打ち消せる。" />
+
+現在のValueがA＝2、B＝10なら、現層のスコアだけの通常Attentionでは(2＋3×10)/4＝8。同じValueを固定して前層の採点を加えた場合は(2＋10)/2＝6です。隠れ状態を足す残差経路は、この後の出力投影を経たベクトルに作用します。この計算で運ぶのはValueの幅を持つベクトルではなく、どのKeyと照合したかを区別する二つのスコアです。
+
+足し合わせてから指数を取ると、前層と今の層の**正規化前の重みを掛け合わせる**ことに相当します。二層がともにAを3対1で支持すると合成は9対1になり、そのまま深くすれば分布が尖りえます。running meanなら平均スコアを指数へ入れるため、同じ支持が続くこの例でも3対1に留まります。
+
+<Formula tex={String.raw`\frac{e^{s_{1,A}+s_{2,A}}}{e^{s_{1,B}+s_{2,B}}}=\frac{e^{s_{1,A}}}{e^{s_{1,B}}}\,\frac{e^{s_{2,A}}}{e^{s_{2,B}}}`} />
+
+学習で後段の損失の勾配を戻すと、Softmaxへ入る直前の和にも勾配が届きます。和の前後が直接つながることは、前層の採点へ信号を渡す経路を作ります。これは学習安定性の動機であり、この式だけで精度改善の大きさを予測することはできません。
+
+## どの形を引き継ぐ？
+自己Attentionなら同じ系列長でHeadごとの位置×位置表を受け渡せます。異なる種類のAttentionが混在するモデルでは、対応するスコアの流れを区別する必要があります。前の層の割合に固定されるわけではなく、上の例のように新しい証拠で好みを変えられます。
+
+著者のTable 2では100万step事前学習後の開発MLM正解率が、BERT-LargeでPost-LN基準73.64%、RealFormer 73.94%。他の規模や下流課題も比較しています。この差は訓練条件込みの結果で、観測されたAttentionの疎さが単独で改善を起こしたという因果証明ではありません。

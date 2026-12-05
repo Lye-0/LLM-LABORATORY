@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-pass-attempt-stability"
+kind: "technology"
+title: "一度でも当たる、毎回当たる、一回で当たるを区別する"
+description: "複数回生成した正誤表を、用途に合わせて問題単位と試行単位で読み替える。"
+domains: ["evaluation"]
+aliases: ["sampling stability","複数試行の安定性"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-msqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MSQA: A Natively Sourced Multilingual and Multicultural SimpleQA Benchmark","url":"https://aclanthology.org/2026.findings-emnlp.1217.pdf","locator":"§4–5、同一問への反復試行、stochastic competence"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正解が一つ見つかれば、ユーザーもそれを選べる？
+
+五回ずつ回答させ、正答が出るまで外部の正解表を使える場面と、最初の一回しか使わない場面を考えます。正解が一度は候補に入ることは、モデルが正しい候補を自分で選べることまで示しません。
+
+<EvaluationMarks axes={["試行1","試行2","試行3","試行4","試行5"]} rows={[{"label":"問A","cells":[{"text":"正","focus":true},"誤","誤","誤","誤"]},{"label":"問B","cells":["誤",{"text":"正","focus":true},{"text":"正","focus":true},{"text":"正","focus":true},{"text":"正","focus":true}]},{"label":"問C","cells":["誤","誤","誤","誤","誤"]}]} caption="一度以上正解は2問。質問×試行を均等に選ぶと正解は15セルのうち5セル。" />
+
+一度以上の正解は2/3、全五回で正解は0/3、全試行では5/15です。各問の最初の実測試行だけを採れば1/3で、ここでは全試行平均と偶然一致します。同じ誤った答えを高い確率で繰り返す場合、多数決にしても改善しません。逆に誤答の表現がばらけるかで、多数決の結果は変わります。
+
+温度、サンプル回数、プロンプト、同じ別表記を正解とする規則を固定します。試行をすべて独立な別問題とみなすと難問を何度も数えるため、モデル間比較では同じ問題・条件を対応させて分析します。

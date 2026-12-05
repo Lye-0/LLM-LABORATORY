@@ -1,0 +1,48 @@
+---
+uid: "paper:arch-linformer"
+kind: "paper"
+title: "LinformerはToken軸をどこで短くするのか"
+description: "KeyとValueの系列方向の投影を図で追い、Head幅を減らす方法と区別する。"
+domains: ["attention","compression"]
+aliases: ["linformer"]
+year: 2020
+originalTitle: "Linformer: Self-Attention with Linear Complexity"
+authors: "Sinong Wang, Belinda Z. Li, Madian Khabsa, Han Fang, Hao Ma"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2006.04768"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:linear"]
+related: [{"id":"paper:arch-nystromformer","reason":"代表位置を使う別の低ランク近似と比較する"}]
+sources: [{"title":"Linformer: Self-Attention with Linear Complexity","url":"https://arxiv.org/pdf/2006.04768v3","locator":"§3–5、低ランク近似とTable 3の推論時間・メモリ"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## n個のKeyをそのまま並べる必要はあるか
+LinformerはAttention行列の特異値が少数の方向に集中するという観察を出発点に、各HeadでKとVを位置軸に沿って短くします。元の全スコア行列を作ってから圧縮するのでは遅いため、学習可能な投影を採点の前に置きます。
+
+<Formula tex={String.raw`Y=\operatorname{softmax}\!\left(Q(EK)^\top/\sqrt d\right)(FV)`} />
+
+Q,K,Vがn×d、E,Fがk×nなら、比較するスコアはn×k。出力Yには元のn位置が残ります。kを固定したとき、系列長に対する主要な計算は線形になります。
+
+## 4位置を2枠に集約する
+教育例でVを縦に(2,6,8,0)、Fを「前半2個の平均」「後半2個の平均」とするとFVは(4,4)。あるQueryが2枠に(0.8,0.2)を割り当てれば、出力は4です。元の4位置のうち値8だけを選ぶ分布は、このFVからは再現できません。
+
+<CalculationPath steps={[{"label":"入力","value":"Q・K・V 各4行"},{"label":"位置投影","value":"KとVを2行へ"},{"label":"出力","value":"4個のQueryごとに2枠を混合"}]} caption="例では位置数を縮め、1位置に含まれる成分数は保っています。" />
+
+## 圧縮しても出力のTokenは減らない
+
+系列長4を2に圧縮するとき、減らすのはKeyとValueの行数です。Queryをすべて残すため、結果は4位置に戻ります。
+
+| 演算 | 結果のShape | 残る位置軸 |
+|---|---|---|
+| EとK、FとVを掛ける | 2×Key幅、2×Value幅 | 全履歴を混ぜた2枠 |
+| Qと圧縮Keyを掛ける | 4×2 | 問う側の4位置 |
+| 行ごとのSoftmaxと圧縮Valueの積 | 4×Value幅 | 元の4位置 |
+
+双方向のEncoderなら未来の位置を含む圧縮も入力の範囲です。一方、因果モデルで4位置を一度に圧縮すると、先頭のQueryへ渡す2枠にも未来Tokenが混ざる可能性があります。圧縮後に通常の三角マスクをかければ自動的に解決する問題ではありません。各予測時点でどこまでのKeyとValueから圧縮したかを検査する必要があります。
+
+## 精度と実装の境界
+著者は事前学習Encoderの下流評価で通常のTransformerと同程度の成績を得る条件を示しました。Table 3の推論比較ではn=4,096、k=256で速度3.2倍。計測のバッチ条件を含む値です。全位置を使う投影をそのまま自己回帰Decoderに移せば未来が混ざるため、利用する文脈とマスクの意味を改めて検証します。

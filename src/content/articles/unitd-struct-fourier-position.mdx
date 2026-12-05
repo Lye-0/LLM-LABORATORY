@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-fourier-position
+kind: paper
+title: 一成分対に一つの周波数を割り当てるだけで、学習した信号を説明できる？
+description: FoPEのFourier級数を、単一振動・二つの振動・訓練長で見えない周期に分けて読む。
+domains: [position, attention, architectures]
+aliases: ["fourier-position"]
+year: 2024
+originalTitle: "Fourier Position Embedding: Enhancing Attention's Periodic Extension for Length Generalization"
+authors: "Ermo Hua, Che Jiang, Xingtai Lv, Kaiyan Zhang, Youbang Sun, Yuchen Fan, Xuekai Zhu, Biqing Qi, Ning Ding, Bowen Zhou"
+version: "ICML 2025、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2412.17739v4"}
+identifiers: ['arxiv:2412.17739']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-rope-dependency-width","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"Fourier Position Embedding: Enhancing Attention's Periodic Extension for Length Generalization","url":"https://arxiv.org/pdf/2412.17739v4","locator":"Fig. 2、spectral damage・Fourier coefficients・truncation ablations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 短い訓練範囲の中では、違う長周期が似て見える
+
+距離ごとの注意が一つの正弦波だけでなく複数の周波数の組合せなら、短い範囲に合った位相を遠くまで延長する予測は不安定になります。著者はRoPEの振動に、層の変換による周波数の混合と訓練長の打切りが及ぼす影響を周波数領域から分析し、各次元をFourier級数として表して十分に学ばれていない成分を抑えるFoPEを提案しました。
+
+<Formula tex={String.raw`g(d)=.75\cos(\pi d/2)+.25\cos(\pi d/4)`} />
+
+教育例ではd=0で1、d=2で−.75＋0=−.75、d=4で.75−.25=.5。第一成分だけならd=0と4が同じ位相ですが、二つ目があると区別できます。周波数0の成分は位置によらない定数です。未訓練の周波数をそのまま外挿するのと、定数成分を残す扱いは異なります。
+
+原論文は複数モデルサイズと長さの評価・周波数成分のアブレーションを行い、長さを変えたときの安定性を検査しました。Fourier級数が多様な波形を表せることと、有限長のデータから全周波数の係数を一意に推定できることは別問題です。

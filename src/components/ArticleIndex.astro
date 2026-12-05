@@ -1,0 +1,161 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { registry } from '../lib/article-registry';
+import { articleKinds, domains, type ArticleKind } from '../data/article-types';
+import { withBase } from '../lib/paths';
+interface Props {
+  kind: ArticleKind;
+  field?: string;
+}
+const { kind, field } = Astro.props;
+const { entries } = await registry();
+const category = articleKinds[kind];
+const items = entries
+  .filter(
+    (entry) => entry.kind === category.label || (kind === 'technology' && entry.alsoTechnology),
+  )
+  .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title, 'ja'));
+const groups = Object.entries(domains)
+  .map(([id, label]) => ({
+    id,
+    label,
+    items: items.filter((entry) => (entry.domains?.[0] ?? 'foundations') === id),
+  }))
+  .filter((group) => group.items.length && (!field || group.id === field));
+const title = field ? groups[0].label + 'の論文' : kind === 'paper' ? 'すべての論文' : category.label;
+const alsoInField = field ? items.filter(entry => entry.domains?.slice(1).includes(field)).length : 0;
+const listing = field
+  ? Object.entries({ ...domains, general: '分野の基礎・全般' }).map(([id,label]) => ({
+      id, label, items: groups[0].items.filter(item=>(item.domains?.[1] ?? 'general')===id)
+    })).filter(group=>group.items.length)
+  : groups;
+---
+
+<SiteLayout title={title}>
+  <header class="page-header">
+    {kind === 'paper' && <a class="text-link" href={withBase('/papers/')}>論文の分野一覧へ</a>}
+    <h1>{title}</h1>
+    <p>
+      {
+        {
+          technology: '技術の仕組みを、小さな数値例と実装で確かめます。',
+          paper: '原論文の提案を、従来法との違い、具体例、著者の実験条件から読み解きます。',
+          comparison: '同じ入力を使い、どの演算や状態が変わるかを比べます。',
+          research: '実モデルの観察や介入を、仮説・比較条件・結果からたどります。',
+        }[kind]
+      }
+    </p>
+    {items.length>0 && <small>{kind==='technology' ? `専用記事 ${items.filter(e=>!e.alsoTechnology).length}件 ／ 既存教材 ${items.filter(e=>e.alsoTechnology).length}件` : `${field ? groups[0].items.length : items.length}本`}</small>}
+  </header>
+  {items.length > 0 && (
+    <>
+      <nav class="domain-nav" aria-label={field ? '関連する下位分類から選ぶ' : '主な分野から選ぶ'}>
+        {listing.map((group) => (
+          <a href={'#domain-' + group.id}>
+            {group.label} <small>{group.items.length}</small>
+          </a>
+        ))}
+      </nav>
+      <a class="text-link" href={withBase('/search/?kind=' + encodeURIComponent(category.label) + (field ? '&domain=' + field : ''))}>
+        {alsoInField ? `副分野として扱う${alsoInField}件も含めて検索する →` : '分野・年で探す →'}
+      </a>
+      {listing.map((group) => (
+        <section class="catalog-group" id={'domain-' + group.id}>
+          <h2>{group.label}</h2>
+          <div class="catalog-entries">
+            {group.items.map((entry) => (
+              <a class="search-result" href={withBase(entry.url)}>
+                <small>{entry.year ?? entry.kind}</small>
+                <h3>{entry.title}</h3>
+                <p>{entry.description}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  )}
+  {kind === 'research' && (
+    <section>
+      <p><a class="text-link" href={withBase('/research/atlas/')}>Research Atlasで論文の関係をたどる →</a></p>
+      <h2>教材で追える比較実験</h2>
+      <div class="info-grid">
+        {[
+          [
+            '/learn/attention-sink/',
+            'Head 5を止めると予測は変わるか',
+            '参照割合と寄与の違いを、同じ入力での介入前後から読む。',
+          ],
+          [
+            '/learn/sequential-fine-tuning/',
+            '4問を学習した結果をどう評価するか',
+            '159/160のToken一致と、生成文章3/4件の一致を比べる。',
+          ],
+          [
+            '/learn/evaluation/',
+            'モデルを改造する前の比較条件',
+            '入力、生成設定、測定範囲を固定して基準を作る。',
+          ],
+        ].map(([url, title, description]) => (
+          <a class="info-card" href={withBase(url)}>
+            <h3>{title} →</h3>
+            <p>{description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</SiteLayout>
+
+<style>
+  .domain-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
+    margin: 1.25rem 0;
+  }
+  .domain-nav a {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--accent);
+  }
+  .domain-nav a:hover,
+  .domain-nav a:focus-visible {
+    background: var(--surface);
+  }
+  .domain-nav small {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .catalog-group {
+    scroll-margin-top: calc(var(--header) + 1rem);
+    margin-block: 2.5rem;
+  }
+  .catalog-group h2 {
+    font-size: 1.3rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.6rem;
+  }
+  .catalog-entries {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 0 2rem;
+  }
+  .catalog-entries a {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .catalog-entries h3 {
+    font-size: 1.05rem;
+    margin: 0.3rem 0;
+    font-weight: 500;
+  }
+  .catalog-entries a:hover h3 {
+    color: var(--accent);
+  }
+  .catalog-entries small {
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+</style>

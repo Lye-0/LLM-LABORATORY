@@ -1,0 +1,50 @@
+---
+uid: "paper:a33train-structured-reasoning"
+kind: "paper"
+title: "解答・確認・修正を分けると、モデルはいつ考え直すのか"
+description: "誤った初稿を文脈に残し、正解として模倣するTokenだけを選ぶ。終了判断と書き直しを別々に訓練した実験を読みます。"
+domains: ["posttraining","reasoning"]
+aliases: ["SCR","Generate Verify Revise","dynamic termination supervision"]
+year: 2026
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2601.07180v1"}
+originalTitle: "Structured Reasoning for Large Language Models"
+authors: "Jinyi Han, Zixiang Di, Zishang Jiang, Ying Liao, Jiaqing Liang, Yongqi Wang, Yanghua Xiao"
+version: "arXiv v1（初稿）"
+identifiers: ["arxiv:2601.07180"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"同じ問題で作る相対的な学習信号の出発点を読む"}]
+sources: [{"title":"Structured Reasoning for Large Language Models","url":"https://arxiv.org/html/2601.07180v1","locator":"§3、式3、§4・Table 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 直せるモデルでも、正しい答えまで直してしまう
+
+最初に「10」と正答した後で、念のため考え直して「12」に変えたら成績は落ちます。反対に、誤った初稿をすぐ確定しても改善しません。Structured Reasoning（SCR）は、回答を初期解答・検証・必要時の修正へ明示的に分けます。開発者は「解答が間違っていたか」と「次にどの行動へ進んだか」を個別に観測できるようになります。
+
+| 初稿の実際の正誤 | 望ましい判定 | 次の動作 | 失敗したとき |
+|---|---|---|---|
+| 正しい | 正しいと確認 | 終了して返す | 余分な修正で崩す可能性 |
+| 誤り | 問題点を検出 | 修正へ進む | そのまま返すと誤りが残る |
+
+## 誤った初稿を教師データに入れて大丈夫？
+
+たとえば教師データの列が「初稿12｜確認：2個を引き忘れた｜修正10」だとします。入力から12を消してしまうと、検証役はどの誤りを見つけるべきか分かりません。一方、12を正解Tokenとして模倣すれば間違いを強化します。SCRのSFTは誤った初稿を履歴に残しつつ、初稿部分の直接の言語モデリング損失を0にします。
+
+<Formula tex={String.raw`L=-\sum_{t}m_t\log p_\theta(y_t\mid x,y_{<t}),\qquad m_t\in\{0,1\}`} />
+
+教育用に三部分を1 Tokenずつに簡略化し、マスク(0,1,1)、観測列の確率を(0.1,0.5,0.8)とします。和の損失は−log 0.5−log 0.8≈0.916。先頭の−log 0.1は加えません。後続位置は初稿を参照できるので、これはAttentionを遮断するマスクとは異なります。
+
+## 強化学習も一度に全段階へ掛けないのはなぜ？
+
+検証に失敗して誤った答えを正しいと認定した場合、修正役は呼ばれません。どの能力に報酬を帰属させるか曖昧なまま全体の成否だけを使うと、修正能力を評価する機会が減ります。原典はまず初期解答・自己検証を訓練し、続いて修正に焦点を当てます。第2段階では修正前後の正誤の組を区別し、「誤→正」と「正→誤」を同じ1回の修正として扱わない報酬を定義しました。
+
+自分の実験では、初稿正解率に加え、誤答を検出できた割合、その後に正せた割合、正答を壊した割合を記録します。例えば100問のうち初稿正解が60問、誤答から10問回復し、正答を4問壊せば最終は66問です。最終得点だけでは6問分の純増の内訳は見えません。
+
+## 著者の比較でどこまで改善した？
+
+初稿Table 1のLlama-3.1-8B-Instructでは8課題の平均が基盤24.71、SCR-SFT 29.22、第1段階終了33.45、最終34.25。MATH500では42.80から60.80ですが、評価課題により改善幅は異なります。原典はAIMEとAMCを温度0.6のavg@10で評価しています。
+
+学習時の正誤判断には照合できる答えを使い、推論時はモデル自身の検証に頼ります。自己確認文が整った形式になっても、その判定が正しいとは保証されません。新しい領域に移す際は、生成Token数を揃えた比較と、確認・修正の混同行列を一緒に見る必要があります。

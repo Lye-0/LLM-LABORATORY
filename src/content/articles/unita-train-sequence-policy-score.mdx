@@ -1,0 +1,27 @@
+---
+uid: "technology:unita-train-sequence-policy-score"
+kind: "technology"
+title: "回答列に一つの報酬を返すと、どのTokenの確率が変わるか"
+description: "二つのTokenの条件付き確率と対数を使い、回答全体の方策勾配を1ステップずつほどく。"
+domains: ["posttraining","reasoning"]
+aliases: ["sequence policy gradient","episodic reward","REINFORCE log probability"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-rloo","reason":"回答全体を一つの行動として扱う実験を読む"}]
+sources: [{"title":"Back to Basics: Revisiting REINFORCE-Style Optimization","url":"https://aclanthology.org/2024.acl-long.662/","locator":"§3、tokenとsequenceレベルの定式化"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 2語書いてから一つの点数をもらうとき
+
+固定した質問に「青」「です」と生成したとします。その列が出る確率は、最初に「青」を引く確率と、「青」まで入れて「です」を引く条件付き確率の積です。最後にだけ報酬が与えられる方策勾配では、基準との差Aをこの列全体へ掛けます。
+
+<Matrix corner="採点した生成列" columns={["条件","選んだTokenの確率","自然対数"]} rows={["1語目","2語目","全体"]} cells={[["質問","0.5","−0.693"],["質問＋青","0.8","−0.223"],["同じ生成経路","0.5×0.8=0.4","約−0.916"]]} emphasis={[[],[],[2]]} caption="教育例。この2Tokenで打ち切る条件。終了Tokenもサンプルして報酬に含める設定ならその項を加える。" />
+
+<Formula tex={String.raw`\mathcal L_{\rm policy}=-A\sum_t\log\pi_\theta(y_t\mid x,y_{<t})`} />
+
+A=2ならLossのこの項は約1.83。勾配降下で、サンプル列の対数確率を上げる方向の更新になります。Aを計算するときの報酬や基準は、この式を微分する際には定数扱いします。一つ一つのTokenに意味上正しいというラベルが付いたわけではありません。よい結論へたどり着くまでに無用な語があっても、同じAが全位置にかかります。
+
+全列の和をToken数で割る処理を加えると、短い列と長い列の相対的な重みも変わります。Lossの値、生成の正しさ、各Tokenが報酬へ与えた因果的な貢献はそれぞれ異なる指標です。

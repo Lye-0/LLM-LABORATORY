@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-adalomo"
+kind: "paper"
+title: "AdaLomoは、逐次更新にどんな適応履歴を戻したか"
+description: "行・列の二次モーメントと重みグループのRMSを使い、メモリを節約しながら座標別の尺度を扱う。"
+domains: ["optimization","systems"]
+aliases: ["adalomo","AdaLomo: Low-memory Optimization with Adaptive Learning Rate"]
+year: 2023
+originalTitle: "AdaLomo: Low-memory Optimization with Adaptive Learning Rate"
+authors: "Kai Lv, Hang Yan, Qipeng Guo, Haijun Lv, Xipeng Qiu"
+version: "arXiv v3を参照。Findings of ACL 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2310.10195"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.findings-acl.742/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-lomo","paper:train-adafactor"]
+related: []
+sources: [{"title":"AdaLomo: Low-memory Optimization with Adaptive Learning Rate","url":"https://arxiv.org/pdf/2310.10195v3","locator":"Algorithm 1、Table 2・5、instruction-tuningと追加事前学習"},{"title":"Findings of ACL 2024 掲載記録","url":"https://aclanthology.org/2024.findings-acl.742/","locator":"正式書誌・掲載形態"}]
+---
+
+
+import LowRankGradientTiles from '../../components/articles/LowRankGradientTiles.astro';
+
+## 勾配をすぐ解放すると、前回の歩幅まで忘れる？
+
+LOMOは勾配と更新を融合し、大規模モデル全体を更新するピークメモリを減らしました。その更新を一律の学習率にすると、勾配の尺度が層や成分によって大きく違うときに収束しにくい場合があります。AdaLomoは重みごとに勾配の二乗の傾向を追う仕組みを戻します。元の勾配全体を保存するのではなく、行と列の統計を更新して残します。
+
+<LowRankGradientTiles left={[[1,4],[4,16]]} right={[[1,4],[4,16]]} leftLabel="二乗勾配の履歴（教育例）" rightLabel="行・列の傾向からの近似" caption="行平均(2.5,10)と列平均(2.5,10)を保存。左上は2.5×2.5÷6.25＝1。この例では行が比例するので一致します。" />
+
+過去の平均が上の形で、今回の生勾配が全て1なら、大きな履歴を持つ右下では尺度が小さくなり、左上と同じ量だけは動きません。行と列の平均から失われる交点固有の変動もあります。単なるメモリの置き換えではなく、要素別Adamとは異なる近似です。
+
+## どの段階で共通の係数を使う？
+
+各重みの勾配が届くと、二乗勾配から行・列双方の履歴を更新し、復元した尺度で勾配を調整します。次に更新テンソルのRMSが大きすぎる場合に抑え、重みグループのRMSも使って相対的な歩幅を整えます。層全体の生勾配を一つのノルムでクリップする操作と位置が違います。必要な行・列の状態は次のステップへ残り、今回の勾配は解放できます。
+
+LLaMA-7Bのinstruction-tuning後のTable 2では、5課題の平均がLOMO 24.0、AdamW 29.1、AdaLomo 30.8でした。一方、HumanEval単独はLOMO 12.8に対しAdaLomo 11.0。平均改善は個々の課題すべての改善を意味しません。追加事前学習の損失・PPLと、instruction-tuning後の課題得点は別に測っています。

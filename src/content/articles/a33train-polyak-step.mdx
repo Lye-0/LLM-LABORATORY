@@ -1,0 +1,36 @@
+---
+uid: "technology:a33train-polyak-step"
+kind: "technology"
+title: "Polyak歩幅は、損失の高さと勾配から何を割り算するか"
+description: "放物線に引いた接線を最適値の高さまでたどり、予測した下がり幅から一歩の距離を決める。"
+domains: ["optimization","foundations"]
+status: "published"
+aliases: ["Polyak step size","stochastic Polyak step size","adaptive learning rate"]
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:a33train-polyak-sam","reason":"勾配を測る場所と更新する場所が違う場合に進む"}]
+sources: [{"title":"Stochastic Polyak Step-size for SGD","url":"https://proceedings.mlr.press/v130/loizou21a.html","locator":"§2、古典的な歩幅と確率的な拡張"}]
+---
+
+
+import Formula from '../../components/articles/Formula.astro';
+import PolyakTangent from '../../components/articles/PolyakTangent.astro';
+
+## 傾きが同じでも、どれだけ下がる余地がある？
+
+最小化したい関数fと勾配gがあり、達成できる最適な損失f*が分かっているとします。現在の損失からそこまでの高さが小さければ、長い一歩が必要とは限りません。Polyak歩幅は、固定の学習率の代わりに、この高さと勾配の長さから一歩ごとの係数を決めます。
+
+<PolyakTangent />
+
+## 接線が下限に着く距離を求める
+
+重みwで一次近似した損失は f(w)+gᵀΔw。勾配の負方向Δw=−γgへ動けば、近似上の損失の減少はγ‖g‖²です。これを最適値との差に合わせます。
+
+<Formula tex={String.raw`f(w)-\gamma\|g\|_2^2=f^*,\qquad \gamma=\frac{f(w)-f^*}{\|g\|_2^2},\qquad w'=w-\gamma g`} />
+
+教育例は f(w)=w²/2、w=2、f*=0。現在の損失は2、勾配2、歩幅係数は2/4＝0.5。重みの移動距離は0.5×2＝1なので、新しい重みは1です。図の接線はそこで高さ0ですが、本当の損失は0.5です。一次近似と実際の関数のずれがあるため、この方法が必ず一歩で最小点へ着くわけではありません。
+
+## 損失を定数倍したらどうなる？
+
+fを3倍し最適値も同じ倍率で扱うと、分子は3倍、分母は9倍。係数が1/3になり、3倍の勾配を掛けると移動距離は同じです。一方、下限の見積もりだけを勝手に下げれば、分子が増えて移動距離が変わります。非負の損失でも、0が真の最適値とは限りません。
+
+実装では勾配ノルムが0なら割り算を避けます。ミニバッチでは、測った損失と勾配が同じバッチに対応するか、使う下限はバッチごとの最適値をどう近似するか、過大な歩幅を防ぐ上限を設けるかが設計点です。スケジュールが全訓練を通じて単調に減るとは限りません。

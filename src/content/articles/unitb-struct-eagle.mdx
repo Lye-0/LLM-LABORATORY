@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-eagle
+kind: paper
+title: EAGLEは次の隠れ特徴を予測するとき、なぜ一歩先のTokenも渡すか
+description: 同じ履歴から二語がサンプルされる分岐で、特徴だけの外挿とToken条件付きの予測を比べる。
+domains: [inference, systems]
+aliases: ["eagle"]
+year: 2024
+originalTitle: "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty"
+authors: "Yuhui Li, Fangyun Wei, Chao Zhang, Hongyang Zhang"
+version: "ICML 2024、参照版 arXiv v3"
+publication: {"type":"会議論文","evidence":"https://proceedings.mlr.press/v235/li24bt.html","review":"査読掲載を確認"}
+identifiers: ['arxiv:2401.15077']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-eagle2","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty","url":"https://arxiv.org/pdf/2401.15077v3","locator":"§3–4、Fig. 3、LLaMA2-Chat 70BとMixtralの評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「次は何語か」と「その語を処理した後の状態」は別の問題
+
+元モデルの最上段付近の特徴は、語彙全体の分布を作る手前にあります。EAGLEは小さい下書きモデルに、次の特徴を予測させて元の語彙Headを活用します。ただし同じ履歴でも乱数サンプリングで次の語が変われば、次に本体が作る特徴も変わります。特徴列だけを見せて未来の状態を当てさせると、この分岐を説明できません。
+
+| 現時点の状態 | 実際に選んだ語 | 次に予測すべき状態の教育例 |
+|---|---|---|
+| h＝(1,1) | 海 | (2,0) |
+| 同じh | 山 | (0,2) |
+
+どちらの分岐も同じ頻度なら平均(1,1)は二乗誤差を抑える妥協になり得ますが、どちらの本体状態でもありません。EAGLEは既に選んだ語の埋め込みを一歩ずらして特徴系列と組み合わせ、どちらの分岐を予測するかを下書き側に伝えます。
+
+<Formula tex={String.raw`\hat h_{t+1}=D(h_{\leq t},\mathrm{emb}(x_{\leq t+1})),\qquad q_{t+2}=\mathrm{softmax}(W_{\rm vocab}\hat h_{t+1})`} />
+
+この語は既に提案・サンプルできる位置のものです。検証前に未来の正解を知ったという意味ではありません。予測特徴が近いことと正しい語を当てたことも別で、最後は本体が候補を検証します。原論文は対話・数学・コード等を調べ、LLaMA2-Chat 70Bで通常生成比2.7〜3.5倍の遅延改善と約2倍のスループットを報告しました。分布を保存する受理法でも、固定乱数から常に同じ文字列が出るという意味にはなりません。

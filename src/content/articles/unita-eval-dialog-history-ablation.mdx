@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-dialog-history-ablation"
+kind: "technology"
+title: "対話QAで直前の答えを使ったかを検査する"
+description: "同じ記事と最終質問を保ったまま履歴を差し替え、前の応答を覚えるだけでよい条件を取り除く。"
+domains: ["evaluation"]
+aliases: ["history ablation","対話履歴の対照評価"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-quac","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"QuAC: Question Answering in Context","url":"https://aclanthology.org/D18-1241.pdf","locator":"§4–5、対話履歴を使う読解モデル・履歴の影響"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「何年？」だけで当たる可能性を除く
+
+本文に「公演は1991年、受賞は2003年」とあります。最後の質問はどちらも「何年？」に固定し、直前の答えだけを変えます。公演の話なら1991年、受賞なら2003年です。文章に出る最初の年を常に選ぶ仕組みは片方を偶然当てます。
+
+<EvaluationMarks axes={["公演の履歴","受賞の履歴","対を両方正解"]} rows={[{"label":"正解","cells":["1991","2003","2問必要"]},{"label":"常に先頭の年","cells":[{"text":"1991","focus":true},"1991","0/1組"]},{"label":"履歴の出来事を区別","cells":[{"text":"1991","focus":true},{"text":"2003","focus":true},"1/1組"]}]} caption="同じ記事・同じ最終質問。過去の答えに年を含めず、記事中の出来事との対応まで問う。" />
+
+二つの例を別々に採点すれば常に先頭を出すモデルも1/2です。どちらも解けた対を数える指標は0/1となり、同じ最終質問に対して条件に応じて答えを変えたかに敏感です。履歴を空にすると正解が一意でなくなるため、空の履歴で当たらなかったことだけでモデルを責める評価にはしません。
+
+## どの能力を実証できるか
+
+この反実仮想の比較は対話中の出来事の識別を調べる教育用診断です。自分で前の応答を生成して維持できるかを測るには、正解の履歴を渡す条件に加え、モデルの過去応答を使う条件も用意します。片方の質問だけ語尾や長さを変えると、それを手掛かりに正解できるため、問いと記事の形式もそろえます。

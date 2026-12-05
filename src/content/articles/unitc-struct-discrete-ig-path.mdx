@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-discrete-ig-path
+kind: paper
+title: 単語Embeddingの直線が実在する語から離れるとき、どこで勾配を測る？
+description: DIGが近くの語を手掛かりに非直線経路を作る理由と、区間ごとの移動幅を掛ける計算。
+domains: [interpretability, representations, evaluation]
+aliases: ["discrete-ig-path"]
+year: 2021
+originalTitle: "Discretized Integrated Gradients for Explaining Language Models"
+authors: "Soumya Sanyal, Xiang Ren"
+version: "EMNLP 2021、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2108.13654v1"}
+identifiers: ['arxiv:2108.13654']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-sequential-ig-token","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"Discretized Integrated Gradients for Explaining Language Models","url":"https://arxiv.org/pdf/2108.13654v1","locator":"Fig. 2、Greedy/MaxCount anchoring と sentiment evaluation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## Baselineと「楽しい」の真ん中には、どんな単語がある？
+
+Embeddingを数値的に平均できても、辞書にその平均と同じ表現の単語があるとは限りません。DIGは語彙の近傍からanchorを選び、各次元が基準から実入力に向かって進むよう座標を調整し、実在する語の近くを通る経路で積分します。途中点をすべて有効なToken IDに丸める操作ではありません。
+
+<Formula tex={String.raw`A_i\approx\sum_{m}\partial_iF(z_m)\,(z_{m+1,i}-z_{m,i})`} />
+
+基準(0,0)、経由点(.2,.8)、終点(1,1)なら、第1区間の移動は(.2,.8)、第2は(.8,.2)。すべての次元に一律.5を掛ける直線の公式では経路の向きが消えてしまいます。著者は、近傍語から単調経路へ直す量が少ない候補を探すGreedyと、単調性を満たす座標数を使うMaxCountを比較しました。
+
+原論文は複数の感情分類データで自動評価と人による比較を行いました。語彙点に近いことだけで、途中の複数Tokenを組み合わせた文が自然だとは保証できません。経路変更による**座標間の配分**と、合計で基準からの予測差に戻るかを別に検査します。

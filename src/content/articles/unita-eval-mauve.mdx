@@ -1,0 +1,41 @@
+---
+uid: "paper:unita-eval-mauve"
+kind: "paper"
+title: "MAUVEで人の文章と生成文の「分布」のずれを見る"
+description: "一文同士の照合が難しい自由生成を、二つの文章集合の混合分布と発散曲線から評価する。"
+domains: ["evaluation"]
+aliases: ["mauve","MAUVE: Measuring the Gap Between Neural Text and Human Text using Divergence Frontiers"]
+year: 2021
+originalTitle: "MAUVE: Measuring the Gap Between Neural Text and Human Text using Divergence Frontiers"
+authors: "Krishna Pillutla, Swabha Swayamdipta, Rowan Zellers, John Thickstun, Sean Welleck, Yejin Choi, Zaid Harchaoui"
+version: "Advances in Neural Information Processing Systems 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2021/hash/260c2432a0eecc28ce03c10dadc078a4-Abstract.html"}
+identifiers: ["arxiv:2102.01454"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MAUVE: Measuring the Gap Between Neural Text and Human Text using Divergence Frontiers","url":"https://proceedings.neurips.cc/paper/2021/file/260c2432a0eecc28ce03c10dadc078a4-Paper.pdf","locator":"§2–4、Algorithm 1、divergence frontier、WebText等の実験"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-bleu","reason":"参照訳を照合する設定と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 次の一文に正解が一つも定まらないとき
+
+物語の続きを百回書かせたとします。一つずつは自然でも同じ展開ばかりなら、元の文章集合が持つ多様な続きを十分には表せていません。逆に多種多様でも、人がほとんど書かない不自然な文章ばかりかもしれません。MAUVEは人の文章群Pと生成文章群Qが占める領域を比べます。入力は二つの集合で、各生成文に対応する参照文を用意する必要はありません。
+
+## 頻度を二方向から比べる理由
+
+モデルで各文章をベクトルにし、まとめてクラスタに分けます。人の文と生成文それぞれでクラスタごとの割合を数えれば、同じ軸上の分布ができます。教育例で二つのクラスタを使います。
+
+<EvaluationMarks axes={["話題A","話題B"]} rows={[{"label":"人の文 P","cells":[{"text":"0.8","focus":true},"0.2"]},{"label":"生成文 Q","cells":["0.2",{"text":"0.8","focus":true}]},{"label":"半分ずつ混ぜた R","cells":["0.5","0.5"]}]} caption="両集合について同じクラスタを使う。原典の量子化は話題ラベルを人が付ける処理ではない。" />
+
+人側からRを見る発散は0.8 ln(0.8/0.5)＋0.2 ln(0.2/0.5) ≈ 0.193です。この例は対称なので生成側からも同じ値です。混ぜ方を人寄りにするとRがPに近づき、人側のずれは小さくなります。生成側のずれは大きくなります。一方の集合にしかないクラスタでも、両方を正の割合で混ぜれば混合分布のその成分は正になります。
+
+## 一つの点からMAUVEへ
+
+混ぜる係数を変え、各混合分布に対して人側と生成側のKL発散を計算します。二つの発散を指数変換した座標が描く境界を使い、囲む面積を指標にします。上の0.193は**一つの混合比での発散**です。MAUVEの値は両端を含む曲線全体から求めます。片側だけの発散に集約した場合に見落とす、生成の不足と余分な領域の両方が比較に関わります。
+
+## 著者が調べた範囲
+
+著者はWebTextなどでニューラル生成文と人の文章を比べ、モデル規模・生成長・生成方法を変えたときの傾向や人手判断との関係を調べました。分布の近さを、個々の文章の真偽や特定の問いへの正答率へ読み替えることはできません。サンプル数、文章の長さ、特徴を作るモデル、クラスタ化をそろえたうえで比較します。

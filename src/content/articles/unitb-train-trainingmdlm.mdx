@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-train-trainingmdlm"
+kind: "paper"
+title: "マスク拡散の訓練で、中程度のノイズを多く選ぶ理由"
+description: "近くの文脈が全くない・ほぼ全てある・一部だけある条件が生む、異なる予測の練習を比べる。"
+domains: ["optimization","data"]
+aliases: ["trainingmdlm","Understanding and Accelerating the Training of Masked Diffusion Language Models"]
+year: 2026
+originalTitle: "Understanding and Accelerating the Training of Masked Diffusion Language Models"
+authors: "Chunsan Hong, Sanghyun Lee, Chieh-Hsin Lai, Satoshi Hayakawa, Yuhta Takida, Yuki Mitsufuji, Seungryong Kim, Jong Chul Ye"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2605.13026"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.13026v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-mdlm"]
+related: [{"id":"technology:unita-train-mask-schedule-weight","reason":"時刻の分布とLossの係数を別々に数える"}]
+sources: [{"title":"Understanding and Accelerating the Training of Masked Diffusion Language Models","url":"https://arxiv.org/pdf/2605.13026v2","locator":"§3–4、Definition 4.1、式6、LM1Bの学習曲線"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 穴のすぐ近くのヒントは、毎回同じ頻度で残るか？
+
+隠れた位置を当てるため、左右一つずつに有用な手掛かりがあるとします。近傍2位置も独立に確率tでmaskにする教育例です。tが小さいとおおむね両隣を読め、tが大きいとどちらも見えない。真ん中の時刻では状況が混ざります。
+
+<Matrix corner="t" columns={["両隣とも読める","片側だけ","両方とも欠損"]} rows={["0.1","0.5","0.9"]} cells={[["0.81","0.18","0.01"],["0.25","0.50","0.25"],["0.01","0.18","0.81"]]} emphasis={[[0],[1],[2]]} caption="中央の予測対象自体はすでにmaskと条件づけている。これはコーパスで測った正解率ではなく、二つの手掛かりが残る確率。" />
+
+著者は言語で予測に効く情報が近くに偏ることと、ノイズ水準による勾配の違いを調べました。提案では時刻を中間へ寄せたベル形の分布から引き、mask位置の交差エントロピーを計算します。元の変分目的の時刻係数をそのまま掛けないため、同じ積分を重要度補正して計算しただけではありません。原論文が最適な予測器との関係を示した仮定と、有限のモデル・予算での学習の速さを分けます。
+
+## 何が約4倍速かった？
+
+LM1Bの特定条件で、標準的なMDM訓練と同じ検証NLLへ最大およそ4倍速く到達したと報告しています。これは生成時の逆過程が4倍速くなる値ではありません。論文は生成PPLやzero-shot評価も別に確認しました。文書の局所依存性や使うノイズ過程が変われば、同じ時刻分布が最適とは限りません。

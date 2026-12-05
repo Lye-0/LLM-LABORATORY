@@ -1,0 +1,31 @@
+---
+uid: "technology:unita-train-stochastic-rounding"
+kind: "technology"
+title: "確率的丸めで、刻みより小さなWeight更新を残す"
+description: "隣接する二つの値を選ぶ確率から、保存後の期待値と各回の誤差を計算する。"
+domains: ["optimization","systems"]
+aliases: ["stochastic rounding","確率丸め"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-qgalore","reason":"8-bitの元の重みを更新するときの用途を見る"}]
+sources: [{"title":"Deep Learning with Limited Numerical Precision","url":"https://proceedings.mlr.press/v37/gupta15.html","locator":"§3.2、二つの丸め規則"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+
+## 小さい更新を繰り返すと何が起きる？
+
+重み1.0に0.02を加えたとしても、記録できる値が1.0、1.1、1.2と並んでいると、最近傍へ丸めた結果は1.0です。毎回丸めて保存するたびに同じ更新が消えます。確率的丸めでは、隣の値までの距離に応じて、どちらを保存するかを抽選します。
+
+<Matrix corner="丸める値" columns={["1.0までの距離","1.1までの距離","1.1を選ぶ確率","保存後の期待値"]} rows={["1.00","1.02","1.08","1.10"]} cells={[["0","0.1","0","1.00"],["0.02","0.08","0.2","1.02"],["0.08","0.02","0.8","1.08"],["0.1","0","1","1.10"]]} emphasis={[[],[2],[2],[]]} caption="教育用の等間隔格子。上の候補に近いほど、その候補が出やすい。すでに表せる値では乱数による移動は起きない。" />
+
+## 1.02を表せないのに、どの意味で更新が残る？
+
+<Formula tex={String.raw`p=\frac{x-a}{b-a}`} />
+
+<Formula tex={String.raw`\mathbb E[Q(x)]=(1-p)a+pb`} />
+
+<Formula tex={String.raw`\mathbb E[Q(1.02)]=0.8(1.0)+0.2(1.1)=1.02`} />
+
+1回の実行で保存するのは1.0か1.1です。上へ飛んだときの誤差は+0.08、下なら−0.02。平均誤差がゼロでも、ばらつきは消えません。区間外を端に切る飽和が発生する場合はこの等式も保証されません。量子化したモデルの学習では、保存した重みを読み出して勾配を計算し、高精度で求めた更新結果をどの時点で再び丸めるかを明示します。

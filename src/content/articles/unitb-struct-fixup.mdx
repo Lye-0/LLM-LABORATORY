@@ -1,0 +1,39 @@
+---
+uid: paper:unitb-struct-fixup
+kind: paper
+title: Fixupは正規化を外すために、なぜ残差枝の最後だけゼロから始めるか
+description: 二層枝で最後の重みと前の重みに最初に届く勾配を分け、深さ依存の初期スケールを読む。
+domains: [normalization, optimization, architectures]
+aliases: ["fixup"]
+year: 2019
+originalTitle: "Fixup Initialization: Residual Learning Without Normalization"
+authors: "Hongyi Zhang, Yann N. Dauphin, Tengyu Ma"
+version: "ICLR 2019、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1901.09321v2"}
+identifiers: ['arxiv:1901.09321']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:autograd']
+related: [{"id":"paper:unitb-struct-rezero","reason":"残差のどの枝を変え、何を測ったかを比較する"}]
+sources: [{"title":"Fixup Initialization: Residual Learning Without Normalization","url":"https://arxiv.org/pdf/1901.09321v2","locator":"§3、Fixup rules、§4、CIFAR-10 10,000層の1 epoch制約"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 枝が多数あれば、一つずつの小さい変化も合計で大きくなる
+
+Fixupは標準初期化を基に、深さに応じた倍率とゼロ初期化の場所を指定し、正規化層なしで残差ネットワークを訓練する方式です。各枝の最後の重みをゼロにして、初期の枝出力を0にします。ただし枝内のすべての重みをゼロにするわけではありません。最後の重みが更新できるよう、その手前に信号を残します。
+
+<Formula tex={String.raw`y=x+w_2\,\mathrm{ReLU}(w_1 x),\qquad w_2=0`} />
+
+教育例でx＝2、w₁＝3ならReLU後は6、yは2。上流勾配1ならw₂への勾配は6、w₁への勾配は0です。先にw₂が動けばその後w₁にも勾配の道が開きます。もしw₁まで0なら、出力側へ渡る隠れ値も0になり、初回のw₂の勾配は消えます。
+
+| 初期化の対象 | 何を決めるか |
+|---|---|
+| 各残差枝の最後と分類層 | 重みを0から始める |
+| 残差枝の他の重み | 標準初期化へ深さ依存の倍率を掛ける |
+| 追加のスカラー | 枝に倍率、指定箇所にバイアスを設ける |
+
+L個の枝、枝内m個の重み層なら、他の重みへ掛ける倍率はL^(−1/(2m−2))。L＝16、m＝2なら1/4です。この倍率は訓練後も枝全体を固定して小さくする係数ではなく、初期の更新規模を整えるものです。
+
+原論文はCIFAR-10で深さ10,000までの残差網を調べました。深さを動かした大規模比較では計算費用のため1 epochの制約があり、最終収束まで全深さを同じ費用で比べた値ではありません。画像分類と翻訳の結果を合わせ、正規化以外にも安定化できる設計があることを示しました。

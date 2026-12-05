@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-vqvae"
+kind: "paper"
+title: "VQ-VAEで、選んだコードとEncoderは別々に何を学ぶか"
+description: "最近傍の辞書行の選択、復元勾配の近似、辞書とEncoderを引き寄せる二方向の損失を追う。"
+domains: ["compression","architectures"]
+aliases: ["vqvae","Neural Discrete Representation Learning"]
+year: 2017
+originalTitle: "Neural Discrete Representation Learning"
+authors: "Aaron van den Oord, Oriol Vinyals, Koray Kavukcuoglu"
+version: "arXiv v2を参照。NeurIPS 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1711.00937"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2017/hash/7a98af17e63a0ac09ce2e96d03992fbc-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:unita-train-detached-weight-path"]
+related: [{"id":"paper:unitb-train-fsq","reason":"学習する辞書行を用いない格子へ進む"}]
+sources: [{"title":"Neural Discrete Representation Learning","url":"https://arxiv.org/pdf/1711.00937v2","locator":"§3–4、Figure 1、Eq. 3、画像・音声実験"},{"title":"NeurIPS 2017 掲載記録","url":"https://proceedings.neurips.cc/paper/2017/hash/7a98af17e63a0ac09ce2e96d03992fbc-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 連続したEncoder出力を、辞書の何番に置き換えるか？
+
+入力からzₑを計算し、学習するコードブックの中から最も近い行eを一つ選びます。Decoderは元の連続値でなく選んだ行を読みます。各場所のIDを保存すれば離散列になりますが、argminを通る通常の微分は得られません。
+
+<Matrix corner="zₑ=(0.8,0.2)" columns={["座標","二乗距離","Decoderが読むか"]} rows={["ID 0","ID 1","ID 2"]} cells={[["(0,0)","0.68","—"],["(1,0)","0.08","読む"],["(0,1)","1.28","—"]]} emphasis={[[],[1,2],[]]} caption="距離は(0.8−1)²＋0.2²=0.08。選出後のforwardの値は(1,0)、Encoder自身の出力は依然(0.8,0.2)。" />
+
+復元Lossから量子化済みのベクトルへ届いた勾配は、straight-through近似でEncoder側へ渡します。辞書の損失ではzₑを固定して選んだeをzₑへ近づけ、commitment損失ではeを固定してzₑをeへ近づけます。値の差は同じでも、stop-gradientの位置により更新対象が逆になります。使われなかった辞書行に、このサンプルの近づける勾配は入りません。
+
+著者は画像・動画・音声で離散表現を学び、IDの並びに別途自己回帰の事前分布を学習する生成や、話者情報を別に与えた音声変換を示しました。1か所のIDが人間の語彙や音素と一対一に一致することは、最小距離や低い復元誤差だけから保証されません。

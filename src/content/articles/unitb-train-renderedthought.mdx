@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-renderedthought"
+kind: "paper"
+title: "途中式を画像にして、学習できる離散の推論語彙を作る"
+description: "文字列・描画・視覚特徴・クラスタIDを別々の表現として追い、推論時に何が必要かを整理する。"
+domains: ["reasoning","multimodal"]
+aliases: ["renderedthought","Why Struggle with Continuous Latents? Interpretable Discrete Latent Reasoning via Rendered Compression"]
+year: 2026
+originalTitle: "Why Struggle with Continuous Latents? Interpretable Discrete Latent Reasoning via Rendered Compression"
+authors: "Shuochen Chang, Qingyang Liu, Shaobo Wang, Bingjie Gao, Qianli Ma, Haonan Zhao, Yibo Miao, Yulin Sun, Zelin Peng, Jiangtong Li, Li Niu"
+version: "arXiv v2を参照。NeurIPS 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2606.29712"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://mqleet.github.io/DLR/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-vqvae"]
+related: [{"id":"paper:unitb-train-codi","reason":"連続状態どうしを対応づける圧縮と比較する"}]
+sources: [{"title":"Why Struggle with Continuous Latents? Interpretable Discrete Latent Reasoning via Rendered Compression","url":"https://arxiv.org/pdf/2606.29712v2","locator":"§3–4、Tables 1–2、alignment / latent SFT・RL"},{"title":"NeurIPS 2026 掲載記録","url":"https://mqleet.github.io/DLR/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 人が書いた長い説明から、離散の「途中表現」をどう作るか？
+
+DLRの著者は教師の文章CoTを画像として描画し、視覚Encoderで圧縮した特徴から離散の潜在語彙を構築しました。目標は文章の各文字を正しくOCRすることではなく、推論に役立つ構造を短いID列に表し、通常の語と同じように自己回帰学習できる形へ移すことです。
+
+<Matrix corner="教師教材を作るとき" columns={["表現","数える単位","次へ渡すもの"]} rows={["途中式","描画後","圧縮特徴","離散化"]} cells={[["文章","通常Token","画像へ描く"],["画素","空間位置","視覚Encoder"],["連続ベクトル","圧縮位置","クラスタへ対応"],["潜在ID","語彙の番号","言語モデルの教師列"]]} emphasis={[[],[],[],[1,2]]} caption="仮に通常の途中式40 Tokenを潜在5 IDへできたらこの列の圧縮率は8倍。実測時間や、常に同じ意味の8語が1 IDになることを表さない。" />
+
+拡張したEmbeddingと出力Headは自然言語IDと潜在IDを扱います。初期の対応学習、潜在列での教師あり学習、報酬を使う段階には異なる役割があります。学習済みモデルが問題から潜在列を自分で生成できれば、推論前に人手の正解CoT画像を必要としません。個々の潜在IDはクラスタ由来なので、一つの人間語へ直訳できるとは限りません。
+
+2026年の原論文はQwen3-VL・LLaMA-3系列、5つの推論ベンチマークで既存の潜在推論法と比較し、設定により最大20倍の圧縮を報告しています。表の採点は短くできた量と最終答えの正確さの両方に関わります。比較には基盤モデル、明示CoTの長さ上限、追加の学習段階と予算を揃える必要があります。

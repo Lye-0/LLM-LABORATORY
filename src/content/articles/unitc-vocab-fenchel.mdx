@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-fenchel"
+kind: "paper"
+title: "予測分布と学習損失をFenchel–Youngの一組として作る"
+description: "正則化した最大化から予測を得て、同じ正則化の共役から損失を構成し、勾配が予測−教師になる理由を追う。"
+domains: ["foundations","representations"]
+aliases: ["fenchel","Learning Classifiers with Fenchel-Young Losses: Generalized Entropies, Margins, and Algorithms"]
+year: 2018
+originalTitle: "Learning Classifiers with Fenchel-Young Losses: Generalized Entropies, Margins, and Algorithms"
+authors: "Mathieu Blondel, Andre Martins, Vlad Niculae"
+version: "The 22nd International Conference on Artificial Intelligence and Statistics 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v89/blondel19a.html"}
+identifiers: ["arxiv:1805.09717","pmlr:blondel19a"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Learning Classifiers with Fenchel-Young Losses: Generalized Entropies, Margins, and Algorithms","url":"https://proceedings.mlr.press/v89/blondel19a/blondel19a.pdf","locator":"§2–5、Table 1–2、regularized prediction、generalized entropyとmargin"}]
+prerequisites: []
+related: [{"id":"paper:sparsemax-projection","reason":"二乗ノルムが作る疎な予測を読む"},{"id":"paper:unitc-vocab-sparseseq","reason":"対応した損失を語の出力へ使う"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## Softmaxを疎な写像に替えたら、損失も一緒に考える理由
+
+教師がAなのに予測確率Aが0なら通常の交差エントロピーは発散します。Fenchel–Youngの構成では正則化関数Ωで予測を定め、その最適化問題の値を使って教師との隔たりを測るので、同じ一組から予測と損失が決まります。
+
+<Formula tex={String.raw`\hat p=\arg\max_{p\in\Delta}\{\theta^\top p-\Omega(p)\},\qquad L(\theta;y)=\Omega^*(\theta)+\Omega(y)-\theta^\top y`} />
+
+ここでΔは非負で総和1の集合、Ω*は左の最大化問題の**最大値**、ŷに相当するp̂はそれを達成する**分布**。二つの値を入れ替えません。Ωが二乗ノルムの半分、θ=(0.4,0.0)、y=(0,1)を選びます。
+
+<EvaluationMarks rowHeading="計算するもの" axes={["途中式","値"]} rows={[{"label":"予測","cells":["(0.4,0)を単体へ射影","(0.7,0.3)"]},{"label":"最大値Ω*","cells":["0.4×0.7−(0.7²＋0.3²)/2","−0.01"]},{"label":"損失","cells":["−0.01＋(0²＋1²)/2−0",{"text":"0.49","focus":true}]},{"label":"θへの勾配","cells":["予測−教師",{"text":"(0.7,−0.7)","focus":true}]}]} caption="最大値が負でも損失全体は非負。この勾配に沿う降下で、誤ったAのスコアが下がり正解Bが上がる。" />
+
+負のShannonエントロピーを使えばSoftmaxと対数損失、二乗型ならSparsemax系、一般化エントロピーなら別の疎性やマージンを持つ組が得られます。原典はどの条件で有限のマージンや疎な支持が生じるかを理論的に調べ、異なるαの損失を分類で比較しました。任意の予測器を後付けしてもこの勾配恒等式がそのまま成立する、という主張ではありません。

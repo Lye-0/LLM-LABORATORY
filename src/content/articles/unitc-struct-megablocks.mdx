@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-megablocks
+kind: paper
+title: Expertが混んだとき、Tokenを捨てずにGPUで計算する
+description: Expert別行列の行数が揃わない問題を、ブロック疎行列の配置と固定容量の比較から説明する。
+domains: [moe, mlp, systems]
+aliases: ["megablocks"]
+year: 2022
+originalTitle: "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts"
+authors: "Trevor Gale, Deepak Narayanan, Cliff Young, Matei Zaharia"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2211.15841v1"}
+identifiers: ['arxiv:2211.15841']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-scattermoe","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"MegaBlocks: Efficient Sparse Training with Mixture-of-Experts","url":"https://arxiv.org/pdf/2211.15841v1","locator":"§2–4、dropless MoE・block sparse kernels・速度の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import ExpertCapacityRows from '../../components/articles/ExpertCapacityRows.astro';
+
+## 仕事を3人に振った後が同じ大きさの行列にならない
+
+例として3 expertに5、2、1 Tokenが送られました。すべてを大きい長方形にそろえてバッチ行列積を行うなら15行分を用意しますが、実データは8行。容量3で打ち切る方式なら最初のexpertで2行があふれます。Routerの選択が正しくても、計算の並べ方が別の制約を作ります。
+
+<ExpertCapacityRows />
+
+MegaBlocksはExpertのFFN計算をブロック疎な行列演算として表し、実行時に変わるTokenの分配をGPUカーネルが扱える構造へ対応させます。各行が使うExpertの重みブロックにだけ積が必要で、別Expertの列を密に計算する必要はありません。ブロック境界の端数や配置の作業はあるので、8行という教育例が実機の命令数に直結するわけではありません。
+
+原論文のend-to-end訓練では、Tutelで訓練したMoEに対し最大40%のspeedup、別の密なMegatron-LM基準に対し最大2.4倍を報告しました。前者と後者では比較先のモデルと計算が異なります。同条件での精度・Token数・ハードウェアに加え、学習時のBackwardを含むかを見て比較します。

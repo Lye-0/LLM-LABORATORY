@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-subset-attribution-score"
+kind: "technology"
+title: "データ帰属の予測力を、未知の訓練サブセットでどう試すか"
+description: "同じ評価例の真の出力と帰属スコア和の順位を比較し、順位相関が検証できることを区別する。"
+domains: ["optimization","data"]
+aliases: ["linear datamodeling score","LDS","data attribution"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-trak","reason":"LDSを使った帰属評価"},{"id":"paper:unitd-train-datamodels","reason":"実際に複数の部分集合で再学習する研究"}]
+sources: [{"title":"TRAK: Attributing Model Behavior at Scale","url":"https://proceedings.mlr.press/v202/park23c.html","locator":"Definition 2.4、linear datamodeling score"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 「この例が効いた」という予測は、どうやって答え合わせするか
+
+対象テスト例を一件固定し、推定済みの訓練データ寄与を、実際の新しい再学習へ照合します。各訓練サブセットで採用した例の帰属値だけを足し、そこから予測した順位を、同じサブセットで本当に学習したモデルの出力順位と比べます。
+
+<Matrix corner="未使用の訓練集合" rows={["{A,B}","{A,C}","{B,C}"]} columns={["寄与合計","本当に再学習した出力","予測/実測の順位"]} cells={[["3","0.6","3 / 2"],["2","0.8","2 / 3"],["1","0.1","1 / 1"]]} emphasis={[[2],[2],[]]} caption="大きい値ほど順位番号も大きくした。順位差の二乗の和2、3点でSpearman相関は0.5。" />
+
+同順位がない3件なら ρ=1−6Σd²/[n(n²−1)]=1−12/24=0.5。予測値を全て10倍しても順位相関は同じで、出力の値を正確に再現したかまでは分かりません。またサブセットの個数、各集合の大きさ、学習のseedを変えると参照値も変わり得ます。帰属モデルを合わせた同じ組合せで採点するのではなく、保持しておいた別の組合せを使うことで未知の再学習への予測を調べます。

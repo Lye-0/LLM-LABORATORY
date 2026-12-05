@@ -1,0 +1,34 @@
+---
+uid: paper:unitc-struct-dino-v2-features
+kind: paper
+title: DINOv2は、凍結した画像特徴を多くの課題へどう流用する？
+description: 画像全体とパッチの二種類の学習信号、データ選別・大きなTeacherからの蒸留を結びつける。
+domains: [multimodal, architectures, representations]
+aliases: ["dino-v2-features"]
+year: 2023
+originalTitle: "DINOv2: Learning Robust Visual Features without Supervision"
+authors: "Maxime Oquab, Timothée Darcet, Théo Moutakanni, Huy Vo, Marc Szafraniec, Vasil Khalidov, Pierre Fernandez, Daniel Haziza, Francisco Massa, Alaaeldin El-Nouby, Mahmoud Assran, Nicolas Ballas, Wojciech Galuba, Russell Howes, Po-Yao Huang, Shang-Wen Li, Ishan Misra, Michael Rabbat, Vasu Sharma, Gabriel Synnaeve, Hu Xu, Hervé Jegou, Julien Mairal, Patrick Labatut, Armand Joulin, Piotr Bojanowski"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2304.07193v2"}
+identifiers: ['arxiv:2304.07193']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-ibot-patch-teacher","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"DINOv2: Learning Robust Visual Features without Supervision","url":"https://arxiv.org/pdf/2304.07193v2","locator":"§3–5、LVD-142M、自己蒸留・dense prediction評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 全体を当てる特徴と、場所を見分ける特徴を同じEncoderに持たせたい
+
+画像全体のラベルを当てるには、鳥の位置が少し動いても同じ結果を返してほしい。一方、画像の各場所にラベルを付けたいなら、位置ごとにどこが羽でどこが背景かを保ちたい。DINOv2はDINOの画像レベルの自己蒸留とiBOT型のマスクパッチ予測を組み合わせ、データ選別、訓練安定化、複数サイズへの蒸留とともに大規模化しました。
+
+| 同じ画像の出力 | 学習時の照合 | 下流で読む単位 |
+|---|---|---|
+|CLS等の全体特徴1本|異なる切り抜きでTeacherとStudentの予測を近づける|画像の分類・検索|
+|空間に並ぶパッチ特徴|隠した位置をTeacherの局所分布から学ぶ|画素付近の分類・深度など|
+
+教育例で4×4パッチから幅8を出力すると、局所特徴は16×8、全体特徴は1×8。各位置に同じ8×3の線形行列を掛ければ粗い16×3の分類スコア、全体につければ1×3。何行を残したかで、後段が質問できる場所の細かさが変わります。
+
+原論文はLVD-142Mの収集・選別を記述し、ViT-g級のTeacherからより小さいモデルにも蒸留しました。画像分類、セグメンテーション、深度などで凍結特徴を評価しています。データセットの選別・訓練目的・規模の効果を区別するには、それぞれのアブレーションを参照します。特徴をLLMへ入力するには別途投影・言語との整合が必要で、画像の解説文を自己蒸留だけで生成した結果ではありません。

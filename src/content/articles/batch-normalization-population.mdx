@@ -1,0 +1,41 @@
+---
+uid: paper:batch-normalization-population
+kind: paper
+title: BatchNormの出力は、同じバッチの誰と計算したかで変わる
+description: 一つの特徴を縦に追い、訓練時に例をまたいで計算する平均・分散と、推論時に使う統計の違いを確かめる。
+domains: [normalization, optimization, foundations]
+aliases: [Batch Normalization, BatchNorm, 内部共変量シフト, BN]
+year: 2015
+originalTitle: 'Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift'
+authors: Sergey Ioffe, Christian Szegedy
+version: ICML 2015掲載版
+identifiers: ['arxiv:1502.03167']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.mlr.press/v37/ioffe15.html'}
+status: published
+experiment: not-run
+prerequisites: ['lesson:tensor']
+related: [{id: 'paper:powernorm-running-moments', reason: '翻訳でバッチ統計が揺れたとき、前回の二乗平均を使う方式を読む'}, {id: 'paper:layernorm', reason: '同じ例の特徴を横に集める場合を比べる'}]
+sources: [{title: 'Batch Normalization', url: 'https://proceedings.mlr.press/v37/ioffe15.pdf', locator: '§3のAlgorithm 1–2、§4の画像分類結果'}]
+---
+import NormPopulation from '../../components/articles/NormPopulation.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 例1を変えていないのに、その特徴が正から負に動く
+
+次の層が受け取る活性値は、手前の重みの更新によっても変わります。IoffeとSzegedyは、各特徴を現在の訓練バッチの中でそろえ、その演算自体も通して逆伝播する層を導入しました。どの値が同じ物差しを共有するか、二つの例と四つの特徴で追います。
+
+<NormPopulation method="batch" />
+
+図の特徴Aの平均は (1−3)/2＝−1。平均からの差は (2,−2)、その二乗平均は4です。εを省けば、例1の出力は (1＋1)/2＝1。例2のAを−3から5に変更すると、平均3、分散4となり、同じ例1のAが (1−3)/2＝−1になります。
+
+<Formula tex={String.raw`\hat x_{ij}=\frac{x_{ij}-\mu_j}{\sqrt{v_j+\epsilon}},\qquad y_{ij}=\gamma_j\hat x_{ij}+\beta_j`} />
+
+幅Cなら平均・分散・学習する倍率γとバイアスβはそれぞれC成分。二つの例を使う図は全結合層の場合です。画像の畳み込み層では同じチャネルの空間位置も統計に含めます。γとβがあるため、標準化後の値が毎回そのまま次の層に入る必要はありません。
+
+## 訓練と推論で物差しを切り替える理由
+
+訓練ではある例が平均と分散に参加するため、同じ特徴の別の例にもその勾配が関係します。推論でこの方式をそのまま使うと、同じ画像への答えが、たまたま一緒に分類した画像で変わりかねません。そこで訓練データから推定した統計を固定します。固定後は、入力を定数倍して定数を足す演算になるため、直前のLinearと一つにまとめることもできます。
+
+## 論文で早くなったのは何か
+
+著者のImageNet画像分類実験では、BatchNormを組み込んで学習率なども調整したモデルが、元のモデルと同等の精度に約14分の1の訓練ステップで到達しました。一回のForwardが14倍速くなったという測定とは異なります。論文の動機は途中の入力分布の変化を抑えることでしたが、この到達ステップ数だけで改善を単一の要因に特定することはできません。小さいバッチや長さが変わる言語入力では統計を取る集団が変わるため、同じ結果を前提にせず比較します。

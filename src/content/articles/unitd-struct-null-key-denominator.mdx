@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-null-key-denominator
+kind: technology
+title: 追加したゼロValueがSoftmaxの出力を変える理由
+description: Key追加と既存Valueのゼロ化を、分母に何が残るかで区別する。
+domains: [attention, interpretability]
+aliases: ["null-key-denominator"]
+status: published
+prerequisites: ['lesson:attention-sink']
+related: [{"id":"paper:unitd-struct-when-sinks-emerge","reason":"原論文のモデルと実験条件を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2410.10781","locator":"Attentionの計算・解析"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+追加位置から送られる情報がゼロでも、分母を共有する他の位置の重みが縮む。通常位置の指数スコア合計をZ、分子をNとし、ゼロValueを持つ位置の指数スコアをcと置く。
+
+<Formula tex={String.raw`y_{\rm old}=N/Z,\qquad y_{\rm new}=N/(Z+c)=\frac{Z}{Z+c}y_{\rm old}`} />
+
+通常位置二つの指数が1と3、Valueが2と6ならN=20、Z=4で出力は5。指数4のゼロValue位置を足せば2.5になる。最初からあった位置のValueだけをゼロにする介入では、その位置のKeyと分母は元から存在している。位置ごと取り除く介入では分母も変わる。出力の差を解釈するときは、どちらを固定したかを書く。

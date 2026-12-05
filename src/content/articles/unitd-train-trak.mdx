@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-trak"
+kind: "paper"
+title: "TRAKは、少数の訓練済みモデルから多数のデータ寄与をどう近似するか"
+description: "出力の勾配を低次元の特徴にし、その集まりの相関を考慮して訓練例と評価例を照合する。"
+domains: ["data","interpretability"]
+aliases: ["trak","TRAK: Attributing Model Behavior at Scale"]
+year: 2023
+originalTitle: "TRAK: Attributing Model Behavior at Scale"
+authors: "Sung Min Park, Kristian Georgiev, Andrew Ilyas, Guillaume Leclerc, Aleksander Madry"
+version: "arXiv v2を参照。ICML 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2303.14186"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v202/park23c.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-datamodels","reason":"多数のsubset再学習から得る予測を検証基準にする"},{"id":"paper:unitd-train-tracin","reason":"生の勾配内積との違い"}]
+sources: [{"title":"TRAK: Attributing Model Behavior at Scale","url":"https://arxiv.org/pdf/2303.14186v2","locator":"§2–4、projected gradient features、式14–17、linear datamodeling score"},{"title":"ICML 2023 掲載記録","url":"https://proceedings.mlr.press/v202/park23c.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じ特徴方向を持つ訓練例がたくさんあれば、全員を別々に最大の功労者と数えてよいか
+
+TRAKは対象となるモデル出力を一つ定め、各例でのその出力のパラメータ勾配を求めます。パラメータが数百万以上あっても、ランダム射影した小さいベクトルφで例を表して、訓練例全体の特徴配置を考慮した近似を作ります。評価例と各訓練例が似ているかだけでなく、よくある方向へ多くの例が重なっていないかが効きます。
+
+<Matrix corner="射影後2次元の例" rows={["訓練A","訓練B","訓練C"]} columns={["特徴 φ","評価(1,1)との素の内積","配置による補正後の内積"]} cells={[["(1,0)","1","0.5"],["(1,0)","1","0.5"],["(0,1)","1","1"]]} emphasis={[[2],[2],[2]]} caption="各行を並べたΦについてΦᵀΦ=diag(2,1)。その逆を掛けてから内積を取った項の教育例。TRAK全体のスコアを三行だけで再現した表ではない。" />
+
+実際にはモデルの出力から損失への係数（分類なら予測確率に依存）を組み合わせ、複数subsetモデルからの推定を集約します。論文はsoft-thresholdingを含む方式も検討しました。射影の次元・用意したモデル数・行列の条件の悪さは精度と費用に影響します。ランダムな一方向にすべてを潰せば元の勾配の区別は保存できません。
+
+予測力の検証には、未使用の訓練subsetに対する真の再訓練結果と、「そのsubsetに入った訓練例の帰属を足した予測」の順位相関LDSを使います。ImageNet画像分類、CLIP、BERT・mT5などを対象に、少数のモデルで多数再学習を要する比較手法に近い条件を報告しました。高い順位相関が個々の例の寄与の絶対量まで正確という証拠にはなりません。

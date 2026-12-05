@@ -1,0 +1,40 @@
+---
+uid: "paper:eval-scratchpad"
+kind: "paper"
+title: "Scratchpadは途中状態をどこへ書いて計算を続けるか"
+description: "桁上がりのある足し算で、最終答えのみの教師と途中状態を含む教師を比較する。"
+domains: ["reasoning", "data"]
+aliases: ["scratchpad"]
+year: 2021
+originalTitle: "Show Your Work: Scratchpads for Intermediate Computation with Language Models"
+authors: "Maxwell Nye, Anders Johan Andreassen, Guy Gur-Ari, Henryk Michalewski, Jacob Austin, David Bieber, David Dohan, Aitor Lewkowycz, Maarten Bosma, David Luan, Charles Sutton, Augustus Odena"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2112.00114"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning", "lesson:logits"]
+related: [{"id": "paper:cot", "reason": "例示で途中過程を促す方法と比較する"}]
+sources: [{"title": "Show Your Work: Scratchpads for Intermediate Computation with Language Models", "url": "https://arxiv.org/pdf/2112.00114v1", "locator": "長整数加算・多項式・プログラム実行のscratchpad supervised training"}]
+---
+
+## 固定回数の層だけで最後の値を一度に求めなくてよい
+
+58＋67の答えだけなら125です。学習目標が「125」のToken列だけのとき、桁上がりをどう保持するかはモデルに任されています。Scratchpadは中間計算を出力列に書く教師データを用意し、モデルが前の状態を自分の入力として読めるようにします。原論文はこれを実際に訓練し、推論のPromptだけを変える実験とは区別しています。
+
+| 教育用の段階 | 参照する状態 | 新しい状態 |
+|---|---|---|
+| 一の位 | 8＋7 | 5を書く、1を繰上げ |
+| 十の位 | 5＋6＋1 | 2を書く、1を繰上げ |
+| 結合 | 上位1、2、5 | 125 |
+
+途中列を出す場合はその各Tokenでも次Token損失を計算できます。推論では自分の誤った繰上げも次の文脈へ残るため、同じ正解途中列を与えて評価する場合と、自分で最初から生成する場合を分けます。計算を長く続けられる一方、生成Token数と実時間は増えます。
+
+## 最終回答が同じなのに、モデルへ届く教師信号が違う理由
+
+教育用に、途中列を「一の位5／繰上げ1／十の位2／繰上げ1」と書くとします。一の位で正しい5を書いた後の位置では「次に持ち越す1」にも損失がかかります。答えだけが目標なら、モデルの内部に保持した繰上げをこの位置で直接採点できません。推論時は前者で「繰上げ0」と誤記すると、誤った0が後の十の位へ入力されます。
+
+途中列の追加はデータ表現と計算予算の両方を変えます。同じ事例数で長い教師列を使えば訓練Tokenも増え、同じモデルでも解答時により多くの生成ステップを使います。途中信号の効果を問う比較と、同じ推論予算での解答精度を問う比較を分けておくと、Scratchpadが有利になる条件を説明できます。
+
+## 訓練より長い問題に通用したか
+
+著者は加算からプログラム実行まで複数の課題を用意し、途中状態を教師に含めると多段計算の正確さが改善する条件を示しました。加算実験では1〜8桁の10万例でモデルを調整し、訓練範囲内の1万例に加え、9桁・10桁を各1,000例で評価しました。答えだけを学ぶ比較系は長い桁に対応できず、中間手順を学習した系は規模が大きいほど改善しました。訓練と同じ桁数だけで測ると、この違いを見落とします。プログラムでは変数の値や次のステップといった実行トレースが中間表現になります。人が読める途中列の存在は、その列の各記述がモデル内部で行われた処理を完全に説明することまでは保証しません。

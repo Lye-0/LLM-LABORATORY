@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-vocab-feature-sampling-tree"
+kind: "technology"
+title: "木の各枝に質量を持たせ、全語を並べずに負例を引く"
+description: "集約した特徴とQueryの内積を枝の重みに変え、葉までの条件付き確率の積から負例の抽選確率を確かめる。"
+domains: ["tokenization"]
+aliases: ["kernel-based negative sampling","木構造の抽選"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-kernelsample","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Adaptive Sampled Softmax with Kernel Based Sampling","url":"https://proceedings.mlr.press/v80/blanc18a/blanc18a.pdf","locator":"§3、kernel based sampling"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ木を、文脈の異なる抽選に再利用する
+
+4語 A、B、C、D を二つずつに分けます。各語の特徴を φ(v) とし、節点に配下の特徴の和を置けば、現在の文脈の特徴との内積で枝全体の質量が一度に分かります。ここでは各語の質量を順に1、3、2、2とします。
+
+<EvaluationMarks axes={["左の子","右の子","右に進む確率"]} rows={[{"label":"根","cells":["A+B = 4","C+D = 4",{"text":"4/8","focus":true}]},{"label":"左の枝","cells":["A = 1","B = 3",{"text":"3/4","focus":true}]},{"label":"右の枝","cells":["C = 2","D = 2",{"text":"2/4","focus":true}]}]} caption="まず左右を選び、次にその枝の葉を選ぶ。Bへの道では根の左を選びます。" />
+
+<Formula tex={String.raw`m_h(S)=\phi(h)^\top\sum_{v\in S}\phi(v),\qquad P(B)=\frac{4}{8}\frac{3}{4}=\frac{3}{8}`} />
+
+足し算を先に済ませられるので、文脈が変わっても語の特徴が同じなら枝の集約を再利用できます。各語の質量は非負で、辿る枝の分母は正である必要があります。これで得た3/8は採用したカーネルによる**抽選分布**です。モデル自身のSoftmaxと一致するかはカーネルの選び方に依存します。学習で語特徴が変われば木の集約も更新します。

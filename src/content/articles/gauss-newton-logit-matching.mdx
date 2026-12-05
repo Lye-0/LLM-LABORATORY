@@ -1,0 +1,38 @@
+---
+uid: technology:gauss-newton-logit-matching
+kind: technology
+title: LogitsのMSEで、パラメータを動かした方向の曲率を測る
+description: 出力の変化を先に近似するGauss–Newtonと、損失全体を二階微分する方法が、どこで一致するかを計算する。
+domains: [foundations, optimization]
+aliases: [Gauss–Newton, generalized Gauss Newton, GGN, 曲率近似]
+status: published
+prerequisites: ['technology:scalar-teacher-identifiability', 'technology:unita-train-hessian-vector']
+related: [{id: 'paper:train-sophia', reason: '言語モデル用のOptimizerで二階の情報をどのように近似するかを調べる'}]
+sources: [{title: 'Deep Learning via Hessian-Free Optimization', url: 'https://icml.cc/2010/papers/458.pdf', locator: 'Gauss–Newton行列を利用する局所二次モデル。本稿では最小二乗の場合を導出'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 出力は少ししか動かない。それなら損失も平ら？
+
+ある一つのTeacher Logitをt、Studentの同位置のLogitを f(w) とします。計算を短くするため二乗誤差の半分を損失にします。勾配は「残った誤差×出力の傾き」。もう一度微分すると、傾きの二乗に加え、**出力自身の曲がり方**も現れます。
+
+<Formula tex={String.raw`L=\tfrac12(f-t)^2,\quad L'=(f-t)f',\quad L''=(f')^2+(f-t)f''`} />
+
+今の点で出力を直線に近似してから、その出力の二乗誤差を取ると、式の最後の項が消えます。残った最初の項がこの場合のGauss–Newton曲率です。TeacherとStudentの出力が一致すれば残差は0となり、その点では本当の二階微分と同じになります。
+
+<EvaluationMarks axes={['残差 f−t','傾きの二乗','損失の二階微分']} rows={[
+  {label:'w=0',cells:['−1','0',{text:'−2',focus:true}]},
+  {label:'w=1',cells:['0','4','4']},
+  {label:'w=2',cells:['3','16','22']}
+]} caption="教育例は f(w)=w²、t=1。w=0では出力の一次の変化はゼロですが、左右どちらに少し動いても損失は下がります。負の曲率を近似では表現できない例です。" />
+
+## 数百万個のParameterでも、行列を全部保存する必要がある？
+
+複数の出力を縦に並べ、局所的な傾きをJとすると、Gauss–Newton行列は二乗誤差の**和の半分**に対してJᵀJ。任意の方向vに対する曲率は次のように入力側から一往復で表せます。
+
+<Formula tex={String.raw`v^\top J^\top Jv=\|Jv\|_2^2\geq0`} />
+
+二つの倍率が常に和としてしか観測されずJの行が (1,1) の倍数なら、v=(1,−1) に対してJv＝0。観測できない方向にはこの近似曲率も立ちません。実験コードが語彙上の**平均**二乗誤差なら、和の半分で導いた式に2/Vが掛かります。最終層のLogitsを線形と扱える範囲、損失の集計に使う位置と軸をそろえて比較します。
+
+非線形の実モデルで、ある一点のJvが0でも、その方向へ有限の距離を動かしたあとの出力は変わりえます。上のw=0もその例です。

@@ -1,0 +1,17 @@
+<figure>
+  <svg viewBox="0 0 460 255" role="img" aria-label="自然な表現は左下と右上、交換後の表現は右下。各軸の値は同じ範囲内にある。">
+    <path d="M80 128 H300 M188 228 V20" class="axis"/>
+    <path d="M116 200 L260 56" class="natural"/>
+    <path d="M116 200 H260 V56" class="swap"/>
+    <circle cx="116" cy="200" r="6"/><circle cx="260" cy="56" r="6"/>
+    <path d="M260 192 l8 8 -8 8 -8 -8z" class="intervention"/>
+    <g><text x="12" y="221">自然 (−1, −1)</text><text x="274" y="56">自然 (1, 1)</text>
+    <text x="273" y="207">交換後 (1, −1)</text><text x="300" y="124">第1成分</text><text x="198" y="22">第2成分</text></g>
+  </svg>
+  <figcaption>丸は自然な入力で観測した二点。実線上では両成分の差は0。右下のひし形はどちらの軸の範囲にも入るが、差の絶対値は2になる。</figcaption>
+</figure>
+<style>
+figure{margin:1.5rem 0}svg{width:min(100%,38rem);height:auto;color:inherit}text{font:15px system-ui;fill:currentColor}
+.axis,.natural,.swap{fill:none;stroke:currentColor}.axis{opacity:.5}.natural{stroke-width:2.5}.swap{stroke-dasharray:5 5}
+circle{fill:currentColor}.intervention{fill:var(--accent,currentColor);stroke:currentColor}figcaption{margin-top:.5rem}
+</style>

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-zeroinfinity"
+kind: "paper"
+title: "ZeRO-Infinityで、次の層の重みをNVMeから間に合わせる"
+description: "データ並列ランクごとの断片をCPU・GPU・NVMe間で移し、容量と帯域の二つの条件を計算する。"
+domains: ["systems","optimization"]
+aliases: ["zeroinfinity","ZeRO-Infinity: Breaking the GPU Memory Wall for Extreme Scale Deep Learning"]
+year: 2021
+originalTitle: "ZeRO-Infinity: Breaking the GPU Memory Wall for Extreme Scale Deep Learning"
+authors: "Samyam Rajbhandari, Olatunji Ruwase, Jeff Rasley, Shaden Smith, Yuxiong He"
+version: "SC 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://sc21.supercomputing.org/proceedings/tech_paper/tech_paper_pages/pap464.html"}
+identifiers: ["arxiv:2104.07857"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ZeRO-Infinity: Breaking the GPU Memory Wall for Extreme Scale Deep Learning","url":"https://arxiv.org/pdf/2104.07857","locator":"§3–6、bandwidth-centric partitioning・overlap engine"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-zero-offload","reason":"CPUへ退避する設計との差を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ディスクに置けるだけで学習できるのか
+
+大きな重みをNVMeに置けばGPUに常駐させる必要は減ります。一方、今計算する層では、各GPUで必要なTensorを揃えなければ積が始まりません。ZeRO-Infinityは分割された状態を複数装置から読み、集める通信、計算、先の層の事前取得を重ねる仕組みを設計しました。
+
+<EvaluationMarks axes={["固定した転送量","帯域","理想転送時間","直前に重ねられる計算"]} rows={[{"label":"例1","cells":["2 GB","4 GB/s","0.50秒","0.70秒 → 間に合う"]},{"label":"例2","cells":["2 GB","2 GB/s","1.00秒",{"text":"0.70秒 → 0.30秒待つ","focus":true}]}]} caption="単一の帯域制約だけを考えた教育例。実際はNVMe→CPU、CPU→GPU、集団通信、共有回線の競合を調べる。" />
+
+何層も先を早く読み過ぎると、その重みがGPUを占有して容量上限に当たります。原論文は巨大な一つの演算も小さなタイルへ分ける方法を扱い、ピークの生存Tensor量を抑えました。Adamの状態や勾配などは、使用する時刻と更新場所まで含めて置き場を決めます。
+
+著者は512基のV100で25 petaFLOP/s超、ピークのおよそ40%を報告しました。何兆パラメータを**配置できる**かと、許容する日数で何Tokenを**学習し終えられる**かは別の量です。NVMeの容量だけから実現可能な訓練期間は決まりません。

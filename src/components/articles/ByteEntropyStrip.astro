@@ -1,0 +1,15 @@
+---
+const probs=[.5,.95,.9,.5,.96,.95,.6,.99];
+const entropy=(p:number)=>-p*Math.log2(p)-(1-p)*Math.log2(1-p);
+---
+<figure>
+  <div class="strip">{probs.map((p,i)=><div class:list={[{cut:i===0||entropy(p)>.9}]}>
+    <small>{i+1}</small><span class="column" style={`height:${entropy(p)*3.8}rem`}></span><strong>{entropy(p).toFixed(2)}</strong>
+  </div>)}</div>
+  <figcaption>教育用の次Byte二択分布。上段は位置、下段はbit。棒が0.9を超える位置の左に境界を置けば、1・4・7から新しいパッチが始まります。</figcaption>
+</figure>
+<style>
+figure{margin:1.25rem 0}.strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.25rem}
+.strip div{display:grid;grid-template-rows:auto 4rem auto;align-items:end;text-align:center;padding:.2rem}
+.column{width:60%;margin:auto auto 0;background:var(--accent,currentColor)}.cut{border-inline-start:3px solid currentColor}figcaption{margin-top:.65rem}
+</style>

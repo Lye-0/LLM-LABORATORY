@@ -1,0 +1,42 @@
+---
+uid: paper:unitb-struct-minference
+kind: paper
+title: MInferenceは長いプロンプトを読むとき、Headごとにどの線を計算するか
+description: 列・斜線・ブロックを区別し、オフラインで決めるパターンの型と、入力時に探す位置番号を分ける。
+domains: [attention, systems]
+aliases: ["minference"]
+year: 2024
+originalTitle: "MInference 1.0: Accelerating Pre-filling for Long-Context LLMs via Dynamic Sparse Attention"
+authors: "Huiqiang Jiang, Yucheng Li, Chengruidong Zhang, Qianhui Wu, Xufang Luo, Surin Ahn, Zhenhua Han, Amir H. Abdi, Dongsheng Li, Chin-Yew Lin, Yuqing Yang, Lili Qiu"
+version: "NeurIPS 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2407.02490v2"}
+identifiers: ['arxiv:2407.02490']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-xattention","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"MInference 1.0: Accelerating Pre-filling for Long-Context LLMs via Dynamic Sparse Attention","url":"https://arxiv.org/pdf/2407.02490v2","locator":"§3–5、A-shape、Vertical-Slash・Block-Sparse、A100でのprefill"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import SparseProbePatterns from '../../components/articles/SparseProbePatterns.astro';
+
+## プロンプトを一度に読む最初の段階を短くしたい
+
+10万Tokenの初回処理では、多数のQueryがそれぞれの過去を読みます。密な因果Attentionの計算対象は約L²/2です。著者はHeadごとの注意地図に繰り返す形があることを観察しました。MInferenceは較正時に各Headに合う**形の種類**を決め、実際のプロンプトを処理するときには重要な列、斜線、ブロックの番号を推定します。
+
+<SparseProbePatterns mode="trace" />
+
+| Query行の位置i | 全行共通の列j＝1 | 相対距離2の斜線j＝i−2 |
+|---|---:|---:|
+| 3 | 1 | 1 |
+| 4 | 1 | 2 |
+| 5 | 1 | 3 |
+
+行3では二つが同じKeyなので一度だけ数えます。列なら多くの位置が共通するTokenへ戻り、斜線なら現在の位置に応じて読取先が動きます。A-shapeは先頭と近い範囲、Block-Sparseは位置対のまとまりを扱います。論文のVertical-SlashはサンプルしたQueryの注意から重要な列と斜線を推定するので、すべてのHeadへ常にj＝1や距離2を強制する手法ではありません。
+
+<Formula tex={String.raw`S_i=\{j\le i:j\in V\ \lor\ i-j\in D\},\quad y_i=\sum_{j\in S_i}\mathrm{softmax}_{j\in S_i}(s_{ij})v_j`} />
+
+Vは選んだ縦列、Dは選んだ距離です。元の密な注意を参照する小さな較正工程と、実行時にGPUで省略できる構造を使うことが対になっています。計算外になった位置へ元々大きな確率があれば、この出力は密な結果からずれます。
+
+著者はRULER、InfiniteBench、PG-19など、LLaMA-3-1MやGLM4-1Mを含む条件を調べ、A100のprefillで最大10倍の高速化を報告しました。新しい1 Tokenのdecodeが10倍になる結果ではありません。長さ、Headごとの許容誤差、索引構築の時間が速度と品質の両方に関係します。

@@ -1,0 +1,16 @@
+---
+const weights = [2, 1, 0].map(score => Math.exp(score));
+const total = weights.reduce((sum, weight) => sum + weight, 0);
+const rows = [
+  {name:'Softmax', values:weights.map(weight => weight / total)},
+  {name:'1.5-entmax', values:[(4+Math.sqrt(7))/8,(4-Math.sqrt(7))/8,0]},
+  {name:'Sparsemax', values:[1,0,0]},
+];
+---
+<figure>
+  {rows.map(({name,values})=><div class="row"><b>{name}</b><div class="keys">{values.map((p,i)=><div class="key">
+    <span>K{i+1} · {p.toFixed(2)}</span><div class="meter"><i style={{width:p*100+'%'}}></i></div>
+  </div>)}</div></div>)}
+  <figcaption>3個のKeyに同じスコア (2,1,0) を与えたときのAttention重み。各小区画の幅全体を1とし、数値は小数第2位まで表示しています。0の区画からはValueが加算されません。</figcaption>
+</figure>
+<style>.row{padding:.55rem 0;border-top:1px solid var(--line)}.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}.key span{font-size:.8rem}.meter{border:1px solid var(--muted);height:.65rem}.meter i{display:block;height:100%;background:var(--accent)}</style>

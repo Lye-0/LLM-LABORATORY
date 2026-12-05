@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-head-sign-readout
+kind: technology
+title: 正のAttentionから負のLogit寄与が生まれるところを分ける
+description: 一つのHeadを、位置を選ぶ率と残差に書く向きに分解して検算する。
+domains: [interpretability, attention]
+aliases: ["signed logit contribution","OV circuit"]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-copy-suppression","reason":"コピー抑制の重みと介入実験を参照する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2310.04625","locator":"copy suppression mechanism と OV matrix"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import HeadLogitSigns from '../../components/articles/HeadLogitSigns.astro';
+
+## 最大の重みを持つ位置が、そのまま予測語か
+
+二つの位置へAttentionが(.75,.25)のHeadを考えます。語彙行uと各位置の変換後Valueの内積が(−2,+1)なら、語彙投影におけるこのHeadの寄与は負になります。
+
+<Formula tex={String.raw`u^\top o=\sum_j a_j\,u^\top W_{OV}h_j=.75(-2)+.25(1)=-1.25`} />
+
+<HeadLogitSigns />
+
+同じ重みでも内積の符号を逆にすると+1.25です。Attentionの行だけを描いたヒートマップではこの符号が見えません。内積の値はValueだけでなく、どの語彙行を選んだかにも依存します。
+
+## 「語彙へ投影した寄与」と実際の介入差
+
+ここで等式が成立するのは線形に読み出したときです。途中の層でHeadを止め、後続のMLP・正規化を含むモデルをもう一度走らせれば、別のHeadの寄与も動きます。直接読み出しと再計算後の効果を併記すると、後段が補う現象を調べられます。

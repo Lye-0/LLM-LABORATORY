@@ -1,0 +1,11 @@
+---
+const names=['根','青','白','空','雲'];
+const parents=[-1,0,0,1,2];
+const allowed=(i:number,j:number)=>{let k=i;while(k>=0){if(k===j)return true;k=parents[k];}return false};
+---
+<figure><div class="wrap"><svg viewBox="0 0 218 116" role="img" aria-label="根から青と白に枝分かれし、青の子が空、白の子が雲。">
+<path d="M38 57L95 25H169 M38 57L95 89H169" stroke="var(--muted)" fill="none"/>
+{[[28,57,'根'],[100,25,'青'],[100,89,'白'],[177,25,'空'],[177,89,'雲']].map(([x,y,t])=><g><circle cx={x} cy={y} r="13" fill="var(--surface)" stroke="var(--accent)"/><text x={x} y={Number(y)+4} text-anchor="middle">{t}</text></g>)}</svg>
+<table><thead><tr><th>Q＼K</th>{names.map(n=><th>{n}</th>)}</tr></thead><tbody>{names.map((n,i)=><tr><th>{n}</th>{names.map((_,j)=><td class:list={[{on:allowed(i,j)}]}>{allowed(i,j)?'○':'·'}</td>)}</tr>)}</tbody></table></div>
+<figcaption>深さが同じでも別の枝は参照できない。「雲」の行が読むのは根・白・雲。平坦化した番号が若い「青」「空」はマスクされる。</figcaption></figure>
+<style>.wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));align-items:center;gap:.5rem}svg{width:100%;max-width:18rem}text{font:12px system-ui;fill:currentColor}table{border-collapse:collapse}th,td{padding:.2rem;border:1px solid var(--line);text-align:center}.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}</style>

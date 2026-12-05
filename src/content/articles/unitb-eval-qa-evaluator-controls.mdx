@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-qa-evaluator-controls"
+kind: "technology"
+title: "要約の採点に使う質問が、そもそも意図した答えを問えているか確かめる"
+description: "要約側での自己整合の検査と、元記事の根拠の有無を別々に判定する。"
+domains: ["evaluation"]
+aliases: ["question filtering","QA factuality evaluator controls"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-qafacteval","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"QAFactEval: Improved QA-Based Factual Consistency Evaluation for Summarization","url":"https://aclanthology.org/2022.naacl-main.187.pdf","locator":"§3–4、question filteringとanswerability penalty"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「誰が建てた？」を作るつもりで「誰が設計した？」を作ったら
+
+架空の要約「公会堂を建てたのはミナ」を採点します。元の回答候補ミナから問いを作り、モデルが要約からその答えを回収できるかを最初に検査します。要約にも元記事にも同じ名前が出てくるだけで、設計者と施工者の関係が合うとは限りません。
+
+<EvaluationMarks rowHeading="生成された問い" axes={["要約から","元記事から","処理上の意味"]} rows={[{"label":"誰が建てた？","cells":["ミナ","ミナ",{"text":"候補を支持","focus":true}]},{"label":"誰が設計した？","cells":["不明","ソラ",{"text":"質問生成のずれを疑う","focus":true}]},{"label":"いつ建てた？","cells":["記事が書かない年を要約が断言","不明",{"text":"根拠なしの疑い","focus":true}]}]} caption="第三行は年を断言する別の要約を与えた場合。要約側で問いが有効かと、記事側で答えられるかを区別する。" />
+
+無効な質問を除いた数、記事に答えが無かった数、比較に使った数はそれぞれ別です。答えにくい問いを全て除くと評価が容易な例へ偏るため、除外条件と件数を記録します。反対に全ての無回答を要約の誤りとすれば、読解器や質問生成器の失敗まで要約に帰してしまいます。
+
+少数例で人が生成質問と二つの回答を読めば、誤りの原因を分類できます。要約に含まれる事実がすべて質問として生成されたかも別に確認します。

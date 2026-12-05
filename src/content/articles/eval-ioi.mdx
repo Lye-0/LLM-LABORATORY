@@ -1,0 +1,50 @@
+---
+uid: "paper:eval-ioi"
+kind: "paper"
+title: "GPT-2のIOI回路を、Attentionの色だけに頼らず検証する"
+description: "二人の名前のLogit差を測り、経路ごとに情報を戻す介入で役割を絞る。"
+domains: ["interpretability", "attention"]
+aliases: ["ioi"]
+year: 2022
+originalTitle: "Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small"
+authors: "Kevin Wang, Alexandre Variengien, Arthur Conmy, Buck Shlegeris, Jacob Steinhardt"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2211.00593"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention-heads", "lesson:model-editing"]
+related: [{"id": "lesson:attention-sink", "reason": "参照割合と介入結果の違いを読む"}]
+sources: [{"title": "Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small", "url": "https://arxiv.org/pdf/2211.00593v1", "locator": "IOI task、path patching、faithfulness/completeness/minimality"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 名前のどちらを文末にコピーするか
+
+二人が店に行き、その後一人がもう一人に品物を渡すという英語文型で、文末の間接目的語に入る名前を予測させます。繰り返された主語の名前を避け、別の名前を選ぶ必要があります。著者はGPT-2 smallでこの振る舞いに関わるHead群を、単に強くAttentionを向ける順に選ばず、活性や経路を入れ替える介入で特定しました。
+
+## 予測を何で数値にする？
+
+<Formula tex={String.raw`D=z_{\rm IO}-z_{\rm subject}`} />
+
+教育例で正しい名前のLogitが8、主語が5なら差は3です。ある経路を別の文の状態へ置き換えた後に両者が6と6なら差0。差の減少はその条件での寄与を示し、単独で全機能を実装するという意味ではありません。他のHeadが補償すれば一つのHeadを止めても変化が小さいことがあります。
+
+<CalculationPath steps={[{"label": "初期の処理", "value": "名前の重複や位置の情報"}, {"label": "抑制する経路", "value": "繰り返した主語をコピーしにくくする"}, {"label": "Name Mover", "value": "適切な名前の出力方向へ寄与"}]} caption="論文で同定された計算の一部を役割の順に要約。全Headが直列に一本につながる図ではありません。" />
+
+## 位置と名前のどちらをHeadが運んだ？
+
+教育用に「AliceとBobが店に行った。Bobは袋を渡した、相手は……」とします。最後に必要なのはAliceです。しかし次Token予測の最後の位置には、Aliceの名前とBobの名前の両方が既に文脈として存在します。
+
+| 場所 | 注目する計算 | 入れ替えて検証したいこと |
+|---|---|---|
+| 文の途中でBobが再登場 | 前のBobと同じTokenか、前はどこにあったか | 二度目の名前が別人になった対照文を作る |
+| 予測位置のName Mover Head | 質問に相当するQが、どの位置にAttentionを向けるか | 上流の出力がQへ入る経路だけを対照文の状態に置き換える |
+| 語彙への出力 | 残差ストリームへの書き込みが各名前のLogitにどれだけ寄与するか | Headが別の位置を読めば、AliceとBobの差がどう動くか比べる |
+
+すべての入出力を同時に差し替えると、差がどこを経由したかは絞れません。Path patchingは、送り手から指定した受け手へ伝わる影響を調べられるよう、他の経路を基準実行に対応させて比較します。ここで見つかるHeadの役割は、他のHead・残差・入力分布と組にしてはじめて定義できます。
+
+## 「回路が見つかった」をどう検査したか
+
+原論文は26 Attention Head・7つの主なクラスからなる説明を提示しました。対象分布上で提案回路のLogit差が全モデルの約87%を保つfaithfulnessだけでなく、取り落とした並列経路がないか、不要な部品を含まないかも検査しました。IOIの文型・モデル・介入分布に依存し、一般の代名詞理解まで同じ配線で説明できたわけではありません。

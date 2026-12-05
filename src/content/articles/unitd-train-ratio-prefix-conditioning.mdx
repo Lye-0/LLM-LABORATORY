@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-ratio-prefix-conditioning"
+kind: "technology"
+title: "完全な系列の重要度比を接頭辞までで条件付けると何が残るか"
+description: "二本の続きの確率を足し、将来の比の条件付き平均が1になる理由と、将来報酬との相関を手で確かめる。"
+domains: ["optimization","data"]
+aliases: ["prefix importance ratio","conditional expectation"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-cumulratio","reason":"Tokenごとの方策更新を読む"},{"id":"technology:unitb-train-importance-ess","reason":"重要度比の偏りとばらつき"}]
+sources: [{"title":"Rethinking Importance Sampling in LLM Policy Optimization","url":"https://arxiv.org/pdf/2605.07331","locator":"接頭辞レベルの重要度比と分散"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 後続Tokenの比が大きくても、接頭辞だけを採点するときに必要か
+
+すでに接頭辞Aを観測した確率比が2だったとします。Aからの続きはXとYだけ。ログ方策でそれぞれ0.5、目標方策で0.8と0.2なら、続きの比は1.6と0.4です。
+
+<Matrix corner="Aの続き" rows={["X","Y","ログ方策での条件付き平均"]} columns={["続きの比","全文の比"]} cells={[["1.6","3.2"],["0.4","0.8"],["0.5×1.6+0.5×0.4=1","0.5×3.2+0.5×0.8=2"]]} emphasis={[[],[],[1]]} caption="全文の比をログの後続分布で平均すると、ここまでの比2を回復する。観測された一つの全文の比が必ず2という意味ではない。" />
+
+採点する関数がAだけで決まる場合、全文の比の代わりに条件付き平均2を使って、続きの選び方由来の変動を除けます。一方、Xなら報酬1、Yなら0をその場で観測して掛ける場合、全文比×報酬の条件付き期待は .5×3.2=1.6。接頭辞比×生の報酬なら2×.5=1で一致しません。後続の期待報酬をどちらの方策で扱うかもそろえる必要があります。
+
+どちらの式も、目標分布に正の質量がある続きはログ側にも正の質量があるという支持条件を使います。ログがTop-kなどでYを絶対に出さない場合、0で割る問題を数値クリップだけで解決したことにはなりません。

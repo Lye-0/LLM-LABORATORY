@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-checker-set-differences"
+kind: "technology"
+title: "次Token検査の誤りを、許しすぎと落としすぎに分けて数える"
+description: "小さい文法なら全列を列挙できる利点を使い、不足候補と余分な候補を別々に検査する。"
+domains: ["systems","inference","tokenization"]
+aliases: ["soundness completeness","allowed token oracle"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-verifiedgrammar","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Machine-Checked Grammar-Constrained Decoding","url":"https://arxiv.org/pdf/2611.38514","locator":"soundness・completeness・assumptions"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+ある接頭辞で正しい次IDの集合が{2,4,8}、実装の集合が{2,8,9}だとします。集合サイズが同じなので件数だけ比較するとテストは通ります。
+
+<EvaluationMarks axes={["含まれるID","何を意味する？"]} rows={[{"label":"両方","cells":["2,8","正当に許可"]},{"label":"実装だけ","cells":[{"text":"9","focus":true},"余分を許し健全性を損なう"]},{"label":"正解だけ","cells":[{"text":"4","focus":true},"有効な枝を落とし完全性を損なう"]}]} caption="集合テストでは対称差{4,9}を報告し、どちらからの差かも残す。" />
+
+テスト用の正解は、例えば短い語彙・有限の文法で全有効列を列挙し、接頭辞に一致するものから次のIDを抜いて作れます。有限の長さまでの列挙には限界があります。機械検証による保証は、そのテストが何件成功したかではなく定理の前提と実装の対応に基づきます。

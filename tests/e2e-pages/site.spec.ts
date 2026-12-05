@@ -5,7 +5,7 @@ test('project URLでページ・メニュー・コードを表示できる', asy
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('LLM');
-  await page.locator('.top-nav a').filter({ hasText: '学ぶ' }).click();
+  await page.locator('.top-nav a[href$="/learn/"]').click();
   await expect(page).toHaveURL(new RegExp(`${base}/learn/$`));
   await page.locator('main a[href$="/learn/tensor/"]').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tensor');

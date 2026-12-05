@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-two-scale-score-budget"
+kind: "technology"
+title: "パッチ幅を広くすると局所・大域のAttentionはどう入れ替わるか"
+description: "同じByte数を二段のAttentionで扱い、短くなった大域列と長くなった局所窓の両方を数える。"
+domains: ["tokenization"]
+aliases: ["patch size tradeoff","hierarchical attention cost"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MEGABYTE: Predicting Million-byte Sequences with Multiscale Transformers","url":"https://arxiv.org/pdf/2305.07185","locator":"§2.2、patch size・global/local self-attentionの費用"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 長さ64で、パッチ幅を2倍にすればいつも得か
+
+各パッチ内に一層の局所Attention、パッチ間に一層の大域Attentionがあり、幅はいずれも同じと仮定します。元長N＝64、パッチ幅P、個数M＝64/P。全スコア位置対の概算はM²＋MP²です。
+
+<EvaluationMarks axes={["パッチ数M","大域M²","局所MP²","合計"]} rows={[{"label":"幅2","cells":["32","1024","128","1,152"]},{"label":"幅4","cells":["16","256","256",{"text":"512","focus":true}]},{"label":"幅8","cells":["8","64","512","576"]},{"label":"幅16","cells":["4","16","1024","1,040"]}]} caption="密行列として点数を数えた教育例。幅4を超えても大域は軽くなるが、局所の増加が相殺する。" />
+
+固定NのもとでM²＝N²/P²は幅が大きいほど減り、MP²＝NPは増えます。モデル全体の最適幅は、この二項に掛かる層数・次元・メモリ・因果Maskやカーネルの形で動きます。この表だけで全実装に幅4を推奨することはできません。
+
+生成ではブロック完成時に更新する大域状態と、Byteごとの局所計算の回数が違います。訓練時のスコア総数、初回入力の時間、1 Byte生成にかかる時間を分けて測定します。

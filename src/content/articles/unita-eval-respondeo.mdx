@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-respondeo"
+kind: "paper"
+title: "RespondeoQAでラテン語の知識と語形を使う力を分ける"
+description: "質問言語、求める回答言語、技能か知識かの三つの条件から評価を読む。"
+domains: ["evaluation","data"]
+aliases: ["respondeo","RespondeoQA: A Benchmark for Bilingual Latin-English Question Answering"]
+year: 2026
+originalTitle: "RespondeoQA: A Benchmark for Bilingual Latin-English Question Answering"
+authors: "Marisa Hudspeth, Patrick J. Burns, Brendan O’Connor"
+version: "Proceedings of the Fifteenth Language Resources and Evaluation Conference 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.lrec-1.80/"}
+identifiers: ["doi:10.63317/58p5htfv3nad", "acl:2026.lrec-1.80", "arxiv:2604.20738"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"RespondeoQA: A Benchmark for Bilingual Latin-English Question Answering","url":"https://aclanthology.org/2026.lrec-1.80.pdf","locator":"§3–5、Tables 1–2、技能と知識、課題別の3モデル評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-mlqa","reason":"質問と根拠の言語を変えた評価と見比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 意味を知っていても、要求された語形を書けるか？
+
+英語で「Latin for girl?」と聞かれて辞書形puellaを言えることと、「女の子たちが」を主格複数で表すpuellaeを出せることは違います。RespondeoQAはラテン語と英語を行き来する教材・試験から問いを集め、文化や事実の知識と、実際に語形や文を処理する技能に分けて検査します。下は仕組みを示す独自の語例です。
+
+<EvaluationMarks axes={["変えない部分","変える条件","求める答え"]} rows={[{"label":"単数主格","cells":["人を表す語の意味","一人が主語","puella"]},{"label":"複数主格","cells":["同じ語の意味",{"text":"複数が主語","focus":true},{"text":"puellae","focus":true}]},{"label":"英語に戻す","cells":["同じ語と条件","英語で答える","girls"]}]} caption="同じ語の知識があっても、数・格・回答言語を見落とすと不正解になる。" />
+
+## どうして単純な訳文の照合だけでは足りない？
+
+制約付き翻訳では文意が合っていても指定された形を使わない回答があり、逆に語尾が正しくても文意を取り違えることがあります。知識問題が多い集合なら、記憶でそこを解けるモデルが総合点を引き上げられます。課題の種類と質問・回答の言語を保って集計すると、どこに差があるかを追えます。
+
+著者は19世紀以降の教材、試験やクイズなどから約7,800組を抽出し、整形と人による確認を行いました。LLaMA 3、QwQ、o3-miniの比較で3者とも技能中心の問いに弱く、推論向けモデルの利得も韻律・修辞などの課題によって異なりました。採点できる資料には時代・教育機関・表記の偏りがあり、この結果をラテン語文化全般についての一列の順位にはできません。

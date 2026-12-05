@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-train-precal"
+kind: "paper"
+title: "BERTの自信は、学習した分野を離れても信頼できるか"
+description: "同じ分類器を分野内・分野外で測り、正解率と信頼度のずれが一緒に変わるとは限らないことを読む。"
+domains: ["evaluation","trust"]
+aliases: ["precal","Calibration of Pre-trained Transformers"]
+year: 2020
+originalTitle: "Calibration of Pre-trained Transformers"
+authors: "Shrey Desai, Greg Durrett"
+version: "arXiv v3を参照。EMNLP 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2003.07892"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.21/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:eval-calibration","reason":"温度で予測順位を保ったまま確信度を調整する原理"}]
+sources: [{"title":"Calibration of Pre-trained Transformers","url":"https://arxiv.org/pdf/2003.07892v3","locator":"§3–5、Table 2、温度スケーリング・ラベル平滑化"},{"title":"EMNLP 2020 掲載記録","url":"https://aclanthology.org/2020.emnlp-main.21/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 似た質問で90%正しいと分かっていても、違う種類の質問ではどうか
+
+分類器の最大確率が0.9の例を100個集め、実際に約90個が当たるなら、その集団での自信と頻度は釣り合っています。分類器そのものを凍結しても、入力の分野が変わればこの関係は崩れ得ます。著者は自然言語推論・言い換え・常識推論で、事前学習Transformerと従来の課題別モデルを分野内外に分けて比較しました。
+
+<Matrix corner="教育用の100例" rows={["分野内","分野外"]} columns={["全例の最大確率","正解例","この1ビンの誤差"]} cells={[["0.90","89","|.90−.89|=.01"],["0.90","65","|.90−.65|=.25"]]} emphasis={[[2],[2]]} caption="全例を同じ信頼度にそろえた仮定。複数ビンなら各ビンを例数で重み付けしてECEを求める。" />
+
+## 訓練後の温度と、訓練中のラベルを変える方法
+
+分野内の開発例で温度を学べば、全語のlogitsを正の同じ温度で割るため、選ばれるクラスの順位は変わりません。しかし新しい分野の誤り方が違うと、一つの温度の調整で両方の自信が合うとは限りません。教師ラベルを平滑化する比較では、訓練段階から正解クラスへの極端な集中を弱めるため、学んだ表現や正解率自体が変わる可能性があります。
+
+Table 2は5回の微調整の平均です。BERTのSNLIでは精度90.04、ECE 2.54、対応する分野外MNLIでは73.52、7.03。RoBERTaのSWAGでは82.45、1.76、分野外HellaSWAGでは41.68、11.93でした。いずれも表の百分率スケールです。広い平均の改善を見ても、特定クラスや入力長に限った校正まで保証できず、ビンの例数が少ないほど推定が揺れます。

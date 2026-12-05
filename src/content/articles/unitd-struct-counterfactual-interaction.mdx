@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-counterfactual-interaction
+kind: technology
+title: 二つの介入の効果を足せるか、四つの実行で調べる
+description: 入力と媒介変数を別々に変えて、個別効果の和からのずれを計算する。
+domains: [interpretability, representations]
+aliases: ["counterfactual-interaction"]
+status: published
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-mediation-language-bias","reason":"原典で介入の設計と評価指標を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2004.12265","locator":"因果介入と解釈手法の検証"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+入力が元/変更、途中の媒介変数も元/変更の2×2で同じ出力スコアを測る。左上1、右上2、左下3、右下8なら、両方を変えた差は7。個々の変化1と2の和は3で、残り4がこの差の尺度での相互作用に当たる。
+
+<Formula tex={String.raw`I=y_{11}-y_{10}-y_{01}+y_{00}=8-3-2+1=4`} />
+
+先に入力を変えれば媒介の差は8−3=5、元の入力上では2−1=1。どちらも正しいが比較する入力条件が違う。確率・確率比・対数確率比を替えると加法性自体も変わるため、対照と出力の尺度を指定する。自然な文章から得た値と組み換えた媒介値の組が、学習中に現れたかという問題も残る。

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-hans"
+kind: "paper"
+title: "HANSで「単語が全部あるから含意」という近道を崩す"
+description: "同じ語彙・語の並び・構文成分があっても、発話者がその内容を断言したかを判定する。"
+domains: ["evaluation","data"]
+aliases: ["hans","Right for the Wrong Reasons: Diagnosing Syntactic Heuristics in Natural Language Inference"]
+year: 2019
+originalTitle: "Right for the Wrong Reasons: Diagnosing Syntactic Heuristics in Natural Language Inference"
+authors: "R. Thomas McCoy, Ellie Pavlick, Tal Linzen"
+version: "Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P19-1334/"}
+identifiers: ["doi:10.18653/v1/P19-1334","acl:P19-1334"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Right for the Wrong Reasons: Diagnosing Syntactic Heuristics in Natural Language Inference","url":"https://aclanthology.org/P19-1334.pdf","locator":"§2–5、Table 1–2、lexical overlap/subsequence/constituentの30テンプレート"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-mnli","reason":"元のNLI訓練課題との違いを比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ名前と動詞でも、誰が誰を追ったかは変えられる
+
+「ミナがソラを追った」から「ソラがミナを追った」は必ずしも言えません。両方が互いを追った可能性もあるので、単純な矛盾ではなく、**含意しない**と判定します。HANSは、語の重なりに頼るモデルが三種類の近道へどう反応するかを、統制した英語例で測りました。
+
+<EvaluationMarks axes={["前提にある手掛かり","それでも含意が壊れる教育例"]} rows={[{"label":"語彙重複","cells":["同じ人名と動詞",{"text":"主語と目的語を交換","focus":true}]},{"label":"連続する部分列","cells":["語がそのまま並ぶ","「選手が帰ったか尋ねた」に帰ったという並び"]},{"label":"構文成分","cells":["埋め込まれた命題","「選手が帰ったと仮定した」から帰ったと断言できない"]}]} caption="日本語例は原典の英語テンプレートを訳した設問ではなく、三つの手掛かりの直感を示す。" />
+
+一つの反例で「重なりを常に含意とする規則」が誤っていることは示せます。ただしすべての重複例を非含意とする逆の近道も作れます。そこで原典は同じ種類の手掛かりが正答を導く例と誤答を導く例の両方を設計しました。
+
+1テンプレート1,000件、各近道10,000件、計30,000件を使い、MultiNLIで学習したモデルがHANSの非含意例で大きく失敗する条件を観察しました。HANSでは矛盾と中立をまとめた「非含意」があるので、元の三択タスクの偶然水準と成績を直接比べないようにします。

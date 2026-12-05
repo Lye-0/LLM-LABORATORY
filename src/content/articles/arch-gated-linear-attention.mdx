@@ -1,0 +1,37 @@
+---
+uid: "paper:arch-gated-linear-attention"
+kind: "paper"
+title: "Gated Linear Attention――記憶の成分ごとに残す量を決める"
+description: "線形Attentionの記憶に入力依存の忘却を加え、長い系列を処理する。"
+domains: ["attention","architectures"]
+aliases: ["gated linear attention"]
+year: 2023
+originalTitle: "Gated Linear Attention Transformers with Hardware-Efficient Training"
+authors: "Songlin Yang, Bailin Wang, Yikang Shen, Rameswar Panda, Yoon Kim"
+version: "arXiv v6（初出年で分類）"
+identifiers: ["arxiv:2312.06635"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:linear"]
+related: [{"id":"paper:arch-linear-transformer","reason":"忘却ゲートを加える前の状態式を確認する"}]
+sources: [{"title":"Gated Linear Attention Transformers with Hardware-Efficient Training","url":"https://arxiv.org/pdf/2312.06635v6","locator":"§2–5、GLA・チャンク計算・言語モデル評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 記憶を足し続けると古い話題も混ざる
+線形AttentionはKeyとValueの外積を足して記憶を作る。GLAは現在のTokenからゲートを予測し、古い状態の各成分を残す量を調節する。次のTokenごとに全履歴へアクセスする代わりに、各層・Headの固定サイズの行列を読み書きする。
+
+## 同じ時刻に異なる速さで忘れる
+Key次元2、Value次元1の状態を考える。説明用にゲートを縦ベクトルで表す。今回は第1成分を90%、第2成分を10%残す。
+<Formula tex={String.raw`S_t=\begin{pmatrix}0.9\\0.1\end{pmatrix}\odot\begin{pmatrix}2\\4\end{pmatrix}+\begin{pmatrix}0\\1\end{pmatrix}3=\begin{pmatrix}1.8\\3.4\end{pmatrix}`} />
+Queryが横ベクトル(1, 0)なら出力は1.8、(0, 1)なら3.4。同じ状態でも、書込みと読出しは別々に決まる。著者はチャンク内・チャンク間に計算を分け、減衰の積による精度問題とGPUのメモリ転送を考慮したカーネルを設計した。
+
+## 書き込む情報と消す情報は、どの軸で分かれる？
+
+状態Sを「Key側の特徴数×Value側の成分数」の表と思ってください。ある時刻のKeyが1行目だけを選び、Valueが(3,5)なら、その外積は1行目へ(3,5)を書き、2行目に0を書きます。一方、忘却ゲートが行ごとに(0.9,0.1)なら、この時刻に新しく書く前に、元からあった2行目を強く減衰させます。過去から引き継ぐ量と今の書き込み量が別々に定まります。
+
+現在のQueryが2行目だけを選べば、行に残ったValue成分を出力します。Tokenごとの履歴を一覧できる標準Attentionとは違い、二つのKeyが同じ行へ書き込むと古い情報と新しい情報が混ざります。だからゲートの動的な制御は有用であり、状態の幅が有限である制約も残ります。学習用のチャンク計算は同じ再帰を小行列にまとめ、次Token生成では前の状態から一歩だけ進めます。
+
+## 実際に評価した範囲
+著者は340Mモデルを15B Token、1.3Bモデルを100B Tokenで学習し、言語モデリングや長さ外挿を調べた。学習長を超える系列でのPerplexityは集団としての次Token予測を測る。個々の遠方の文字列を正確に検索できるかは別に確かめる必要がある。

@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-edit-locality
+kind: paper
+title: モデル編集の局所性を「元の正解がまだ出るか」だけで測ってよいか
+description: 同じ上位語を保ちながら分布が変わる例で、正解率、Top-kの重なり、KLの違いを読む。
+domains: [evaluation, interpretability]
+aliases: ["edit-locality"]
+year: 2026
+originalTitle: "Are We Evaluating the Edit Locality of LLM Model Editing Properly?"
+authors: "Wei Liu, Haomei Xu, Hongkai Liu, Zhiying Deng, Ruixuan Li, Heng Huang, Yee Whye Teh, Wee Sun Lee"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2601.17343v1"}
+identifiers: ['arxiv:2601.17343']
+status: published
+experiment: not-run
+prerequisites: ['lesson:model-editing', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-norm-anchor","reason":"内部表現の観測、編集操作、その最終評価を比較する"}]
+sources: [{"title":"Are We Evaluating the Edit Locality of LLM Model Editing Properly?","url":"https://arxiv.org/pdf/2601.17343v1","locator":"§3.4–4、式10–11、specificity regularizerの感度比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 無関係な質問の答えが同じなら、影響はゼロ？
+
+モデル編集の目的は、訂正したい知識を変えつつ他の振る舞いを保つことです。しかし文章生成では同じ問いに複数の答えがあり得ます。正解語が1位かどうかだけを検査すると、1位が偶然保たれていても他の順位や確信度が大きく動いた変化を見逃します。著者は、評価用正解の指定や質問と無関係な流暢さが既存の局所性指標に与える影響を分析しました。
+
+| 教育例 | 語A | 語B | 語C | 語D |
+|---|---:|---:|---:|---:|
+| 編集前 | .50 | .30 | .19 | .01 |
+| 編集後 | .45 | .06 | .39 | .10 |
+
+Top-1は両方A。Top-2はABとACで、論文の共通個数/kは1/2。全語に対するKLを求めれば、BやDの確率の変化も値に反映されます。上位集合だけを見れば、その集合内での確率の入れ替わりまでは分かりません。
+
+<Formula tex={String.raw`L_{\rm top-k}=|S_k^{\rm before}\cap S_k^{\rm after}|/k,\qquad D_{\rm KL}(p_{\rm before}\Vert p_{\rm after})=\sum_v p_v\log(p_v/q_v)`} />
+
+原論文は非対象質問の最終位置のlogitsから得た分布を比較し、外部の単一正解に依存せずに挙動の変化を測る枠組みを検討しました。固定された同じ入力から測ることで、途中で生成語そのものがずれてしまう問題を避けられます。その代わり、この一行の分布だけで長い回答の全変化を捉えられるわけではありません。
+
+著者は局所性正則化の強さを動かしたときに、従来指標が変化を十分に拾わない場合を実験で示しました。Top-kはkを変えてどの範囲の候補を守るかを選べるものの、正解知識が劣化したかを直接判定する指標ではありません。「前と同じか」「前が正しかったか」「編集対象では望んだ答えが出たか」は別に測ります。

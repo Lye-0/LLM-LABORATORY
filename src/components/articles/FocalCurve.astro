@@ -1,0 +1,11 @@
+---
+const X=(p:number)=>42+245*p;
+const Y=(loss:number)=>152-38*loss;
+const line=(gamma:number)=>Array.from({length:98},(_,i)=>{const p=(i+2)/100;return X(p)+','+Y(-((1-p)**gamma)*Math.log(p))}).join(' ');
+---
+<figure><svg viewBox="0 0 310 184" role="img" aria-label="横軸は正解の確率、縦軸は損失。γゼロのCEとγが2のFocal Lossは、確率が高いほど差が目立つ。">
+<path d="M42 3V152H288" fill="none" stroke="var(--muted)"/>{[0,1,2,3].map(n=><g><text x="26" y={Y(n)+4}>{n}</text><path d={'M42 '+Y(n)+'H284'} stroke="var(--line)"/></g>)}
+<polyline points={line(0)} fill="none" stroke="var(--text)" stroke-width="2.5" stroke-dasharray="6 3"/><polyline points={line(2)} fill="none" stroke="var(--accent)" stroke-width="3"/>
+{[0,.5,1].map(p=><text x={X(p)} y="166" text-anchor="middle">{p}</text>)}<text x="189" y="181">正解クラスの確率</text></svg>
+<figcaption>破線はCross Entropy、実線はγ=2。正解確率0.9での損失はそれぞれ約0.105と0.00105、0.1では約2.303と1.865。</figcaption></figure>
+<style>figure{border:1px solid var(--line);padding:.8rem;margin:1rem 0}svg{display:block;width:min(100%,32rem);height:auto}text{fill:var(--text);font:10px system-ui}figcaption{color:var(--muted)}</style>

@@ -1,0 +1,42 @@
+---
+uid: "paper:unita-train-kfac"
+kind: "paper"
+title: "K-FACで、層の曲率を二つの小さな行列に分ける"
+description: "Linearの勾配が入力と誤差信号の外積になることから、自然勾配の近似を組み立てる。"
+domains: ["optimization"]
+aliases: ["kfac","Optimizing Neural Networks with Kronecker-factored Approximate Curvature"]
+year: 2015
+originalTitle: "Optimizing Neural Networks with Kronecker-factored Approximate Curvature"
+authors: "James Martens, Roger Grosse"
+version: "arXiv v7を参照。ICML 2015掲載。初回投稿年で分類"
+identifiers: ["arxiv:1503.05671"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v37/martens15.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-fishmask","reason":"Fisherの対角を使って座標を選ぶ方法と比べる"}]
+sources: [{"title":"Optimizing Neural Networks with Kronecker-factored Approximate Curvature","url":"https://arxiv.org/pdf/1503.05671v7","locator":"§2–6、Figures 2–3、§13の実験"},{"title":"ICML 2015 掲載記録","url":"https://proceedings.mlr.press/v37/martens15.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## Lossの傾きが同じでも、予測分布は同じだけ変わる？
+
+自然勾配は、パラメータを数値的にどれだけ動かしたかに加え、モデルの予測分布がどれだけ変わるかを考えます。その局所的な尺度がFisher行列です。パラメータの全組で組み立て、逆行列まで保存するのは高価です。K-FACは層の計算構造を使い、小さい二つの要因でこの行列のブロックを近似します。
+
+## Linear一層からどんな要因が現れる？
+
+1例の入力がa=(1,2)、出力側から戻った対数尤度の勾配がδ=(3,−1)なら、重み勾配は外積δaᵀです。
+
+<Matrix corner="出力成分" columns={["入力1（1）","入力2（2）"]} rows={["δ₁=3","δ₂=−1"]} cells={[["3","6"],["−1","−2"]]} emphasis={[[0,1],[]]} caption="同じ出力成分でも、入力が2倍なら重みへの勾配も2倍。入力の相関と、誤差信号の相関を層ごとに集める理由がわかる。" />
+
+二つの重みの勾配を掛けると、入力成分ペアの積とδ成分ペアの積が現れます。平均した積を、それぞれを平均したものの積で近似します。たとえば一例で期待値の分解がいつも正しいと結論することはできません。Fisherの期待値ではラベルをモデルの予測分布で平均する点にも注意します。
+
+<Formula tex={String.raw`A=\mathbb E[aa^\top],\qquad B=\mathbb E[\delta\delta^\top]`} />
+
+層を独立ブロックと見る簡単な場合、重み勾配を左からB⁻¹、右からA⁻¹で整えます。入力幅n、出力幅mなら、[mn,mn]の代わりに[n,n]と[m,m]です。原論文は隣接層間も扱うブロック三重対角の逆近似、数値安定性を確保するdamping、更新の評価も検討しています。
+
+## 近似の形そのものをどう確かめた？
+
+Figure 2では16×16に縮小したMNIST、tanhの多層ネットの中央4層について、計算したFisher、近似、その差分を並べました。図のネットワークがbatch形式の7回のK-FAC反復後に誤り率5%だったのは、可視化した時点を示す条件です。巨大なTransformerすべてで層間相関を省けるという実験ではありません。

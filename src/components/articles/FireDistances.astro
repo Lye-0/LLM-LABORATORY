@@ -1,0 +1,11 @@
+---
+const rows=[4,8,16];
+const distances=[0,1,2,4];
+const norm=(i:number,d:number)=>Math.log1p(d)/Math.log1p(Math.max(i,4));
+---
+<figure><div class="grid">{rows.map(i=><section>
+  <strong>Query位置 {i}</strong>
+  <div class="scale">{distances.map((d,j)=><b style={{left: (norm(i,d)*100)+'%',top:(j%2)*1.15+'rem'}}>{d}</b>)}</div>
+  <div class="axis"><small>u＝0</small><small>1</small></div>
+</section>)}</div><figcaption>各数字は過去までの距離。横位置は距離を対数変換し、そのQueryでの分母で割った値。閾値L＝4、係数c＝1の教育例です。距離4はQuery位置4で1、位置16で約0.568になります。</figcaption></figure>
+<style>.grid{display:grid;gap:.6rem}.scale{position:relative;height:2.5rem;border-bottom:2px solid var(--muted);margin-inline:.6rem}.scale b{position:absolute;transform:translateX(-50%);font:600 .8rem var(--mono);color:var(--accent);border-bottom:2px solid var(--accent)}.axis{display:flex;justify-content:space-between;color:var(--muted);margin-inline:.3rem}</style>

@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-router-bias-margin
+kind: technology
+title: 選択バイアスが何点動くと、Expertの順位が入れ替わる？
+description: top-1の境界までの余裕を、二つの実数スコアの差で求める。
+domains: [moe, mlp, systems]
+aliases: ["routing margin","expert bias threshold"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-bias-balancing","reason":"負荷の観測で順位を調整する研究へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2408.15664","locator":"loss-free bias routing"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 小さいバイアスの効果が、Tokenごとに違うのはなぜ？
+
+Expert AとBの元スコアを.72,.66とします。Aのリードは.06です。二つのバイアスの差bB−bAが.06を越えるとBが選ばれます。
+
+<Formula tex={String.raw`s_B+b_B>s_A+b_A\quad\Longleftrightarrow\quad b_B-b_A>s_A-s_B`} />
+
+bA=−.02,bB=.03なら差.05でA、bA=−.04,bB=.03なら差.07でB。同じ補正でも別のTokenで元のリードが.25なら結果は動きません。ちょうど等しい場合はtie-breakの実装を確認します。両方へ同じ定数を加えても順位は保存されます。
+
+負荷制御では何個のTokenが境界の近くにいたかで次回の人数が変わります。バイアスを倍にしても人数差が倍になるとは限りません。k個選ぶ実装では、最も近い境界はしばしばk位とk＋1位です。採用集合の変更と、採用後の出力係数の変更は分けて観察します。

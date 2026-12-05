@@ -1,0 +1,42 @@
+---
+uid: paper:fire-relative-bias
+kind: paper
+title: FIREは学習時に見た範囲で、遠い位置のAttentionバイアスをどう計算するか
+description: 同じ4位置の距離をQueryごとに正規化して比較し、バイアスを出す小さな関数がどの値を受け取るかを追う。
+domains: [position, attention]
+aliases: [FIRE, functional interpolation, relative position bias]
+year: 2023
+originalTitle: 'Functional Interpolation for Relative Positions Improves Long Context Transformers'
+authors: 'Shanda Li, Chong You, Guru Guruganesh, Joshua Ainslie, Santiago Ontanon, Manzil Zaheer, Sumit Sanghai, Yiming Yang, Sanjiv Kumar, Srinadh Bhojanapalli'
+version: 'ICLR 2024掲載版。arXiv初投稿は2023年10月。'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://proceedings.iclr.cc/paper_files/paper/2024/file/2f55a8b7b1c2c6312eb86557bb9a2bd5-Paper-Conference.pdf'}
+identifiers: ['arxiv:2310.04418']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention', 'lesson:position']
+related: [{id: 'paper:alibi', reason: '距離に傾きを掛けるバイアスと比較する'}]
+sources: [{title: 'FIRE 掲載版', url: 'https://proceedings.iclr.cc/paper_files/paper/2024/file/2f55a8b7b1c2c6312eb86557bb9a2bd5-Paper-Conference.pdf', locator: '§3–4、Fig. 1、Table 1、SCROLLSのモデルサイズ別比較'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import FireDistances from '../../components/articles/FireDistances.astro';
+
+## 訓練時の最大距離より外にある表をどう引く？
+
+各距離に別々のバイアスを持たせると、学習した長さを超える距離に対応するエントリがありません。距離を一つの固定式で点数にすれば外には出せますが、その形は式の選び方に縛られます。FIREは距離を正規化して、共有の小さなニューラルネットでAttentionの**加算バイアス**を作ります。内容から作ったQとKの照合はそのまま必要です。
+
+## なぜQueryの位置で割る？
+
+因果Attentionでは、Query i からKey j までの過去向き距離は i−j。最大でもi程度です。そこで距離を対数関数ψに通し、それを現在使える長さに応じて正規化します。短い範囲で分母が毎回変わり過ぎないよう下限Lを入れます。
+
+<Formula tex={String.raw`u_{ij}=\frac{\psi(i-j)}{\psi(\max(i,L))},\qquad\psi(d)=\log(1+cd),\qquad s_{ij}=q_i^\top k_j/\sqrt{d_k}+f_\theta(u_{ij})`} />
+
+<FireDistances />
+
+距離4の入力は位置8では ln 5 / ln 9 ≈ 0.732。分母を増やしても距離0は0のままです。対数を使うと、距離0→1は分子がln 2増え、3→4ではln(5/4)だけ増えるので、近くの距離に細かい分解能を割り当てられます。横軸のuがそのまま負のペナルティになるわけではありません。学習した関数が各Headに対応するバイアスを出し、負にも正にもできることが柔軟性の源です。
+
+## 回転や長文の計算量も変わる？
+
+FIREが変えるのは、Softmaxの直前に足す項です。QとKの2成分を位置ごとに回すRoPEとは演算の場所が異なり、密なAttentionで計算する位置対の数も減りません。正規化で関数入力を見慣れた区間に保っても、長い文書で同じ注意パターンが役立つかは別の問題です。
+
+著者は長文の言語モデル評価のほか、SCROLLSの異なる課題で比較しました。Table 1のbaseではQasperのF1がFIRE 16.24、T5式の相対バイアス12.80。一方QMSumのROUGE系指標では14.58と16.12です。全課題平均だけを読まず、QA・要約それぞれの指標と入力の長さを確認すると、どの設定で利点が見られたかが分かります。

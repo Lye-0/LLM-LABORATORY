@@ -1,0 +1,28 @@
+---
+interface Props { selective?: boolean }
+const { selective = false } = Astro.props;
+const inputs = selective ? [4, 9, 2] : [4, 2, 0];
+const tracks = selective
+  ? [{ title: '固定係数', retain: [0.5, 0.5, 0.5], write: [1, 1, 1] },
+     { title: '中央の入力を飛ばす', retain: [0.5, 1, 0.5], write: [1, 0, 1] }]
+  : [{ title: '固定係数', retain: [0.5, 0.5, 0.5], write: [1, 1, 1] }];
+const colors = ['var(--accent)', 'var(--amber)', 'var(--text)'];
+---
+<figure>
+  {tracks.map(({ title, retain, write }) => {
+    let contributions: number[] = [];
+    return <section><strong>{title}</strong>
+      {inputs.map((input,t) => {
+        contributions = [...contributions.map(value => value * retain[t]), input * write[t]];
+        const sum = contributions.reduce((a,b) => a+b,0);
+        return <div class="step"><span>{t+1}番目</span><div class="track" aria-hidden="true">
+          {contributions.map((value,i) => <i style={{ width: (100*value/(selective ? 11 : 4))+'%', background: colors[i] }}/>)}
+        </div><span>{contributions.join(' ＋ ')} ＝ {sum}</span></div>
+      })}
+    </section>
+  })}
+  <figcaption>帯の各区間は、入力された順に各Tokenが現在の状態に残した量。帯の長さが状態の値で、右の式は同じ順に寄与を足しています。初期状態は0、読み出し倍率は1です。</figcaption>
+</figure>
+<style>
+section{margin-block:.8rem}.step{display:grid;grid-template-columns:3.4rem minmax(2rem,1fr) minmax(7.6rem,auto);align-items:center;gap:.35rem;margin:.45rem 0;font-variant-numeric:tabular-nums}.track{display:flex;height:.9rem;border-bottom:1px solid var(--muted)}.track i{display:block;box-shadow:inset -1px 0 var(--bg)}.step span{font-size:.83rem}
+</style>

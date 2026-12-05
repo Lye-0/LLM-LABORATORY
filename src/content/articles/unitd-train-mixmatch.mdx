@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-mixmatch"
+kind: "paper"
+title: "MixMatchは未ラベル例にどんな分布を作り、誰と混ぜるか"
+description: "二つの変換画像の予測を平均・先鋭化してから、正解ラベルを持つ例との混合を計算する。"
+domains: ["optimization","data"]
+aliases: ["mixmatch","MixMatch: A Holistic Approach to Semi-Supervised Learning"]
+year: 2019
+originalTitle: "MixMatch: A Holistic Approach to Semi-Supervised Learning"
+authors: "David Berthelot, Nicholas Carlini, Ian Goodfellow, Nicolas Papernot, Avital Oliver, Colin Raffel"
+version: "arXiv v2を参照。NeurIPS 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1905.02249"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2019/hash/1cd138d0499a68f4bb72bee04bbec2d7-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:train-mixup","reason":"入力とラベルの線形混合の基礎"}]
+sources: [{"title":"MixMatch: A Holistic Approach to Semi-Supervised Learning","url":"https://arxiv.org/pdf/1905.02249v2","locator":"§3–4、Label Guessing、Sharpening、MixUp、Tables 1–2"},{"title":"NeurIPS 2019 掲載記録","url":"https://proceedings.neurips.cc/paper/2019/hash/1cd138d0499a68f4bb72bee04bbec2d7-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## ラベルがないのにMixUpで混ぜる相手の正解をどう作るか
+
+MixUpは二つの入力と二つの正解を同じ比率で混ぜます。未ラベル画像に適用するため、MixMatchはまず同じ画像を異なる変換で複数回予測し、クラス確率の平均からソフトな疑似ラベルを作ります。これをラベル付きデータとひとつの候補集合にして、入力と対応する目標を混ぜます。
+
+<Matrix corner="二つのクラス" rows={["未ラベル・拡張1","未ラベル・拡張2","二つの平均","温度0.5で先鋭化","正解Bの別画像を25%混合"]} columns={["Aの目標","Bの目標"]} cells={[["0.8","0.2"],["0.6","0.4"],["0.7","0.3"],["0.49/0.58≈0.845","0.09/0.58≈0.155"],["0.75×0.845≈0.634","0.75×0.155+0.25≈0.366"]]} emphasis={[[],[],[],[],[0,1]]} caption="教育例。予測ごとに先にargmaxすると両方Aとなり、二番手Bへの支持が消える。" />
+
+<Formula tex={String.raw`q_i=\frac{\bar p_i^{1/T}}{\sum_j\bar p_j^{1/T}}`} />
+
+低い温度は多数の拡張で一貫する選択を強くしますが、誤った疑似ラベルにも自信を加えます。正解のある入力の混合目標には交差エントロピー、未ラベル側の混合目標には予測分布の二乗誤差を使い、両方を計算します。複数の操作の順番は固定する必要があり、先鋭化してから複数拡張を平均しても、一般に同じ結果にはなりません。
+
+原論文Table 1の26Mパラメータのモデルでは、CIFAR-10で4,000ラベルの誤り率4.95%、CIFAR-100で10,000ラベルの25.88%を報告しました。表の二つはラベル数・クラス数・問題が異なり、手法のデータ効率の倍率として直接割ることはできません。画像の線形混合をそのまま離散なToken IDの算術平均に置き換えられるわけでもありません。

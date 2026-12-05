@@ -1,0 +1,39 @@
+---
+uid: technology:activation-second-moment
+kind: technology
+title: 活性の分散が小さくなったとき、信号も同じ割合で弱くなったか
+description: 一つのTensorをReLUの前後で測り、平均、分散、二乗平均が示すものを読み分ける。
+domains: [foundations, mlp, optimization]
+aliases: [second moment, RMS, variance, 二乗平均, 活性統計]
+prerequisites: ['lesson:tensor']
+related: [{id: 'paper:rectifier-initialization', reason: 'ReLUの初期化で二乗平均を追う理由へ'}, {id: 'recipe:hook', reason: '実モデルで測定したい層の出力を取得する'}, {id: 'atlas:signal-scale', reason: '初期化と正規化で尺度を調整する位置を比較する'}]
+status: published
+sources: [{title: 'Delving Deep into Rectifiers', url: 'https://arxiv.org/pdf/1502.01852', locator: '§2.2、前向き伝播で二乗平均を使う導出'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 0からの距離か、平均からの距離か
+
+活性の値を二乗して平均した量は、0からどれだけ離れているかを示します。分散は、まずその集団の平均を引きます。絶対値が大きい値が全部同じなら、二乗平均は大きくても分散は0です。
+
+<EvaluationMarks axes={['入力','ReLU後','出力の平均1からの差']} rows={[{label:'位置①',cells:['−2','0','−1']},{label:'位置②',cells:['2','2','1']}]} caption="右列だけを二乗して平均すると分散1。中央列を二乗して平均すると二乗平均2です。" />
+
+<Formula tex={String.raw`\mathbb E[x^2]=\operatorname{Var}(x)+(\mathbb E[x])^2`} />
+
+## 同じTensorをPyTorchで測る
+
+```python
+import torch
+
+x = torch.tensor([-2.0, 2.0])
+for values in (x, x.relu()):
+    mean = values.mean()
+    variance = values.var(correction=0)
+    second_moment = values.square().mean()
+    print(mean.item(), variance.item(), second_moment.item())
+```
+
+出力は順に (0, 4, 4)、(1, 1, 2)。この2要素全体の分散を知りたいので分母を2としています。標本分散を推定する既定の補正を使うと値が変わります。
+
+実モデルでは、どの位置とチャネルを集計したかも一緒に記録します。例えば形[B,T,D]のTensorで最後の軸だけを平均すれば、各Tokenに一つずつ統計が残ります。全要素を混ぜると、一部のTokenだけ大きい現象を見逃すことがあります。この測定はある入力で得た値の集計で、異なるランダム初期化にわたる理論上の期待値とは区別して解釈します。

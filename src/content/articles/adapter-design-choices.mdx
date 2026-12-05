@@ -1,0 +1,48 @@
+---
+uid: comparison:adapter-design-choices
+kind: comparison
+title: LoRA・QLoRA・DoRA・AdaLoRAを、変えたい制約から選ぶ
+description: 同じLinear層を使い、保存精度、差分の表現、層間のrank配分を切り分ける。
+domains: [posttraining, compression, optimization]
+status: published
+prerequisites: ['lesson:lora']
+related: [{id: 'paper:qlora', reason: 'NF4と二重量子化の保存量を読む'}, {id: 'paper:train-adalora', reason: '重要度による予算配分を読む'}, {id: 'paper:train-dora', reason: '大きさと方向の更新を読む'}]
+sources:
+  - {title: 'LoRA', url: 'https://arxiv.org/abs/2106.09685', locator: '§4、低ランク差分'}
+  - {title: 'QLoRA', url: 'https://arxiv.org/abs/2305.14314', locator: '§3、NF4・二重量子化・ページ化Optimizer'}
+  - {title: 'DoRA', url: 'https://proceedings.mlr.press/v235/liu24bn.html', locator: '§3、Weight Decomposition'}
+  - {title: 'AdaLoRA', url: 'https://arxiv.org/abs/2303.10512', locator: '§3、重要度と予算スケジュール'}
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 小さな差分でも、元のモデルがメモリに載らないことがある
+
+LoRAで削減するのは更新対象です。元の重みは固定しても、順伝播で読むために保持します。一方、QLoRAの量子化はその固定部分を小さく保存する工夫です。DoRAは差分が動かせる方向と重みの大きさに着目し、AdaLoRAは限られた差分の予算をモデルのどこに配るかに着目します。
+
+| 手法 | 固定・共有するもの | 主に学ぶもの | 比較するときに揃える条件 |
+|---|---|---|---|
+| LoRA | 基盤重み | 低ランク積の2行列 | rank、対象層、倍率 |
+| QLoRA | 低ビット保存した基盤重み | 高い演算精度で扱うアダプター | 保存精度・演算精度・実際のピークメモリ |
+| DoRA | 方向を構成する元の重み | 方向側の低ランク差分と大きさ | 正規化軸、追加ベクトルと正規化の費用 |
+| AdaLoRA | 元の重み | 重要な成分を残す低ランク分解 | 訓練中の予算推移と最終予算 |
+
+## 同じ2入力・2出力で、差分の意味を比べる
+
+教育例で元の行列Wと追加差分BAを次のように置きます。倍率は1です。差分は第1列の第2成分だけを変えるため、rank 1で表現できます。
+
+<Formula tex={String.raw`W=\begin{pmatrix}3&0\\4&2\end{pmatrix},\quad B=\binom{0}{-4},\quad A=\begin{pmatrix}1&0\end{pmatrix},\quad (W+BA)\binom11=\binom32`} />
+
+両方の入力成分を1にすると、LoRAの出力は(3,2)です。ここではPyTorchのLinearと同じく出力ごとに重みを1行に並べています。DoRAで元の大きさを保つと、第2行は元の(4,2)の長さ√20を持ちます。差分を足した方向(0,2)を長さ1に正規化し、√20を掛けると(0,√20)。出力は(3,√20)です。論文のように出力ごとの重みを列に置く表記へ転置すれば、正規化の対象も列に移ります。
+
+QLoRAの場合、入力が見るのは量子化コードから演算時に復元した基盤行列です。教育用に第1列を(2.9,4.1)、第2列を元と同じ(0,2)に復元したと仮定します。第2行に差分を足せば(0.1,2)となり、同じ入力の出力は(2.9,2.1)。これは量子化誤差の影響を追う仮定値です。実際のNF4のコード表からこの値が得られるという実測ではありません。
+
+## rankを減らせば、常に同じだけ節約できる？
+
+2×2の例ではrank 1のA・Bに計4個の値が必要で、元の4個と同数です。幅4096の正方行列とrank 8なら、全重みは16,777,216個、A・Bは65,536個です。この個数に基盤重み、活性、勾配、Optimizerの履歴がそれぞれどの精度で存在するかを加えると、実際のメモリの見積もりに近づきます。
+
+同形の2層へ総rank 16を割り当てるとき、固定配分なら8と8です。AdaLoRAでは重要度を学習中に測り、たとえば12と4を残せます。これは両層が同幅の教育例です。どの層を残すかは結果であり、最初から12と4に決める手順ではありません。
+
+## 組み合わせるときの確認
+
+固定重みの保存形式と、更新差分の表現は異なる設計軸です。それでもライブラリが対応する組合せ、復元や正規化を行う精度、訓練中に一時的に必要なメモリは実装に依存します。比較実験では同じデータ・同じ対象層で、品質、更新値の数、実際のピークメモリ、1ステップの時間を別々に記録します。

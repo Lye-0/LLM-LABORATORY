@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-arc"
+kind: "paper"
+title: "ARC Challengeはどうして検索だけで解きにくいのか"
+description: "科学問題を難易度別に分ける作成法と、候補文を取得するだけでは足りない例を追う。"
+domains: ["evaluation", "external", "reasoning"]
+aliases: ["arc"]
+year: 2018
+originalTitle: "Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge"
+authors: "Peter Clark, Isaac Cowhey, Oren Etzioni, Tushar Khot, Ashish Sabharwal, Carissa Schoenick, Oyvind Tafjord"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1803.05457"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:data-evaluation"]
+related: [{"id": "paper:eval-openbookqa", "reason": "必要な科学事実を添える設計と比較する"}]
+sources: [{"title": "Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge", "url": "https://arxiv.org/pdf/1803.05457v1", "locator": "ARC dataset・corpus、challenge selection、baseline results"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 正答を含む文章を見つければ科学の質問に答えられる？
+
+教育例は「日なたの黒い布と白い布のうち、同じ条件で温まりやすいのはどちらか」。文書に「光を吸収すると温度が上がる」とだけ書いてあれば、布の色と吸収を結ぶ知識がもう一つ必要です。語が多く重なる選択肢を選ぶ仕組みだけでは取り違えます。
+
+## ChallengeとEasyは何が違う？
+
+著者は学校の科学試験向けに人が書いた選択問題を集め、情報検索と単語共起を使う二つのベースラインを適用しました。いずれにも正解されなかった問題をChallenge側にまとめ、残りをEasy側に置きます。難度は人間の学年だけで決めていません。
+
+<CalculationPath steps={[{"label": "問題と選択肢", "value": "同じ問題を2方式で解く"}, {"label": "基準による分割", "value": "両方式が外す問題をChallengeへ"}, {"label": "新しい手法", "value": "分割ごとの正答を記録"}]} caption="全7,787問を同じ難度とせず、どの段階で落ちたかを見ます。" />
+
+## 何が測れ、何が残るか
+
+原論文は約1,400万の科学関連文を含むコーパスも提供し、読解・含意モデルなどを比較しました。Challengeでは当時比較した手法が無作為選択を有意に上回れない結果でした。四択なら一様な予測の期待正答率は1/4ですが、実データを扱うときは選択肢数や採点規則も確認します。選別に使った検索器が苦手だったという事実から、どの問題も論理推論だけで解くべきだとは言えません。検索の取り逃しと、取れた根拠を結べない失敗を分けます。

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-jeanvocab"
+kind: "paper"
+title: "大語彙翻訳で、更新する出力行を訓練区間ごとに選ぶ"
+description: "正解語のスコアと全語の期待値に分かれる勾配を見て、候補を狭めるとどこが変わるかを計算する。"
+domains: ["tokenization","representations"]
+aliases: ["jeanvocab","On Using Very Large Target Vocabulary for Neural Machine Translation"]
+year: 2014
+originalTitle: "On Using Very Large Target Vocabulary for Neural Machine Translation"
+authors: "Sébastien Jean, Kyunghyun Cho, Roland Memisevic, Yoshua Bengio"
+version: "Proceedings of the 53rd Annual Meeting of the Association for Computational Linguistics and the 7th International Joint Conference on Natural Language Processing (Volume 1: Long Papers) 2015 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P15-1001/"}
+identifiers: ["doi:10.3115/v1/P15-1001", "acl:P15-1001", "arxiv:1412.2007"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"On Using Very Large Target Vocabulary for Neural Machine Translation","url":"https://aclanthology.org/P15-1001.pdf","locator":"§2–3、importance sampling、training partitionsとdecoding candidates"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-adaptivesoft","reason":"構造化分布の正確な条件付き計算と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正解以外の語もなぜ勾配に入る？
+
+平坦Softmaxの負の対数尤度を語jのlogitで微分すると、pⱼ−1[jが正解]です。正解語の値を上げるだけでなく、全語への確率が勾配に入るため、候補語彙が数十万語だと計算とパラメータの読み出しが大きくなります。Jeanらは一部の語でこの期待値を近似しました。
+
+<EvaluationMarks axes={["A：正解","B","C","分母"]} rows={[{"label":"指数スコア","cells":["4","2","2","8"]},{"label":"全語での確率","cells":[{"text":"0.5","focus":true},"0.25","0.25","8"]},{"label":"A・Bだけで再正規化","cells":[{"text":"2/3","focus":true},"1/3","候補外","6"]}]} caption="独自例は補正なしの部分集合で失われる質量を示す。全語勾配のA成分−0.5と、部分集合A成分−1/3は同じではない。" />
+
+原典の出発点は提案分布からのimportance samplingです。実装ではコーパスを区間に分け、その区間に必要なターゲット語を含む候補集合をあらかじめ決め、同じ集合で大きな行列積を使います。この提案分布は集合外に確率を与えないため、一般の全語勾配の不偏推定ではないことを著者も説明しています。
+
+訓練で正解語を含められても、生成時には正解を知らないため別の選択手順が要ります。著者は頻出語と原文語に対応する訳語候補などで復号候補を絞り、翻訳の結果を比較しました。大語彙で候補に入る希少語が増える利点と、候補外へ置いた正しい訳語を生成できない制約を併せて検査します。

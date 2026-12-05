@@ -1,0 +1,29 @@
+---
+uid: comparison:unitc-struct-recurrent-dependencies
+kind: comparison
+title: 再帰モデルは、時刻の何を待ってから次を計算するのか
+description: GRU、QRNN、SRU、minGRU、Recurrent Highwayの入力投影・状態依存・一時刻の遷移段数を比べる。
+domains: [architectures, systems, inference]
+aliases: [recurrence dependency, sequence parallelism, GRU, QRNN, SRU, minGRU]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{id: 'paper:unitc-struct-gru-lstm-study', reason: '従来のGRU・LSTMのゲートを追う'}, {id: 'paper:unitc-struct-qrnn-pooling', reason: '因果畳み込みと時間方向のプーリング'}, {id: 'paper:unitc-struct-sru-cell', reason: '座標内の依存を保つSRU'}, {id: 'paper:unitc-struct-minimal-gates', reason: '一次変換を並列scanで合成する'}]
+sources: [{title: 'QRNN', url: 'https://arxiv.org/abs/1611.01576', locator: '§2'}, {title: 'SRU', url: 'https://arxiv.org/abs/1709.02755', locator: '§2'}, {title: 'Were RNNs All We Needed?', url: 'https://arxiv.org/abs/2410.01201', locator: '§2–3'}, {title: 'Recurrent Highway Networks', url: 'https://arxiv.org/abs/1607.03474', locator: '§3'}]
+---
+import RecurrentGateStrip from '../../components/articles/RecurrentGateStrip.astro';
+
+## ゲート付き、という名前から並列化の範囲は決められない
+
+以前の記憶と今回の候補を混ぜる計算が同じに見えても、その混合係数を決めるために何が必要かで計算の順序が変わります。訓練中、入力Tokenが全位置で手元にある条件を考えます。
+
+|方式|前の状態のどの情報を待つ？|事前にまとめられる部分|
+|---|---|---|
+|GRU|前の隠れ状態を行列に通してゲート・候補を決める|各位置の入力側投影|
+|QRNN|プーリングで前の各座標値を読む|因果畳み込みから全位置のゲートと候補を作れる|
+|SRU|各座標のゲートがその座標の前状態を読む|入力の密な行列積を先に済ませる|
+|minGRU|入力だけで一次変換の係数が決まる|時刻の更新を区間ごとに合成できる|
+|Recurrent Highway|一時刻の遷移内部でも複数の計算段を順に通る|同じ時刻内の深さとToken数を分けて数える|
+
+<RecurrentGateStrip />
+
+前状態4から同じ3、5.5が得られても、2 Token分の状態か、一時刻の内部の2段か、あるいは並列に作った係数を後から適用したかは値だけでは分かりません。すべての入力が既知なら先に計算できる対象を追うことが、並列化の手掛かりです。自由生成では次のTokenがまだ未確定なので、訓練時の時刻並列をそのままToken生成速度には換算できません。

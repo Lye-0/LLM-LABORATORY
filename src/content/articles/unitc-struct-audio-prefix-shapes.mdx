@@ -1,0 +1,26 @@
+---
+uid: technology:unitc-struct-audio-prefix-shapes
+kind: technology
+title: 音声をLLMに渡すと、何フレームが何個の入力位置になる？
+description: 音声Encoderの時刻と特徴幅、窓ごとのQuery数、LLMの隠れ幅を順に追う。
+domains: [multimodal, architectures, inference]
+aliases: ["window-level Q-former","audio prefix length"]
+status: published
+prerequisites: ['lesson:tensor', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-salmonn-audio-prefix","reason":"音声・環境音の二経路と窓Queryへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2310.13289","locator":"window-level Q-Former"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import AudioWindows from '../../components/articles/AudioWindows.astro';
+
+## 2系統を結合すると、音声の長さも倍になる？
+
+教育例として時間を合わせた発話特徴は[8,3]、環境音特徴は[8,2]。同じ時刻の特徴を横に連結すれば[8,5]です。16行に並べれば、「同じ瞬間に観測した違う特徴」という関係を別の形で伝える必要が生じます。
+
+<AudioWindows />
+
+長さ4の互いに重ならない窓ごとに1 Queryなら、二つの窓から2行を取り出せます。LLM幅が6なら最終の投影後は[2,6]、テキスト指示が7 Tokenなら合わせて9位置です。1窓あたり3 Queryに変えれば音声6行、合計13位置になります。
+
+窓の端に端数がある場合はパディングや短い窓の扱いを決め、実音声が無い位置を注意から外します。Queryでまとめた行は音声に対する**入力の連続ベクトル**であり、書き起こした語や、次に生成した回答Tokenではありません。

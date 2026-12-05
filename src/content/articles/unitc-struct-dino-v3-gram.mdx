@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-dino-v3-gram
+kind: paper
+title: 画像分類が伸びても、細かな場所の表現が悪化するのをどう防ぐ？
+description: DINOv3のGramアンカーがパッチ間の関係を保存しつつ、特徴の座標そのものは変えられる理由。
+domains: [multimodal, architectures, representations]
+aliases: ["dino-v3-gram"]
+year: 2025
+originalTitle: "DINOv3"
+authors: "Oriane Siméoni, Huy V. Vo, Maximilian Seitzer, Federico Baldassarre, Maxime Oquab, Cijo Jose, Vasil Khalidov, Marc Szafraniec, Seungeun Yi, Michaël Ramamonjisoa, Francisco Massa, Daniel Haziza, Luca Wehrstedt, Jianyuan Wang, Timothée Darcet, Théo Moutakanni, Leonel Sentana, Claire Roberts, Andrea Vedaldi, Jamie Tolan, John Brandt, Camille Couprie, Julien Mairal, Hervé Jégou, Patrick Labatut, Piotr Bojanowski"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2508.10104v1"}
+identifiers: ['arxiv:2508.10104']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-dino-v2-features","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"DINOv3","url":"https://arxiv.org/pdf/2508.10104v1","locator":"§4、Gram objective と教師、§6、dense/global evaluations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PatchGram from '../../components/articles/PatchGram.astro';
+
+## 長く学習すれば局所特徴も必ず良くなるか
+
+画像全体の識別に役立つ成分が増えても、同じ物体の隣接パッチや背景との境界が見分けやすいとは限りません。DINOv3の著者は長い自己教師あり学習中に、全体特徴の伸びと局所的なパッチ整合性の劣化が併存することを調べ、局所性が良かった早い段階のTeacherをGramの参照に使いました。
+
+<Formula tex={String.raw`F\in\mathbb R^{N\times d},\qquad G=FF^\top,\qquad (FQ)(FQ)^\top=FF^\top\quad (QQ^\top=I)`} />
+
+<PatchGram />
+
+Nはパッチ数で各行を特徴とします。二方向(1,0),(0,1)の内積行列は単位行列。どちらも同じ角度だけ回転しても単位行列のままですが、両方が同じ向きになると非対角項が1になります。Studentの各特徴をTeacherと同じ座標に縛るより、パッチ同士の向きの関係だけを保つ制約には自由度があります。原典のGram lossは特徴の正規化、位置合わせ、平均化を含みます。
+
+原論文は自然画像や衛星画像にまたがるモデルを学習し、Gram正則化と高解像度への適応・小型モデルへの蒸留を調べました。密な線形予測、物体発見、動画追跡などの評価と全体分類評価を別々に報告しています。Gramが等しいことだけで「このパッチは鳥の翼」というラベルが得られるわけではなく、関係を保存する目的と意味解釈の成績は別です。

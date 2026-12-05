@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-mutual-vocab-anchors"
+kind: "technology"
+title: "語彙の対応を片側と両側から照合する"
+description: "両語彙の類似度行列を行と列で読み、単方向の最近傍だけでは複数の新語が同じ旧語へ集まる例を確かめる。"
+domains: ["tokenization"]
+aliases: ["mutual nearest neighbors","相互近傍"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-unibridge","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"UniBridge: A Unified Approach to Cross-Lingual Transfer Learning for Low-Resource Languages","url":"https://aclanthology.org/2024.acl-long.174.pdf","locator":"式3–4"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一番似たものを各新語に割り当てれば、一対一になる？
+
+モデルの入口を別語彙へ移すとき、旧語と同じ意味に近い新語にはその行をコピーできます。教育用の類似度が次のように出たとします。
+
+<EvaluationMarks axes={["旧語A","旧語B","行の最大"]} rows={[{"label":"新語u","cells":["0.80","0.79","A"]},{"label":"新語v","cells":["0.95","0.60",{"text":"A","focus":true}]},{"label":"新語w","cells":["0.10","0.81",{"text":"B","focus":true}]},{"label":"列の最大","cells":["v","w","—"]}]} caption="両方向に選ばれたのは(v,A)と(w,B)。uの第一候補Aにはvというさらに近い候補がある。" />
+
+Aに対応する行をuとvの両方へコピーすると、初期状態で同じベクトルから学び始めます。相互近傍はそのような重なりを減らす代わりに、uを未確定で残します。残りをすでに対応づけた語の重み付き混合で初期化する方法もあります。最高点が同率なら、選択の同点処理で結果が変わります。また両方向で最大でも類似度が全体に低ければ、意味が正しく対応したと保証できません。対訳や実文脈での検査は別の根拠です。

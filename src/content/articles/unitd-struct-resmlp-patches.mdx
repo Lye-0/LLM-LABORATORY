@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-resmlp-patches
+kind: paper
+title: パッチ間の計算を一枚の行列にしても、Residual Networkは何を学べる？
+description: 固定の位置混合、各パッチ独立の二層FFN、残差の倍率を分けて読む。
+domains: [architectures, mlp, systems]
+aliases: ["resmlp-patches"]
+year: 2021
+originalTitle: "ResMLP: Feedforward networks for image classification with data-efficient training"
+authors: "Hugo Touvron, Piotr Bojanowski, Mathilde Caron, Matthieu Cord, Alaaeldin El-Nouby, Edouard Grave, Gautier Izacard, Armand Joulin, Gabriel Synnaeve, Jakob Verbeek, Hervé Jégou"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2105.03404v2"}
+identifiers: ['arxiv:2105.03404']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-mlp-mixer-axes","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"ResMLP: Feedforward networks for image classification with data-efficient training","url":"https://arxiv.org/pdf/2105.03404v2","locator":"architecture・Affine layers/LayerScale・ImageNet評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MixerAxes from '../../components/articles/MixerAxes.astro';
+
+## 画像間でAttentionの重みが変わらなくても、別の位置から情報は来るか
+
+ResMLPでは画像内のパッチ同士を学習された一つの線形変換で混ぜ、チャネル間には位置ごとに二層FFNを使います。パッチ間行列は全チャネルで共有され、画像ごとにQKを計算して重みを作り直すものではありません。正規化に代わる要素ごとのaffine変換や残差枝のスケーリングも含む構成です。
+
+<MixerAxes />
+
+<Formula tex={String.raw`M=\begin{pmatrix}1&.5\\0&1\end{pmatrix},\quad X=\begin{pmatrix}1&2\\3&4\end{pmatrix},\qquad MX=\begin{pmatrix}2.5&4\\3&4\end{pmatrix}`} />
+
+この教育例では先頭パッチの各チャネルへ第2パッチの同じチャネルを半分足しています。Mの値が固定でも、Xの第2行に何が写っているかで返す値は変わります。実ブロックではこの例の線形部分に残差などが加わります。
+
+著者は画像分類の強い拡張や蒸留、自己教師あり設定などを検査し、機械翻訳への応用も比較しました。強い画像分類性能だけで、任意の並べ替えや任意の画像解像度に位置行列が自然に一般化することは保証されません。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-qsgd"
+kind: "paper"
+title: "QSGDで、勾配方向を少ない段階へ丸めても平均を保つ"
+description: "ベクトルのノルムを物差しにして各成分を確率的に隣の段階へ丸め、通信量と分散の関係を見る。"
+domains: ["systems","optimization"]
+aliases: ["qsgd","QSGD: Communication-Efficient SGD via Gradient Quantization and Encoding"]
+year: 2016
+originalTitle: "QSGD: Communication-Efficient SGD via Gradient Quantization and Encoding"
+authors: "Dan Alistarh, Demjan Grubic, Jerry Li, Ryota Tomioka, Milan Vojnovic"
+version: "NeurIPS 2017掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2017/file/6c340f25839e6acdc73414517203f5f0-Paper.pdf"}
+identifiers: ["arxiv:1610.02132"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QSGD: Communication-Efficient SGD via Gradient Quantization and Encoding","url":"https://arxiv.org/pdf/1610.02132","locator":"量子化作用素・符号化・分散と収束の評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-fp8chunk","reason":"確率丸めを計算精度に使う別の例へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 大きさ3と4の勾配を、0とノルム5だけで送れるか
+
+勾配(3,−4)のノルムは5です。最も粗いQSGDでは、各成分の絶対値をノルムで割った割合に従って0または符号付きノルムを送ります。平均が元に戻るのは、値を常に同じ方向へ丸めないためです。
+
+<EvaluationMarks rowHeading="成分" axes={["0でない符号","選ぶ確率","受信値の期待値"]} rows={[{"label":"第1成分","cells":["+5","3/5",{"text":"3","focus":true}]},{"label":"第2成分","cells":["−5","4/5",{"text":"−4","focus":true}]}]} caption="1回の抽選では(5,0)など元と大きく異なる結果も起きる。ノルムと符号・段階のコードも送信する。" />
+
+段階を増やすと丸め幅が狭くなり分散を減らせますが、符号化に使う情報が増えます。著者は仮定の下での最適化の収束と通信・分散のトレードオフを解析し、データ並列実験も行いました。無偏であることは一回の更新で元と同じ学習曲線を進む保証ではありません。

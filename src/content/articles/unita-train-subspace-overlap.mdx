@@ -1,0 +1,29 @@
+---
+uid: "technology:unita-train-subspace-overlap"
+kind: "technology"
+title: "基底の符号が変わっても、学習する部分空間は同じか"
+description: "直交基底間の内積を使い、符号・順番の変更と本当の部分空間の変化を見分ける。"
+domains: ["optimization","systems"]
+aliases: ["principal angles","subspace overlap","主角","projector"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:train-galore","reason":"勾配を低次元に写す用途を調べる"},{"id":"paper:unita-train-qgalore","reason":"層ごとの射影更新の判断と比較する"}]
+sources: [{"title":"The Geometry of Algorithms with Orthogonality Constraints","url":"https://math.mit.edu/~edelman/publications/geometry_of_algorithms.pdf","locator":"§4.3、principal anglesとprojection distance"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+
+## 勾配を写す座標が変わった。保存できる方向も変わった？
+
+二つのパラメータ成分が作る平面で、勾配のうち横方向だけを保存するとします。右向き (1,0) を基底にしても左向き (−1,0) を基底にしても、保存できるのは同じ直線です。圧縮後の数値の符号は逆になりますが、元の空間に戻した成分は同じです。異なる時点の基底を比較するときは、どちらを調べたいかによって尺度を選びます。
+
+<Matrix corner="新しい単位基底" columns={["以前の右向きとの内積","二乗した重なり","横向き成分を保持"]} rows={["左 (−1,0)","斜め45°","上 (0,1)"]} cells={[["−1","1","すべて"],["√2/2","1/2","一部"],["0","0","なし"]]} emphasis={[[1],[1],[1]]} caption="単位ベクトルを新しい直線へ射影した長さの二乗。符号が逆でも同一の直線を検出できる。" />
+
+## 複数の方向を持つとき
+
+列が直交し長さ1の基底 P, Q のShapeをどちらも [d,r] とします。PᵀQ は [r,r]。各要素が旧・新の基底ベクトル1組の内積です。それぞれを二乗してすべて足し、方向の本数rで割ります。
+
+<Formula tex={String.raw`s=\frac{1}{r}\lVert P^\top Q\rVert_F^2=\frac{1}{r}\sum_{i=1}^{r}\cos^2\theta_i`} />
+
+主角θは二つの部分空間がどれだけ傾いたかを表します。同じ平面内で座標軸だけを回すとsは1。三次元でXY平面とXZ平面を比べると、共通するX方向の寄与が1、互いに直角なYとZの寄与が0なのでs＝1/2です。低次元のOptimizer履歴を新しい座標で再利用できるかは別の問いです。s＝1でも基底内での座標の並びは変わり得ます。また特定の論文が使う射影行列間の余弦類似度とは、定義を合わせて比較します。

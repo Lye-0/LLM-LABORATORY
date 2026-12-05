@@ -1,0 +1,10 @@
+---
+const tokens=['青','灯','森','青'];
+---
+<figure><svg viewBox="0 0 370 188" role="img" aria-label="位置1の灯に位置0の青から手掛かりを付ける。位置3の青は位置1を読み、灯の値を次の予測へ送る。">
+ <g fill="none" stroke="var(--muted)" stroke-width="2"><path d="M45 99 Q70 28 125 76 l-9 -2 m9 2 -2 -9"/><path d="M307 98 Q250 16 140 73 l6 -8 m-6 8 10 -1" stroke="var(--accent)"/></g>
+ {tokens.map((t,i)=><g><rect x={18+i*88} y="96" width="55" height="36" fill="var(--surface)" stroke="var(--line)"/><text x={46+i*88} y="119" text-anchor="middle">{t}</text><text x={46+i*88} y="153" text-anchor="middle">位置{i}</text></g>)}
+ <text x="7" y="40">① 直前の青を記録</text><text x="202" y="22">② 同じ手掛かりを探す</text><text x="95" y="90">直前＝青</text>
+ <text x="24" y="178">③ 位置1から運ぶ値は「灯」</text>
+</svg><figcaption>同じ「青」を手掛かりに、現在位置3から最初の「青」の次の位置1を読む。矢印①は前段の情報伝達、②は後段が参照先を探す向きです。</figcaption></figure>
+<style>svg{width:min(100%,34rem);height:auto;display:block}text{font:12px system-ui;fill:var(--text)}</style>

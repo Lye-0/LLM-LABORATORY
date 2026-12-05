@@ -1,0 +1,28 @@
+---
+uid: "technology:warmup-schedule"
+kind: "technology"
+title: "ウォームアップと減衰を更新回数で読む"
+description: "同じ最大学習率でも、何回目のOptimizer更新で使う値かを表にする。"
+domains: ["optimization"]
+status: "published"
+aliases: ["warmup schedule"]
+prerequisites: ["lesson:scale-training"]
+related: [{"id":"paper:adam","reason":"勾配の尺度補正との違いを読む"}]
+sources: [{"title":"Transformers — Optimization","url":"https://huggingface.co/docs/transformers/main_classes/optimizer_schedules","locator":"linear schedule with warmup"}]
+---
+
+## 最初から最大の学習率にしない
+
+学習開始時は重みやOptimizerの移動平均がまだ変わりやすいため、一定期間かけて学習率を増やすことがあります。ウォームアップは勾配の値を直接変える処理でなく、更新に掛ける学習率の時系列を決めます。
+
+教育例ではスケジュールの時刻を0から数え、時刻2で最大0.1、時刻6で0へ直線的に下げます。
+
+| 時刻 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 学習率 | 0 | .05 | .10 | .075 | .05 | .025 | 0 |
+
+上りの傾きは0.1/2、下りは−0.1/4です。同じ勾配2でもSGDの移動量は時刻2で0.2、時刻5で0.05。実際の学習で勾配自体も変化するため、これは学習率だけの比較です。
+
+## 「100 step」の単位を確認する
+
+4回のBackwardで勾配を蓄積して1回stepするなら、400マイクロバッチで100更新です。schedulerをBackwardごとに進めると、想定より4倍速く学習率が変わります。ライブラリの初期時刻とstep順序を確認し、実際にOptimizerが使った値を記録します。再開時は重み・Optimizerに加えてschedulerの位置も復元します。

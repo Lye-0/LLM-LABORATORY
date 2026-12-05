@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-relative-value-frame
+kind: technology
+title: Valueを回したまま足す場合と、Queryの座標系へ戻す場合を比べる
+description: 列全体を同じだけ平行移動しても、相対角による寄与が保たれることを計算する。
+domains: [position, attention, foundations]
+aliases: ["query frame","rotary value shift equivariance"]
+status: published
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-rove-value-rotation","reason":"RoVEのValue経路を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2606.11275","locator":"relative value pathway"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import RelativeValueAxes from '../../components/articles/RelativeValueAxes.astro';
+
+<RelativeValueAxes />
+
+絶対位置あたり90°ずつ回し、Keyの位置j=1、Queryの位置i=2、元の値v=(1,0)とします。Valueだけ回せば(0,1)ですが、Queryの座標系へ戻すため−180°を掛けると(0,−1)。i,jをそれぞれ3,2に変えても差は−1で同じ結果です。
+
+<Formula tex={String.raw`R_{i+c}^{-1}R_{j+c}=R_{j-i}=R_i^{-1}R_j`} />
+
+注意率.5なら元の値の重みに絶対値.5を掛けることは同じですが、最終方向は(0,−.5)です。複数のValueの和にも同じQuery回転を外側から作用できるのは、回転が線形変換だからです。一位置の回転角と軸ごとの周波数が同じ規則で定義されている条件を保って比較します。

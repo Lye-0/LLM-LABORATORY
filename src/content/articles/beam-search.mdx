@@ -1,0 +1,35 @@
+---
+uid: "technology:beam-search"
+kind: "technology"
+title: "Beam Searchで候補列を残すタイミング"
+description: "2段の確率木を展開して、greedyとbeam幅2で結果が分かれる理由を追う。"
+domains: ["inference"]
+status: "published"
+aliases: ["beam search"]
+prerequisites: ["lesson:sampling"]
+related: [{"id":"paper:nucleus","reason":"候補列探索と確率質量からの抽選を比べる"}]
+sources: [{"title":"Transformers — Generation strategies and settings","url":"https://huggingface.co/docs/transformers/main_classes/text_generation","locator":"beam、長さ補正、繰り返し抑制"}]
+---
+
+import BeamBranches from '../../components/articles/BeamBranches.astro';
+
+## 1手先の一位が最後の一位とは限らない
+
+長さ2に固定した教育例です。最初の候補Aが0.6、Bが0.4。Aの後で最も高い次Tokenは0.5、Bの後では0.9だとします。
+
+| 経路 | 1手目 | 2手目 | 積 |
+|---|---:|---:|---:|
+| A → x | 0.6 | 0.5 | 0.30 |
+| A → y | 0.6 | 0.5 | 0.30 |
+| B → z | 0.4 | 0.9 | 0.36 |
+| B → w | 0.4 | 0.1 | 0.04 |
+
+greedyはAを選んだ時点でBを失います。幅2なら1手目にAとBを残せるため、次に全候補を同じ土俵で並べるとB→zが先頭です。「各親から2件ずつ最後まで保持」するのではなく、展開した経路を合算スコアで絞り直します。
+
+<BeamBranches />
+
+## 生成済みの状態も親に合わせる
+
+実モデルでは系列の積を対数の和として持ちます。残す経路が入れ替わったら、Token列とKV Cacheを同じ親番号で並べ替えます。これを分けてしまうと、表示した列とは異なる文脈で次の確率を計算します。
+
+EOSで終了した列と未完了列をどう比較するか、長さ補正をどう入れるかで順位が変わります。幅を増やすほど計算・メモリが増え、語彙全体のすべての列を列挙しない限り大域最適の保証もありません。自由文ではモデルの高得点と人にとっての読みやすさも区別します。

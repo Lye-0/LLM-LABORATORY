@@ -1,0 +1,8 @@
+---
+const vals=[0,9,1,10];
+---
+<figure><div class="rows">{[[4.5,4.5,5.5,5.5],[.5,9.5,.5,9.5]].map((centers,p)=><section><strong>{p?'特徴でまとめる':'元の位置順にまとめる'}</strong><svg viewBox="0 0 320 132" role="img" aria-label={p?'各点の復元誤差は0.5':'各点の復元誤差は4.5'}>
+  {[0,5,10].map(v=><g><line x1={26+v*26} x2={26+v*26} y1="12" y2="110" stroke="var(--line)"/><text x={26+v*26} y="126" text-anchor="middle">{v}</text></g>)}
+  {vals.map((v,i)=>{const y=23+i*23;return <g><line x1={26+v*26} x2={26+centers[i]*26} y1={y} y2={y} stroke="var(--accent)" stroke-width="3"/><circle cx={26+v*26} cy={y} r="4" fill="currentColor"/><rect x={23+centers[i]*26} y={y-4} width="6" height="8" fill="var(--accent)"/></g>})}
+</svg></section>)}</div><figcaption>横軸は特徴の値。丸が元のToken、四角が代わりに使う群の中心。各行の線分の長さを二乗して足すと、左の誤差81に対して右は1。</figcaption></figure>
+<style>.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}section{border:1px solid var(--line);padding:.4rem}svg{width:100%;display:block}text{fill:currentColor;font:12px system-ui}</style>

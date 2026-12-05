@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-sentencepiece"
+kind: "paper"
+title: "SentencePieceが空白を一つの記号として扱う理由"
+description: "生の文から分割モデルを学び、同じモデルでID化と復元を行う流れをたどる。"
+domains: ["tokenization", "data"]
+aliases: ["sentencepiece"]
+year: 2018
+originalTitle: "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing"
+authors: "Taku Kudo, John Richardson"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1808.06226"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tokenizer", "lesson:bpe"]
+related: [{"id": "paper:bpe", "reason": "語内の頻出ペアをまとめる考え方と比べる"}]
+sources: [{"title": "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing", "url": "https://arxiv.org/pdf/1808.06226v1", "locator": "システム構成・正規化・日英翻訳の比較"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 翻訳モデルより前にある「単語の切り方」を共有したい
+
+従来のサブワード学習は、すでに空白で単語に分かれた入力を想定する場合がありました。日本語などでは別の分かち書き器とその版に依存します。SentencePieceは生の文を入力にし、正規化、サブワード分割、IDとの変換を一つのモデルとして再利用できるようにします。BPEとUnigramなどの分割アルゴリズムを扱う実装です。
+
+<CalculationPath steps={[{"label": "入力", "value": "blue sky"}, {"label": "空白を表現", "value": "▁blue▁sky"}, {"label": "例示した部品列", "value": "▁blue ／ ▁s ／ ky"}]} caption="▁を空白に対応付けることで、語頭と語中の区別を部品に残せます。実際の分割は語彙によります。" />
+
+## 復元できるのはどの段階の文字列？
+
+部品を連結して空白記号を戻せば、分割に渡した正規化済み文字列を復元できます。ただし全角文字を互換正規化する設定や、連続空白を整理する設定なら、元のバイト列まで必ず一致するわけではありません。未知文字の扱い、先頭の空白、特殊記号も設定の一部です。比較実験では語彙数だけでなく、正規化規則を含むモデルファイルの版をそろえます。
+
+## 原論文でどの依存を外せた？
+
+著者は英日翻訳で事前分かち書きあり・なしを含む構成を比較し、生文からサブワードを学習しても同程度の翻訳精度を得られることを示しました。特定の日本語入力がいつも同じ個数のTokenになるという結果ではありません。モデル本体が学習時に使ったTokenizerと異なる語彙やID順を組み合わせると、同じ文字でも別のEmbedding行を参照してしまいます。

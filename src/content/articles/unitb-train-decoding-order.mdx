@@ -1,0 +1,29 @@
+---
+uid: "comparison:unitb-train-decoding-order"
+kind: "comparison"
+title: "自己回帰・全列拡散・ブロック拡散で、決めた語は誰に見えるか"
+description: "同じ4語の出力を使い、並列に決められる範囲、伸ばせる長さ、保存できる表現を比べる。"
+domains: ["architectures","systems"]
+aliases: ["AR vs diffusion","BD3-LM","生成順序"]
+status: "published"
+prerequisites: ["paper:unita-train-mdlm"]
+related: [{"id":"paper:unitb-train-blockdiffusion","reason":"ブロック内の条件を実装・学習まで追う"},{"id":"technology:unitb-train-bidirectional-cache-drift","reason":"固定Tokenと固定内部表現の違いを計算する"}]
+sources: [{"title":"Simple and Effective Masked Diffusion Language Models","url":"https://arxiv.org/abs/2406.07524","locator":"sampling・semi-autoregressive generation"},{"title":"Block Diffusion","url":"https://arxiv.org/abs/2503.09573","locator":"§3–4、ブロックの条件付き分解"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 4語 A B C D を書くときの選択
+
+同じ入力・同じ目標4位置で、現在の位置が何を条件にできるかを比較します。速度の計測に置き換える前に、並列性と依存関係を読み解きます。
+
+<Matrix corner="ある生成段階" columns={["A","B","C","D"]} rows={["自己回帰・Bまで確定","全列mask拡散・B,Dが確定","長さ2のblock拡散・第1組確定"]} cells={[["過去","過去","次を予測","まだ計算対象外"],["穴","手掛かり","穴","手掛かり"],["固定した過去","固定した過去","現blockの穴","現blockの穴"]]} emphasis={[[2],[0,2],[2,3]]} caption="全列拡散では既知になった右側のDを中間の穴Cに使える。ブロック方式は現在の組の中では並列だが、次の組へ進む前に現在の組を確定させる。" />
+
+自己回帰では語を足すたび過去位置は未来を読まないため、過去のKVを正確に再利用できます。全列の双方向方式では、既知語Bの内部表現が、隣の穴が埋まったことで変化し得ます。ブロック方式は既に完了したブロックには未来からの経路を与えず、現在ブロックの複数位置の同時処理と組み合わせます。
+
+## 必要な操作から選ぶ
+
+流しながら一語ずつ利用者に返したいなら、自己回帰は確定したprefixを自然に示せます。左右の既知文の間の複数の穴を条件にしたいなら、全列拡散は右の語を直接使えます。長さが決まっていない文章を伸ばしながらブロック内部の並列性も使うなら、ブロック方式が候補になります。穴埋め専用に訓練・プロンプト設計した自己回帰モデルにも別の実装は可能です。
+
+4語を4回逐次予測する方式と、4位置を2回評価する方式を比べても、2倍速いとは限りません。一回の系列長、cache、バッチ、反復数、同じ品質に到達した出力長・終了条件を揃えます。ここで挙げた状態は教育例で、異なる論文の測定速度を同条件として順位付けしたものではありません。

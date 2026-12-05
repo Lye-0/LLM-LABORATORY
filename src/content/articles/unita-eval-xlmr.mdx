@@ -1,0 +1,37 @@
+---
+uid: "paper:unita-eval-xlmr"
+kind: "paper"
+title: "XLM-Rは多言語を一つのEncoderでどう学ぶか"
+description: "学習データの言語比率を調整する計算と、容量を共有したときに起こる転移と競合を追う。"
+domains: ["data","evaluation"]
+aliases: ["xlmr","Unsupervised Cross-lingual Representation Learning at Scale"]
+year: 2019
+originalTitle: "Unsupervised Cross-lingual Representation Learning at Scale"
+authors: "Alexis Conneau, Kartikay Khandelwal, Naman Goyal, Vishrav Chaudhary, Guillaume Wenzek, Francisco Guzmán, Édouard Grave, Myle Ott, Luke Zettlemoyer, Veselin Stoyanov"
+version: "Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.747/"}
+identifiers: ["doi:10.18653/v1/2020.acl-main.747","acl:2020.acl-main.747"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Unsupervised Cross-lingual Representation Learning at Scale","url":"https://aclanthology.org/2020.acl-main.747.pdf","locator":"§2–5、language sampling、XNLIおよびMLQAの実験"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xnli","reason":"事前学習後の言語間転移を測る課題を読む"},{"id":"paper:unita-eval-mlqa","reason":"文間関係から抽出型QAへ評価を広げる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 辞書を手でそろえず、多くの言語に同じEncoderを使いたい
+
+XLM-Rは多言語の文章の一部を隠し、周囲から隠したTokenを復元するようにTransformer Encoderを事前学習します。英語で学習した分類器が他言語の表現を利用できれば、全言語・全課題に同じ数のラベルをそろえる負担が軽くなります。論文は約100言語のCommon Crawl由来データを使い、データ量に加えて単語分割、混合比、モデルの容量を検討しました。
+
+## 大きな言語のデータをそのままの割合で使う？
+
+仮に言語AとBの件数比が100対1なら、そのままではBは101回に約1回です。各言語の頻度に指数αをかけ直して正規化すると、比は100のα乗対1になります。
+
+<EvaluationMarks axes={["A:B の抽出比","Bが選ばれる割合"]} rows={[{"label":"α=1","cells":["100:1","0.99%"]},{"label":"α=0.3","cells":[{"text":"約3.98:1","focus":true},{"text":"約20.1%","focus":true}]},{"label":"α=0","cells":["1:1","50%"]}]} caption="二言語に単純化した抽出分布。αはモデルが出す正解Tokenの確率を変える温度ではない。" />
+
+少数言語を多く読めば見落とす例を減らせます。ただし元の文が増えるわけではなく、同じ文を何度も読む可能性も高まります。また、訓練回数を固定すれば、ある言語を増やしたぶん他言語が減ります。モデル容量を一定のまま言語を増やすと、共有知識による恩恵と容量不足の両方が起こり得ます。
+
+## 改善の数字は何を測ったか
+
+最終モデルは25万語彙、α=0.3を使います。著者はmBERTに対し、XNLIの平均正解率で14.6ポイント、MLQAの平均F1で13ポイントの改善を報告しました。前者は関係ラベルの正誤、後者は答えの重なりで、得点の単位は同じではありません。語彙・容量・データの複数要因を変えたモデル全体の差であり、図のαだけが14.6ポイントを生んだわけではありません。

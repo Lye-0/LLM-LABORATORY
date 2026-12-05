@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-recurrent-highway
+kind: paper
+title: 一つのTokenを読んで次へ進むまでに、何段の計算を入れるか
+description: 時刻をまたぐ深さと、一時刻の状態遷移の内部に作る深さを区別する。
+domains: [architectures, representations, inference]
+aliases: ["recurrent-highway"]
+year: 2016
+originalTitle: "Recurrent Highway Networks"
+authors: "Julian Georg Zilly, Rupesh Kumar Srivastava, Jan Koutník, Jürgen Schmidhuber"
+version: "arXiv、参照版 arXiv v5"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1607.03474v5"}
+identifiers: ['arxiv:1607.03474']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-gru-lstm-study","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"Recurrent Highway Networks","url":"https://arxiv.org/pdf/1607.03474v5","locator":"§3、highway transition depth、Penn Treebank評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「深いRNN」の縦と横
+
+一層のRNNにも時刻の方向には長い計算経路があります。さらに複数のRNN層を上下に積む方法もあります。Recurrent Highway Networkが調べたのは、一つの時刻から次の状態を決める**一回の遷移自体に**複数のhighway段を入れることです。途中のゲートを通じ元の状態も運べます。
+
+<Formula tex={String.raw`s^{(j)}=t^{(j)}\odot h^{(j)}+c^{(j)}\odot s^{(j-1)}`} />
+
+教育例でcarryを1−tと連動させます。時刻tの入り口を4、第1の候補0とt=.25なら3。第2の候補8とt=.5なら5.5。ここまでで**入力Tokenは一つ**です。QRNNで二つの時刻にわたって同じ計算値を得たとしても、処理したToken数と状態更新の意味は違います。
+
+著者はPenn Treebankの単語予測で、パラメータ数をそろえ遷移の深さを1から10に増やすとperplexityが90.6から65.4になった条件を報告しました。深い遷移を動かす実行回数は増え得るので、パラメータ数一致は同じステップ時間を意味しません。単語perplexityと文字当たりbitも別の評価単位です。

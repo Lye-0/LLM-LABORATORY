@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-activation-rounding-variance"
+kind: "technology"
+title: "確率丸めの平均が正しくても勾配が揺れる量を計算する"
+description: "隣接する表現値の間隔と位置から量子化した活性の分散を出し、大きな上流勾配で誤差が拡大することを読む。"
+domains: ["systems","optimization"]
+aliases: ["stochastic rounding variance","activation precision allocation"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-actnn","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"ActNN: Reducing Training Memory Footprint via 2-Bit Activation Compressed Training","url":"https://arxiv.org/pdf/2104.14129","locator":"§3、勾配分散と量子化精度の割当"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+0と1の中間xを、確率xで1、残りで0へ丸めると、保存値の期待値はxです。分散は x(1−x)。局所式が w x、上流勾配がgなら、重み勾配 g x の再構成誤差の分散はg² x(1−x)です。
+
+<EvaluationMarks axes={["元のx","上流g","勾配誤差分散"]} rows={[{"label":"同じ間隔の中央","cells":["0.5","1",{"text":"0.25","focus":true}]},{"label":"端に近い値","cells":["0.1","1","0.09"]},{"label":"中央、上流が3倍","cells":["0.5","3",{"text":"2.25","focus":true}]}]} caption="教育例。gは固定。勾配の平均はどの行でも元のg xに一致する。" />
+
+間隔をΔとし、その中の相対位置をpとすると、活性自体の分散はΔ²p(1−p)です。中央でΔを半分にすると分散は四分の一。どの層へ追加bitを配ると効果が大きいかは、値の範囲、数、上流の影響に依存します。多段の非線形演算ではこの一層の式をそのまま全勾配に沿って足せず、依存と近似の条件を確かめます。

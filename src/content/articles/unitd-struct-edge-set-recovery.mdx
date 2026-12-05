@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-struct-edge-set-recovery
+kind: technology
+title: 既知の回路をどれだけ回収できたか採点する
+description: 候補に残った辺の内訳と、そこだけで予測が保たれるかを別々に調べる。
+domains: [interpretability, representations]
+aliases: ["edge-set-recovery"]
+status: published
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-interpbench-strict","reason":"原典で介入の設計と評価指標を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2407.14494","locator":"因果介入と解釈手法の検証"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+正解回路を構成する辺が4本あるモデルで、発見器が5本を選び、そのうち3本が正解だったとする。選んだ辺の正確さは3/5、正解辺を見つけた割合は3/4。両者をまとめるF1は6/9≈.667となる。
+
+<Formula tex={String.raw`P=\tfrac{TP}{TP+FP},\quad R=\tfrac{TP}{TP+FN},\quad F_1=\tfrac{2TP}{2TP+FP+FN}`} />
+
+しかし、取り逃した1本が唯一の出力経路なら機能は大きく壊れる。逆にモデルが冗長なら半分しか見つけなくても元の答えを維持できる。辺レベルの集合比較に加えて残した回路での出力を測る。元の正解がHead単位なら、ニューロン間の辺の結果をそのまま比較する前に粒度を合わせる。

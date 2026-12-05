@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-transport-coupling"
+kind: "technology"
+title: "輸送計画の行和と列和を固定すると何が変わるか"
+description: "意味の近さを比較する際、最大類似度の貪欲な対応と、両側の配分を守る最適化を区別する。"
+domains: ["evaluation"]
+aliases: ["transport coupling","optimal transport","輸送計画"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-moverscore","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MoverScore: Text Generation Evaluating with Contextualized Embeddings and Earth Mover Distance","url":"https://aclanthology.org/D19-1053.pdf","locator":"§2.2、Earth Mover’s Distanceと輸送制約"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 最近傍だけでは列の受取量が合わない
+
+意味のまとまりAとBを各0.5、比較相手XとYも各0.5持つ二つの文章を考えます。近さを1次元の距離にしてA=0、B=1、X=0、Y=4に置くと、費用はA→Xが0、A→Yが4、B→Xが1、B→Yが3です。AもBも個別にはXが近いのに、Xへすべて送るとXが1を受け取り、必要な0.5を超えます。
+
+<EvaluationMarks axes={["Xへ送る","Yへ送る","送る合計"]} rows={[{"label":"A","cells":[{"text":"t","focus":true},"0.5−t","0.5"]},{"label":"B","cells":["0.5−t",{"text":"t","focus":true},"0.5"]},{"label":"受取合計","cells":["0.5","0.5","1.0"]}]} caption="左上をtに決めれば、行和・列和によって残る3マスも定まる。tは0から0.5まで。" />
+
+全費用は0t＋4(0.5−t)＋1(0.5−t)＋3t＝2.5−2tです。したがって最小はt=0.5で1.5。AはX、BはYへ送ります。B単独で見ると遠いYを選ぶ理由は、全体ではAのほうがXを手放す損が大きいからです。
+
+## 実装の値をどこで点検する？
+
+候補m個、参照n個の費用行列と同じm×nの形で輸送量が得られます。各マスの非負性、各行を足すと元の候補の重みになること、各列を足すと相手の重みになることを確認します。次に、費用と輸送量を要素ごとに掛けて総和を取ります。費用の定義、単位の重み、埋め込みを変えれば最適な対応も変わります。輸送計画の最小費用に文法や事実整合性の意味を持たせるには、別の検証が必要です。

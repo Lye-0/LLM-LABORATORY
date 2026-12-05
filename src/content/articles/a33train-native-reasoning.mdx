@@ -1,0 +1,53 @@
+---
+uid: "paper:a33train-native-reasoning"
+kind: "paper"
+title: "NRTは途中式の正解がなくても、どの思考列を学習するのか"
+description: "質問と既知の参照回答を使い、思考列を挟んだときに各正解Tokenの予測がどう変わるかを採点します。"
+domains: ["posttraining","reasoning"]
+aliases: ["NRT","Native Reasoning Training","verifier-free reasoning","intrinsic reward"]
+year: 2026
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2026/hash/ccf6d8b4a1fe9d9c8192f00c713872ea-Abstract-Conference.html"}
+originalTitle: "Native Reasoning Models: Training Language Models to Reason on Unverifiable Data"
+authors: "Yuanfu Wang, Zhixuan Liu, Xiangtian Li, Chaochao Lu, Chao Yang"
+version: "arXiv v1（初稿）、ICLR 2026 掲載"
+identifiers: ["arxiv:2602.11549"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"同じ問題で作る相対的な学習信号の出発点を読む"}]
+sources: [{"title":"Native Reasoning Models: Training Language Models to Reason on Unverifiable Data","url":"https://arxiv.org/html/2602.11549v1","locator":"§3、式8–10、Table 1–3"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 模範解答はあるが、正しい思考過程は書いていない
+
+データに質問xと回答yはあっても、どんな途中式zを通ればよいかが記録されていない場合があります。ルールで新しい回答の正誤を判定するのも容易とは限りません。NRTはzを観測されない変数として扱い、モデル自身に候補を生成させます。候補zを先に読んだときに、学習データの**参照回答**をより当てやすくするかが学習の手掛かりです。
+
+この設定で訓練時にはyが必要です。「外部の採点器を使わない」を「正解回答も不要」と読むと、訓練時に次の計算を作れなくなります。推論時には未知の答えを予測するため、参照回答による候補採点は行いません。
+
+## 同じ参照回答で、思考列ごとにスコアを作る
+
+参照回答が2 Tokenとし、各正解Tokenの条件付き確率を表に置きます。二つ目の確率を出すときは最初の正解Tokenを入力するTeacher Forcingです。
+
+| 入力した思考 | 正解1の確率 | 正解2の確率 | 両方の積 | 算術平均 |
+|---|---:|---:|---:|---:|
+| なし | 0.80 | 0.10 | 0.08 | 0.45 |
+| z₁ | 0.80 | 0.40 | 0.32 | 0.60 |
+| z₂ | 0.95 | 0.15 | 0.1425 | 0.55 |
+
+<Formula tex={String.raw`c_i(z)=\pi_\theta(y_i^*\mid x,z,y_{<i}^*),\qquad R(z)=f(c_1(z),\ldots,c_T(z))`} />
+
+z₁は特に難しい2番目のTokenを助けています。原典は各Tokenの信頼度を結合する関数fを比較し、元から予測しづらい部分に大きな重みを与える方式も扱います。例えば思考なしの確率を元に−log pを重みに使えば、0.1の語の重みは約2.30、0.8の語は約0.22です。難しい部分を助けたzをより区別しやすくなります。
+
+## 採点器と回答器が同じモデルなら、どこに勾配が入る？
+
+zを生成する確率も、zを踏まえてyを生成する確率も学習中の方策に依存します。目的の微分には、よいzを出しやすくする項と、与えられたzのもとで正答Tokenを当てやすくする項が生じます。単に正解文の損失だけを下げると、思考候補を自分で選ぶ経路に信号が届きません。
+
+原典では思考なしの基準を上回った分を取り、負の差を0へ丸めたうえ、同じ質問から得た候補群で正規化します。上表の算術平均を採用する教育例なら基準0.45に対しz₁は0.15、z₂は0.10の改善です。この相対評価は参照回答をより予測しやすくした度合いで、説明の各行の論理的妥当性を直接点検したものではありません。
+
+## 実験の数値で言えること
+
+初稿Table 3でLlama-3.1-8B-Baseの複数タスクの集約得点は通常SFTが46.0、参照回答の難しいTokenを重くするNRT-WSが56.2。Llama-3.2-3Bでは36.4と39.9でした。平均には数学だけでなくQA・コード・指示追従など異なる指標が含まれます。得点差10.2はどの設問でも10.2%の確率で証明が正しくなったという数値ではありません。
+
+表記の異なる別解が多い課題では、意味は正しくても参照列の尤度が低くなります。候補思考が汎用的な推論を助けたのか、訓練で頻出する答え方を思い出させただけかは、未使用の質問・言い換え・異なる回答形式で確かめる必要があります。

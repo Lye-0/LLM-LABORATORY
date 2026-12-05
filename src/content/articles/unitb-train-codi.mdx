@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-codi"
+kind: "paper"
+title: "CODIで、明示的な途中式の知識をどの位置から潜在推論へ渡すか"
+description: "同じ問題の教師経路と学生経路を分け、答え直前の対応する隠れ状態を合わせる。"
+domains: ["reasoning","posttraining"]
+aliases: ["codi","CODI: Compressing Chain-of-Thought into Continuous Space via Self-Distillation"]
+year: 2025
+originalTitle: "CODI: Compressing Chain-of-Thought into Continuous Space via Self-Distillation"
+authors: "Zhenyi Shen, Hanqi Yan, Linhai Zhang, Zhanghao Hu, Yali Du, Yulan He"
+version: "arXiv v3を参照。EMNLP 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2502.21074"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.emnlp-main.36/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-coconut"]
+related: [{"id":"technology:unita-train-detached-weight-path","reason":"教師側の勾配を止める理由を見る"}]
+sources: [{"title":"CODI: Compressing Chain-of-Thought into Continuous Space via Self-Distillation","url":"https://arxiv.org/pdf/2502.21074v3","locator":"§3–4、Figure 2、式5、GSM8Kの比較"},{"title":"EMNLP 2025 掲載記録","url":"https://aclanthology.org/2025.emnlp-main.36/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 潜在空間で考える学生に、人が書いた途中式をどこまで見せるか？
+
+CODIでは同じモデルを使って明示的CoTの教師タスクと、短い連続状態を繰り返す学生タスクを学習します。どの途中Tokenとどの潜在ベクトルが一対一で同義かを決める必要はありません。代わりに、答えへ移る指定Token位置で複数層の隠れ状態を照合します。
+
+<Matrix corner="同じ質問" columns={["途中の経路","対応点","照合の勾配"]} rows={["教師タスク","学生タスク"]} cells={[["言葉の途中式","答えの導入句の指定Token","この枝は止める"],["連続ベクトルを数段戻す","同じ役割の指定Token","教師に近づける"]]} emphasis={[[1],[1,2]]} caption="教師側をstop-gradientするのは状態の照合Lossの枝。明示的CoTを学ぶ教師タスク自体の目的とは分けて読む。" />
+
+ある層の指定位置で教師(1,3)、学生(1,2)なら、成分ごとの絶対差は(0,1)、平均0.5。教師・学生の各層をこうして比べながら、学生が最終答えを出す損失も使います。推論時に正解の途中式を先に生成して教える必要はありませんが、連続ベクトルを次位置へ戻す回数だけforwardは必要です。
+
+GPT-2規模のGSM8Kで著者は明示的CoTに匹敵する精度と3.1倍の圧縮を報告しました。これは報告した推論長の圧縮で、全設定で実時間3.1倍という意味ではありません。隠れ状態が近いことだけで、学生が人間と同じ順番に数学的証明を行ったとも言えません。

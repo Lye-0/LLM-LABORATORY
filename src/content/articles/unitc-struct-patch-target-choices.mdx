@@ -1,0 +1,31 @@
+---
+uid: comparison:unitc-struct-patch-target-choices
+kind: comparison
+title: 隠した画像パッチから、画素・コードID・Teacher分布・パッチ関係の何を学ぶか
+description: 同じ画像位置を使い、MAE、BEiT、iBOT、DINOv3が一致させるものと必要な教師を比較する。
+domains: [multimodal, representations, optimization]
+aliases: [masked image modeling, MAE, BEiT, iBOT, Gram anchoring]
+status: published
+prerequisites: ['paper:unitc-struct-vit-patch-projection', 'lesson:loss']
+related: [{id: 'paper:unitc-struct-mae-visible-patches', reason: '隠れ画素の回帰'}, {id: 'paper:unitc-struct-beit-visual-tokens', reason: '固定した視覚コードの分類'}, {id: 'paper:unitc-struct-ibot-patch-teacher', reason: '更新するTeacherの局所分布'}, {id: 'paper:unitc-struct-dino-v3-gram', reason: '局所関係を保つ追加目的'}]
+sources: [{title: 'MAE', url: 'https://arxiv.org/abs/2111.06377', locator: '§3'}, {title: 'BEiT', url: 'https://arxiv.org/abs/2106.08254', locator: '§2'}, {title: 'iBOT', url: 'https://arxiv.org/abs/2111.07832', locator: 'Fig.1'}, {title: 'DINOv3', url: 'https://arxiv.org/abs/2508.10104', locator: '§4'}]
+---
+import PatchTargets from '../../components/articles/PatchTargets.astro';
+import PatchGram from '../../components/articles/PatchGram.astro';
+
+## 左上にある羽を隠したなら、何を答えればよい？
+
+同じ画像を使っていても正解の形は違います。最初の三つは隠した場所への予測、最後は学習時に特徴間の関係が崩れないようにする追加目的です。
+
+<PatchTargets />
+
+|学習する量|正解を誰が作るか|教育例の照合|
+|---|---|---|
+|MAEのパッチ画素|マスク前の画像|値2を1.5と回帰すれば二乗差.25|
+|BEiTの視覚コード|用意した画像Tokenizer|正解IDに予測確率.6なら損失.511|
+|iBOTのパッチ分布|一緒に更新するTeacherの同一位置|教師(.8,.2)と生徒(.6,.4)なら交差エントロピー.592|
+|DINOv3のGram|局所特徴がよい時点のGram teacher|二つのパッチの内積が0から1に変わると関係の差が生まれる|
+
+<PatchGram />
+
+画素のわずかな変化が画像Tokenizerの同じIDに収まれば、MAEの目標は変わりますがBEiTのその位置の目標は変わりません。一方、特徴を一斉に直交回転しても全パッチの内積は同じなので、Gramだけでは区別できません。どちらの不変性が望ましいかは、全体分類、細かな領域の識別、言語モデルの視覚入力などで違います。異なる事前学習規模・下流評価を一つの正解率順に並べるより、何を残したいのかを決めて評価します。

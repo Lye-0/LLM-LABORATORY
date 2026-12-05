@@ -1,0 +1,34 @@
+---
+uid: "paper:train-mixup"
+kind: "paper"
+title: "mixupはなぜ入力とラベルを同じ比率で混ぜるのか"
+description: "2例の間の入力で、どのような予測を要求する正則化かを計算する。"
+domains: ["data","optimization"]
+aliases: ["mixup"]
+year: 2017
+originalTitle: "mixup: Beyond Empirical Risk Minimization"
+authors: "Hongyi Zhang, Moustapha Cisse, Yann N. Dauphin, David Lopez-Paz"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1710.09412"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:batch"]
+related: [{"id":"paper:train-label-smoothing","reason":"一様分布へ配る平滑化と比べる"}]
+sources: [{"title":"mixup: Beyond Empirical Risk Minimization","url":"https://arxiv.org/pdf/1710.09412v2","locator":"§2、ImageNet・CIFAR実験とラベルノイズ評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 訓練点の間での振る舞いも教える
+
+画像分類では訓練画像それぞれに正答しても、二つの画像の中間をどう予測するかは自由です。mixupは例の組と混合率λを選び、入力もラベルも同じ係数で凸結合します。訓練点の近傍に学習課題を増やす設計です。
+
+<Formula tex={String.raw`\tilde x=\lambda x_a+(1-\lambda)x_b,\qquad \tilde y=\lambda y_a+(1-\lambda)y_b`} />
+
+入力を1成分の2と10、正解をAとB、λ=0.75とする教育例なら新入力は4、目標分布は (0.75,0.25)。予測が (0.5,0.5) ならLogitsへの勾配は (−0.25,0.25) です。Aへ動く方向はone-hot学習と同じでも、要求する確信の強さが違います。
+
+## LLMのToken IDを足してよい？
+
+画像の画素など、同じ位置・単位の実数を混ぜる操作が前提です。整数の語彙ID 2と10を混ぜた4は別の語彙行を指すだけです。言語モデルで応用するなら、連続表現のどの段階を混ぜるか、異なる系列長と予測位置をどう合わせるかが別の設計問題になります。
+
+著者はImageNet-2012、CIFAR-10/100、音声等で通常の経験リスク最小化と比べ、汎化性能が改善する条件を示しました。ラベルを乱した設定での記憶の抑制も調査しています。混合画像が実在する例とみなせる必要はありませんが、二点間の線形性を望ましい性質と仮定するので、離散的な境界が重要な課題ではその妥当性を確かめます。

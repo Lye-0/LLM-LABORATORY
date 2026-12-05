@@ -1,0 +1,43 @@
+---
+uid: "paper:figtrain-dkd"
+kind: "paper"
+title: "DKDは、教師がほぼ正解した例からも何を学び直すか"
+description: "正解クラスへの確信と、誤候補どうしの比率を分けると、通常のKL蒸留で小さくなる項が見える。"
+domains: ["compression","optimization"]
+aliases: ["dkd","Decoupled Knowledge Distillation"]
+year: 2022
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content/CVPR2022/html/Zhao_Decoupled_Knowledge_Distillation_CVPR_2022_paper.html"}
+originalTitle: "Decoupled Knowledge Distillation"
+authors: "Borui Zhao, Quan Cui, Renjie Song, Yiyu Qiu, Jiajun Liang"
+version: "arXiv v2。CVPR 2022掲載、初投稿年で分類"
+identifiers: ["arxiv:2203.08679"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:linear"]
+related: [{"id":"paper:distill","reason":"温度付き確率分布を使う元の蒸留に戻る"}]
+sources: [{"title":"Decoupled Knowledge Distillation","url":"https://arxiv.org/pdf/2203.08679v2","locator":"§3、式3–7、Tables 3–6、CIFAR-100"}]
+---
+
+
+import DistillProbabilitySplit from '../../components/articles/DistillProbabilitySplit.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 正答に確率0.8を置いた教師の残り0.2には何がある？
+
+3クラスの分類で正解がAとします。教師がAを当てたことだけを教えるなら正解IDで済みます。出力蒸留の魅力は、BとCのうちどちらを「次に似ている」と感じたかまで教えられることです。DKDは通常の蒸留損失を代数的に分解し、これらの信号の強さを別々に選べるようにしました。
+
+<DistillProbabilitySplit />
+
+教師の二値分布は(A,その他)=(0.8,0.2)、学生は(0.6,0.4)。非正解のB,Cだけに条件付けると教師は(0.75,0.25)、学生は(0.25,0.75)です。正解確率が違うだけでなく、非正解内の順位まで逆転しています。
+
+## 通常のKLの中に二つの比較を見つける
+
+教師の分布pから学生qへのKLを取り、非正解側の確率を「残りの総量×残り内の割合」と書きます。正解と残りの二値KLがTCKD、残りの条件付きKLがNCKDです。
+
+<Formula tex={String.raw`D_{\rm KL}(p\|q)=L_{\rm TCKD}+(1-p_A)L_{\rm NCKD},\quad L_{\rm DKD}=\alpha L_{\rm TCKD}+\beta L_{\rm NCKD}`} />
+
+図の非正解側だけなら、自然対数でNCKD=0.75 ln 3＋0.25 ln(1/3)＝0.5 ln 3 ≈ 0.549。通常のKLにはその0.2倍、約0.110が入ります。教師がAに0.99を置けば、この係数は0.01まで小さくなります。DKDでは独立な係数βを設定して、確信の強い例でもBとCの違いを強く教えることができます。実際は指定温度で作った分布に適用し、正解ラベルの通常の課題損失と組み合わせます。
+
+## αとβを切り離せば何が分かる？
+
+著者はCIFAR-100のResNet32×4教師とResNet8×4学生で非正解側の重みなどを変えて評価しました。Table 6の学生のみの精度は72.50%、DKDでは76.32%、教師は79.42%です。二つの成分を式で分けられることと、ある係数が別データでも最適なことは別の主張です。教師の誤候補の順位そのものが有害なら、強く模倣するほど正確になる保証はありません。語彙へ応用する場合には、各予測位置でどれがターゲットか、マスクした位置や回答の長さをどう集計するかも決めます。

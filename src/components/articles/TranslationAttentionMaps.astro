@@ -1,0 +1,9 @@
+---
+const maps = [
+  {name:'原文内', rows:['鳥','が','飛ぶ'], cols:['鳥','が','飛ぶ'], causal:false},
+  {name:'訳文内（未来を隠す）', rows:['開始','Birds'], cols:['開始','Birds'], causal:true},
+  {name:'訳文から原文へ', rows:['開始','Birds'], cols:['鳥','が','飛ぶ'], causal:false},
+];
+---
+<figure><div class="maps">{maps.map(m=><section><strong>{m.name}</strong><table><thead><tr><th>Q＼K</th>{m.cols.map(c=><th>{c}</th>)}</tr></thead><tbody>{m.rows.map((r,i)=><tr><th scope="row">{r}</th>{m.cols.map((_,j)=><td class:list={[{open:!m.causal||j<=i}]}>{m.causal&&j>i?'×':'○'}</td>)}</tr>)}</tbody></table></section>)}</div><figcaption>原文「鳥 が 飛ぶ」を「Birds fly」と訳すときの参照可能位置。○の中で実際にどこを強く読むかは、Headと入力によって変わる。開始行の出力が最初の訳語を予測する。</figcaption></figure>
+<style>.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem}section{min-width:0}table{width:100%;border-collapse:collapse}th,td{border:1px solid var(--line);padding:.22rem;text-align:center;font-size:.82rem}.open{background:color-mix(in srgb,var(--accent) 18%,transparent)}</style>

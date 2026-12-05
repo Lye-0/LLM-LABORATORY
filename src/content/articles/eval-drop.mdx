@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-drop"
+kind: "paper"
+title: "DROPで「本文にない数」を正解として取り出すには"
+description: "数値と演算の候補を分け、文章のどの数を足すか引くかという読解を確かめる。"
+domains: ["evaluation", "reasoning"]
+aliases: ["drop"]
+year: 2019
+originalTitle: "DROP: A Reading Comprehension Benchmark Requiring Discrete Reasoning Over Paragraphs"
+authors: "Dheeru Dua, Yizhong Wang, Pradeep Dasigi, Gabriel Stanovsky, Sameer Singh, Matt Gardner"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1903.00161"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:logits"]
+related: [{"id": "paper:eval-gsm8k", "reason": "文章題の解法生成と評価対象を比べる"}]
+sources: [{"title": "DROP: A Reading Comprehension Benchmark Requiring Discrete Reasoning Over Paragraphs", "url": "https://arxiv.org/pdf/1903.00161v2", "locator": "データセット作成、NAQANet、評価指標と主要結果"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 答えが本文の連続した語にならない
+
+「前半で7点、後半で10点。後半は何点多い？」の答え3は、本文から文字列を抜き出すだけでは得られません。DROPでは段落を読んで数える、並べ替える、数を足し引きする問題を人手で作りました。正しい操作を選ぶ前に、どの数がどの対象に属するかを特定する必要があります。
+
+<CalculationPath steps={[{"label": "本文から抽出", "value": "前半7、後半10"}, {"label": "質問で役割を決める", "value": "後半−前半"}, {"label": "答え", "value": "10−7＝3"}]} caption="質問を「合計は？」に替えると、同じ段落でも答えは17になります。" />
+
+## 全ての問題を引き算で解くのか
+
+提案モデルNAQANetは通常の範囲抽出に加え、数のカウントや本文中の数への符号付けなど、異なる回答の作り方を持ちます。例えば数7と10に対し符号を−1と＋1と予測すれば3です。質問が人物名なら、適切な出力は文章の範囲です。どの計算でも同じ答えが出る場合、最終答えだけから正しい中間操作を一意には特定できません。
+
+## 数値の改善は何を意味する？
+
+原論文の比較で既存手法の最良値は一般化したF1で32.7%、数処理を組み込んだ提案モデルは47.0%、専門の人手評価は96.0%でした。正しい数を必要とする指標を使うため、文中の単語をそれらしく重ねるだけでは得点しにくくなります。正答数が増えても、未見の演算や複数段の任意プログラムを実行できるという結果ではありません。

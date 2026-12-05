@@ -1,0 +1,39 @@
+---
+uid: paper:unita-struct-flashinfer
+kind: paper
+title: FlashInferは長さの違うKVキャッシュを、同じGPUでどう分担するか
+description: リクエストごとの可変長と物理ページ表、部分Attentionの結合を分け、分割による待ち時間と追加コストを読む。
+domains: [attention, systems]
+aliases: ["flashinfer"]
+year: 2025
+originalTitle: "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving"
+authors: "Zihao Ye, Lequn Chen, Ruihang Lai, Wuwei Lin, Yineng Zhang, Stephanie Wang, Tianqi Chen, Baris Kasikci, Vinod Grover, Arvind Krishnamurthy, Luis Ceze"
+version: "MLSys 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2501.01005v2"}
+identifiers: ['arxiv:2501.01005']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-flashattention4","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving","url":"https://arxiv.org/pdf/2501.01005v2","locator":"§3–4、block-sparse KV cache、load-balanced scheduling、serving benchmark"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一人は短い返答、もう一人は長い会話を続けている
+
+一つのバッチに長さ2・3・11の履歴があるとします。各リクエストを一つの作業単位へ渡すだけなら、短い二つが終わっても長い一つが残ります。FlashInferは決まった一つのAttention式のカーネルというより、実際のサービスで混ざるKV配置・入力長・生成方法に対応するためのエンジンです。ブロック疎形式で色々なKV配置を統一的に表し、リクエストに応じて計画した仕事をGPUで実行します。
+
+| 教育用・履歴を4位置以内の区間に分ける | 履歴位置 | 得られる仕事 |
+|---|---:|---|
+| 利用者A | 2 | [0,2) |
+| 利用者B | 3 | [0,3) |
+| 利用者C | 11 | [0,4), [4,8), [8,11) |
+
+表は論理位置を示します。過去のKVが実メモリで連続しているとは限らず、論理区間から物理ブロックへはページ表で対応します。区間分割で同じCを複数の実行単位へ配れますが、各部分のAttention結果を正しく結合する仕事も増えます。
+
+<Formula tex={String.raw`y=\frac{Z_1 y_1+Z_2 y_2}{Z_1+Z_2},\quad Z_b=\sum_{j\in b}e^{s_j}`} />
+
+例として2区間の正規化分母が1と3、局所出力が2と6なら全体は5です。単純平均4では、各Keyへ割り当てた質量を無視してしまいます。実装では数値安定なlog-sum-expの統計を用いて同じ結合を行えます。
+
+著者はJITで変形を生成するテンプレート、動的な負荷を静的な起動形に対応させるスケジュールを含めて評価しました。報告された29〜69%のinter-token latency削減はサービングベンチマークでのコンパイラバックエンドとの比較で、長い初回入力の待ち時間とは別です。細分化しすぎれば再結合が増えるので、どの系列長・同時リクエスト数でも分割数を最大にすればよいわけではありません。

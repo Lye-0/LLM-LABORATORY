@@ -1,0 +1,43 @@
+---
+uid: comparison:quantization-error-paths
+kind: comparison
+title: GPTQ・AWQ・SmoothQuantは、Linearのどこで丸め誤差を扱うか
+description: 同じ入力2成分と重み1行を固定し、後続重みへの補償、入力チャネルの尺度変更、活性の量子化を図で追う。
+domains: [compression, inference]
+aliases: [GPTQ, AWQ, SmoothQuant, W4A16, W8A8]
+prerequisites: ['lesson:linear']
+related: [{id: 'paper:gptq', reason: '較正入力から求める二次近似と列ごとの更新'}, {id: 'paper:train-awq', reason: '重要な入力チャネルの重みを守る尺度の探索'}, {id: 'paper:smoothquant', reason: '活性と重みへの量子化難度の配分'}]
+status: published
+sources: [{title: 'GPTQ', url: 'https://arxiv.org/abs/2210.17323', locator: '§3、層の再構成目的と逐次補償'}, {title: 'AWQ', url: 'https://arxiv.org/abs/2306.00978', locator: '§3、活性統計による重要チャネルの保護'}, {title: 'SmoothQuant', url: 'https://arxiv.org/abs/2211.10438', locator: '§3、活性と重みの範囲を均す等価変換'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ層で出力が2から3にずれる
+
+入力を列ベクトル (2, 1)、重みを1行 (0.6, 0.8) とすると出力は2です。説明用に整数格子へ最近傍で丸めると、重みは (1, 1)、出力は3です。実機のビット形式・グループ設定から切り離し、誤差がどこに伝わるかだけを追います。
+
+<EvaluationMarks axes={['第1入力の寄与','第2入力の寄与','合計']} rows={[
+  {label:'元の計算',cells:['2×0.6','1×0.8','2']},
+  {label:'そのまま丸める',cells:['2×1','1×1',{text:'3',focus:true}]},
+  {label:'第1列を確定、他方で補償',cells:['2×1',{text:'1×0',focus:true},'2']},
+  {label:'尺度を変えて丸める',cells:[{text:'1×1',focus:true},'1×1','2']}
+]} caption="下の2行は同じ出力に戻りますが、変更する数値と位置が異なります。1入力だけで一致する例であり、一般の入力に対する一致は保証されません。" />
+
+## GPTQで変わるのは、まだ確定していない重み
+
+第1列を0.6から1に確定すると、この入力で出力が0.8増えます。第2入力は1なので、第2列を0.8減らして0にすればちょうど補えます。別の入力 (0,1) に対しては元の出力0.8が0になり、今度は一致しません。実際のGPTQは多数の較正入力を合わせた層出力の二乗誤差を目的とし、入力間の相関を含む曲率情報を使って未確定列を補正します。
+
+## AWQとSmoothQuantでは入力と重みに逆向きの倍率を掛ける
+
+正の対角行列Sを選ぶと、丸める前のLinearは次のどちらの形でも同じです。
+
+<Formula tex={String.raw`Wx=(WS)(S^{-1}x)`} />
+
+教育例で第1チャネルだけ2倍にすると、重みは (1.2, 0.8)、入力は (1, 1)。整数に丸めた重み (1,1) でもこの入力の出力は2になります。AWQは代表入力の活性から重要なチャネルを調べ、重みを低ビット化した後の出力誤差が小さい尺度を探します。行全体を同じ倍率で大きくしても、共有する量子化格子まで同じ比率で広がれば利点は消えます。
+
+SmoothQuantが狙うのは、活性と重みの両方を整数演算に載せる条件です。大きすぎる入力チャネルを小さくすれば活性の範囲が揃う一方、対応する重みの範囲は広がります。実際には両側の最大振幅からその負担をどれだけ移すか決めます。例の尺度2は計算を見るための仮定で、両論文の探索が同じ値を返すという主張ではありません。
+
+## どの費用を調べればよい？
+
+重みを読み込む容量を抑えたいときは、重みのビット数にグループの尺度などのメタデータを足して比較します。活性も整数化して高速な行列積を使いたいときは、対応する演算、バッチ、入出力長を揃えて測ります。層の再構成誤差が小さいことだけから、モデル全体の生成品質や実測速度の順位は決まりません。

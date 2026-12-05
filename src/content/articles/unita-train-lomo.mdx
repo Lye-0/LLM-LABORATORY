@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-lomo"
+kind: "paper"
+title: "LOMOでは、逆伝播が終わる前にどの勾配を解放できるか"
+description: "更新タイミングを層ごとにずらし、学習対象の数と同時保持する勾配の量を切り分ける。"
+domains: ["systems","optimization"]
+aliases: ["lomo","Full Parameter Fine-tuning for Large Language Models with Limited Resources"]
+year: 2023
+originalTitle: "Full Parameter Fine-tuning for Large Language Models with Limited Resources"
+authors: "Kai Lv, Yuqing Yang, Tengxiao Liu, Qinghui Gao, Qipeng Guo, Xipeng Qiu"
+version: "arXiv v2を参照。ACL 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2306.09782"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.acl-long.445/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-adalomo","reason":"適応的な二次モーメントを組み込む方法へ進む"}]
+sources: [{"title":"Full Parameter Fine-tuning for Large Language Models with Limited Resources","url":"https://arxiv.org/pdf/2306.09782v2","locator":"Algorithm 1、§3、Table 1のメモリプロファイル"},{"title":"ACL 2024 掲載記録","url":"https://aclanthology.org/2024.acl-long.445/","locator":"正式書誌・掲載形態"}]
+---
+
+
+import GradientResidencyTape from '../../components/articles/GradientResidencyTape.astro';
+
+## 全重みの更新には、全勾配を同時に保存する必要がある？
+
+通常の学習ループではBackwardが終わった後にOptimizerが全Parameterのgradを順番に読みます。早く計算し終えた出力側の勾配は、入力側へ逆伝播している間も待機します。LOMOではParameterの勾配が使えるタイミングで勾配計算と更新をつなぎ、その勾配を次の層のために解放します。更新対象は基盤モデルの全体です。
+
+<GradientResidencyTape />
+
+例えば3層に各100個の勾配が必要なら、通常方式は最後に300個がそろいます。教育例で各層の使用と解放が完全に直列なら、同時に保存するのは100個までです。実モデルでは並列演算、通信バケット、現在実行中の演算のバッファも関わるため、単純に常に1層分と断定できません。次の入力へ勾配を渡すのにまだ要る重みを早く書き換えると、元のForwardの微分にならないため、更新と解放の順が重要です。
+
+## 全体の勾配ノルムを見てから切りたくなったら？
+
+出力層の勾配が届いた時点では、まだ全体ノルムが不明です。全層で一つのクリップ係数を使う場合、論文では先に勾配ノルムを得ておき、実際に更新を融合するBackwardで使う手順を扱います。低精度用のloss scaling、オーバーフロー判定も、更新済みと未更新の層が半端に混在しないように考慮します。
+
+LLaMA-7B、系列長512・バッチ8のTable 1ではactivation checkpointingを使うLOMO構成が14.58 GBで、checkpointingを外すと59.40 GBでした。勾配やOptimizerの履歴を節約しても、活性の側が支配的なら大きな差が残ります。計算のやり直しと速度を含めて、同じ実効バッチ・系列長で比較します。

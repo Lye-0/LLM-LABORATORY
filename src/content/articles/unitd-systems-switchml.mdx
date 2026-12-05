@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-switchml"
+kind: "paper"
+title: "SwitchMLで、GPUへ戻す前にネットワークの途中で勾配を足す"
+description: "転送装置の限られた一時領域へ部分和を置き、worker間で同じ更新を受け取るまでを追う。"
+domains: ["systems","optimization"]
+aliases: ["switchml","Scaling Distributed Machine Learning with In-Network Aggregation"]
+year: 2021
+originalTitle: "Scaling Distributed Machine Learning with In-Network Aggregation"
+authors: "Amedeo Sapio, Marco Canini, Chen-Yu Ho, Jacob Nelson, Panos Kalnis, Changhoon Kim, Arvind Krishnamurthy, Masoud Moshref, Dan Ports, Peter Richtarik"
+version: "NSDI 2021掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/nsdi21/presentation/sapio"}
+identifiers: ["usenix:nsdi21-sapio"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Scaling Distributed Machine Learning with In-Network Aggregation","url":"https://www.usenix.org/system/files/nsdi21-sapio.pdf","locator":"switch aggregation・host-side integration・評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-blueconn","reason":"通常のreduce-scatter/all-gatherへ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## すべての元勾配をworkerへ配る必要があるか
+
+各workerが必要とするのが合計であれば、経路の途中で同じ座標の値を足し、一つの和にしてから送り返せます。SwitchMLはプログラム可能なネットワークスイッチのデータプレーンと、各端末の処理を合わせて設計しました。
+
+<EvaluationMarks axes={["worker 0","worker 1","途中で集約","各workerへ渡す値"]} rows={[{"label":"座標0","cells":["2","−1","1",{"text":"1","focus":true}]},{"label":"座標1","cells":["3","5","8","8"]}]} caption="模型は整数。実際のGPUの浮動小数勾配をスイッチで扱える数値へ変換する際は、範囲・精度・overflowの条件も調べる。" />
+
+スイッチ内メモリはモデル全体を保存する場所ではないため、有限個の集約スロットを使い回す必要があります。端末側は同じステップの同じ座標だけが集まるよう同期と再送を扱います。原論文は実ネットワークで複数モデルを評価し、最大5.5倍の訓練速度を報告しました。

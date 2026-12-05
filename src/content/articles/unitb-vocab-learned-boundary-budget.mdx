@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-learned-boundary-budget"
+kind: "technology"
+title: "境界スコアから何行を深い層へ渡すか計算する"
+description: "隣接表現の向きと閾値、先頭位置の取り扱いを保って圧縮率を求める。"
+domains: ["tokenization"]
+aliases: ["learned chunk boundary","boundary rate"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-hnet","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Dynamic Chunking for End-to-End Hierarchical Sequence Modeling","url":"https://arxiv.org/pdf/2507.07955","locator":"§2–3、式4・boundary probability・圧縮率"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 境界確率の平均が、そのまま残る行の割合か
+
+教育例の6位置で、先頭を境界とし、残りの境界スコアが0.48、0.50、0.51、0.12、0.90だとします。閾値0.5以上を一律に選ぶ規則なら、先頭・3・4・6の計4位置が深い段へ渡ります。
+
+<EvaluationMarks axes={["位置1","2","3","4","5","6"]} rows={[{"label":"スコア","cells":["固定1","0.48","0.50","0.51","0.12","0.90"]},{"label":"閾値0.50以上","cells":[{"text":"残す","focus":true},"落す",{"text":"残す","focus":true},{"text":"残す","focus":true},"落す",{"text":"残す","focus":true}]},{"label":"閾値0.51以上","cells":[{"text":"残す","focus":true},"落す","落す",{"text":"残す","focus":true},"落す",{"text":"残す","focus":true}]}]} caption="同じスコアでも閾値0.50なら4/6、0.51なら3/6が残る。入力長÷深い列長を圧縮倍率とすると1.5倍と2倍。" />
+
+H-Net型の隣接コサインから得るp=(1−cos)/2では、ちょうど0.5は直交に対応します。比較を厳密な「超」に替えると、同じ位置でも結果が変わります。境界確率という名前は、閾値で決める実装で毎回確率的に独立サンプリングする意味ではありません。
+
+複数文のバッチで最長列へPaddingする場合、保持行数の総和が減った分だけ実時間が縮むとは限りません。平均圧縮率だけでなく、各文の保持長の分布と、選択・復元を含む処理時間を記録します。

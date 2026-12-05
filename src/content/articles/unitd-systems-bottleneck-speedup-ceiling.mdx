@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-bottleneck-speedup-ceiling"
+kind: "technology"
+title: "演算器を2倍にしても、カーネルが2倍速くならない条件を計算する"
+description: "独立に測った演算密度・帯域・ピーク演算性能から、改善で動く屋根と動かない屋根を区別する。"
+domains: ["systems","optimization"]
+aliases: ["roofline knee","bandwidth bound"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-roofline","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures","url":"https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf","locator":"演算密度と性能上限"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+実効帯域0.5 TB/s、元の演算上限8 TFLOP/sの機材で、演算器だけを16 TFLOP/sに替える理想化した比較を考えます。帯域側の上限は、1 Byte当たりの演算数Iに対して0.5×Iです。
+
+<EvaluationMarks axes={["I","帯域側上限","旧上限","新上限"]} rows={[{"label":"転送が多い","cells":["4 FLOP/B","2 TFLOP/s","2",{"text":"2","focus":true}]},{"label":"境界をまたぐ","cells":["20 FLOP/B","10 TFLOP/s","8",{"text":"10","focus":true}]},{"label":"再利用が多い","cells":["64 FLOP/B","32 TFLOP/s","8",{"text":"16","focus":true}]}]} caption="16/8の公称2倍に対して、それぞれの屋根の比は1倍、1.25倍、2倍。実測時間の短縮率ではない。" />
+
+真ん中の行では演算器を増やした結果、律速が帯域側へ移ります。タイルの再利用でIを大きくするときは点が動き、演算器の変更では屋根そのものが動きます。両者の数字が同じ「TFLOP/s」で表示されていても、実測・上限・改善予測を分けて扱います。

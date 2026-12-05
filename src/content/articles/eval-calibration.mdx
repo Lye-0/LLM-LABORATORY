@@ -1,0 +1,42 @@
+---
+uid: "paper:eval-calibration"
+kind: "paper"
+title: "正答率を変えずに、確信度だけを直せるか"
+description: "確信度別の正答率と温度スケーリングの計算を追い、較正の意味をつかむ。"
+domains: ["evaluation", "trust"]
+aliases: ["calibration"]
+year: 2017
+originalTitle: "On Calibration of Modern Neural Networks"
+authors: "Chuan Guo, Geoff Pleiss, Yu Sun, Kilian Q. Weinberger"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1706.04599"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits", "lesson:evaluation"]
+related: [{"id": "paper:eval-helm", "reason": "正確性以外の観点を持つ統一評価へ進む"}, {"id":"technology:confidence-calibration","reason":"確信度ビンからECEを手で求める"}]
+sources: [{"title": "On Calibration of Modern Neural Networks", "url": "https://arxiv.org/pdf/1706.04599v2", "locator": "§2、§4、Table 1"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 90%と言う予測は、実際に何割当たるか
+
+分類器が100例すべてで同じクラスを一番に選んでも、確信度が一律0.9か0.6かで利用者の判断は変わります。較正は同程度の確信度を持つ予測を集め、実際の正答率との対応を問います。個々の問題が何割正しいかという意味ではありません。
+
+## 予測が同じでも、検証損失は変わる
+
+教育例では同じロジット (2,0) を出す4件のうち、クラス0が正解のものを3件、クラス1が正解のものを1件とします。クラス0への確率をpとすると、4件の平均負の対数尤度は次の式です。
+
+<Formula tex={String.raw`L(p)=-\tfrac34\log p-\tfrac14\log(1-p),\qquad L'(p)=-\frac{3}{4p}+\frac{1}{4(1-p)}`} />
+
+傾きが0になるのはp=3/4です。ロジット差を2に固定した二値softmaxでこの確率にするには、オッズを3にすればよいので、温度は次の値になります。
+
+<Formula tex={String.raw`p/(1-p)=e^{2/T}=3,\qquad T=2/\log 3\simeq1.82`} />
+
+4件とも首位はクラス0のまま、確信度は補正前の約0.881から観測正答率の0.75へ近づきました。実際には例ごとにロジットが異なり、検証データ全体に共通するTを最適化します。
+
+## 分類器の何を学習し直すか
+
+学習済みの重みを固定し、検証データの負の対数尤度を小さくする正の温度Tを一つ選びます。ロジットzに対しsoftmax(z/T)を取るため、Tを大きくすると分布は平坦になり、順位は保存されます。たとえば二値のロジットが (2,0) なら、T=1で首位の確率は約0.881、T=2で約0.731です。生成の多様性を調節する温度と演算は共通でも、選定の目的と評価データが違います。
+
+著者は画像・文書分類で複数の補正法を比較し、例えばTable 1のCIFAR-100・ResNet 110ではECEが16.53%から温度補正後に1.26%に低下しました。ECEは確信度別の正答率とのずれを集計する評価尺度です。温度を選んだ検証セットと評価セットを分ける必要があります。入力分布が変わった場合やクラスごとに異なる偏りがある場合、一つの温度だけで直る保証はありません。

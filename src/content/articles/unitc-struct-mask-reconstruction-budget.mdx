@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-mask-reconstruction-budget
+kind: technology
+title: マスク率75%で、画素予測・EncoderのAttention・訓練費用はどう変わる？
+description: 同じ画像で、隠れ位置の数と各段の長さ、線形・二乗の仕事量を分ける。
+domains: [multimodal, architectures]
+aliases: ["masked image token budget","asymmetric encoder decoder"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:tensor']
+related: [{"id":"paper:unitc-struct-mae-visible-patches","reason":"可視パッチだけを使うEncoderへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2111.06377","locator":"§3 asymmetric autoencoder"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 何の75%が減ったのか
+
+64パッチの画像で48位置を隠します。可視16位置をEncoderへ入れて、Decoderで64位置の順序へ戻す方式を考えます。CLSは省略します。予測の損失を取るのは隠した48位置です。
+
+<Formula tex={String.raw`\text{EncoderのMLP行数比}=16/64=1/4,\quad \text{注意スコア枠の比}=16^2/64^2=1/16`} />
+
+Decoderの全位置Attentionには64²枠があります。ただしDecoder幅や層数を小さくすると、一つの枠や投影に要する演算がEncoderとは異なります。厳密な総費用には各層の幅・ヘッド・MLP、画像射影、疎な入力を集める作業を加えます。
+
+パッチが小さいほど同じ画像面積から多くの行が生じます。マスク率が同じでも、Byteで記録したモデルの重み、GPUに保持した活性、処理した画像数、画素単位の教師の数はそれぞれ分母の違う指標です。

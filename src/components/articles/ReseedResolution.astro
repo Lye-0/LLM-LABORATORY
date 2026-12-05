@@ -1,0 +1,13 @@
+---
+const rows=[['sae-probes · k＝5',0.008],['AutoInterp',0.016],['TPP · 上位50',0.083]] as const;
+---
+<figure>
+  {rows.map(([name,value])=><div class="row"><span>{name}</span><div class="track"><i style={'width:'+value*1000+'%'}></i></div><b>{value.toFixed(3)}</b></div>)}
+  <div class="axis"><span>差 0</span><span>0.10</span></div>
+  <figcaption>著者報告のTable 1より。横幅は各指標の得点単位で示した、単一seedどうしの差を識別する目安です。Gemma 2 2Bの第12層に学習した同じ65k幅のSAEを5回評価。各指標が測る能力は異なります。</figcaption>
+</figure>
+<style>
+  .row{display:grid;grid-template-columns:minmax(6rem,1fr) 2fr 3rem;align-items:center;gap:.4rem;line-height:1.6;margin:.4rem 0}
+  .track{border-inline:1px solid var(--muted);background:var(--surface);height:1.1rem}
+  i{display:block;height:100%;background:var(--accent)}b{font-variant-numeric:tabular-nums}.axis{display:flex;justify-content:space-between;margin-left:34%;margin-right:3.4rem;font-size:.8rem}
+</style>

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-token-boundary-transition"
+kind: "technology"
+title: "一つのTokenが文法の二つの状態をまたぐときの遷移を追う"
+description: "文字ごとの遷移を順に合成し、語彙Tokenの最初の文字だけを見た判定が不十分である理由を確かめる。"
+domains: ["systems","inference","tokenization"]
+aliases: ["subword alignment","token transition composition"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-domino","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Guiding LLMs The Right Way: Fast, Non-Invasive Constrained Generation","url":"https://arxiv.org/pdf/2403.06988","locator":"subword-aligned constraint checking"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+出力は「1桁の数字＋カンマ＋1桁の数字」に限るとします。最初の数字3を既に読んだ状態で、語彙候補「,7」「,7,」「7」を調べます。
+
+<EvaluationMarks axes={["開始時","先頭文字の後","残りを読むと","候補を許す？"]} rows={[{"label":"「,7」","cells":["カンマ待ち","数字待ち","7で完成",{"text":"はい","focus":true}]},{"label":"「,7,」","cells":["カンマ待ち","数字待ち","完成後のカンマで失敗","いいえ"]},{"label":"「7」","cells":["カンマ待ち","7で失敗","—","いいえ"]}]} caption="先頭がカンマかだけで判定すると「,7,」を誤って通す。逆に一つの状態しか進めない実装では「,7」も落とす。" />
+
+同じ語彙IDでも、今どの文法状態かによって遷移が変わります。先に全候補の遷移を作っておけば生成ごとの検査を軽くできますが、状態数と語彙サイズの積が大きい場合には共有や遅延計算を検討します。

@@ -1,0 +1,23 @@
+---
+import TrainingPlot from './TrainingPlot.astro';
+const origin = {x:154,y:234}, scale=43;
+const x=(n:number)=>origin.x+n*scale, y=(n:number)=>origin.y-n*scale;
+---
+<TrainingPlot label="二成分の勾配を座標平面で比較" caption="実線の矢印とその延長は傾き4/3。L2クリップは半径2の円上に止まります。成分別に切った四角の点は傾き1で、長さは√8です。">
+  <svg viewBox="0 0 510 345" role="img" aria-label="勾配(3,4)、半径2の円、同じ半直線上の(1.2,1.6)、成分ごとのクリップの(2,2)">
+    <circle cx={x(0)} cy={y(0)} r={2*scale} fill="var(--accent)" fill-opacity=".06" stroke="var(--muted)" stroke-dasharray="3 3"/>
+    <path class="axis" d="M45 234H320 M154 330V30"/>
+    <text x="328" y="240">g₁</text><text x="139" y="22">g₂</text><text x="133" y="254">0</text>
+    {[-2,2,3].map(v=><g><path class="axis" d={`M${x(v)} 231v6`}/><text x={x(v)} y="253" text-anchor="middle">{v}</text></g>)}
+    {[2,4].map(v=><g><path class="axis" d={`M151 ${y(v)}h6`}/><text x="143" y={y(v)+4} text-anchor="end">{v}</text></g>)}
+    <line x1={x(0)} y1={y(0)} x2={x(3)} y2={y(4)} stroke="var(--faint)" stroke-width="3"/>
+    <path class="other" d={`M${x(0)} ${y(0)}L${x(2)} ${y(2)}`}/>
+    <line class="active" x1={x(0)} y1={y(0)} x2={x(1.2)} y2={y(1.6)}/>
+    <polygon points="283,62 281,74 272,67" fill="var(--faint)"/>
+    <polygon points="205.6,165.2 204,177 195,171" fill="var(--accent)"/>
+    <rect x={x(2)-4} y={y(2)-4} width="8" height="8" fill="var(--teal)"/>
+    <text x="299" y="63">元の勾配 (3, 4)</text><text x="262" y="149">成分別 (2, 2)</text>
+    <path class="axis" d="M208 169l20 18h18"/><text x="252" y="192">L2 (1.2, 1.6)</text>
+    <text class="note" x="255" y="286">円の半径 τ = 2</text>
+  </svg>
+</TrainingPlot>

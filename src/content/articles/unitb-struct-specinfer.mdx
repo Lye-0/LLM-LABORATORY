@@ -1,0 +1,42 @@
+---
+uid: paper:unitb-struct-specinfer
+kind: paper
+title: SpecInferは分岐した候補を一度に検証しても、別の枝が混ざらないのか
+description: 共通するprefixを木の一つのノードへまとめ、枝の中の各位置が読める祖先を確かめる。
+domains: [inference, systems]
+aliases: ["specinfer"]
+year: 2023
+originalTitle: "SpecInfer: Accelerating Generative Large Language Model Serving with Tree-based Speculative Inference and Verification"
+authors: "Xupeng Miao, Gabriele Oliaro, Zhihao Zhang, Xinhao Cheng, Zeyu Wang, Zhengxin Zhang, Rae Ying Yee Wong, Alan Zhu, Lijie Yang, Xiaoxiang Shi, Chunan Shi, Zhuoming Chen, Daiyaan Arfeen, Reyna Abhyankar, Zhihao Jia"
+version: "ASPLOS 2024、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2305.09781v4"}
+identifiers: ['arxiv:2305.09781']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-medusa","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"SpecInfer: Accelerating Generative Large Language Model Serving with Tree-based Speculative Inference and Verification","url":"https://arxiv.org/pdf/2305.09781v4","locator":"§3–5、Definition 4.1、tree attentionと分散・offload実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import DraftTreeMask from '../../components/articles/DraftTreeMask.astro';
+
+## 何本も候補があると同じprefixを何度も計算する？
+
+複数の小モデルなどが「青い 空」「青い 車」「白い 雲」を提案したとします。「青い」は二つの文で同じ履歴に続くので、重複させずに木の一つのノードへ置けます。SpecInferはこうした候補木を表現し、元の大きなモデルを検証器として一度のバッチで評価します。
+
+<DraftTreeMask />
+
+| ノード | 読んでよい候補祖先 | 読んではいけない兄弟・別枝 |
+|---|---|---|
+| 青い | 共通の確定prefix | 白い |
+| 空（青い→空） | 共通prefix、青い | 車、白い、雲 |
+| 雲（白い→雲） | 共通prefix、白い | 青い、空、車 |
+
+各ノードは通常のcausal self-attentionと同様に自分自身にもアクセスできます。表は枝を区別する祖先だけを示しています。各位置のlogitsはそのノードを最後に持つprefixの「次の語」の分布です。根の候補を判定する分布は、共通の確定prefixから得ます。
+
+<Formula tex={String.raw`M_{ij}=1\quad\Longleftrightarrow\quad j=i\;\text{または }j\text{ が }i\text{ の祖先}`} />
+
+平坦化した木を普通の三角マスクにかけると、配列で先に置いた別の枝が見えます。また位置符号化は平坦化した行番号でなく、各枝に沿った深さに合わせます。いずれも元モデルが個々の候補列を一本ずつ計算したときと同じ条件にするためです。
+
+原論文は分散配備で既存サービング方式比1.5〜2.8倍、offloading構成で2.6〜3.5倍の改善を報告しました。候補を増やせば当たりの枝が含まれやすくなる一方、検証ノードと一時KVも増えます。確定した枝以外のKVを次の処理に残すと、別の履歴の情報を混ぜてしまいます。

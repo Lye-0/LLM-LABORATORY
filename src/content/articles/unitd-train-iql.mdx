@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-iql"
+kind: "paper"
+title: "IQLは、分からない行動を最大化せず、記録内の良い行動をどう選ぶか"
+description: "非対称な二乗誤差から期待値より高い基準値を求め、行動を重み付き模倣するまでを追う。"
+domains: ["optimization","reasoning"]
+aliases: ["iql","Offline Reinforcement Learning with Implicit Q-Learning"]
+year: 2021
+originalTitle: "Offline Reinforcement Learning with Implicit Q-Learning"
+authors: "Ilya Kostrikov, Ashvin Nair, Sergey Levine"
+version: "arXiv v1を参照。ICLR 2022掲載。初回投稿年で分類"
+identifiers: ["arxiv:2110.06169"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=EblVBDNalKu"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-cql","reason":"記録外の価値を抑える方法と比較"}]
+sources: [{"title":"Offline Reinforcement Learning with Implicit Q-Learning","url":"https://arxiv.org/pdf/2110.06169v1","locator":"§3–4、expectile regression、advantage-weighted regression、Table 1"},{"title":"ICLR 2022 掲載記録","url":"https://openreview.net/forum?id=EblVBDNalKu","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## データにない行動を評価しないで、良い行動へ寄れるか
+
+同じ状態の二つの記録行動のQが2と6なら平均は4です。単なる行動模倣では両者を同じように繰り返します。IQLは記録内のQ値に対する上側expectileを状態価値Vとして学びます。未見の行動を生成してそのQを最大化する必要がありません。
+
+<Formula tex={String.raw`L(V)=\mathbb E_a\!\left[\left|\tau-\mathbf 1_{\{Q(s,a)<V\}}\right|(Q(s,a)-V)^2\right]`} />
+
+<Matrix corner="2行動は等頻度" rows={["低いQ=2","高いQ=6","釣り合い点"]} columns={["τ=.75での係数","Vについての一次条件"]} cells={[["0.25","0.25(V−2)"],["0.75","0.75(V−6)"],["合計を0にする","V=5"]]} emphasis={[[],[],[1]]} caption="共通倍率2と出現確率1/2を除いて表示。上側を重く扱う結果、平均4と最大6の間の5になる。75パーセンタイルと同じ操作ではない。" />
+
+Qの教師は実際の報酬と次状態のVから作ります。最後に記録行動を模倣しますが、A=Q−Vが大きい行動の負の対数尤度により大きな重みを掛けます。上の二行動はAが−3と+1なので、exp(A)なら模倣の重み比はe⁴。実際は係数やクリップの設定もあります。この二段階で記録内の良い選択を優先し、別の軌道の良い区間を価値を通して伝えられます。
+
+原論文Table 1のD4RL antmaze-umaze-v0の正規化スコアはCQL 74.0、IQL 87.5。一方hopper-medium-expert-v2では105.4と91.5でした。データ分布によって差の向きは変わります。また記録内に必要な行動が一度もなければ、よい行動をゼロから実証するデータはありません。

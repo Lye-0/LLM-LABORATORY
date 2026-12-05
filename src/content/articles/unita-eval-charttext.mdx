@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-charttext"
+kind: "paper"
+title: "Chart-to-Textで数値が正しい要約と流暢な要約を見分ける"
+description: "同じグラフから変化量と期間を取り出し、数値・時期・傾向を保った要約を照合する。"
+domains: ["evaluation","multimodal"]
+aliases: ["charttext","Chart-to-Text: A Large-Scale Benchmark for Chart Summarization"]
+year: 2022
+originalTitle: "Chart-to-Text: A Large-Scale Benchmark for Chart Summarization"
+authors: "Shankar Kantharaj, Rixie Tiffany Leong, Xiang Lin, Ahmed Masry, Megh Thakkar, Enamul Hoque, Shafiq Joty"
+version: "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2022 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.acl-long.277/"}
+identifiers: ["doi:10.18653/v1/2022.acl-long.277", "acl:2022.acl-long.277", "arxiv:2203.06486"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Chart-to-Text: A Large-Scale Benchmark for Chart Summarization","url":"https://aclanthology.org/2022.acl-long.277.pdf","locator":"§3–6、StatistaとPew、table-givenとchart-image、automatic/human evaluation"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-chartqa","reason":"問いへの単一回答と図全体の傾向の説明を比べる"}]
+---
+
+import EvaluationRange from '../../components/articles/EvaluationRange.astro';
+
+<EvaluationRange rows={[{"label":"春","value":20,"note":"教育用の販売個数"},{"label":"夏","value":30,"note":"教育用の販売個数"},{"label":"秋","value":25,"note":"教育用の販売個数"}]} max={35} unit="個" caption="夏に頂点があり、春から秋の差は5個。三つの値をすべて伝える必要があるかは要約の目的で変わる。" />
+
+## 数字を全て写さずに、事実に忠実でいられるか
+
+「春から秋で5個増え、夏が最多だった」は図の二つの特徴を短く述べます。「毎期増えた」も自然な文章ですが、夏から秋が30→25という事実に反します。数値を正しく一つ引用できても、比較の方向、どの時期が最大か、全期間に当てはまるかをそれぞれ確かめる必要があります。
+
+## 読み取りと文章化を切り分ける
+
+Chart-to-TextはStatistaとPew由来の計44,096図を使い、データ表が与えられる条件と、図画像から数値やラベルを読み取る必要のある条件を設けました。表を与えても誤った傾向を生成すれば、画像の解像度だけが原因とは考えにくくなります。画像からだけ失敗する場合は、文字の認識・凡例の対応・系列の取り違えも候補です。
+
+著者は自動指標と人手による評価を組み合わせ、流暢な文章や一定のBLEUでも、モデルが事実誤りや実在しない傾向を生成することを報告しました。参照要約が強調しなかった事実も図には存在するため、参照との語の重なりと、元図への忠実さを別々に調べます。

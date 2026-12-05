@@ -1,0 +1,39 @@
+---
+uid: "paper:arch-funnel"
+kind: "paper"
+title: "Funnel-Transformerは深い層ほど系列を短くする"
+description: "位置のプーリングで浮いた計算を深さへ回し、Token単位の予測に戻す。"
+domains: ["architectures","compression"]
+aliases: ["funnel"]
+year: 2020
+originalTitle: "Funnel-Transformer: Filtering out Sequential Redundancy for Efficient Language Processing"
+authors: "Zihang Dai, Guokun Lai, Yiming Yang, Quoc V. Le"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2006.03236"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:transformer-block","lesson:embedding"]
+related: [{"id":"paper:bert","reason":"全位置を維持する双方向Encoderと比べる"}]
+sources: [{"title":"Funnel-Transformer: Filtering out Sequential Redundancy for Efficient Language Processing","url":"https://arxiv.org/pdf/2006.03236v1","locator":"§2–4、pool-query-only、upsampling decoder、下流評価"}]
+---
+
+
+
+## 文を分類するのに、最後まで全位置が必要か
+文章全体の分類では最終的に一つの表現を読むことがあります。Funnel-TransformerはEncoderを複数ブロックにし、境界で系列を短くします。後半のAttentionの位置対が減るため、同じ計算予算で層を深く・広くできます。
+
+## 初めて長さを半分にする層
+単に半分を捨てると細かな根拠を失います。著者は境界で短くしたQueryから、圧縮前のK/Vを読むpool-query-onlyを使いました。教育例で長さ8を4へ短縮します。
+
+| 処理 | Query数 | Key数 | スコア数 |
+|---|---:|---:|---:|
+| 圧縮前の層 | 8 | 8 | 64 |
+| 境界で短いQから参照 | 4 | 8 | 32 |
+| 後続の層 | 4 | 4 | 16 |
+
+数字は1 Headの位置対だけです。隠れ幅や分類用の特別位置などの費用は含みません。Queryの行数が出力位置数を決めるので、境界を通った後は4行の状態が残ります。
+
+## 穴埋めの正解が8位置なら？
+Token単位の目的では長さを戻すDecoderを用い、浅い層の細かい位置情報と圧縮した深い表現を組み合わせます。4個の数値を単に2回ずつ複製しても、同じ区間の2位置は識別できません。このため解像度を戻す経路の設計も論文の一部です。
+
+著者は文分類・言語理解などで同程度以下のFLOPsの標準Transformerを上回る条件を示しました。系列分類とTokenごとの抽出では必要な位置精度が異なるため、圧縮の恩恵を同一視できません。実装を比較するときは復元DecoderとFFNを含む総費用を測ります。

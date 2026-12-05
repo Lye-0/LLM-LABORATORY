@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-grammar-mask-cache-key"
+kind: "technology"
+title: "同じ文字位置でも、語彙maskを共有できるとは限らない"
+description: "stackや文法状態を含む二つの部分列を並べ、閉じられる記号が違う条件を再現する。"
+domains: ["systems","inference","tokenization"]
+aliases: ["parser-state cache","mask cache correctness"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-xgrammar","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models","url":"https://arxiv.org/pdf/2411.15100","locator":"persistent stack・状態依存mask"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+長さ2の部分列「(a」と「[a」があり、aのあとには対応する閉じ記号が必要という玩具文法を考えます。最後に読んだ文字と入力長は両方同じです。
+
+<EvaluationMarks axes={["最新の文字","外側のstack","許す閉じ候補"]} rows={[{"label":"(a","cells":["a","丸括弧",{"text":")","focus":true}]},{"label":"[a","cells":["a","角括弧","]"]}]} caption="長さ2・直前のaだけをキーにすると誤った閉じ記号を渡す。今の文法で必要な履歴が同じであることが条件。" />
+
+一方、状態に依存しないTokenの集合は異なるstack間でも共有できます。部分文法、Tokenizerの版、追加した特殊Tokenの処理が変われば同じ表示名の状態でも再利用できる範囲は変わります。文法をコンパイルした共有データと、一要求が到達したparser状態のキャッシュを分けると設計しやすくなります。

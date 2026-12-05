@@ -1,0 +1,6 @@
+<figure><svg viewBox="0 0 380 177" role="img" aria-label="初期状態4は最初に0.75倍で3、次に0.5倍で1.5が残る。新しい候補8に0.5を掛けた4を加え5.5となる。">
+ <g fill="var(--text)" font-size="12"><text x="4" y="22">開始</text><text x="125" y="22">1回目</text><text x="251" y="22">2回目</text></g>
+ {[[8,80,0],[131,60,0],[256,30,80]].map(([x,old,fresh])=><g><rect x={x} y="56" width={old} height="25" fill="var(--accent)"/>{fresh>0 && <rect x={x+old} y="56" width={fresh} height="25" fill="var(--amber)"/>}</g>)}
+ <g fill="var(--text)" font-size="12"><text x="20" y="102">4</text><text x="137" y="102">3</text><text x="250" y="102">1.5</text><text x="306" y="102">＋4</text><text x="14" y="131">古い4 × .75 × .5＝1.5</text><text x="186" y="131">新しい8 × .5＝4</text><text x="153" y="162">合計 5.5</text></g>
+</svg><figcaption>横棒の長さを数値に比例させた教育例。最初の4が二つのゲートを通って残る値と、後から足した値を分けています。</figcaption></figure>
+<style>svg{display:block;width:min(100%,36rem);height:auto}</style>

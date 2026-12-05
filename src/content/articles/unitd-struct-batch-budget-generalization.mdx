@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-batch-budget-generalization
+kind: technology
+title: バッチで決めた発火しきい値を1件推論へ移すと、何がずれる？
+description: 同じ入力でも他の例の活性値によって一括TopKの境界が動くことを計算する。
+domains: [interpretability, representations]
+aliases: ["batch topk threshold","per-example activation"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-batchtopk-budget","reason":"BatchTopKの訓練と推論へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2412.06410","locator":"inference threshold"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力Aが同じでも、隣の例が変われば採用される特徴が変わる
+
+バッチ平均1個の発火を狙い、二例全体から2個選びます。Aの活性は(5,4)。B=(2,1)と組めば全体上位は5,4でAは2個、Bは0個。別のB=(8,7)ならAからは0個です。入力ごとのTop1ならAからは常に5が残ります。
+
+<Formula tex={String.raw`k_{\rm total}=B k_{\rm avg},\qquad \sum_i k_i=k_{\rm total}`} />
+
+訓練分布で得た境界をしきい値τとして保存し、一件ずつ評価するならAの出力は同席した他例から独立になりますが、そのバッチで厳密に2発火する保証は消えます。例えばτ=4.5ではAは1、B=(2,1)は0、B=(8,7)は2。校正時と推論時の分布が違えば平均発火数もずれます。
+
+値がしきい値とちょうど等しい場合の採否は明示し、0や負の候補を含む場合は実装の活性化規則に従います。

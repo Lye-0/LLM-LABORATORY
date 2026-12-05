@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-parallelvocab"
+kind: "paper"
+title: "Parallel Tokenizersで異なる言語の語を同じ埋め込み行へ結ぶ"
+description: "それぞれの言語で分割器を作った後、語彙を辞書や翻訳で整列し、共有IDへ届く勾配を考える。"
+domains: ["tokenization"]
+aliases: ["parallelvocab","Parallel Tokenizers: Rethinking Vocabulary Design in Cross-Lingual Transfer of Low-Resource Languages"]
+year: 2025
+originalTitle: "Parallel Tokenizers: Rethinking Vocabulary Design in Cross-Lingual Transfer of Low-Resource Languages"
+authors: "Muhammad Dehan Al Kautsar, Fajri Koto"
+version: "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.emnlp-main.117/"}
+identifiers: ["doi:10.18653/2026.emnlp-main.117", "acl:2026.emnlp-main.117", "arxiv:2510.06128"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Parallel Tokenizers: Rethinking Vocabulary Design in Cross-Lingual Transfer of Low-Resource Languages","url":"https://aclanthology.org/2026.emnlp-main.117.pdf","locator":"§3–5、word-type translationと整列、Tables 1–2"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-tokalign","reason":"語彙を置き換える場合の一対一対応と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文字列を共有していなくても、同じ行を読むことはできるか
+
+二言語で「川」を指す語の綴りが全く違えば、共同のBPEを学習しても普通は別のToken IDになります。Parallel Tokenizersは各言語に適した分割を用意したうえで、対応する語を共通のIDへ整列させて多言語モデルを訓練します。表記が一致した偶然だけに共有を任せないことが発想です。
+
+<EvaluationMarks axes={["言語内の分割結果","共通IDへ変換","Embeddingが読むもの"]} rows={[{"label":"言語A","cells":["川 に 行く",{"text":"17、40、82","focus":true},"E[17]、E[40]、E[82]"]},{"label":"言語Bの独自表記","cells":["RIVA ...",{"text":"17、…","focus":true},"E[17]、…"]}]} caption="架空の対応。表記を同じ文字列へ翻訳してからモデルに渡す必要はなく、同じIDが同じ行を指す。" />
+
+2言語で同じ行を使った場合、ミニバッチ損失のうちこの行に届く勾配は、両方の出現位置からの寄与を合算します。別IDなら元の行が同じ初期値でも以後の更新は独立です。語義が一対一でない語や接辞、数字、記号を全て辞書の一語訳として強制することには限界があります。
+
+原典は語に相当する項目の翻訳に加え、残りの項目や特殊Tokenの扱いを分けました。13の低資源言語を扱うEncoderを最初から学習し、感情分類などの下流課題と、単語あたりToken数・言語間の分割長の偏りを評価しました。これは既存のDecoderへ無調整で語彙だけ差し替えた実験ではありません。

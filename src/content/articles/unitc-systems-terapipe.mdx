@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-terapipe"
+kind: "paper"
+title: "TeraPipeで、同じ訓練文の後半を待たずに前半を次のGPUへ渡す"
+description: "因果マスクが許す計算順から層と時刻の対角線をたどり、系列分割の費用を読む。"
+domains: ["systems","optimization"]
+aliases: ["terapipe","TeraPipe: Token-Level Pipeline Parallelism for Training Large-Scale Language Models"]
+year: 2021
+originalTitle: "TeraPipe: Token-Level Pipeline Parallelism for Training Large-Scale Language Models"
+authors: "Zhuohan Li, Siyuan Zhuang, Shiyuan Guo, Danyang Zhuo, Hao Zhang, Dawn Song, Ion Stoica"
+version: "ICML 2021掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v139/li21y.html"}
+identifiers: ["arxiv:2102.07988"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TeraPipe: Token-Level Pipeline Parallelism for Training Large-Scale Language Models","url":"https://arxiv.org/pdf/2102.07988","locator":"§3–5、token-level parallelismと分割最適化"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-gpipe","reason":"microbatchを別例から作るパイプラインと比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 長い文が一件しかなくても、別GPUで同時に仕事はできる？
+
+因果的なDecoderでは前半のTokenが後半を参照しません。層1で前半を計算し終えたら、層1が後半に取り組む間、層2は前半を受け取って進めます。訓練では全文の入力IDはそろっています。
+
+<EvaluationMarks axes={["時刻枠1","時刻枠2","時刻枠3","時刻枠4"]} rows={[{"label":"層1側のGPU","cells":["区間A","区間B","区間C","—"]},{"label":"層2側のGPU","cells":["—",{"text":"区間A","focus":true},{"text":"区間B","focus":true},"区間C"]}]} caption="教育用に3区間の計算時間を等しいと仮定。後の区間が前の区間のKey・Valueを読む依存は保存する。" />
+
+実際には後の区間ほど参照できる過去が多く、同数Tokenでも同じ時間になるとは限りません。区間を細かく切り過ぎれば小さい行列積と通信起動が増えます。著者は実行環境での計算費用に基づいて、区間サイズを動的計画法で選びました。トークンの依存を保つので、教師データを1 Tokenずつ生成し直す必要はありません。逆に自由生成の「次のIDが未確定」という制約は訓練の高速化では消えません。
+
+著者は175BのGPT-3構成をAWSのp3.16xlarge 48台で訓練する比較で5.0倍を報告しました。これは一つの生成要求に対するデコード速度ではなく、特定規模のモデル並列訓練の比較です。

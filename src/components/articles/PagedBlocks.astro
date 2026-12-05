@@ -1,0 +1,44 @@
+<figure>
+  <div class="blocks">
+    {[
+      { logical: 0, physical: 7, tokens: ['0', '1', '2', '3'] },
+      { logical: 1, physical: 2, tokens: ['4', '5', '空', '空'] },
+    ].map((b) => (
+      <div>
+        <strong>
+          論理 {b.logical} → 物理 {b.physical}
+        </strong>
+        <div class="cells">
+          {b.tokens.map((t) => (
+            <span class:list={{ unused: t === '空' }}>{t}</span>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+  <figcaption>
+    枠は1
+    Token分のK/Vです。左から論理位置順に読めますが、2番目のブロックは物理番号2に置かれています。
+  </figcaption>
+</figure>
+<style>
+  .blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .cells {
+    display: flex;
+    margin-top: 0.45rem;
+  }
+  .cells span {
+    border: 1px solid var(--teal);
+    padding: 0.3rem 0.8rem;
+    background: var(--surface);
+  }
+  .cells .unused {
+    border-style: dashed;
+    color: var(--muted);
+    background: transparent;
+  }
+</style>

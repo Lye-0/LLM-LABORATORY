@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-tuning-payback"
+kind: "technology"
+title: "30秒かけた自動チューニングは、何回実行すれば元が取れる？"
+description: "最適化に払う一回の時間と、実行ごとに減る時間の異なる分母を揃える。"
+domains: ["systems","optimization"]
+aliases: ["autotuning amortization","schedule search budget"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-ansor","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Ansor: Generating High-Performance Tensor Programs for Deep Learning","url":"https://arxiv.org/pdf/2006.06762","locator":"費用モデルとtask schedulerの測定予算"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+ある候補の探索に30秒かかり、採用後の1回の実行は1.4 msから1.0 msに短縮されたとします。1回に得る利益は0.4 ms。30秒を0.4 msで割ると75,000回です。
+
+<EvaluationMarks axes={["回数","実行で節約","探索を引いた純節約"]} rows={[{"label":"1万回","cells":["10,000","4秒","−26秒"]},{"label":"7.5万回","cells":["75,000","30秒",{"text":"0秒","focus":true}]},{"label":"20万回","cells":["200,000","80秒","＋50秒"]}]} caption="同じShape・機器・精度で選んだカーネルを繰り返し再利用できると仮定。" />
+
+学習では同じShapeが何度も出て探索費が償却されることがありますが、可変長推論でShapeが頻繁に変われば同じ条件ではありません。初回の探索込み時間、選択後の定常時間、キャッシュに保存した計画の有効範囲を分けて報告します。

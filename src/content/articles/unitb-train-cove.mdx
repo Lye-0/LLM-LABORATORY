@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-cove"
+kind: "paper"
+title: "翻訳を学んだEncoderから、単語ごとの文脈表現を取り出す"
+description: "対訳で学ぶ部分と、下流分類で使う部分を切り分け、同じ単語が異なる表現になるまでを追う。"
+domains: ["data","architectures"]
+aliases: ["cove","Learned in Translation: Contextualized Word Vectors"]
+year: 2017
+originalTitle: "Learned in Translation: Contextualized Word Vectors"
+authors: "Bryan McCann, James Bradbury, Caiming Xiong, Richard Socher"
+version: "arXiv v2を参照。NeurIPS 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1708.00107"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2017/hash/20c86a628232a67e7bd46f76fba7ce12-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-train-elmo","reason":"対訳によらず言語モデル目的で文脈を学ぶ方式を見る"}]
+sources: [{"title":"Learned in Translation: Contextualized Word Vectors","url":"https://arxiv.org/pdf/1708.00107v2","locator":"§2–4、Figure 1、Table 2"},{"title":"NeurIPS 2017 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2017/hash/20c86a628232a67e7bd46f76fba7ce12-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「bank」の一行の辞書だけで「川岸」と「銀行」を選べるか？
+
+英語をドイツ語へ翻訳するには、その文での意味を区別する必要があります。CoVeでは翻訳Encoderとして訓練した双方向LSTMの出力を取り出し、下流タスクの単語位置の表現に追加します。英語入力のまま下流で使えるので、分類のたびにドイツ語の答えを生成する必要はありません。
+
+<Matrix corner="同じ入力単語" columns={["辞書のbank行","Encoderが読める文脈","下流へ渡す値"]} rows={["river bank","bank loan"]} cells={[["共通","river と bank","辞書＋第1文のCoVe"],["共通","bank と loan","辞書＋第2文のCoVe"]]} emphasis={[[2],[2]]} caption="綴りが同じでも、表示した文脈が異なるのでCoVeの値は異なり得る。文全体を一つにしたベクトルではなく各位置に付く。" />
+
+一語の入力Embeddingの幅がd、双方向LSTMで得た表現がhなら、連結した一語の入力は幅d+h。長さTの文では[T,d+h]が下流分類器の手前にできます。翻訳時はDecoderがEncoderを参照しますが、移転後はそのDecoderを外し、分類器やQAモデルが英語の文脈表現を利用します。
+
+原論文は感情分類、質問分類、含意、SQuAD等を比較しました。Table 2では翻訳側のMT-LSTMと静的な語埋め込みを固定したまま下流を学習しています。改善はすべての単語に人手で語義を割り当てたことを表しません。対訳で学べた区別と、下流で必要な区別がどれだけ重なるかに依存します。

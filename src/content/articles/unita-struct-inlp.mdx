@@ -1,0 +1,46 @@
+---
+uid: paper:unita-struct-inlp
+kind: paper
+title: INLPは一つの読み出しを消しても新しい分類器を学び直すのはなぜか
+description: 線形分類器の零空間に射影し、消えた座標と残る代理信号を区別して2回の操作を追う。
+domains: [interpretability]
+aliases: ["Null It Out"]
+year: 2020
+originalTitle: "Null It Out: Guarding Protected Attributes by Iterative Nullspace Projection"
+authors: "Shauli Ravfogel, Yanai Elazar, Hila Gonen, Michael Twiton, Yoav Goldberg"
+identifiers: ["arxiv:2004.07667"]
+version: "ACL 2020掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.acl-main.647/"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-amnesic-probing","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/2020.acl-main.647.pdf","locator":"§3–6、付録Table 3、線形分類器と射影"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import ProjectionSteps from '../../components/articles/ProjectionSteps.astro';
+
+## 分類器を捨てても、その入力には情報が残る
+
+表現からある属性を予測できる分類器を一個学び、その分類器の出力を捨てても、元の表現は変わりません。INLPは分類器の重みが利用する方向そのものを表現から落とします。それでも他の方向に相関が残れば、新しい分類器が利用できます。そこで射影後の表現からもう一度分類器を学ぶ操作を繰り返します。
+
+<ProjectionSteps />
+
+| 3成分の教育例 | 表現 | 今の重みが読む値 |
+|---|---|---:|
+| 開始時 | (2,1,4) | 重み(1,0,0)が2を読む |
+| 第1方向を除く | (0,1,4) | 同じ重みは0、新しい重み(0,1,0)は1 |
+| 第2方向も除く | (0,0,4) | どちらの重みも0 |
+
+<Formula tex={String.raw`P=I-ww^\top/(w^\top w),\qquad w^\top P x=0`} />
+
+wが単位ベクトルでなくても成り立ちます。複数クラスなら重み行列の行空間すべてを対象にします。繰り返しで得た方向を集め、各分類器の零空間の共通部分へ写すと、以前に除いた読出しも復活しません。バイアスだけで出せる多数派の予測まで0にする必要はありません。
+
+## 何を保持したいかも別に測る
+
+学習用と異なる例で、新しく訓練した分類器が目標属性をまだ予測できるか調べます。また変換後の表現が本来の課題に使えるかを別に確認します。著者のGloVe実験では付録Table 3のSimLex999における類似度のSpearman相関が.373から.489へ変わりました。しかし、この一指標だけで語彙の意味をすべて維持したとは分かりません。履歴書紹介文の職業分類では、主課題の精度と属性群間の性能差のトレードオフも調べています。
+
+## 非線形に読み出せる情報は？
+
+例えば属性が二成分の符号の積で決まるなら、各成分の平均に差がなくても積を計算する分類器は予測できます。線形読出しを下げたことから、あらゆる予測器への秘匿や、公平性の保証を導くことはできません。検証で用いたモデル族、データ分布、終了基準、残った次元数が結果の意味を決めます。

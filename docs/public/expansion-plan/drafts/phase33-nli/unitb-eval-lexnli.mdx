@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-lexnli"
+kind: "paper"
+title: "単語を一つ置き換えたNLIで、語彙知識の使い方を調べる"
+description: "語順とほかの文脈を固定し、上位語への置換・下位語への置換・排他的な色を区別する。"
+domains: ["evaluation","data"]
+aliases: ["lexnli","Breaking NLI Systems with Sentences that Require Simple Lexical Inferences"]
+year: 2018
+originalTitle: "Breaking NLI Systems with Sentences that Require Simple Lexical Inferences"
+authors: "Max Glockner, Vered Shwartz, Yoav Goldberg"
+version: "Proceedings of the 56th Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers) 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P18-2103/"}
+identifiers: ["doi:10.18653/v1/P18-2103","acl:P18-2103"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Breaking NLI Systems with Sentences that Require Simple Lexical Inferences","url":"https://aclanthology.org/P18-2103.pdf","locator":"§2–4、replacement categoriesとTable 1–3、8,193例"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-snli","reason":"画像説明を使う元のデータを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## スズメを鳥に置き換えたとき、逆も言えるか
+
+「一羽のスズメが枝にいる」から「一羽の鳥が枝にいる」は自然に言えます。逆向きでは鳥がスズメとは決まりません。他の語が同じでも、置換の向きと概念の包含関係でラベルが変わります。著者はSNLIに近い文から短い語彙置換の対を作り、既存モデルが単語の意味関係を使えるかを測りました。
+
+<EvaluationMarks axes={["前提の語","仮説の語","ほかを固定した関係"]} rows={[{"label":"具体→一般","cells":["スズメ","鳥",{"text":"含意","focus":true}]},{"label":"一般→具体","cells":["鳥","スズメ",{"text":"中立","focus":true}]},{"label":"同じ一色の傘","cells":["青","赤",{"text":"単色という条件なら矛盾","focus":true}]}]} caption="単純な語の類似度は「スズメ→鳥」と「鳥→スズメ」で同じでも、含意は非対称。" />
+
+学習データにそれぞれの語があっても、二語の関係を多様な構文で学んだとは限りません。反対語や国名を一語置き換えた場合も、複数の物があり得るなど前提次第で結論は変わります。教育例では同じ対象について述べる条件を明示しました。
+
+原論文の最終評価集合は8,193例です。通常のNLIで強いモデルの間でもこの語彙テスト上の成績が大きく異なり、外部の語彙知識を利用するモデルも比較されました。テストのラベル構成と置換カテゴリに偏りがあるため、総合値の大小だけで自然言語推論全般の能力を順位付けできません。

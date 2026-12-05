@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-gmlp-spatial-gate
+kind: paper
+title: 他の位置にある信号で、自分の特徴を通すgMLP
+description: Token方向に混ぜた信号をゲートに使い、内容枝と掛けるSpatial Gating Unitを読む。
+domains: [architectures, mlp, systems]
+aliases: ["gmlp-spatial-gate"]
+year: 2021
+originalTitle: "Pay Attention to MLPs"
+authors: "Hanxiao Liu, Zihang Dai, David R. So, Quoc V. Le"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2105.08050v2"}
+identifiers: ['arxiv:2105.08050']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-mlp-mixer-axes","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"Pay Attention to MLPs","url":"https://arxiv.org/pdf/2105.08050v2","locator":"Fig. 1、SGU・attention augmentation、画像/NLP比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 隣の語に応じて、自分の成分の強さを変えたい
+
+gMLPのSpatial Gating Unitは、入力から得た特徴をチャネルで二分します。一方を内容として保ち、もう一方は位置方向の線形投影に通してゲートにし、同じ位置・同じチャネルで積を取ります。ゲート付きFFNの「掛け算」と、Token間の情報を混ぜる操作が同じブロック内で働きます。
+
+<Formula tex={String.raw`Y=Z_1\odot(W\,\mathrm{Norm}(Z_2)+b),\quad W\in\mathbb R^{T\times T}`} />
+
+教育例で内容枝が(2,5)、他枝は(3,4)、位置行列が二位置を交換し、簡単のため正規化済み・b=0とします。ゲートは(4,3)、出力は(8,15)。第1位置の出力8には第2位置の4が関わります。Softmaxで和1にした確率ではないので、ゲートが1より大きいこともあります。
+
+著者は言語事前学習と画像分類を扱い、BERT型のpretraining perplexityや複数の下流課題を比較しました。課題によって標準Transformerとの差が異なり、小さなAttentionを加える拡張も検証しています。位置混合Wがすべての未来位置を読める形なら、そのまま因果Decoderの生成に使うことはできません。

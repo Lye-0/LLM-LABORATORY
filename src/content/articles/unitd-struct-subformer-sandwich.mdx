@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-subformer-sandwich
+kind: paper
+title: Subformerは中間層だけを共有して入口と出口を分ける
+description: 重みを共有する場所と、小さい語彙埋め込みをモデルの幅へ変換する場所を読み分ける。
+domains: [architectures, normalization]
+aliases: ["subformer-sandwich"]
+year: 2021
+originalTitle: "Subformer: Exploring Weight Sharing for Parameter Efficiency in Generative Transformers"
+authors: "Machel Reid, Edison Marrese-Taylor, Yutaka Matsuo"
+version: "Findings of EMNLP 2021、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2101.00234v3"}
+identifiers: ['arxiv:2101.00234']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-relaxed-layer-reuse","reason":"重みを再利用する場所と深さ方向の情報の渡し方を比べる"}]
+sources: [{"title":"Subformer: Exploring Weight Sharing for Parameter Efficiency in Generative Transformers","url":"https://arxiv.org/pdf/2101.00234v3","locator":"Fig.1、§2–3、WMT'14 En–De Table 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## どの層も同じ重みでよいのか
+
+文の入口と出力の近くでは求められる役割が違う。Subformerは上下に専用の層を残し、サンドイッチの中身に相当する中間部分で幅広の共通層を繰り返す。幅が異なる境界に射影を置く。教育例で「入口A、B、B、B、出口C」とすれば5回の演算に対し異なる層は3組。Bは回ごとに別の状態を受けるため、同じ変換でも出力は同じにならない。
+
+## 語彙表にも独立した費用がある
+
+語彙V、モデル幅dの全埋め込みはVd係数を持つ。入力幅をeまで狭めてからdへ展開すれば語彙表はVeになる。教育例でV=1000、d=64、e=16なら64,000から16,000へ減るが、展開側の重みと演算が必要。SAFEはこの展開に文脈を使うSelf-Attentionを組み込む。重み共有による削減と混同しない。
+
+## 同じ大きさの埋め込みの対照
+
+WMT'14英独の原典Table 1ではe=128、48MパラメータでLinearのBLEU 26.0、SAFEは26.6。これはSAFEを検査した表であり、差のすべてを中間層共有へ帰すことはできない。論文は生成・要約・言語モデルで共有方式も比較した。保存パラメータ数が減っても同じ回数の層を実行する場合がある。

@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-charlm"
+kind: "paper"
+title: "文字CNNで未知の語を読み、単語単位で次を予測する"
+description: "短い窓の反応、最大値、語の文脈を読むLSTMの入力を順に分ける。"
+domains: ["architectures","data"]
+aliases: ["charlm","Character-Aware Neural Language Models"]
+year: 2015
+originalTitle: "Character-Aware Neural Language Models"
+authors: "Yoon Kim, Yacine Jernite, David Sontag, Alexander M. Rush"
+version: "arXiv v4を参照。AAAI 2016掲載。初回投稿年で分類"
+identifiers: ["arxiv:1508.06615"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aaai.org/papers/10362-character-aware-neural-language-models/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-train-fasttext","reason":"同じ文字情報を固定n-gramの和で使う場合を見る"}]
+sources: [{"title":"Character-Aware Neural Language Models","url":"https://arxiv.org/pdf/1508.06615v4","locator":"§2–4、Figure 1、PTBと多言語実験"},{"title":"AAAI 2016 掲載記録","url":"https://aaai.org/papers/10362-character-aware-neural-language-models/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力は文字列、出力は何の予測か？
+
+各単語の綴りを文字埋め込みの列にし、語内に様々な幅の畳み込みフィルタを滑らせます。各フィルタで最大の反応を選ぶと、この単語にその綴りの特徴があるかをまとめられます。Highway層を通して得た語ベクトルを文内のLSTMに入れます。次の出力の分類単位は単語です。文字を一つずつ生成するLMとは入出力の単位が違います。
+
+<Matrix corner="教育例の幅2フィルタ" columns={["ca","at","ts","最大値"]} rows={["語 cats の窓","仮の活性"]} cells={[["位置1","位置2","位置3","語に1値"],["0.1","0.8","0.3","0.8"]]} emphasis={[[],[1,3]]} caption="一つのフィルタを例示。何番目に最大が出たかが異なっても最大値は同じになり得る。複数フィルタが異なる綴りの手掛かりを捉える。" />
+
+文字長が違っても各フィルタの最大は一つなので、LSTMへ渡す入力幅が一定です。辞書に未登録の入力語でも計算できます。一方、出力側が固定単語語彙なら、入力で読める任意の語をそのまま次の出力候補として生成できるわけではありません。
+
+著者は英語Penn Treebankと形態の異なる言語で、語入力や文字LSTMの基準とパラメータ数・PPLを比較しました。どの部分が綴りの規則と意味を拾うかも分析しています。LSTMの文脈状態と、まだ文脈を入れていない語内文字CNNの出力を分けて観察できます。

@@ -1,0 +1,45 @@
+---
+uid: "paper:eval-refinedweb"
+kind: "paper"
+title: "RefinedWebはWebだけの事前学習をどう検証したか"
+description: "文章抽出・品質選別・重複除去の作用と、取得量・実際の訓練量を分けて考える。"
+domains: ["data", "evaluation"]
+aliases: ["refinedweb"]
+year: 2023
+originalTitle: "The RefinedWeb Dataset for Falcon LLM: Outperforming Curated Corpora with Web Data, and Web Data Only"
+authors: "Guilherme Penedo, Quentin Malartic, Daniel Hesslow, Ruxandra Cojocaru, Alessandro Cappelli, Hamza Alobeidli, Baptiste Pannier, Ebtesam Almazrouei, Julien Launay"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2306.01116"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:loss"]
+related: [{"id": "paper:eval-dedup", "reason": "部分列と文書の重複を区別する"}]
+sources: [{"title": "The RefinedWeb Dataset for Falcon LLM: Outperforming Curated Corpora with Web Data, and Web Data Only", "url": "https://arxiv.org/pdf/2306.01116v1", "locator": "pipeline、ablation、Falcon-RWと既存コーパスの比較"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 良いコーパスには人手で選んだ成分が必須か
+
+多くの事前学習コーパスではWebに書籍や専門資料を混ぜます。RefinedWebは、Webだけでも抽出とフィルタ、重複除去を丁寧に行えばどこまで競えるかを検証しました。モデル構造の変更と訓練データの変更を混同しないための比較です。
+
+<CalculationPath steps={[{"label": "元データ", "value": "Common Crawlのページ"}, {"label": "抽出・選別", "value": "本文を取り出し、不適なページや行を除く"}, {"label": "重複除去", "value": "似た記録を減らし訓練へ渡す"}]} caption="HTMLページ数、抽出後の文書数、最終Token数を別々に数えます。" />
+
+## 除去率が同じなら品質も同じか
+
+教育例で入力100件中30件を除く方式を二つ考えます。片方は定型メニューの転載を落とし、もう片方は短い専門文もまとめて落とします。残りは両方70件でも、モデルが学ぶ分布は違います。フィルタ後の標本を読み、同じモデル・同じToken数・同じ評価で学習して初めて、どの変更が有利だったかを比べられます。
+
+## 「Webだけ」を試すときも四つの量がある
+
+| 量 | 比較の問い |
+|---|---|
+| 収集した元ページの量 | どこから候補を取り、何回収集したか |
+| 選別・重複除去後の延べToken数（学習での反復前） | 捨てた結果としてどの文体や言語が残ったか |
+| 実際にモデルが読んだToken | 読み直しによる反復、計算量は同じか |
+| 固定した評価集合の成績 | よくなったのはどの課題で、別の分布にも通じるか |
+
+選別前と選別後をそれぞれ1回読むだけなら総学習Tokenが減ります。予算をそろえるために選別後だけ何回も読ませれば、今度は反復回数が変わります。原論文が比較した「加工済みWebのみでも競合する条件」と、「書籍など別出典には何の効果もない」という主張の間には、このように追加の対照が必要です。
+
+## 規模の数字を混ぜない
+
+著者は約5兆Tokenのコーパスを構築し、公開部分は約6,000億Token、訓練比較には1.3Bおよび7.5B級のFalcon-RWなどを用いました。処理済みWebのみでもThe Pileなどを使った比較モデルに勝る条件が報告されています。5兆Tokenすべてを全比較モデルが読んだという意味ではありません。英語中心の選別・ベンチマークでの結果を、少数言語や専門分野への最適な配合に一般化しないようにします。

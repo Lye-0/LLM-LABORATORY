@@ -664,8 +664,6 @@
   color: var(--muted);
 }
 .atlas-math-scroll {
-  max-width: 100%;
-  overflow-x: auto;
   padding: 8px 2px 12px;
 }
 .atlas-math-scroll math {

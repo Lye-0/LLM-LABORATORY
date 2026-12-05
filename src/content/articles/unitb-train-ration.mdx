@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-ration"
+kind: "paper"
+title: "試験全体に一つの思考予算を与えると、モデルは配点を見て配分できるか"
+description: "一問ずつの正解率と、共通予算の中で何問を選び何点を稼ぐかという判断の違いを読む。"
+domains: ["reasoning","evaluation"]
+aliases: ["ration","Thinking Hard, Not Smart: Reasoning Models Fail to Ration Test-Time Compute Across Questions"]
+year: 2026
+originalTitle: "Thinking Hard, Not Smart: Reasoning Models Fail to Ration Test-Time Compute Across Questions"
+authors: "Chenrui Fan, Yize Cheng, Ming Li, Yongyuan Liang, Tianyi Zhou, Soheil Feizi"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2608.07968"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2608.07968v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-testscale"]
+related: [{"id":"paper:unitb-train-tale","reason":"一問単位での予算見積もりと比較する"}]
+sources: [{"title":"Thinking Hard, Not Smart: Reasoning Models Fail to Ration Test-Time Compute Across Questions","url":"https://arxiv.org/pdf/2608.07968v2","locator":"§2–5、Figure 1、Tables 1–2、exam-style shared budget"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 難しい一問を解ける能力と、試験時間の使い方は同じか？
+
+残り予算が100で、2問の配点は1点と5点とします。各問への追加50単位で成功確率がどれほど変わるかを考えます。得点を最大化するには、単に前から解いたり、難しい方に長く使ったりするだけでは不十分です。
+
+<Matrix corner="教育例" columns={["配点","追加予算での成功確率差","期待得点の増分"]} rows={["問A","問B"]} cells={[["1","+0.40","+0.40"],["5","+0.15","+0.75"]]} emphasis={[[2],[2]]} caption="同じ50単位を追加する場合。増分の確率は説明用に既知としたもの。実際のモデルは解答前にこの値を正確には知らない。" />
+
+原論文は単独出題と、異なる問題が一つのToken予算を共有する試験形式を分けました。後者では、着手順・各問の費用・そもそも着手しなかった割合が成績に影響します。配点を交換する、提示順を変える、難易度の異なる問題を混ぜると、配分を変えたのか単に順に処理したのかを調べられます。
+
+2026年の著者報告では複数の推論モデルに、早い位置に多く計算を使い、配点に十分反応しない傾向が見られました。数学からコードの設定にも検証を広げています。これは全設定で不可能という結論ではなく、既存の一問ずつのベンチマークでは測れない**全体配分の能力**を検査する結果です。

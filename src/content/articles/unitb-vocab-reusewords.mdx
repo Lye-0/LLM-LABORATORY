@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-reusewords"
+kind: "paper"
+title: "未知の名前を最初は一文字ずつ作り、次回から語ごと再利用する"
+description: "文脈を持つ単語キャッシュと文字列生成を混ぜ、ある語が短期間に繰り返される効果を計算する。"
+domains: ["tokenization","representations"]
+aliases: ["reusewords","Learning to Create and Reuse Words in Open-Vocabulary Neural Language Modeling"]
+year: 2017
+originalTitle: "Learning to Create and Reuse Words in Open-Vocabulary Neural Language Modeling"
+authors: "Kazuya Kawakami, Chris Dyer, Phil Blunsom"
+version: "Proceedings of the 55th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2017 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P17-1137/"}
+identifiers: ["doi:10.18653/v1/P17-1137", "acl:P17-1137", "arxiv:1704.06986"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Learning to Create and Reuse Words in Open-Vocabulary Neural Language Modeling","url":"https://aclanthology.org/P17-1137.pdf","locator":"§2–4、hierarchical character language model、cache keys・pointer、7言語"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-copynet","reason":"外部の原文からコピーする経路との違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 新しい架空の名前が初めて登場し、その後に何度も出る
+
+文字生成なら語彙にない「ラミナ」も綴れますが、初登場後も毎回同じ三文字の条件付き確率を掛けると、直近の語が再登場しやすい性質をうまく使えません。原典は文脈から文字列を作る階層LSTMに、以前生成した語と当時の文脈を覚え、後から選び直す経路を加えました。
+
+<Formula tex={String.raw`P(w_t\mid h_t)=\lambda_tP_{\rm char}(w_t\mid h_t)+(1-\lambda_t)P_{\rm cache}(w_t\mid h_t)`} />
+
+<EvaluationMarks axes={["文字列の生成確率","キャッシュの質量","合計（λ=0.6）"]} rows={[{"label":"初登場","cells":["0.02","0","0.012"]},{"label":"既出で現在の文脈に近い","cells":["0.02",{"text":"0.50","focus":true},{"text":"0.212","focus":true}]}]} caption="教育例ではキャッシュを使う機会がある状態で、未登録の語のコピー寄与を0とした。文字生成側の値を固定して再利用の効果を示す。" />
+
+語の生成は文字に加え語の終了までを条件付き確率の積として扱います。キャッシュは単に全単語の頻度を数える表ではなく、現在の隠れ状態と記録したキーとの対応からスロットの分布を作ります。原典では同じ語がすでにある場合、そのキーを新しい文脈と平均して更新します。
+
+著者は7言語のWikipedia資料を作り、キャッシュあり・なしを比較しました。一文字ずつ作るときのモデルの自由度と、以前出た表記を一語として再利用する仕組みは併用できます。履歴にないが音・綴りの似た新語へ、キャッシュだけで非ゼロの質量を与えることはできません。

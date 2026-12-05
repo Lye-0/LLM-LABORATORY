@@ -1,0 +1,40 @@
+---
+uid: paper:unitd-struct-topk-sae-scaling
+kind: paper
+title: 辞書を大きくしながら、一入力に発火する特徴数を指定して比べる
+description: TopK SAEで、解釈可能性・再構成・使われない特徴を別々に測る理由。
+domains: [interpretability, representations, mlp]
+aliases: ["topk-sae-scaling"]
+year: 2024
+originalTitle: "Scaling and evaluating sparse autoencoders"
+authors: "Leo Gao, Tom Dupré la Tour, Henk Tillman, Gabriel Goh, Rajan Troll, Alec Radford, Ilya Sutskever, Jan Leike, Jeffrey Wu"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2406.04093v1"}
+identifiers: ['arxiv:2406.04093']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-batchtopk-budget","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Scaling and evaluating sparse autoencoders","url":"https://arxiv.org/pdf/2406.04093v1","locator":"TopK architecture、dead latents とscale/evaluation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+
+## 特徴の候補数と、同時に使う個数は同じか
+
+LLMの幅dのある活性を、候補数mの辞書から少数の方向を選んで表します。mを大きくしても全部を同時に使うわけではありません。TopK SAEでは入力ごとに上位kの活性を残すため、候補幅と疎さを別々に操作できます。
+
+<Formula tex={String.raw`a=\mathrm{TopK}(W_e(x-b)),\qquad \hat x=W_d a+b`} />
+
+教育例で活性候補(4,1,3,0)、k=2なら(4,0,3,0)を残し、再構成は辞書の第1方向の4倍と第3方向の3倍の和です。ある候補が校正コーパス全体で一度も選ばれない場合、候補数mが大きくてもその方向の機能は検査できません。著者は使用されないlatentを減らす補助学習なども扱いました。
+
+原論文は保存したActivationの誤差だけでなく、既知と仮定した特徴の回復、発火の説明しやすさ、下流への影響の疎さを評価しました。GPT-4活性に対して1,600万latentの辞書を400億Tokenで訓練したのは規模の実証です。1,600万個の意味が一意に判明したという調査結果ではありません。
+
+## 元のモデル、SAE、次の層はどうつながるか
+
+まず凍結したLLMを普通に実行し、ある層・Token位置の隠れ状態xを集める。SAEはその記録から別にEncoderと辞書を学ぶ。語彙に対する次Tokenの予測は、元のLLMの出力Headの仕事である。SAEに入るのはToken IDやLogitの行ではなく、選んだ場所のd成分の活性。特徴の効果を調べる時だけ、元の層の出力を再構成で置換して、後続の層を走らせることができる。
+
+<Matrix corner="バイアス0の教育例" columns={["選んだ係数","辞書列 [2]","出力へのベクトル寄与"]} rows={["潜在1","潜在3","再構成"]} cells={[[ "4","(1,0)","(4,0)"],["3","(0,1)","(0,3)"],["2本を合成","—","(4,3)"]]} emphasis={[[2],[2],[2]]} caption="Encoderは2成分から4候補を採点し、TopKは2候補を残す。Decoderの形は[2,4]で、各列が元の隠れ空間に書き込む向きを表す。" />
+
+元の活性が(4,4)なら、残差誤差は(0,1)、二乗誤差の和は1。読み出し方向が(1,0)ならこの誤差でスコアは変わらないが、(0,2)なら元の8が6に下がる。再構成誤差の大きさだけで、言語モデルの予測への影響を推測できない理由である。TopKで一度も選ばれない列には主損失から継続的に更新が届きにくい。著者は残差誤差を休眠候補からも再構成する補助目的を検討し、辞書の幅と実際の利用数を分けて評価している。

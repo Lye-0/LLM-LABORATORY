@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-shared-link-double-count"
+kind: "technology"
+title: "異なる経路を選んだ二つの転送が、同じ回線を二重に数えていないか調べる"
+description: "経路ごとの最大速度と、共有リンクを合わせた同時通信の上限を区別する。"
+domains: ["systems","optimization"]
+aliases: ["shared link contention","tree packing capacity"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-blink","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Blink: Fast and Generic Collectives for Distributed ML","url":"https://arxiv.org/pdf/1910.04940","locator":"bandwidth-aware spanning-tree packing"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+二つの木が物理リンクEを共有し、Eは8 GB/sしか出せないとします。各木だけを試したときはそれぞれ6 GB/s出ても、同時に両方6 GB/sでは合計12 GB/sが必要です。
+
+<EvaluationMarks axes={["木Aの転送","木Bの転送","共有Eの必要帯域"]} rows={[{"label":"各々の単独結果を足す","cells":["6 GB/s","6 GB/s",{"text":"12 ＞ 8、不可","focus":true}]},{"label":"均等に分担","cells":["4 GB/s","4 GB/s","8、帯域上は可能"]},{"label":"不均等に分担","cells":["6 GB/s","2 GB/s","8、帯域上は可能"]}]} caption="可能はEだけの容量制約を満たすという意味。他リンク・方向・送信の依存にも制約がある。" />
+
+片方向のリンクと独立な逆方向を同じ資源として足すかはハードウェアの仕様によります。トポロジ図では線が別に見えても、同じPCIeやNICの出口へ流れるならそこも共有容量としてモデル化します。

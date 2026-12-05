@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-maxout
+kind: paper
+title: Maxoutは入力ごとにどの線形写像を選び、その枝にどの勾配を渡すか
+description: 2本の直線の上側包絡線を作り、ReLUが特殊例になることと、分岐数の費用を調べる。
+domains: [mlp, architectures]
+aliases: ["maxout"]
+year: 2013
+originalTitle: "Maxout Networks"
+authors: "Ian J. Goodfellow, David Warde-Farley, Mehdi Mirza, Aaron Courville, Yoshua Bengio"
+version: "ICML 2013、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v28/goodfellow13.html"}
+identifiers: ['arxiv:1302.4389']
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitb-struct-gelu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Maxout Networks","url":"https://arxiv.org/pdf/1302.4389v4","locator":"§2–5、dropoutとの組合せ、画像分類ベンチマーク"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 活性化の曲線を固定せず、線分の傾きまで学習する
+
+通常のMLPは一つの線形投影を固定した非線形関数へ渡します。Maxoutユニットはk本のアフィン写像をそれぞれ計算し、入力ごとに最大の値を採ります。候補の傾きと切片を学習するので、曲線の折れる場所も訓練で変わります。
+
+<Formula tex={String.raw`h_i(x)=\max_{j=1,\ldots,k}(w_{ij}^\top x+b_{ij})`} />
+
+| 教育例 | 線A＝x | 線B＝−2x＋1 | 選ばれる線・出力 |
+|---:|---:|---:|---|
+| x＝−1 | −1 | 3 | B・3 |
+| x＝0 | 0 | 1 | B・1 |
+| x＝1 | 1 | −1 | A・1 |
+
+境界はx＝1/3です。境界以外の一例では勝った線にだけ勾配が届きますが、別の入力では別の線が更新されます。ReLUは二本をxと0に固定した特別な形です。k候補から最大を取っても、候補の積和は通常すべて必要なので、活性の選択だけでk倍の計算節約にはなりません。
+
+原論文の主眼はdropoutと組み合わせた最適化と近似的なモデル平均にもあります。著者はMNIST、CIFAR、SVHNで検証しました。Maxoutが作る単一ユニットの上側包絡線は凸な区分線形関数です。複数ユニットを後段で差し引く場合まで「ネット全体が凸」と結論することはできません。

@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-cross-language-correctness"
+kind: "technology"
+title: "言語を変えて答えが一致しても正しいかは別に測る"
+description: "予測の一致を共通の正解と共通の誤答に分け、多言語テストの正解率と整合性を両方読む。"
+domains: ["evaluation"]
+aliases: ["multilingual consistency","多言語予測一致度"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-mubench","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MuBench: Assessment of Multilingual Capabilities of Large Language Models Across 61 Languages","url":"https://aclanthology.org/2026.findings-acl.794.pdf","locator":"§5、Top-1選択肢の言語間一致率"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## どちらの言語も正解率50%なら同じ能力？
+
+同じ意味の四択問題を二言語で4問ずつ出し、正解の選択肢IDをすべてAに正規化します。教材の配列は実際に全問をAと出題する意味ではありません。選択肢の順序を混ぜる場合も内容を同じIDに戻します。
+
+<EvaluationMarks axes={["問1","問2","問3","問4"]} rows={[{"label":"正解ID","cells":["A","A","A","A"]},{"label":"言語X","cells":["A","A","B","C"]},{"label":"言語Y（モデル1）","cells":[{"text":"A","focus":true},{"text":"A","focus":true},{"text":"B","focus":true},{"text":"C","focus":true}]},{"label":"言語Y（モデル2）","cells":["C","B","A","A"]}]} caption="モデル1はXと同じ誤りも繰り返す。モデル2も各言語2/4正解だが、解ける問題が入れ替わる。" />
+
+モデル1には両方正解2、同じ誤答2があり、一致度は4/4です。モデル2では両方正解0、同じ誤答0で一致度0/4。言語別平均だけではこの違いは分かりません。逆に一致度だけを最大にしたければ、常に同じ選択肢を返すだけでも満点になり得ます。
+
+選択肢IDの完全一致を使えるのは、意味が対応する選択肢が明示された場合です。自由記述では訳語の表記ゆれや言い換えを別の方法で判定します。同じ誤答の共有には翻訳の不備や選択位置の癖も考えられ、共通の知識表現を発見した証拠とは限りません。

@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-lama"
+kind: "paper"
+title: "LAMAは穴埋めからモデルの事実知識をどう測るか"
+description: "主語・関係・目的語を質問へ変換し、正答の順位とテンプレート依存を読む。"
+domains: ["interpretability", "evaluation"]
+aliases: ["lama"]
+year: 2019
+originalTitle: "Language Models as Knowledge Bases?"
+authors: "Fabio Petroni, Tim Rocktäschel, Patrick Lewis, Anton Bakhtin, Yuxiang Wu, Alexander H. Miller, Sebastian Riedel"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1909.01066"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits", "lesson:evaluation"]
+related: [{"id": "paper:eval-rome", "reason": "事実を読み出すテストから因果的な編集へ進む"}]
+sources: [{"title": "Language Models as Knowledge Bases?", "url": "https://arxiv.org/pdf/1909.01066v2", "locator": "§3–5、Table 2"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 知識ベースの1行を、モデルにどう尋ねるか
+
+「ある人物・出生地・ある都市」という三つ組を、関係ごとに決めた自然言語の文型へ入れます。「この人物は〔空欄〕で生まれた」と提示して、事前学習済みモデルが空欄にどの語を高く付けるかを調べます。答えを教える追加学習がなくてもどれだけ関係を取り出せるか、という実験です。文章の続きを自由に生成して採点する手順とは回答形式が異なります。
+
+<CalculationPath steps={[{"label": "入力", "value": "主語を出生地の文型に入れる"}, {"label": "予測", "value": "共通候補語のスコアを順位化"}, {"label": "採点", "value": "正解の都市が首位かを記録"}]} caption="モデル間で語彙が違うため、比較できる目的語を絞ります。" />
+
+## 1位と2位の差をどう数えるか
+
+教育例で4件の正解語の順位が1、2、1、4なら、首位に来た問題の比率 P@1 は2/4です。正解語に割り当てた確率の平均ではありません。関係別の平均を取ると、例数が多い関係が集計を独占するのを防げます。ただし出生地の問いと職業の問いで候補の偏りが違うので、よく出る語を常に選ぶ基準とも比べます。
+
+## 実験の点数は何についてのものか
+
+著者はGoogle-RE、T-REx、ConceptNet、SQuAD由来の問いを対象に評価しました。Table 2のT-REx集計（41関係）でBERT-baseは31.1、largeは32.3のP@1を報告しています。文型を変えると順位は動き、比較用の単一トークン制約は複数語の固有名などを除外します。誤答の原因には文型から知識を引き出せなかった場合も含まれ、正答だけでその事実を保持する層も特定できません。

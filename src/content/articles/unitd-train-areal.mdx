@@ -1,0 +1,36 @@
+---
+uid: "paper:unitd-train-areal"
+kind: "paper"
+title: "AReaLは長い回答の完成を待たずに、どのデータで学習を進めるか"
+description: "生成と訓練を分離する時系列を追い、古い方策で集めた応答の扱いとGPU利用率の関係を理解する。"
+domains: ["reasoning","optimization"]
+aliases: ["areal","AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning"]
+year: 2025
+originalTitle: "AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning"
+authors: "Wei Fu, Jiaxuan Gao, Xujie Shen, Chen Zhu, Zhiyu Mei, Chuyi He, Shusheng Xu, Guo Wei, Jun Mei, Jiashu Wang, Tongkai Yang, Binhang Yuan, Yi Wu"
+version: "arXiv v5を参照。NeurIPS 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2505.24298"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/33c00862bfa29ac72ecf630a41e19352-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-ppo","reason":"旧方策との重要度比を使う更新"}]
+sources: [{"title":"AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning","url":"https://arxiv.org/pdf/2505.24298v5","locator":"§2–5、非同期構成、staleness-enhanced PPO、数学・コード推論評価"},{"title":"NeurIPS 2025 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/33c00862bfa29ac72ecf630a41e19352-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Timeline from '../../components/articles/PolicyLagStrip.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 短い応答が100個できても、一番長い1個がまだ書き終わっていない
+
+LLMの強化学習では質問から応答を生成し、数学の正誤などを報酬として重みを更新します。全員が現行モデルで生成し終えるのを待つ同期型では、短文を作り終えたGPUや、仕事の届かない学習側が待ちます。AReaLは生成担当と学習担当を切り離し、利用できるだけのデータがそろった時点で学習を進めます。
+
+<Timeline />
+
+長文が到着したとき、その最初のTokenは現在の重みが選んだものではありません。例えば生成時の確率0.25が更新後に0.40なら比は1.6。全Tokenが同じ比だったと扱うことはできず、どの方策で選んだかを記録する必要があります。学習側が速すぎるとますます古いデータを使うので、著者は生成と更新の負荷を調節し、古さを考慮したPPO変種を組み合わせています。
+
+## 速さだけを上げればよいのか
+
+古い生成を全部捨てる方法なら更新データは新しくなりますが、すでに消費した生成GPU時間が無駄になります。許容する古さを緩めすぎれば目的とデータのズレが増えます。原論文は数学・コード推論で同期方式と同じGPU台数を使い、最終成績を維持または改善した比較で最大2.77倍の訓練高速化を報告しました。これは一度のLLM Forwardが2.77倍になった結果ではなく、待ち時間・負荷配分・更新を含むシステムの比較です。

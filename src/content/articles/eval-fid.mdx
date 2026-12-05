@@ -1,0 +1,50 @@
+---
+uid: "paper:eval-fid"
+kind: "paper"
+title: "Fusion-in-Decoderは複数文書をどこで一つの答えに結ぶか"
+description: "検索段落ごとにEncoderを分け、Decoderが全段落の位置を参照する形を追う。"
+domains: ["external", "architectures"]
+aliases: ["fid"]
+year: 2020
+originalTitle: "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering"
+authors: "Gautier Izacard, Edouard Grave"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2007.01282"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention", "lesson:first-generation"]
+related: [{"id": "paper:rag", "reason": "文書ごとの生成確率を混ぜる方式と比べる"}]
+sources: [{"title": "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering", "url": "https://arxiv.org/pdf/2007.01282v2", "locator": "Fusion-in-Decoder、NQ/TriviaQA、取得段落数の効果"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import FusionMemory from "../../components/articles/FusionMemory.astro";
+
+## 100段落を先に一本の入力にすると？
+
+検索器が複数の段落を返す場合、全段落を連結してEncoderに通すと、長い列の全位置対を計算します。FiDは各段落に同じ質問と文書タイトルを添えて独立にEncoderへ入れ、得られた表現を並べてDecoderのCross-Attentionへ渡します。異なる段落の証拠を結合する主要な場所が復号側になります。
+
+## 3段落・各4位置の計算を比べる
+
+各入力の長さが質問込み4とする教育例です。連結した12位置ならEncoderの位置対数は144。独立に3列処理すれば3×4²＝48です。段落の数が増えるほどこの差は大きくなります。
+
+<FusionMemory />
+
+<Formula tex={String.raw`H=\operatorname{concat}(H_1,H_2,H_3),\quad H_i\in\mathbb{R}^{4\times d},\quad H\in\mathbb{R}^{12\times d}`} />
+
+Decoderの1位置のQueryが照合する先は12位置残ります。Encoderから段落間の計算を除いても、取得文書の数に無関係な推論コストになるわけではありません。ある段落にある人物名と別の段落にある出生地のどちらも参照して回答を生成できます。
+
+## 別々に読んだ二つの段落は、どこで合流する？
+
+質問を「本Xの作者が生まれた都市は？」とします。段落Aに「本Xの作者はY」、段落Bに「Yは都市Zで生まれた」とあれば、どちらも必要です。Encoderは質問とAから表現を作る間にはBを見ません。次にDecoderが、既に生成した回答TokenからQueryを作り、連結後の全位置をKeyとValueにしてCross-Attentionを計算します。
+
+| 演算の場所 | Aの位置からAの位置 | Aの位置からBの位置 | Decoder位置からA・Bの位置 |
+|---|---|---|---|
+| 分割Encoder | 計算する | 計算しない | 対象外 |
+| DecoderのCross-Attention | 対象外 | 対象外 | 両方を照合する |
+
+文書ごとの「回答文」を先に作って多数決する方式とも異なります。合流するのはまだ語彙に射影していない隠れ表現です。このため、一つの段落で完成した答えを作れなくても、Decoderで証拠を組み合わせられます。
+
+## 文書数を増やしたときの観察
+
+著者はNatural Questions・TriviaQAのopen-domain条件で検索と事前学習済みの生成モデルを組み合わせ、取得段落数を増やすと回答性能が上がることを示しました。根拠が候補に入りやすくなる効果と、Decoderが文書間を利用できる効果を区別するには、同じ候補集合で読み方だけを比較します。取得文書に事実がなくても自然な文章は生成できるので、回答の出典は別に点検します。

@@ -1,0 +1,63 @@
+---
+uid: technology:logit-readout
+kind: technology
+title: Logit Lensで途中層を語彙へ読み出す
+description: 隠れ幅と語彙軸を区別し、同じToken位置で候補の順位がどう変わるかを追う。
+domains: [interpretability, representations]
+aliases: [Logit Lens, unembedding, 残差ストリーム]
+year: 2020
+status: published
+prerequisites: ['lesson:logits','lesson:decoder-stack']
+related:
+  - {id: 'paper:lens', reason: 層ごとに読出し方を学習する方法を調べる}
+  - {id: 'paper:representation-stitching', reason: 異なる隠れ状態を同じ後半に渡し、タスクに必要な情報が残るかを測る}
+sources:
+  - {title: 'nostalgebraist, interpreting GPT: the logit lens', url: 'https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens', locator: 'GPT-2での層別logits、順位、最終出力との比較'}
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+import ReadoutContours from '../../components/articles/ReadoutContours.astro';
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 中間値の「成分番号」はToken IDか？
+
+残差ストリームの1行は隠れ幅D個の実数です。成分42を読むだけでは、語彙ID 42への点数は分かりません。Logit Lensは途中層の状態に、モデルが最後に使う正規化と語彙投影を適用します。同じ文脈・同じ位置を固定し、層だけを変えて読み出します。
+
+<Formula tex={String.raw`z_\ell=U\,\operatorname{Norm}(h_\ell),\quad U\in\mathbb{R}^{V\times D}`} />
+
+## 同じ位置から3候補へ投影する
+
+教育用にNormは恒等写像として省き、語彙投影の3行を A=(1,0)、B=(0,1)、C=(−1,0) とします。各行と状態の内積が1候補のLogitです。
+
+| 状態（2成分） | Aのスコア | Bのスコア | Cのスコア | 最上位 |
+|---|---:|---:|---:|---|
+| 途中層 (2,1) | 2 | 1 | −2 | A |
+| 最終層 (1,2) | 1 | 2 | −1 | B |
+
+Bの順位は2位から1位へ動きました。これは途中でAを実際に出力したという意味ではありません。通常の生成は全層を通った後に選びます。順位は分かりやすい反面、僅差での入れ替わりと大差での逆転を区別できません。候補間のLogit差や分布も合わせて見ます。
+
+<CalculationPath steps={[{"label":"同じ位置を選択","value":"層ℓの [B,T,D] → [B,D]"},{"label":"最終正規化","value":"各行のD成分を正規化"},{"label":"語彙への投影","value":"[B,D] → [B,V] → Top-k"}]} caption="途中層から出た観測用の枝です。そこから選んだTokenを次の入力に足す操作は含みません。" />
+
+## スコア差が動かなくても、隠れ状態は変わる？
+
+<ReadoutContours />
+
+上の途中層の (2,1) に (1,1) を足すと、状態は (3,2) に動きます。表と同じ重みで読めば、3候補のスコアは (2,1,−2) から (3,2,−3) に変わります。AとBの差はどちらも1です。二つの行の差が (1,−1) なので、動かした方向と直交するからです。
+
+<Formula tex={String.raw`\Delta(z_A-z_B)=(w_A-w_B)^\top\Delta h=(1,-1)\cdot(1,1)=0`} />
+
+一方でAとCの差は4から6へ開きます。Softmaxで求めたA対Bの確率比は両方ともe倍ですが、3候補全体でのAの確率は約72.1%から約73.0%へ変わります。一組の候補差を指標に決めたときは、その指標から見えない方向があると分かります。この計算は最終正規化を省いた上の例であり、正規化があるモデルでは、まず実際の投影に渡した状態同士の差を取ります。
+
+## 実装ではどの行を比べる？
+
+フックで層出力を採取した場合、まずTensorが残差加算後の隠れ状態かを確認します。Qwen系の最終正規化前の層出力で、1件の末尾位置を読む例です。
+
+```python
+with torch.no_grad():
+    last_position = layer_output[:, -1, :]           # [B, D]
+    scores = model.lm_head(model.model.norm(last_position))  # [B, V]
+    values, ids = scores.topk(5, dim=-1)
+```
+
+最終正規化済みの返り値に再びNormを掛けると、比較基準がずれます。最終層で読出した結果とモデル本来の同位置のLogitsが一致するかを先に照合します。早い層ほど表現の座標系が最終層と異なることがあり、低順位が「情報が存在しない」証拠にはなりません。学習済みの層別Probeとの比較や、特徴に介入した後の出力検査へ進めます。

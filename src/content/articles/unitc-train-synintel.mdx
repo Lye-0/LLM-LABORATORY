@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-train-synintel"
+kind: "paper"
+title: "Synaptic Intelligenceは、学習中のどの一歩を「重要だった」と数えるか"
+description: "勾配と実際に動いた距離から損失減少への寄与を積み上げ、次の課題で用いる罰則へ変換する。"
+domains: ["optimization","foundations"]
+aliases: ["synintel","Continual Learning Through Synaptic Intelligence"]
+year: 2017
+originalTitle: "Continual Learning Through Synaptic Intelligence"
+authors: "Friedemann Zenke, Ben Poole, Surya Ganguli"
+version: "arXiv v3を参照。ICML 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1703.04200"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v70/zenke17a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-ewc","reason":"学習終了点の感度から重要度を求める方法"}]
+sources: [{"title":"Continual Learning Through Synaptic Intelligence","url":"https://arxiv.org/pdf/1703.04200v3","locator":"§3、式2–5、§5の分割・順列課題"},{"title":"ICML 2017 掲載記録","url":"https://proceedings.mlr.press/v70/zenke17a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## たくさん動いた重みは、重要だった重みなのか
+
+学習中にある重みが大きく動いても、損失がほとんど変わらない向きだったかもしれません。Synaptic Intelligenceは一歩ごとに現在の勾配と実際の重みの変化量を取り、どの座標が損失の減少に貢献したかを近似します。過去タスク終了後に新しい勾配を集め直す代わりに、そのタスクの訓練中に記録します。
+
+<Matrix corner="ある座標" rows={["1歩目","2歩目","計"]} columns={["∂L/∂w","Δw","減少への寄与 −gΔw"]} cells={[["−2","+0.1","0.20"],["−1","+0.2","0.20"],["—","+0.3","0.40"]]} emphasis={[[],[],[2]]} caption="勾配は各ステップを始める位置の値。行の積は一次近似による寄与なので、実測した損失差に必ず等しくなるわけではない。" />
+
+<Formula tex={String.raw`\Omega_j^{(A)}\approx\frac{\sum_t -g_{tj}\Delta w_{tj}}{(w^{\rm end}_j-w^{\rm start}_j)^2+\xi}`} />
+
+例で安定化定数ξ=0.01なら重要度は0.40/(0.09+0.01)=4。次の課題ではこの値を使い、以前の最終値から離れる座標に二次罰則を掛けます。始点と終点が近くても途中で往復する軌道があり得るので、分母に安定化定数を入れる意味があります。ノイズやOptimizerの慣性があると、毎ステップで寄与が正という保証もありません。
+
+著者はSplit MNIST、Permuted MNIST、より難しい分割画像分類で、共有ネットワークの逐次学習中に以前の課題の精度を追跡しました。過去の全入力を保存せずに保持を改善する設計で、追加する情報はパラメータ単位です。学習中の観測経路に沿った近似であり、その重みを動かせばどの未見例で何が壊れるかを特定する因果的な証明ではありません。

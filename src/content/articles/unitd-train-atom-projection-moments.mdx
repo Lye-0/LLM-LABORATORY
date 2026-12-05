@@ -1,0 +1,27 @@
+---
+uid: "technology:unitd-train-atom-projection-moments"
+kind: "technology"
+title: "固定格子へ確率を載せ直すと、どのモーメントが変わるか"
+description: "点1.25の質量を二つの支持点へ配り、範囲内の平均保存と分散の増加、端での打ち切りを確かめる。"
+domains: ["optimization","data"]
+aliases: ["categorical projection","distributional RL"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-c51","reason":"ベルマン更新後に分布を固定支持点へ戻す"}]
+sources: [{"title":"A Distributional Perspective on Reinforcement Learning","url":"https://proceedings.mlr.press/v70/bellemare17a.html","locator":"§4、categorical algorithmと射影"}]
+---
+
+import Atoms from '../../components/articles/ReturnAtoms.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 1.25を0.75と0.25で表すとき、失われるものは何か
+
+<Atoms />
+
+元の値が必ず1.25なら平均1.25、分散0です。値1の確率0.75、値2の確率0.25という格子上の分布に変えれば、総確率1と平均1.25は保たれますが、分散は 0.75×0.25²+0.25×0.75²=0.1875 に変わります。分布を出すモデルにとって、格子の解像度は信号の形まで左右します。
+
+<Formula tex={String.raw`\begin{aligned}z&=a+p(b-a)\\\mathrm{Var}(\widetilde z)&=p(1-p)(b-a)^2\end{aligned}`} />
+
+範囲が0から2の格子で3の質量を2へクリップした場合、値の期待まで3から2へ変わります。支持点を細かくする工夫と、そもそも範囲を十分に覆う工夫には違う役割があります。一方、隣り合う2点に単一の目標質量を分ける操作は「今回の環境で1か2のどちらかが発生した」という観測ではありません。学習の目標分布を表現可能な格子へ載せ直した近似です。

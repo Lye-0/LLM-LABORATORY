@@ -1,0 +1,26 @@
+---
+uid: "comparison:unitc-vocab-scoring-text-events"
+kind: "comparison"
+title: "一つのToken列、全文字列、途中までの文字列をどう採点する？"
+description: "有限の小さな確率木を共通条件にして、正準経路、同じ全文へ着く経路の和、次Byteの分母、正準列だけへの条件付けを比べる。"
+domains: ["tokenization"]
+aliases: ["string likelihood","prefix probability","canonical token probability"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-tokmarg","reason":"同じ全文となる複数経路の集計"},{"id":"paper:unitc-vocab-byteprobs","reason":"Byte接頭辞の条件付け"},{"id":"paper:unitc-vocab-canonicalbpe","reason":"正準集合への条件付け"},{"id":"paper:unitc-vocab-psychtoks","reason":"任意の文字幅の情報量"}]
+sources: [{"title":"Should you marginalize over possible tokenizations?","url":"https://aclanthology.org/2023.acl-short.1.pdf","locator":"同じ全文となる複数経路の集計"},{"title":"Exact Byte-Level Probabilities from Tokenized Language Models for FIM-Tasks and Model Ensembles","url":"https://arxiv.org/pdf/2410.09303","locator":"Byte接頭辞の条件付け"},{"title":"Language Models over Canonical Byte-Pair Encodings","url":"https://arxiv.org/pdf/2506.07956","locator":"正準集合への条件付け"},{"title":"On the Proper Treatment of Tokenization in Psycholinguistics","url":"https://aclanthology.org/2024.emnlp-main.1032.pdf","locator":"任意の文字幅の情報量"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「abの確率」をどの用途で求めるか
+
+モデルが、完了した列として [ab] に0.3、[a,b] に0.1、[ab,c] に0.2、[x] に0.4だけを割り当てる教育例です。abとabcの正準列はそれぞれ[ab]と[ab,c]とします。以下の計算はすべて同じモデルと同じ4経路を使います。
+
+<EvaluationMarks axes={["集める経路","計算","何に使う？"]} rows={[{"label":"決めたID列","cells":["[ab]で終了","0.30","訓練で与えた分割の尤度"]},{"label":"文字列がabで終了","cells":["[ab] または [a,b]",{"text":"0.30＋0.10＝0.40","focus":true},"決まった全文の尤度"]},{"label":"接頭辞がab","cells":["上の2件 または [ab,c]",{"text":"0.60","focus":true},"まだ続く可能性も含む文脈"]},{"label":"abの後がc","cells":["[ab,c] / 接頭辞ab",{"text":"0.20/0.60＝1/3","focus":true},"次のByteの予測"]},{"label":"正準列だけを許す","cells":["[ab] / 正準全体0.90",{"text":"0.30/0.90＝1/3","focus":true},"出せるToken列の制約"]}]} caption="末尾の2行はどちらも1/3だが、分子・分母・意味は異なる。" />
+
+文章全体の尤度を使うなら、終端の規約を揃えます。途中のプロンプトを補完するなら、観測末尾をまたぐTokenまで候補に残します。モデルが訓練で見た分割形式を守るように生成したいなら、どの列が正準かを別途検査します。どれも自動的に他の問いを代用するわけではありません。
+
+## 計算を省くときに何を確かめる？
+
+既定の1列を採点する方法の費用は低い一方、取りこぼす経路が文字列ごとに異なります。サンプルによる近似では被覆範囲と推定のばらつきを、状態機械による制約ではモデルの確率とマスク後の正規化を、Byteへ写すときは元Tokenizerの規則と接頭辞条件を確かめます。原論文での効果はモデルや課題が違うため、この教育例から実装の速度や優劣を順位付けすることはできません。

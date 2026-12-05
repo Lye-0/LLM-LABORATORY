@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-math-kaleidoscope-circuit
+kind: paper
+title: Kaleidoscope行列が表すのは、どのような速い計算か
+description: 蝶型の読み書きを重ね、幅と深さを持つ線形演算回路を表現する考え方を学ぶ。
+domains: [architectures, mlp]
+aliases: ["kaleidoscope-circuit"]
+year: 2020
+originalTitle: "Kaleidoscope: An Efficient, Learnable Representation For All Structured Linear Maps"
+authors: "Tri Dao, Nimit S. Sohoni, Albert Gu, Matthew Eichhorn, Amit Blonder, Megan Leszczynski, Atri Rudra, Christopher Ré"
+version: "ICLR 2020、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2012.14966v2"}
+identifiers: ['arxiv:2012.14966']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-butterfly-learning","reason":"同じ線形写像をどの因子・制約で実装するかを比べる"}]
+sources: [{"title":"Kaleidoscope: An Efficient, Learnable Representation For All Structured Linear Maps","url":"https://arxiv.org/pdf/2012.14966v2","locator":"K-matrix hierarchy、linear arithmetic circuits、ShuffleNet/TIMIT"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import Butterfly from '../../components/articles/unitd-math-butterfly.astro';
+
+## 一本の蝶型で足りない場合
+
+蝶型の接続だけを固定すると、同じ段で出会う入力が決まっている。Kaleidoscopeは蝶型行列Bと、別の蝶型行列の共役転置を組み合わせた因子を使い、その積や幅を広げた階層を構成する。実数で共役転置は転置になる。二つの因子は独立に調整するので、BBᵀのような対称な行列に制限されない。
+
+<Butterfly />
+
+図を右から左に逆向きに読めば、以前の出力側のまとまりから元の位置へ情報を配れる。教育例で値 (a,b) の和を中間値sとして一度だけ計算し、(s,2s)へ送れば、同じ和を再計算する必要がない。このような**中間計算を共有する回路の大きさ**が、何要素あるかと異なる高速性の尺度になる。
+
+## 「すべての構造化写像」という表題の条件
+
+理論は、対象に小さい線形演算回路がある場合に、回路規模・深さに応じた幅と段数の階層で表せるというもの。固定した単一の小因子に任意の密行列を収める結果ではない。実験ではShuffleNetのチャネル入れ替えを学習可能な構造へ置き換え、音声認識TIMITでは手作業のフィルタバンクを置き換えた。前処理・チャネル間の混合・LLMの重み投影は用途が異なるため、他分野の精度差を一括して速度向上と読まない。

@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-struct-causal-abstraction-alignment
+kind: paper
+title: ニューラルネットが、仮説どおりの途中計算を使うか調べる
+description: 入力と正解が一致する二つの仕組みを、途中の変数を交換したときの振る舞いで識別する。
+domains: [interpretability, representations]
+aliases: ["causal-abstraction-alignment"]
+year: 2021
+originalTitle: "Causal Abstractions of Neural Networks"
+authors: "Atticus Geiger, Hanson Lu, Thomas Icard, Christopher Potts"
+version: "NeurIPS 2021、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2106.02997v2"}
+identifiers: ['arxiv:2106.02997']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-interchange-training","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"Causal Abstractions of Neural Networks","url":"https://arxiv.org/pdf/2106.02997v2","locator":"MQNLIと自然論理モデル、interchange interventions"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import InterchangeGrid from '../../components/articles/InterchangeGrid.astro';
+
+## 同じ正解を返せば同じ計算なのか
+
+足し算をするモデルに (2,3) を渡したら5が返った。途中で2と3を別々に読み、加算したのか、学習済みの組み合わせを検索したのかは、これだけでは区別できない。著者の方法は「この位置の隠れ状態が、手で書ける計算のこの変数に対応する」という仮説を立てる。
+
+<InterchangeGrid />
+
+## 交換した世界の答えを照合する
+
+元の入力を最後まで処理し、別の入力の処理中に得た値を、候補にした部位だけへ移植する。同じ操作を手書きのモデルへ施す。図なら両方が10になれば一つの対で仮説が支持される。供給側の答え8に変われば正解という検査ではない。介入しても元から出力が変わらない組ばかりを選ぶと、誤った対応でもよく見える。
+
+## 原論文で対象になった計算
+
+複数の量化表現を含む人工自然言語推論MQNLIで、句ごとの意味関係を組み合わせる木構造を高水準モデルにした。著者はBERT系の一部の位置で構成要素の対応を見いだし、より単純なベースラインでは同様の証拠が得られなかった。有限の入力対で部分的な対応が支持されても、全ての文章でモデル全体がこのアルゴリズムを実装するという証明にはならない。

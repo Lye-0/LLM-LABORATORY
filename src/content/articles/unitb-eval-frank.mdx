@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-frank"
+kind: "paper"
+title: "FRANKで要約の誤りを「誰・何をした・いつ・どうつながる」へ分解する"
+description: "原文と似た単語を使っても起きる誤りを、意味役割と文間関係の違いで分類する。"
+domains: ["evaluation","trust"]
+aliases: ["frank","Understanding Factuality in Abstractive Summarization with FRANK: A Benchmark for Factuality Metrics"]
+year: 2021
+originalTitle: "Understanding Factuality in Abstractive Summarization with FRANK: A Benchmark for Factuality Metrics"
+authors: "Artidoro Pagnoni, Vidhisha Balachandran, Yulia Tsvetkov"
+version: "Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.naacl-main.383/"}
+identifiers: ["doi:10.18653/v1/2021.naacl-main.383","acl:2021.naacl-main.383"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Understanding Factuality in Abstractive Summarization with FRANK: A Benchmark for Factuality Metrics","url":"https://aclanthology.org/2021.naacl-main.383.pdf","locator":"§3–5、Table 1、誤りの類型、人手評価と指標の相関"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-factcc","reason":"合成した語の置換と現実に生じる誤りを比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「事実が誤り」だけではモデルのどこを確かめるか決まらない
+
+架空の記事「ミナは青館を6月に設計し、リオが9月に開館した」を読みます。「リオが設計した」「ミナは青館を取り壊した」「設計は9月」はどれも不整合ですが、直すべき関係は違います。FRANKは意味フレーム・文をまたぐ結び付き・元記事の範囲外の情報などを区別して人手注釈を付けます。
+
+<EvaluationMarks axes={["誤った要約断片","照合する関係"]} rows={[{"label":"参加者","cells":["リオが設計した",{"text":"設計者は誰か","focus":true}]},{"label":"述語","cells":["ミナは取り壊した",{"text":"どの出来事か","focus":true}]},{"label":"状況","cells":["設計は9月",{"text":"起きた時期","focus":true}]},{"label":"文をまたぐ関係","cells":["設計したミナ。彼女が開館した",{"text":"代名詞の指す人物","focus":true}]}]} caption="各行は独自例。元記事に存在する単語を全て使っても、組み合わせが違えば誤りになる。" />
+
+個人名の一致をよく検出する採点器でも、出来事の順序や因果関係のすり替えに同じ感度があるとは限りません。総合値が同じ二つのモデルでも、誤りの種類別に分けると、名前の取り違えが多いのか、書かれていない説明を追加するのかが見えます。
+
+著者はCNN/DailyMail・XSumに関する9システムの計2,250要約について人の注釈を調べました。採点器と人の相関に加え、どの誤りを捉えやすいかも検討しています。文中に二種類の誤りが同時に現れる場合があるため、種類別の件数を足した値は常に誤った要約数に等しいわけではありません。

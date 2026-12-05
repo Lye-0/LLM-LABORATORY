@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-ig-quadrature-check
+kind: technology
+title: 積分した帰属の合計と元の出力差を照合する
+description: 積分区間の刻み方による誤差を、二乗関数の右端和と中点和で見分ける。
+domains: [interpretability, foundations, evaluation]
+aliases: ["completeness residual","IG quadrature"]
+status: published
+prerequisites: ['lesson:autograd', 'lesson:embedding']
+related: [{"id":"paper:unitc-struct-integrated-gradients","reason":"直線経路の積分を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/1703.01365","locator":"completeness approximation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 帰属が1.25と出たのに、元の出力差は1。そのずれはどこから？
+
+F(x)=x²を0から1まで動かします。勾配2xの積分は1ですが、4区間を取り各区間の右端の値で近似すると、(0.5＋1＋1.5＋2)/4＝1.25。8区間では1.125。幅を狭くすると近似誤差が減ります。
+
+<Formula tex={String.raw`\delta=F(x)-F(x')-\sum_i\widehat{\mathrm{IG}}_i`} />
+
+同じ4区間でも中点なら(.25＋.75＋1.25＋1.75)/4＝1。この例で一致するのは勾配が線形だからで、どんなネットでも4点で十分という意味ではありません。
+
+検査には各入力ごとに基準・対象Logit・全入力次元をそろえます。符号付きの寄与を絶対値にしてから足すと、近似精度とは無関係に相殺が失われます。合計が合っていても個々の座標の誤差が相殺することがあるので、刻み数を増やした際の各値の変化も比べます。

@@ -1,0 +1,39 @@
+---
+uid: paper:unitb-struct-swish
+kind: paper
+title: Swishのβは何を変え、SiLUとSwiGLUはどこで分かれるか
+description: 一つの成分を自分自身でゲートする式と、MLPの別の枝を掛ける式を数値で分ける。
+domains: [mlp, architectures]
+aliases: ["swish"]
+year: 2017
+originalTitle: "Searching for Activation Functions"
+authors: "Prajit Ramachandran, Barret Zoph, Quoc V. Le"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1710.05941v2"}
+identifiers: ['arxiv:1710.05941']
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitb-struct-gelu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Searching for Activation Functions","url":"https://arxiv.org/pdf/1710.05941v2","locator":"§2–5、探索空間・CIFAR/ImageNet、βの扱い"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 活性化を人が一つ決める代わりに、演算の組合せを探索する
+
+この研究は単項・二項演算を組み合わせた候補を網羅的な探索と強化学習による探索で比較し、有力な形としてSwishを取り出しました。入力xを通す量を同じxから計算する滑らかな関数です。
+
+<Formula tex={String.raw`f_\beta(x)=x\sigma(\beta x),\quad f'_\beta(x)=\sigma(\beta x)+\beta x\sigma(\beta x)(1-\sigma(\beta x))`} />
+
+| β | x＝−2 | x＝2 | 読み方 |
+|---:|---:|---:|---|
+| 0 | −1 | 1 | 半分の線形写像 |
+| 1 | 約−.238 | 約1.762 | SiLUに等しい |
+| 非常に大きい正の数 | 0へ近づく | 2へ近づく | ReLUに近い |
+
+βは固定にも学習可能にもできます。β＝1のx＝−2付近では傾きが負になるため、負の側で一度小さな谷を作ります。正なら常にそのまま通るReLUとも、正規累積Φを使うGELUとも別の形です。
+
+Qwenで見るSwiGLUはSiLUを**ゲート枝の値**へ適用し、その結果を別のup投影の値と掛け、down投影で元の幅へ戻します。例としてgate＝2でSiLUが1.762、up＝3なら積は約5.285。単独のSiLUを別枝との乗算まで含む名称で呼ぶと、実装でどこを差し替えたかが分かりにくくなります。
+
+著者はImageNetでMobile NASNet-AのTop-1が0.9ポイント、Inception-ResNet-v2で0.6ポイント改善したと報告しました。探索で選ばれた式の比較であり、LLMの1層だけを学習済み重みのままReLUへ入れ替える介入が同じ差を生むという結果ではありません。

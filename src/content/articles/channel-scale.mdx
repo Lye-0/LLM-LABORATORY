@@ -1,0 +1,27 @@
+---
+uid: "technology:channel-scale"
+kind: "technology"
+title: "チャネル別の量子化尺度で小さい重みを残す"
+description: "同じ重み行列を一つの尺度と行別尺度で丸め、復元誤差の場所を読む。"
+domains: ["compression"]
+status: "published"
+aliases: ["channel scale"]
+prerequisites: ["lesson:quantization"]
+related: [{"id":"paper:smoothquant","reason":"入力チャネル側から尺度を移す方法と比べる"}]
+sources: [{"title":"PyTorch — Practical Quantization in PyTorch","url":"https://pytorch.org/blog/quantization-in-practice/","locator":"affine/symmetric、per-channel"}]
+---
+
+## 一つの大きな重みが、別の行の目盛りまで決める
+
+符号付き整数コードを−2から2に限る教育例です。各行を出力チャネルとし、共有尺度なら全行の最大絶対値4を2で割ってs=2にします。コードは最も近い整数へ丸めて範囲に収めます。
+
+| 重みの行 | s=2でのコード | 復元 | 行別のsと復元 |
+|---|---|---|---|
+| (4,−2) | (2,−1) | (4,−2) | s=2、同じ |
+| (0.4,−0.2) | (0,0) | (0,0) | s=0.2、(0.4,−0.2) |
+
+第2行の小さい値は全体尺度の半目盛り未満です。行別なら整数の種類を増やさずに行内で目盛りを使い切れます。ただし推論時に出力行ごとの尺度が必要になります。
+
+## どの軸に別々の尺度を持たせたか？
+
+PyTorchのLinear.weightは [出力幅,入力幅] なので、上例では行ごとです。転置した表現で同じ軸番号をそのまま使うと、入力ごとの尺度に変わります。比較ではコードだけでなく、尺度の数・dtype・ブロックサイズ・復元後の出力差も記録します。絶対値が全部0の行では尺度0で割らない扱いが必要です。

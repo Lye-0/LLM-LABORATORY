@@ -1,0 +1,49 @@
+---
+uid: paper:unita-struct-token-pooling
+kind: paper
+title: Token Poolingは位置の間引きをどの誤差で決めるか
+description: 4点を2つの代表で復元し、距離を小さくする配置と規則的な格子集約の違いを調べる。
+domains: [attention, architectures]
+aliases: ["Token Pooling in Vision Transformers"]
+year: 2021
+originalTitle: "Token Pooling in Vision Transformers"
+authors: "Dmitrii Marin, Jen-Hao Rick Chang, Anurag Ranjan, Anish Prabhu, Mohammad Rastegari, Oncel Tuzel"
+version: "arXiv v2、2021年10月"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2110.03860v2"}
+identifiers: ['arxiv:2110.03860']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tome","reason":"同じ入力を短い系列へ変えるときの集約操作を比較する"}]
+sources: [{"title":"原論文","url":"https://arxiv.org/pdf/2110.03860v2","locator":"§3–4、低域通過の条件、代表点を求める目的関数、ImageNet比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import PoolingLine from '../../components/articles/PoolingLine.astro';
+
+## Attentionだけを速くしても足りない理由
+
+画像TransformerではTokenごとにQ・K・Vを投影し、さらに各Tokenを幅の広いFFNへ通します。Token数を減らすとこれらの線形層も軽くなります。著者は一定の仮定のもとで、Softmax Attentionを近い特徴を混ぜる平滑化として捉えました。そこで、似た中間特徴をそれぞれ持ち続ける代わりに、少数の代表ベクトルで元の列をどれだけ復元できるかを考えます。
+
+## 格子上の隣か、特徴空間の隣か
+
+教育例では4位置の特徴が順に0、9、1、10です。二つずつ位置順にまとめた平均は4.5と5.5。元の値との二乗差の合計は4×4.5²＝81です。一方、特徴空間で近い0と1、9と10を組にすれば次のようになります。
+
+| 元の位置 | 入力値 | 属する群 | 復元に使う代表 | 二乗誤差 |
+|---|---:|---|---:|---:|
+| 1 | 0 | A | .5 | .25 |
+| 2 | 9 | B | 9.5 | .25 |
+| 3 | 1 | A | .5 | .25 |
+| 4 | 10 | B | 9.5 | .25 |
+
+<PoolingLine />
+
+二乗誤差は合計1です。圧縮後のTransformerはこの例なら4行の代わりに2行を処理します。復元値を毎層作って4行に戻す必要はなく、この誤差が代表を決める物差しになります。
+
+<Formula tex={String.raw`\min_{c_1,\ldots,c_k}\sum_{i=1}^{n}\min_{j\leq k}\lVert x_i-c_j\rVert_2^2`} />
+
+各点を近い代表に割り当て、固定した割当から中心を更新するのがk-meansです。元のTokenそのものから代表を選ぶk-medoidsも論文で比較します。実際の方式では初期化や重要度も検討対象です。どの点に多くの行が集中しているかと、どの点が分類に欠かせないかは別の性質です。
+
+## よく復元できることは、よく分類できることか
+
+二乗誤差が小さくても、稀な小物体の細部が正解を決める場合は分類が崩れ得ます。著者はImageNetでDeiTへ導入し、同じTop-1精度に必要な計算が42%少ない設定を報告しました。これは比較した設定の削減率で、どのモデルでも42%の時間短縮になるという推定ではありません。実装では割当を求める時間と、短くした後の層で節約できる時間を合わせて測ります。

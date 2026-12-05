@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-lolcats-transfer
+kind: paper
+title: 元のAttentionの出力を合わせた後、LLM全体をLoRAで調整する
+description: 同じ入力での局所出力一致と、複数層を置き換えた後の次語予測のずれを別々に減らす。
+domains: [attention, architectures, inference]
+aliases: ["lolcats-transfer"]
+year: 2024
+originalTitle: "LoLCATs: On Low-Rank Linearizing of Large Language Models"
+authors: "Michael Zhang, Simran Arora, Rahul Chalamala, Alan Wu, Benjamin Spector, Aaryan Singhal, Krithik Ramesh, Christopher Ré"
+version: "ICLR 2025、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2410.10254v3"}
+identifiers: ['arxiv:2410.10254']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-mohawk-mixing","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"LoLCATs: On Low-Rank Linearizing of Large Language Models","url":"https://arxiv.org/pdf/2410.10254v3","locator":"Fig. 1、attention transfer と low-rank adaptation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import MixingTargets from '../../components/articles/MixingTargets.astro';
+
+## いきなり全層を置換して、次語Lossだけで回復させるか
+
+LoLCATsは事前学習LLMを線形Attentionへ変換する二段階を取ります。第1段階では元モデルの同じ隠れ状態を与え、置き換えた注意の**出力ベクトル**が元のSoftmax Attentionの出力に近づくよう局所MSEを使います。その後、接続したモデル全体でLoRAを学習して誤差を調整します。
+
+<MixingTargets />
+
+<Formula tex={String.raw`L_{\rm local}=\frac1{Td}\sum_{t,j}(O^{\rm student}_{tj}-O^{\rm teacher}_{tj})^2`} />
+
+一位置の教師(2,4)、候補(1,5)ならMSE=1。二つのKeyで同じValueが返る場合は注意確率が違っても出力は一致し得るので、「出力を一致させる」を「すべての注意行を一致させる」と読み替えません。逆に各層が元モデルの入力上でよく合っても、置換した下層のずれは上層に別の入力を与えます。このため第2段階の全体評価が必要です。
+
+著者はLlama系を含む大規模モデルへの変換で品質と訓練資源を比較し、元LLM全体を再学習するより少ない資源での変換を検証しました。変換後の固定長状態による配備上の利点と、Teacher出力を作るための事前計算の費用は別に見積もります。

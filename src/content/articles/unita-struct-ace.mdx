@@ -1,0 +1,40 @@
+---
+uid: paper:unita-struct-ace
+kind: paper
+title: ACEは人が先に名付けていない概念をどう候補にするか
+description: 複数の画像を領域に分け、共有されるパターン・まとまり・分類への感度を別々に調べる。
+domains: [interpretability, representations]
+aliases: ["ace"]
+year: 2019
+originalTitle: "Towards Automatic Concept-based Explanations"
+authors: "Amirata Ghorbani, James Wexler, James Zou, Been Kim"
+version: "NeurIPS 2019、参照版 arXiv v3"
+publication: {"review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2019/hash/77d2afcb31f6493e350fca61764efb9a-Abstract.html","type":"会議論文"}
+identifiers: ['arxiv:1902.03129']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tcav","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Towards Automatic Concept-based Explanations","url":"https://arxiv.org/pdf/1902.03129v3","locator":"§2–4、Fig. 1–3、100 ImageNetクラスと人による概念検査"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「赤い」という仮説を用意できないときは？
+
+TCAVは人が関心のある概念例を先に用意する方法です。しかし「パトカーを認識するのにCNNは何を使うか」を調べたいとき、候補が車輪かロゴか背景かも分からないかもしれません。ACEは同じクラスの複数画像を異なる細かさの領域へ分け、モデル内部の特徴空間でクラスタ化して、繰り返し現れるパターンを候補にします。
+
+| 候補領域の例 | 特徴が近いか | 異なる画像で繰り返すか | クラス感度は正か |
+|---|---|---|---|
+| 車輪に似た複数の切片 | クラスタで調べる | 原画像の数を確認 | CAVの方向微分で調べる |
+| 一枚の画像だけの塗装 | 同じ画像内では似得る | 他画像では見つからない場合 | 別の問い |
+
+画像の分割は物体ラベルと一致するとは限らないため、複数の解像度で候補を作ります。次にクラスタの中心から遠い領域や再現性の乏しい群を取り除きます。クラスタの意味は、人が例を見て「車輪」などと読むのであって、分類器が名称を教師にして見つけたものではありません。
+
+## よく出る領域と、効く領域の違い
+
+教育例でクラスの4画像についてある候補の方向微分が(−1,.4,.3,.1)なら、正になる割合は3/4です。面積が小さくても多くの画像でスコアを上げる方向に働く可能性があります。逆に空がよく出て一つのきれいなクラスタになっても、その方向微分が0付近なら、分類に強く効くとはこの測定から言えません。
+
+<Formula tex={String.raw`T=\frac14\sum_{i=1}^4\mathbf 1[\nabla f_k(h_i)^\top v_C>0]=.75`} />
+
+著者はImageNetの100クラスでACEを適用し、取り出した概念に紛れ込んだ異質な例を人が見分けられるか等を検証しました。モデルが似ていると感じた概念と、人の意味カテゴリが常に一致するわけではありません。入力画像の切り分けで失われる大きな関係や、関連例の少ない希少概念も取りこぼし得ます。

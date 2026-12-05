@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-kv-migration-debt"
+kind: "technology"
+title: "要求の移動中にも増えるKVを、いつ運びきれるか"
+description: "生成を続けて増える状態と回線の速さを同じ単位で比較し、停止時間と総コピー時間の差を計算する。"
+domains: ["systems","inference"]
+aliases: ["live migration delta","KV migration rate"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-llumnix","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Llumnix: Dynamic Scheduling for Large Language Model Serving","url":"https://arxiv.org/pdf/2406.03243","locator":"live migrationのステージ"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+開始時の未転送KVを100 MB、コピー帯域を50 MB/s、新たな生成でKVが10 MB/s増える例を考えます。最初の2秒で元の100 MBは渡せます。その間に20 MBの新しい状態が増えました。
+
+<EvaluationMarks axes={["移動中の生成","転送速度","正味の減り方"]} rows={[{"label":"生成を続行","cells":["毎秒10 MB増加","毎秒50 MB",{"text":"毎秒40 MB減る","focus":true}]},{"label":"停止して最後に送る","cells":["増加なし","毎秒50 MB","20 MBなら0.4秒"]},{"label":"混雑した回線","cells":["毎秒10 MB増加","毎秒8 MB",{"text":"毎秒2 MB増える","focus":true}]}]} caption="新規分を重複転送しない理想例。通信が計算と資源を奪い合う実機では、帯域と生成速度は別々に変わり得る。" />
+
+動かしながら正味40 MB/sで運べるなら、流体近似で100/40＝2.5秒です。一方、2秒後に元の生成を止めて20 MBを送れば停止時間は0.4秒、総時間は2.4秒です。止めずに運ぶ意義は総時間が必ず最小になることではなく、利用者の出力停止を短くできることです。

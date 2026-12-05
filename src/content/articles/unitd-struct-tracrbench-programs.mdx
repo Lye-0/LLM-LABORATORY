@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-tracrbench-programs
+kind: paper
+title: TracrBenchは解釈手法を何種類の既知プログラムで試せるか
+description: 解釈法を増やす前に、異なる処理を含む正解つきのテストモデルを用意する。
+domains: [interpretability, representations]
+aliases: ["tracrbench-programs"]
+year: 2024
+originalTitle: "TracrBench: Generating Interpretability Testbeds with Large Language Models"
+authors: "Hannes Thurnherr, Jérémy Scheurer"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2409.13714v1"}
+identifiers: ['arxiv:2409.13714']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-tracr-compiler","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"TracrBench: Generating Interpretability Testbeds with Large Language Models","url":"https://arxiv.org/pdf/2409.13714v1","locator":"RASP課題、best-of-5の生成・人手検証"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの正しい回路に合っただけでは分からないこと
+
+先頭のTokenを全員に配るプログラムなら、一つの固定した列を見る解釈法がよく見えるかもしれない。一方、要素を並べ替えたり、条件を満たす位置だけ数えたりする課題では、選ぶ列そのものが入力で変わる。解釈手法を比べるには正解の分かる異なる種類の回路が必要である。
+
+## コード生成と挙動の検証を分ける
+
+教育例で「各Tokenより前に同じ値が何回出たか」の正解は、入力 A,B,A で 0,0,1。現在位置まで含める誤った実装は 1,1,2 を返す。文法に通って重みへ変換できたという検査だけでは、このずれを見逃す。入出力例を設計し、人が意図と一致するかを確認してはじめて既知の回路を試験に使える。
+
+## 57と121の分母は違う
+
+著者は20-shot指示と5候補生成でGPT-4-turboが101テスト課題中57を正しく実装し、残りは人手による実装を要したと報告する。公開した合計121件は、手書きと生成後の人手検証を含むRASPプログラムと対応重みの組である。57/101はコード生成条件の成績であり、解釈手法の回路発見率でも、121件の全てを自動生成できた割合でもない。

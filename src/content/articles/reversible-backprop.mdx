@@ -1,0 +1,40 @@
+---
+uid: paper:reversible-backprop
+kind: paper
+title: 捨てた途中活性を出力から復元して、どう勾配を計算するか
+description: 二つの流れを使って入力を復元し、その値を使ってパラメータと入力の勾配まで追う。チェックポイントとの違いも整理する。
+domains: [architectures, systems, optimization]
+year: 2017
+originalTitle: 'The Reversible Residual Network: Backpropagation Without Storing Activations'
+authors: Aidan N. Gomez, Mengye Ren, Raquel Urtasun, Roger B. Grosse
+version: NIPS 2017採録版
+identifiers: ['arxiv:1707.04585']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.neurips.cc/paper/2017/hash/f9be311e65d81a9ad8150a60844bb94c-Abstract.html'}
+aliases: [RevNet, reversible residual block, activation reconstruction, 可逆残差]
+status: published
+experiment: not-run
+prerequisites: ['lesson:autograd', 'lesson:transformer-block']
+related: [{id: 'paper:arch-reformer', reason: '長文の言語モデルで可逆残差とLSHが別の費用を減らす例へ'}, {id: 'technology:activation-checkpoint', reason: '保存した境界から順方向に再計算する方法と比べる'}]
+sources: [{title: 'The Reversible Residual Network', url: 'https://proceedings.neurips.cc/paper/2017/file/f9be311e65d81a9ad8150a60844bb94c-Paper.pdf', locator: '§3、式7–8、逆伝播のAlgorithm 1、非可逆層と数値誤差'}]
+---
+import ReverseChannels from '../../components/articles/ReverseChannels.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## なぜ学習時には途中の入力がもう一度必要？
+
+重みaと入力xの積を微分すると、aの勾配を求めるためにxが要ります。通常の自動微分はこのような中間値を必要に応じて保存します。RevNetは入力を二つに分け、片方を残しながら他方だけを更新します。枝の内部が非線形でも、二つの出力を組にすれば入力を逆順に復元できます。
+
+<Formula tex={String.raw`y_1=x_1+F(x_2),\qquad y_2=x_2+G(y_1)`} />
+<ReverseChannels />
+
+図はF(t)＝at、G(t)＝bt、a＝2、b＝1。まずx₂＝y₂−G(y₁)で右を戻し、次にx₁＝y₁−F(x₂)で左を戻します。FそのものやGそのものの逆関数は使いません。単にy＝x＋F(x)と書いただけでは、xを直接この順序で解くことはできません。
+
+## 復元した値がどの勾配に効く？
+
+例として損失L＝y₂を選びます。右の出力から来る微分は1。Gの引数y₁にもb×1＝1が戻り、bの勾配は入力y₁＝8を使って8になります。続いてFへ戻ると、aの勾配は復元したx₂＝3にこの1を掛けて3。x₂自身には素通しの1とFを通った2が集まり3です。x₁には1が戻ります。紙の上で y₂＝x₂＋b(x₁＋ax₂) を直接微分しても同じ結果です。
+
+## どのメモリが減り、何を払い直す？
+
+可逆区間は最後の出力から各ブロックの入力を一つずつ再構成できます。深さぶんの入力を同時に保存する必要が減る一方、枝の計算をもう一度実行します。次元を落とす層など非可逆な境界には保存が必要です。浮動小数点の減算による誤差や、乱数・可変状態を含む枝を同じ条件で評価できるかも復元精度に影響します。
+
+著者はCIFARとImageNetで同程度の規模のResNetと比較し、近い分類精度を得る条件を報告しました。ここで深さに依存しなくなるのは可逆区間のための活性保持です。パラメータ・勾配・Optimizer履歴まで一定になるわけではなく、どのモデルでも追加計算より有利とは限りません。

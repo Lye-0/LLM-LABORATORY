@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-contrastive-negative-count"
+kind: "technology"
+title: "増やした負例の数と、増えた対照学習信号は同じか"
+description: "正例と負例の指数類似度を同条件にし、同じ負例を複製すると分母とlogit勾配に何が起こるかを計算する。"
+domains: ["optimization","data"]
+aliases: ["contrastive denominator","in-batch negatives"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-simclr","reason":"バッチを二つのビューへ展開する"},{"id":"paper:unitd-train-moco","reason":"キューで候補数を増やす"}]
+sources: [{"title":"A Simple Framework for Contrastive Learning","url":"https://arxiv.org/pdf/2002.05709","locator":"§2–3、NT-Xentと負例数"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 分母を大きくすると、同じ正例を当てる課題が変わる
+
+あるQueryに対して、正例スコアを指数化すると4、負例は一件あたり1とします。分母に何件の負例を含めるかで、同じ二つの表現のままでも「正例を選ぶ確率」と損失が変わります。
+
+<Matrix corner="同一スコアの負例" rows={["1件","4件","12件"]} columns={["分母","正例確率","正例logitへの勾配"]} cells={[["5","0.8","−0.2"],["8","0.5","−0.5"],["16","0.25","−0.75"]]} emphasis={[[2],[2],[2]]} caption="勾配は温度で割った後の正例logitについてp_pos−1。中身の異なる難例が増えたと仮定していない。" />
+
+4件のとき、各負例logitの勾配は1/8ずつで、全負例の合計0.5が正例の勾配と相殺します。12件が同じ1例の複製でも同じ算術になりますが、12種類の新しい見分け方を学んだとは言えません。意味が実は同じ画像・文を負例に入れれば、下流では似せたい相手を遠ざける信号にもなります。
+
+バッチ間で損失を比較するなら、負例数、重複、温度、別GPUから候補を集めたかまで揃えます。標準のクロスエントロピーと同じ微分式でも、クラス候補が訓練のたびに変わる点が対照損失の特徴です。

@@ -1,0 +1,37 @@
+---
+uid: "paper:train-rso"
+kind: "paper"
+title: "RSOはどの回答を選好学習に回すか"
+description: "棄却サンプリングで候補の分布を変えてから、勝敗を学ぶ。"
+domains: ["posttraining","optimization"]
+aliases: ["rso"]
+year: 2023
+originalTitle: "Statistical Rejection Sampling Improves Preference Optimization"
+authors: "Tianqi Liu, Yao Zhao, Rishabh Joshi, Misha Khalman, Mohammad Saleh, Peter J. Liu, Jialu Liu"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2309.06657"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:fine-tuning"]
+related: [{"id":"paper:dpo","reason":"同じ選好損失でも候補の集め方が異なる例"}]
+sources: [{"title":"Statistical Rejection Sampling Improves Preference Optimization","url":"https://arxiv.org/pdf/2309.06657v2","locator":"§3 Algorithms 1–2、§4 TL;DR・AnthropicHH等"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 損失が同じでも、目にする対が違う
+
+回答AとBの優劣を学んでも、現在のモデルが実際に出すのがCとDばかりなら、改善したい部分の教師が足りません。RSOは教師あり微調整方策から得た候補を、報酬で重み付けした目標方策に近い分布から選び直します。次に報酬による比較で勝者・敗者を作り、オフラインの選好学習を行います。
+
+<Formula tex={String.raw`\pi^*(y\mid x)\ \propto\ \pi_{\rm SFT}(y\mid x)\exp(r(x,y)/\beta)`} />
+
+## Bだけ半分にすると採択後の比率はどう変わるか
+
+教育例でA、Bが各50%、β=1、報酬がln 2と0とします。目標の未正規化重みは1と0.5、確率は2/3と1/3。Aを常に、Bを半分だけ採択すれば、元の100件の期待個数は50対25になり、同じ比を得られます。実際には有限の候補群で報酬を比較し、採択数にも上限があります。
+
+<CalculationPath steps={[{"label":"提案","value":"SFTで複数の回答を生成"},{"label":"採択","value":"報酬と温度で残す候補を選ぶ"},{"label":"学習","value":"選好対の尤度差を調整する"}]} caption="報酬がサンプリングにもラベル付けにも影響する。" />
+
+## 何をもって改善としたか
+
+Reddit TL;DR要約やAnthropicHH対話などの評価で、著者はSLiC・DPOを人手およびモデルによる比較で上回る設定を報告しました。高報酬候補が元の方策からほとんど生成されない場合は、棄却の工夫だけでは見つかりません。誤った報酬を使うと、良くない候補の採択まで増えます。

@@ -1,0 +1,11 @@
+---
+const samples = [[-2,.0228],[-1.5,.0668],[-1,.1587],[-.5,.3085],[-.1,.4602],[0,.5],[.1,.5398],[.5,.6915],[1,.8413],[1.5,.9332],[2,.9772]];
+---
+<figure><svg viewBox="0 0 336 160" role="img" aria-label="符号の投票は0をまたぐと0から1へ飛ぶ。標準正規累積分布は左右0.1で約0.46から0.54。">
+  <path d="M28 15V125H315 M171 14V125" stroke="var(--line)" fill="none"/>
+  <path d="M31 120H171V20H311" stroke="var(--muted)" stroke-dasharray="4 3" fill="none"/>
+  <polyline points={samples.map(([s,p])=>[171+70*s,120-100*p].join(',')).join(' ')} fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+  {[-2,0,2].map(n=><text x={171+70*n} y="139" text-anchor="middle">{n}</text>)}
+  {[0,.5,1].map(n=><text x="20" y={124-100*n} text-anchor="end">{n}</text>)}<text x="143" y="155">方向微分 s</text>
+</svg><figcaption>破線は符号だけを使う従来の投票。実線はα＝1の正規累積分布を教育用の標本点で結んだ近似。0付近で小さな揺れが生じたとき、1票全体が入れ替わるかが異なる。</figcaption></figure>
+<style>svg{display:block;width:min(100%,29rem)}text{font:12px system-ui;fill:currentColor}</style>

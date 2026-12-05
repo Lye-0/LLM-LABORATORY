@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-xgrammar"
+kind: "paper"
+title: "XGrammarで、文法のstackを見なくてよいTokenを先に分類する"
+description: "局所状態だけで決まる候補と、入れ子の履歴を読む候補を分け、高速なmaskの組立てに使う。"
+domains: ["systems","inference","tokenization"]
+aliases: ["xgrammar","XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models"]
+year: 2024
+originalTitle: "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models"
+authors: "Yixin Dong, Charlie F. Ruan, Yaxing Cai, Ruihang Lai, Ziyi Xu, Yilong Zhao, Tianqi Chen"
+version: "MLSys 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlsys.org/paper_files/paper/2025/hash/5c20ca4b0b20b0bd2f1d839dc605e70f-Abstract-Conference.html"}
+identifiers: ["arxiv:2411.15100"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models","url":"https://arxiv.org/pdf/2411.15100","locator":"context-independent checks・persistent stack・推論系連携"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-domino","reason":"文法境界をまたぐTokenの扱いを見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 候補全語を、毎回すべてのstackで試す必要はある？
+
+文法が「数字を読んでいる」という局所状態なら多くの数字Tokenの可否はそこで決まります。一方、閉じ記号を読む場合は、戻り先が配列か別構造かが影響します。XGrammarは事前に決められる判定を集約し、履歴に依存する部分だけを生成中のstackに照らします。
+
+<EvaluationMarks rowHeading="局所状態の教育例" axes={["候補","必要な情報"]} rows={[{"label":"整数が続く","cells":["7","桁の規則"]},{"label":"整数の終了後","cells":["]",{"text":"外側が配列で閉じられるか","focus":true}]},{"label":"文字列の中","cells":["普通の文字","文字列の文字規則"]}]} caption="説明のための簡略例。数値の先頭ゼロやエスケープなど実文法の条件によって既定表は変わる。" />
+
+著者は似たstackの保存領域を共有できるpersistent stack、文法の変換、マスク作成とGPU推論の重なりを利用しました。部分的な文法判定で最大100倍の速度改善が報告されても、全生成速度に同じ倍率が掛かるわけではありません。語彙の大きさ、文法、同時要求が律速を変えます。

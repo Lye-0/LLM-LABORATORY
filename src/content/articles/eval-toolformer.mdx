@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-toolformer"
+kind: "paper"
+title: "Toolformerは「呼ぶと役立つ道具」の訓練例をどう自作するか"
+description: "API候補を挿入し、返り値を渡したときの後続Token損失で採否を決める。"
+domains: ["external", "posttraining"]
+aliases: ["toolformer"]
+year: 2023
+originalTitle: "Toolformer: Language Models Can Teach Themselves to Use Tools"
+authors: "Timo Schick, Jane Dwivedi-Yu, Roberto Dessì, Roberta Raileanu, Maria Lomeli, Luke Zettlemoyer, Nicola Cancedda, Thomas Scialom"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2302.04761"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss", "lesson:logits"]
+related: [{"id": "paper:eval-react", "reason": "実行結果を文脈へ戻す推論方式と比べる"}]
+sources: [{"title": "Toolformer: Language Models Can Teach Themselves to Use Tools", "url": "https://arxiv.org/pdf/2302.04761v1", "locator": "self-supervised API annotation、filtering loss、zero-shot downstream evaluation"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## API呼出しの正解を全文章に付けるのは高価
+
+Toolformerは少数のAPI利用例を見せ、通常の訓練テキストに対して、呼ぶ位置・ツール名・引数の候補をモデル自身に提案させます。候補を実行し、その結果が本当に後続テキストの予測に役立つ場合を採用します。選んだ例を含むテキストでさらに言語モデルを訓練するので、推論時にもいつ何を呼ぶかを学べます。
+
+## 「道具を呼んだだけ」の効果をどう除く？
+
+教育例として、後続の正解Tokenを予測する重み付き損失が、通常文脈で2.0、呼出し文字列のみで1.8、結果も含めると0.9とします。最もよい対照1.8からの改善は0.9です。閾値を0.5にすれば採用します。
+
+<Formula tex={String.raw`\Delta=\min(L_{\rm no\ call},L_{\rm call\ only})-L_{\rm with\ result}`} />
+
+この比較では引数にすでに答えが含まれる場合の過大評価を抑えます。返り値で損失が減ることは、外部回答が常に事実として正しいという保証ではありません。推論ではモデルが呼出しを出したところで実行し、実際の戻り値を文脈に追加して生成を再開します。
+
+## 結果と適用範囲
+
+著者は計算器、検索、翻訳、カレンダー等でAPI付きのデータを作り、複数の下流課題のzero-shot成績が改善し、元の言語モデリング能力も維持される条件を報告しました。選別には後続正解文を使える必要があり、すぐ次のTokenに有用性が現れにくい行動や長い連鎖を同じ基準で学ぶのは容易ではありません。

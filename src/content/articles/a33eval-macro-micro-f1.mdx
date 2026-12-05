@@ -1,0 +1,42 @@
+---
+uid: "technology:a33eval-macro-micro-f1"
+kind: "technology"
+title: "Macro F1とMicro F1で、同じ分類結果の見え方が変わる理由"
+description: "混同行列からクラスごとのFP・FNを取り出し、割り算の前後で集計する対象を確かめる。"
+domains: ["evaluation","foundations"]
+status: published
+aliases: ["macro-micro-f1"]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"technology:span-precision-recall","reason":"抽出した範囲一件ごとの正誤と結び付ける"}]
+sources: [{"title":"scikit-learn — f1_score","url":"https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html","locator":"averageのmicro、macro、weighted、zero_divisionの定義"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 多数派を当てられるモデルが、珍しい種類も当てられるか
+
+10件の単一ラベル分類を考えます。下の行は実際の種類、列は予測した種類です。Aが8件、BとCが1件ずつあります。すべてをAと答えれば正答率は80%。三種類がどれも使えるシステムを作りたいときは、種類ごとの見逃しも見る必要があります。
+
+| 正解＼予測 | A | B | C |
+|---|---:|---:|---:|
+| A | 8 | 0 | 0 |
+| B | 1 | 0 | 0 |
+| C | 1 | 0 | 0 |
+
+あるクラスだけに注目し、正しくそのクラスと答えた数TP、別クラスを誤ってそのクラスとした数FP、本来そのクラスなのに取り逃した数FNを求めます。Aでは8、2、0。BとCはそれぞれ0、0、1です。
+
+<Formula tex={String.raw`F_{1,c}=\frac{2TP_c}{2TP_c+FP_c+FN_c},\qquad F_{1,A}=\frac{16}{18}=\frac89`} />
+
+## 先に割るか、先に数を足すか
+
+Macro F1では各クラスのF1を計算してから同じ重みで平均します。BとCのF1はともに0なので、この例では (8/9＋0＋0)/3＝8/27、約0.296です。学習例の多かったAも少ないBも一票ずつ持ちます。
+
+Micro F1では全クラスにわたってTP＝8、FP＝2、FN＝2を合計し、そこから一度だけ割ります。F1は16/(16＋2＋2)＝0.8。すべてのクラスを含める単一ラベル分類では、一つの誤分類が元のクラスのFNを1、予測先のFPを1増やすため、Micro F1と通常の正答率は一致します。
+
+<Formula tex={String.raw`F_{1,\mathrm{macro}}=\frac{1}{K}\sum_c F_{1,c},\qquad F_{1,\mathrm{micro}}=\frac{2\sum_c TP_c}{2\sum_cTP_c+\sum_cFP_c+\sum_cFN_c}`} />
+
+## クラス数・言語・文書を混同しない
+
+`average="weighted"` は各クラスのF1を正解の件数で重み付けします。この例は(8×8/9)/10≒0.711になり、Micro F1とは違います。複数言語のNERなら、先に言語内でF1を求めて言語を等しく平均する方法もあります。「macro」とだけ記すと何が一票か分からないので、種類間の平均か言語間の平均かを残します。
+
+正解にも予測にもないラベルを固定の候補集合に含めるとF1の分母が0になります。比較時には対象ラベルの一覧とゼロ除算の扱いを固定し、単一ラベル分類での正答率との一致を、部分一致や複数ラベルにそのまま広げないようにします。

@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-byt5"
+kind: "paper"
+title: "ByT5で一文字が複数の予測位置になる理由"
+description: "UTF-8バイト列とサブワードの違いを、語彙表・系列長・計算コストに分けて読む。"
+domains: ["data","architectures"]
+aliases: ["byt5","ByT5: Towards a token-free future with pre-trained byte-to-byte models"]
+year: 2021
+originalTitle: "ByT5: Towards a token-free future with pre-trained byte-to-byte models"
+authors: "Linting Xue, Aditya Barua, Noah Constant, Rami Al-Rfou, Sharan Narang, Mihir Kale, Adam Roberts, Colin Raffel"
+version: "arXiv v3を参照。TACL 2022掲載。初回投稿年で分類"
+identifiers: ["arxiv:2105.13626"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.tacl-1.17/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-mt5","reason":"共通のサブワード語彙を使う場合と比べる"}]
+sources: [{"title":"ByT5: Towards a token-free future with pre-trained byte-to-byte models","url":"https://arxiv.org/pdf/2105.13626v3","locator":"§2–4、Figure 1、ノイズと推論効率の比較"},{"title":"TACL 2022 掲載記録","url":"https://aclanthology.org/2022.tacl-1.17/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 表記を学ぶとき、学習済みの分割辞書は必須か？
+
+ByT5は入力を直接UTF-8のバイトへ変換します。256個のバイト値に対応する入力と該当する特殊記号を使い、まず単語やサブワードにまとめる辞書は必要ありません。とはいえ計算位置自体が消えるのではなく、一つのバイトが一位置となります。
+
+<Matrix corner="文字列" columns={["表示上の文字数","UTF-8（十六進）","バイト入力の長さ"]} rows={["A","雨","A雨"]} cells={[["1","41","1"],["1","E9 9B A8","3"],["2","41 E9 9B A8","4"]]} emphasis={[[2],[2],[2]]} caption="特殊記号・入力の終端を除く。バイトの整数値とByT5の実際の埋め込み表のIDは、特殊記号分のオフセットも含めて区別する。" />
+
+## 何を節約し、何に費用が移る？
+
+巨大なサブワードEmbeddingを必要としなくなる一方、同じ文章がより長くなります。密なAttentionで長さLを2倍にすれば位置対は概ね4倍。Decoderの出力もバイト単位なら1文字を完成するため複数回生成する場合があります。著者はEncoderをDecoderの3倍の深さとし、長い系列の処理とモデル容量を両立する設計を検討しています。バイト単位のspan corruptionでは、隠す長さの単位もサブワード方式から読み替える必要があります。
+
+## 「ノイズに強い」の範囲
+
+著者は多言語理解と生成、綴りや発音に依存する課題、入力にノイズを加えた条件を比較しました。綴りの局所変化が語彙分割全体の大きな変化を招きにくい利点がある一方、同じ文字数でもUTF-8長が違うため、入力上限がバイト数では言語ごとに異なる長さの内容が入ります。元文章での処理速度・長さ制限と、固定Token数での速度を区別します。

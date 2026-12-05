@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-retro"
+kind: "paper"
+title: "RETROは次Tokenの予測に過去のどのチャンクを使うのか"
+description: "文章を固定長に分け、直前チャンクで検索した近傍とその続きを読み込む位置を追う。"
+domains: ["external", "architectures", "inference"]
+aliases: ["retro"]
+year: 2021
+originalTitle: "Improving language models by retrieving from trillions of tokens"
+authors: "Sebastian Borgeaud, Arthur Mensch, Jordan Hoffmann, Trevor Cai, Eliza Rutherford, Katie Millican, George van den Driessche, Jean-Baptiste Lespiau, Bogdan Damoc, Aidan Clark, Diego de Las Casas, Aurelia Guy, Jacob Menick, Roman Ring, Tom Hennigan, Saffron Huang, Loren Maggiore, Chris Jones, Albin Cassirer, Andy Brock, Michela Paganini, Geoffrey Irving, Oriol Vinyals, Simon Osindero, Karen Simonyan, Jack W. Rae, Erich Elsen, Laurent Sifre"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2112.04426"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache", "lesson:attention"]
+related: [{"id": "paper:eval-fid", "reason": "外部文章を読むCross-Attentionの比較へ進む"}]
+sources: [{"title": "Improving language models by retrieving from trillions of tokens", "url": "https://arxiv.org/pdf/2112.04426v3", "locator": "chunked cross-attention、retrieval database、language modeling experiments"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 重みを増やす以外に参照できる文章を増やす
+
+RETROは言語モデルの内部に、訓練コーパス由来の近いチャンクを読む経路を入れます。単にユーザー質問を一度だけ検索する方式と異なり、入力列を一定長の区切りに分け、すでに見た区間に似た文とその後続を取得します。固定した検索用表現と索引、取得文を処理するEncoder、生成側のチャンク単位Cross-Attentionを組み合わせます。
+
+<CalculationPath steps={[{"label": "直前区間", "value": "「入口の鍵を開け」まで読む"}, {"label": "近傍検索", "value": "似た記述とその後続を取得"}, {"label": "次区間", "value": "現在の文脈と取得情報で続きを採点"}]} caption="教育例。生成途中の正解の未来を検索Queryに含めれば、実際の運用と異なる評価になります。" />
+
+## 長さ8を4位置ごとに区切ると？
+
+最初の4位置が確定したら、その内容から得た近傍を次の区間の予測に使えます。現在生成中の5〜8位置がそろう前に、その全体を使って位置5を予測することはできません。重みで学んだパターンと外部DBの具体例を混ぜられる一方、近傍が似ていても別の話題なら誤誘導されます。
+
+## DBの大きさは学習Token数と同じか
+
+著者は最大約2兆Tokenの検索DBを利用し、通常の自己回帰モデルとの予測性能比較や、既存Transformerへ取得経路を加える実験を行いました。DB内の全Tokenに対して学習勾配を計算した意味ではありません。訓練・評価文書間の重複があると答えのコピーで成績が上がるため、近傍の重なりを除く分析と、検索の時間・記憶容量を併せて読みます。

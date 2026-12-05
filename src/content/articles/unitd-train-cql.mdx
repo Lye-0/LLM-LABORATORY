@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-cql"
+kind: "paper"
+title: "CQLは、記録にない行動だけが高く評価されるのをどう抑えるか"
+description: "オフラインの経験だけで学ぶとき、全行動のlog-sum-expと実際に見た行動の価値にかかる反対向きの力を追う。"
+domains: ["optimization","reasoning"]
+aliases: ["cql","Conservative Q-Learning for Offline Reinforcement Learning"]
+year: 2020
+originalTitle: "Conservative Q-Learning for Offline Reinforcement Learning"
+authors: "Aviral Kumar, Aurick Zhou, George Tucker, Sergey Levine"
+version: "arXiv v3を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2006.04779"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2020/hash/0d2b2061826a5df3221116a5085a6052-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-train-doubleq","reason":"最大を取ることで誤差が増える別の仕組み"}]
+sources: [{"title":"Conservative Q-Learning for Offline Reinforcement Learning","url":"https://arxiv.org/pdf/2006.04779v3","locator":"§3–4、CQL(H)、Table 1、期待価値の下界条件"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.neurips.cc/paper/2020/hash/0d2b2061826a5df3221116a5085a6052-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 試していない行動に価値10を付けても、記録は反論できない
+
+訓練中に環境へ戻らず、過去の行動記録だけで方策を作る場合、その記録にない行動への教師はありません。しかし次状態の最大Qを使うと、誤って高く予測した未観測行動が教師に入り、その誤りが別の状態へ伝わります。CQLはベルマン誤差に加えて、観測されなかった側のQが高くなりすぎることを罰します。
+
+<Formula tex={String.raw`L_{\rm cons}=\log\sum_a e^{Q(s,a)}-\mathbb E_{a\sim D(\cdot\mid s)}Q(s,a)`} />
+
+<Matrix corner="ログではAのみ" rows={["行動A","行動B"]} columns={["現在のQ","log-sum-expの勾配","観測項を引いた勾配"]} cells={[["0","0.5","−0.5"],["0","0.5","+0.5"]]} emphasis={[[2],[2]]} caption="全行動が0である二択の教育例。損失を最小化すれば記録ありのAは上がり、見ていないBは下がる。実際は通常のTD損失も同時に効く。" />
+
+この項は両行動のQを同じだけ上下しても変わりません。記録内外の相対的な差を調整し、環境報酬と次状態の目標を使うTD項が価値の尺度を決めます。見ていないが実際は良い行動まで抑える場合があり、保守性の強さはオフライン性の代価です。
+
+原論文はD4RLの行動記録を使い、Table 1で4 seed平均の正規化returnを報告しました。例としてmedium HopperのCQL(H)は58.0、medium-expert Hopperでは111.0でした。特定の基準で正規化されたreturnなので100を超え得ます。研究中の下界はデータ・方策・係数に条件のある期待値の主張で、任意の一行動の予測が実際の価値を決して超えない保証ではありません。

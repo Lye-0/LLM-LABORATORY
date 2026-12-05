@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-randomout"
+kind: "paper"
+title: "連続値で次語を選ぶモデルで、ランダムな語ベクトルが役立つ条件"
+description: "意味の近い語を近づける利点と、珍しい正解語を近傍から一意に選ぶ難しさを角度で比べる。"
+domains: ["foundations","representations"]
+aliases: ["randomout","The Unreasonable Effectiveness of Random Target Embeddings for Continuous-Output Neural Machine Translation"]
+year: 2024
+originalTitle: "The Unreasonable Effectiveness of Random Target Embeddings for Continuous-Output Neural Machine Translation"
+authors: "Evgeniia Tokarchuk, Vlad Niculae"
+version: "Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 2: Short Papers) 2024 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.naacl-short.56/"}
+identifiers: ["doi:10.18653/v1/2024.naacl-short.56","acl:2024.naacl-short.56"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"The Unreasonable Effectiveness of Random Target Embeddings for Continuous-Output Neural Machine Translation","url":"https://aclanthology.org/2024.naacl-short.56.pdf","locator":"§2–5、Figure 3、Table 1、rare words・pretrained/random/mixed"}]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-vmfout","reason":"連続出力の学習と近傍による復号に戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 類義語の距離が近いと翻訳もしやすいのか
+
+意味を共有する語が近い表現は学習を助けるかもしれません。一方、正解語を最近傍の**一語**として取り出すなら、二つの候補が近過ぎてわずかな予測誤差で別語を選ぶこともあります。この論文は連続出力NMTのターゲット側に、意味を事前学習した埋め込みとランダムな埋め込みを置く条件を比較しました。
+
+<EvaluationMarks axes={["正解語の方向","競合語の方向","予測が6°にずれた場合"]} rows={[{"label":"二語が近い配置","cells":["0°","10°",{"text":"競合語へ。距離4°対6°","focus":true}]},{"label":"二語を離した配置","cells":["0°","80°",{"text":"正解語へ。距離74°対6°","focus":true}]}]} caption="二次元の独自例。すべての高次元ランダム埋め込みで角度80°になるとは仮定しない。" />
+
+もし未知の文脈でも既知の類義語へ近づくように学べるなら、意味的配置は有益です。十分な教師があれば、文脈から各出力語の別の目印を覚えられるので、候補が密集しないことが有利な場面も生じます。入力側のモデルが言葉の意味を学ばなくてよいという意味ではありません。変更したのは出力の目標ベクトルの配置です。
+
+著者は複数の翻訳方向で調べ、特に大きめのデータや希少語でランダム出力が事前学習ベクトルより良い条件を確認しました。事前学習とランダムの情報を合わせる方法も検討し、英→トルコ語・ルーマニア語→英語で有効な設定を報告しました。要約や自由生成でも同じ配置が最良かは、この翻訳実験だけでは決まりません。

@@ -1,4 +1,5 @@
 ---
+import "../../styles/reading-layout.css";
 import { withBase } from '../../lib/paths';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { topics } from '../../data/topics';
@@ -9,6 +10,7 @@ const { topic } = Astro.props;
 ---
 
 <SiteLayout title={topic.title}>
+  <div class="reading-frame reference-frame">
   <nav class="breadcrumb">
     <a href={withBase('/topics/')}>周辺技術</a>
     <span>/</span>
@@ -19,13 +21,18 @@ const { topic } = Astro.props;
     <h1>{topic.title}</h1>
     <p>{topic.summary}</p>
   </header>
-  <div class="prose" style="max-width:760px">
+  <div class="prose">
     {topic.sections.map(([title, text]) => (
       <section>
         <h2>{title}</h2>
         <p>{text}</p>
       </section>
     ))}
+    <section>
+      <h2>{topic.caseStudy.question}</h2>
+      <p>{topic.caseStudy.answer}</p>
+      <a href={withBase(topic.caseStudy.url)}>{topic.caseStudy.label}</a>
+    </section>
     <h2>関連する教材</h2>
     <p>
       <a href={withBase(`/learn/${topic.lesson}/`)}>中心となる仕組みを読む</a>
@@ -36,5 +43,6 @@ const { topic } = Astro.props;
         詳しい仕様・対応条件を確認する ↗
       </a>
     </p>
+  </div>
   </div>
 </SiteLayout>

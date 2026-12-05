@@ -1,0 +1,15 @@
+---
+const rows=[{label:'教師',values:[.8,.15,.05]},{label:'学生',values:[.6,.1,.3]}];
+---
+<figure>
+ {rows.map(row=><section><strong>{row.label} · 全クラス</strong>
+ <div class="mass">{row.values.map((v,i)=><span style={`width:${100*v}%;--c:var(--${['accent','teal','amber'][i]})`} title={`${['A','B','C'][i]} ${v}`}></span>)}</div>
+ <div class="key">A（正解）{row.values[0]}　B {row.values[1]}　C {row.values[2]}</div>
+ <div class="rem"><small>BとCだけで再正規化</small><div class="mass">{row.values.slice(1).map((v,i)=><span style={`width:${100*v/(row.values[1]+row.values[2])}%;--c:var(--${i?'amber':'teal'})`}></span>)}</div>
+ <div class="key">B {Math.round(100*row.values[1]/(1-row.values[0]))}%　C {Math.round(100*row.values[2]/(1-row.values[0]))}%</div></div>
+ </section>)}
+ <figcaption>架空の3クラス。各棒の幅全体を1とします。下の対比ではAを除いて残りに配られた割合を比べます。</figcaption>
+</figure>
+<style>
+section{margin-bottom:1.3rem}.mass{display:flex;gap:0;height:1.1rem;width:100%;overflow:hidden;border-radius:3px;margin:.35rem 0}.mass span{background:var(--c)}.key,small{font-size:.86rem}.rem{margin:.55rem 0 0 1rem;padding-left:.8rem;border-left:2px solid var(--muted)}
+</style>

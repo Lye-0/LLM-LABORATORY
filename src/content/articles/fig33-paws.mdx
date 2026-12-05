@@ -1,0 +1,41 @@
+---
+uid: "paper:fig33-paws"
+kind: "paper"
+title: "PAWSは「単語が同じなら言い換え」と覚えたモデルをどう見つけるか"
+description: "同じ二人と同じ動作でも、誰から誰へ向かうかを替えると意味が逆転する。語の一致と関係の一致を分離する訓練例を追う。"
+domains: ["evaluation","data"]
+year: 2019
+originalTitle: "PAWS: Paraphrase Adversaries from Word Scrambling"
+authors: "Yuan Zhang, Jason Baldridge, Luheng He"
+version: "NAACL-HLT 2019掲載版"
+identifiers: ["arxiv:1904.01130"]
+status: "published"
+experiment: "not-run"
+aliases: ["PAWS: Paraphrase Adversaries from Word Scrambling"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/N19-1131/"}
+sources: [{"title":"PAWS: Paraphrase Adversaries from Word Scrambling","url":"https://aclanthology.org/N19-1131.pdf","locator":"§2–5、Table 5–6、PAWS-WikiとPAWS-QQPの生成・評価"}]
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"paper:eval-hellaswag","reason":"誤答に残る表面的な手掛かりを比較する"}]
+---
+
+import PawsRoles from '../../components/articles/PawsRoles.astro';
+
+## 語の集合を正しく比べても、文の関係を誤る
+
+英文の言い換え判定は二つの文を入力して「意味が同じか」を出力する二値分類です。学習データで、同じ単語の多い組がほとんど言い換えなら、誰が何をしたかを構造として読み取らずに高い正答率を得られます。PAWSは語の重なりが大きいまま、言い換えの例と意味が違う例の両方を集めました。
+
+## 一つの絵に戻せるかを比べる
+
+<PawsRoles />
+
+小文字化し記号を除いて単語の集合にすると、最初のペアはどちらも ada・paid・sam の3語です。交わりの語数を和集合の語数で割ると3÷3＝1。二つ目の候補では was・by が加わり3÷5＝0.6です。「重なりが大きいほど言い換え」という近道ではこの順序が逆転します。実際のTransformerでは位置や前後の語を用いた表現を作れますが、それを使う必要のある教師例を用意することも大切です。
+
+## 入れ替えだけを負例にすると新しい近道が生じる
+
+語をやみくもに入れ替えれば、文法の崩れが負例を見つける手掛かりになります。著者は制御した語順の交換と、別言語に訳して戻す逆翻訳を組み合わせ、自然さと、元の文と同じ意味かの人手判定を経てペアを選びました。交換で同じ意味になる場合も、逆翻訳で意味が変わる場合もあるため、操作名をそのまま金ラベルにはできません。質問ペアとWikipediaに由来する文では、元の文章と構築条件も異なります。
+
+## 何を学べば成績が回復したか
+
+Wikipedia由来のラベル付き部分PAWS-Wikiは65,401ペアで、その44.2%が言い換えです。原論文は既存データで学習した高性能システムでもPAWSで正答率が40%を下回る条件と、PAWSの訓練データを加えて85%に達する条件を報告しています。判定器を比較するときには、PAWSを学習時に見たか、どちらのデータセットを使ったかを明記します。
+
+この評価で問えるのは、語の重なりに頼れない例で文の関係を区別できたかです。百科事典の文と質問ペアを中心に作った試験なので、低い語彙重複の言い換えや、談話全体の意味の一致まで確認したことにはなりません。

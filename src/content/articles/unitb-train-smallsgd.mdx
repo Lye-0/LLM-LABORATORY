@@ -1,0 +1,36 @@
+---
+uid: "paper:unitb-train-smallsgd"
+kind: "paper"
+title: "小バッチの言語モデル学習で、Adamの記憶をToken単位へ換算する"
+description: "累積の有無と二次モーメントの半減期をそろえ、SGDを含む比較を読む。"
+domains: ["optimization","systems"]
+aliases: ["smallsgd","Small Batch Size Training for Language Models: When Vanilla SGD Works, and Why Gradient Accumulation Is Wasteful"]
+year: 2025
+originalTitle: "Small Batch Size Training for Language Models: When Vanilla SGD Works, and Why Gradient Accumulation Is Wasteful"
+authors: "Martin Marek, Sanae Lotfi, Aditya Somasundaram, Andrew Gordon Wilson, Micah Goldblum"
+version: "arXiv v4を参照。NeurIPS 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2507.07101"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/dabfbf500318462382aa70a95466ad85-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:unita-train-moment-half-life"]
+related: [{"id":"paper:unitb-train-batchoptim","reason":"一つのバッチサイズから順位を外挿する問題を調べる"}]
+sources: [{"title":"Small Batch Size Training for Language Models: When Vanilla SGD Works, and Why Gradient Accumulation Is Wasteful","url":"https://arxiv.org/pdf/2507.07101v4","locator":"§3–5、式2、Figure 4、学習率とAdamのToken半減期"},{"title":"NeurIPS 2025 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/dabfbf500318462382aa70a95466ad85-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import BatchTokenClock from '../../components/articles/BatchTokenClock.astro';
+
+## 小バッチで不安定に見えたとき、Optimizerが覚えている時間は同じか？
+
+Adamの二次モーメントは一歩ごとにβ₂を掛けて過去を減衰させます。バッチを小さくして同じToken数で更新回数が増えると、β₂そのままでは**Tokenで測った記憶**が短くなります。著者はこの条件を合わせた上で、小バッチの学習と勾配累積を比較しました。
+
+<BatchTokenClock />
+
+図で大バッチ1回にβ₂=0.81を掛けたのと同じ割合を小バッチ4回で残すなら、各回の係数は0.81の4乗根≈0.949。小バッチ側も0.81のままなら4回後に0.81⁴≈0.430しか残りません。この照合は係数の時間尺度についての比較で、4回の間に重み自体も動くので更新結果は同じになりません。
+
+## どんな条件でSGDを再評価したか
+
+原論文は言語モデルの事前学習や全重みfine-tuningで、小バッチのSGDやAdamをより大きいバッチと比較し、適切な学習率と履歴尺度でSGDでも安定する設定を示しました。Optimizer状態なしのSGDは学習メモリを抑えられます。同じ研究で小バッチがFLOPs効率に優れる場面があっても、GPUの利用率・通信・モデル複製・目標速度によって勾配累積の用途は残ります。Token数、実時間、ピークメモリを一つの「効率」にまとめず比較します。

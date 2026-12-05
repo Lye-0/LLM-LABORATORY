@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-sharpen-order"
+kind: "technology"
+title: "複数の予測を平均してから先鋭化する順番に意味があるか"
+description: "異なる変換で得た二択の予測から、平均・先鋭化の順番を変えると得られるソフト目標が異なる理由を計算する。"
+domains: ["optimization","data"]
+aliases: ["sharpening","temperature","pseudo label"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-mixmatch","reason":"実際に平均後に先鋭化する半教師あり学習"}]
+sources: [{"title":"MixMatch","url":"https://arxiv.org/pdf/1905.02249","locator":"§3.2、label guessingとsharpening"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## T=0.5としたら、予測確率を半分にするのか
+
+二択で確率pのクラスと1−pのクラスに対し、温度を下げて確率の累乗を正規化します。T=0.5なら両方を二乗してから、その和で割ります。元の大小関係は変わらなくても、優勢なクラスとの差が広がります。
+
+<Matrix corner="2つの観察" rows={["変換1","変換2","予測を平均してから","個別に先鋭化して平均"]} columns={["Aの確率","Bの確率","最終的なA"]} cells={[["0.9","0.1","0.81/0.82≈0.988"],["0.6","0.4","0.36/0.52≈0.692"],["0.75","0.25","0.5625/0.625=0.9"],["—","—","(0.988+0.692)/2≈0.840"]]} emphasis={[[],[],[2],[2]]} caption="同じ入力の別のビューに対する二つの予測。平均する対象が同じでも、非線形の先鋭化は平均と交換できない。" />
+
+全クラスの確率が等しければ、どの正の温度でも一様なままです。二択ならオッズp/(1−p)が1/T乗されるため、もとの選好が同じ確率を割って作られる以上、その選好の向きは反転しません。教師が間違ったクラスをわずかに優先した場合にも、自信が強化される点は同じです。温度を下げただけで真のラベル情報を増やしたことにはなりません。

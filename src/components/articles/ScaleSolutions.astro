@@ -1,0 +1,25 @@
+---
+const values = [0, 0.5, 1, 1.5, 2];
+const conditions = [
+  {title: '入力A', matches: (a: number, b: number) => a + b === 2},
+  {title: '入力AとB', matches: (a: number, b: number) => a + b === 2 && a - b === -1},
+];
+---
+<figure>
+  <div class="plots">{conditions.map(({title,matches}) =>
+    <div><strong>{title}</strong>
+      <table aria-label={title+'で教師と一致する倍率の組'}><thead><tr>
+        <th>β＼α</th>{values.map(a=><th scope="col">{a}</th>)}
+      </tr></thead><tbody>{[...values].reverse().map(b=><tr>
+        <th scope="row">{b}</th>
+        {values.map(a=><td class:list={[{match:matches(a,b)}]}>{matches(a,b)?'○':'·'}</td>)}
+      </tr>)}</tbody></table>
+    </div>)}</div>
+  <figcaption>横は一つ目の倍率α、縦は二つ目の倍率β。○は全ての観測値が教師と一致する組です。入力Aだけなら格子の間にも連続して解があり、入力Bを加えると (0.5, 1.5) に絞れます。</figcaption>
+</figure>
+<style>
+  .plots{display:flex;gap:1.25rem;flex-wrap:wrap}
+  table{border-collapse:collapse;margin-block:.35rem;width:auto;font-variant-numeric:tabular-nums}
+  td,th{padding:.22rem .3rem;text-align:center;border:1px solid var(--line)}
+  .match{color:var(--accent);font-weight:bold;background:var(--surface)}
+</style>

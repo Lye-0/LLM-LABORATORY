@@ -1,0 +1,34 @@
+---
+uid: "technology:activation-patching"
+kind: "technology"
+title: "中間状態を差し戻して予測への寄与を調べる"
+description: "二つの入力と一箇所の介入で、Logit差の回復量を手計算する。"
+domains: ["interpretability"]
+status: "published"
+aliases: ["activation patching"]
+prerequisites: ["lesson:model-editing"]
+related: [{"id":"recipe:hook","reason":"層の途中値を保存する手順を読む"}]
+sources: [{"title":"Locating and Editing Factual Associations in GPT","url":"https://arxiv.org/pdf/2202.05262","locator":"§2、causal tracing"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+## 活性が大きい場所は、本当に答えに効いた？
+
+基準となる入力と一部を変えた入力を用意し、同じモデルへ通します。基準側のある層・位置の活性を保存し、変更側の同じ箇所に差し戻して、残りの層を計算します。どの情報をどこで戻すと予測が変わるかを見る介入実験です。
+
+| 条件 | 対象と比較候補のLogit差 |
+|---|---:|
+| 基準入力 | 3 |
+| 変更入力 | −1 |
+| 変更入力に1箇所だけ差戻し | 1 |
+
+教育例では介入の増分は1−(−1)＝2。基準と変更の差4に対する回復率は2/4＝0.5です。差がほぼ0の問題でこの比率を使うと不安定なので、生の差も記録します。値が0〜1の外に出る可能性もあります。
+
+<CalculationPath steps={[{"label": "基準の記録", "value": "同じ位置の状態を保存、Logit差3"}, {"label": "変更した入力", "value": "通常のForwardでは差−1"}, {"label": "一箇所を差戻し", "value": "差1 → 回復量2"}]} caption="差し替える値以外をそろえ、変更側で残りの層を計算します。" />
+
+## 何を固定すると比較になる？
+
+同じLayer番号でも、Attentionの出力、残差加算後、最終Norm後では差し戻す対象が違います。バッチ・位置・隠れ幅の軸を明示し、Token化後の位置をそろえます。元と同じ値を戻す対照、別位置の対照、hookを外した復元後のForwardも測ります。
+
+一箇所で回復したことは、その条件で下流出力へ影響を及ぼせる証拠です。その要素だけが情報を保存することや、通常の入力で常に必要であることまで断定できません。自然な活性の組合せから外れた介入の影響も考慮します。

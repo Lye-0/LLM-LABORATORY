@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-detached-weight-path"
+kind: "technology"
+title: "値を読ませながら、その損失から重みへの勾配だけを止める"
+description: "同じ足し算の順伝播で、stop-gradientの有無により共有表の更新がどう変わるか計算する。"
+domains: ["data","architectures"]
+aliases: ["stop-gradient","detach","gradient sharing"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-debertav3","reason":"識別器の残差埋め込みを学ぶ設計へ進む"}]
+sources: [{"title":"DeBERTaV3","url":"https://arxiv.org/pdf/2111.09543","locator":"§3.2、GDES・stop-gradient operator"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 複数の目的が一つの重みを参照する
+
+共有する値a=2と、タスクBだけの差分b=1があります。タスクBの出力はz=a+b=3、正解0に対するLossをz²/2=4.5とします。この数値を維持しながら、Bに関してはbだけ更新したいとします。
+
+<Matrix corner="Bのforward" columns={["z","Bからaへの勾配","Bからbへの勾配"]} rows={["a+b","stopgrad(a)+b","0+b"]} cells={[["3","3","3"],["3","0","3"],["1","0","1"]]} emphasis={[[0],[0,1],[0]]} caption="2行目は値を通して微分だけを止める。aを0に置き換える3行目とは、出力値もbが受ける勾配も違う。" />
+
+別の目的Aが同じaに勾配−2を返すなら、通常の合計Lossではaの合計勾配は−2＋3＝1。Bからの経路を停止すると−2だけになります。一つの利用箇所での停止は、Parameter全体を凍結する操作とは違います。PyTorchなら計算枝でa.detach()を使うことでそのforwardの値は得られます。元のParameterの参照を別のOptimizer対象に作り直す必要はありません。
+
+本番推論では勾配を作らず、必要な値の和だけを使うこともできます。どのLossがどの枝を戻るかを追うと、「同じ数値を読むこと」と「同じ損失で一緒に更新すること」を分けて設計できます。

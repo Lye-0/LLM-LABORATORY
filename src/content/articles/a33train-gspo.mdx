@@ -1,0 +1,53 @@
+---
+uid: "paper:a33train-gspo"
+kind: "paper"
+title: "GSPOはなぜ、Token別の確率比を系列全体の比に置き換えたか"
+description: "同じ2 Tokenの新旧確率から比を二通りに作り、クリップ判定、勾配、MoEの経路変更への影響を追います。"
+domains: ["posttraining","reasoning"]
+aliases: ["GSPO","group sequence policy optimization","sequence-level importance ratio","MoE RL"]
+year: 2025
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2507.18071v1"}
+originalTitle: "Group Sequence Policy Optimization"
+authors: "Chujie Zheng, Shixuan Liu, Mingze Li, Xiong-Hui Chen, Bowen Yu, Chang Gao, Kai Dang, Yuqiong Liu, Rui Men, An Yang, Jingren Zhou, Junyang Lin"
+version: "arXiv v1（初稿）"
+identifiers: ["arxiv:2507.18071"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:a33train-policy-clip"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"同じ問題で作る相対的な学習信号の出発点を読む"}]
+sources: [{"title":"Group Sequence Policy Optimization","url":"https://arxiv.org/html/2507.18071v1","locator":"§3–5、式7–15、Fig. 1とMoEのrouting比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 解答一つに付く報酬と、Tokenごとに違う更新の大きさ
+
+数学の最終解が合っていたとき、その解答中の全Tokenが同じ正の優位性を受け取ることがあります。一方、GRPOではあるTokenの新旧の確率比が上限を越えればその位置だけがクリップされ、周囲のTokenは更新に残ります。GSPOは評価を受けた対象が回答列一つであることに合わせ、新旧方策のずれも一回答につき一つの値で表します。
+
+## 同じ2 Tokenで確率が一方は増え、もう一方は減ったら？
+
+旧方策が実際に生成した二つのTokenの条件付き確率を0.25、0.50、新方策では0.50、0.25とします。二つ目は同じ一つ目が入力された場合の確率です。
+
+| | 位置1 | 位置2 | 回答全体 |
+|---|---:|---:|---:|
+| 旧方策 | 0.25 | 0.50 | 0.125 |
+| 新方策 | 0.50 | 0.25 | 0.125 |
+| 新÷旧 | 2.0 | 0.5 | 1.0 |
+
+GSPOは系列尤度の比のT乗根を取ります。実装では応答マスク上でTokenごとの対数確率差を平均し、最後に指数に戻します。長い列に対して確率を直接掛けると数値が極端に小さくなるので、この順序が役立ちます。
+
+<Formula tex={String.raw`s_i=\exp\left(\frac{1}{T_i}\sum_{t=1}^{T_i}\left[\log\pi_{\rm new}(y_{i,t}\mid h_t)-\log\pi_{\rm old}(y_{i,t}\mid h_t)\right]\right)`} />
+
+上例の幾何平均は√(2×0.5)=1ですが、算術平均なら1.25となり別の判断です。仮に境界0.8〜1.2、正の優位性なら、Token別の方法では位置1が増やす側の境界を越えています。GSPOで一回答として判定すれば比1なので、その理由ではクリップされません。中の各Tokenのずれが小さいという保証ではありません。
+
+## 全Tokenが同じ勾配になるのか？
+
+クリップされない範囲では、回答の係数を共有しつつ、実際のTokenごとに固有の対数確率の微分が残ります。したがって「系列単位」は、すべての語彙への勾配を同じ定数にする操作ではありません。著者は多ターンなどで位置ごとに優位性を変えたい場合のGSPO-tokenも扱います。
+
+MoEでは学習時に重みが変わると、同じ入力でもルーターが選ぶExpertが変わり得ます。局所の確率比が跳ねると、Token単位のクリップや重み付けが不安定になることがあります。系列の集約はその影響をならす手段ですが、経路自体を固定する方式ではありません。
+
+## 著者はどこで安定性を観測した？
+
+Fig. 1ではQwen3-30B-A3B-Baseを初期化元として微調整したcold-startモデルでRLの学習曲線を比較し、GSPOで学習効率の改善を報告しました。48層の同モデルについて、更新後に同じrolloutを再評価すると活性化されるExpertの約10%が旧方策から変わるという観測も示しました。この10%は正答率の改善幅ではありません。
+
+実装を比べるときは、採用されたToken数だけでなく、クリップを受けた回答数、系列長、方策の版を記録します。同じクリップ幅がToken比と系列比で同じ強さを持つとは限らず、同じハイパーパラメータを入れただけの比較では結果を読み違えます。

@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-unlabeled-mask-weight"
+kind: "technology"
+title: "しきい値で採用件数が増えると、一貫性損失の実効的な重みはどう変わるか"
+description: "未ラベル全件で割る損失を、採用率と採用例平均の積に分けて、訓練初期と後期の差を追う。"
+domains: ["optimization","data"]
+aliases: ["consistency coefficient","pseudo-label acceptance"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-fixmatch","reason":"FixMatchで使用する分母"},{"id":"technology:unitc-train-selected-loss-denominator","reason":"GPU間の集計で分母をそろえる"}]
+sources: [{"title":"FixMatch","url":"https://arxiv.org/pdf/2001.07685","locator":"式4、未ラベル例のマスクと全件平均"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 一貫性項の係数をずっと1に固定しても、学習の強さは一定か
+
+ラベル付き損失と未ラベル損失を足して学ぶ設定で、後者を未ラベル全件Nで割るとします。採用された例数mが0より大きいとき、全件平均は採用率m/Nと採用例あたりの損失の積です。同じ1という外側係数でも、採用が少ない時期には学習を自然に弱くします。
+
+<Matrix corner="同じ8未ラベル例" rows={["初期","後期","後期に各例も改善"]} columns={["採用率","採用例の平均損失","全件分母での寄与"]} cells={[["2/8","0.8","0.20"],["6/8","0.8","0.60"],["6/8","0.3","0.225"]]} emphasis={[[2],[2],[2]]} caption="最初の二つでは採用例の局所損失を同じにした。後期の全件平均が増えても、一例の予測が悪化したと即断できない。" />
+
+ログには全件平均だけでなく採用率、採用例の平均、クラスごとの採用構成も記録すると区別できます。採用がゼロの回では全件分母での寄与0は明確ですが、採用例あたり平均は未定義です。採用率を外側係数で無条件に打ち消すと、最初の少数の誤った目標の影響まで増幅することがあります。
+
+他の分野で損失を採用数mで割る手法とも近く見えますが、一方は採用率に従う自動の強さ調整を含み、他方は一件あたり一定の勾配係数を意図します。比較には、足し合わせる教師あり項の尺度と元のミニバッチ数も必要です。

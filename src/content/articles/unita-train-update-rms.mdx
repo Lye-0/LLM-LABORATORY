@@ -1,0 +1,27 @@
+---
+uid: "technology:unita-train-update-rms"
+kind: "technology"
+title: "重み更新のRMSで、異なるShapeの一歩を比べる"
+description: "同じFrobeniusノルムの更新を異なるサイズのParameterへ入れ、1要素単位の比較を作る。"
+domains: ["optimization","systems"]
+aliases: ["update RMS","Frobenius norm","update-to-weight ratio"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-muon","reason":"層ごとのRMSを合わせる方法へ進む"}]
+sources: [{"title":"Muon is Scalable for LLM Training","url":"https://arxiv.org/pdf/2502.16982","locator":"§2.2、式5–7、Table 1"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 勾配ノルムが同じでも、更新された成分の典型値は同じか？
+
+1層の重みの更新ΔWに注目します。Flattenした全要素の二乗和の平方根がFrobeniusノルム。RMSは、二乗の**平均**の平方根です。更新の符号を打ち消さず、典型的な成分の大きさを層のサイズを考慮して測れます。
+
+<Matrix corner="教育用の更新" columns={["成分数","二乗の合計","ノルム","RMS"]} rows={["(3,4)","(3,4,0,0,0,0,0,0)"]} cells={[["2","25","5","√12.5≈3.54"],["8","25","5","√3.125≈1.77"]]} emphasis={[[3],[3]]} caption="更新全体の長さ5は同じ。0を含めてその層すべての要素で割ると、二行目のRMSは半分になる。" />
+
+新旧のWeightを同じShapeで引いた差を使えば、学習率、モメンタム、weight decayも反映した実際の一歩を測れます。Optimizer内で正規化した更新行列のRMSに学習率を掛ける前の値とは区別します。また同じ更新RMSでも、元の重みのRMSが非常に小さい層にとっては大きな相対変化です。
+
+## 何を一緒に保存すると説明できる？
+
+層ごとに元の重みと差のRMS、要素数を記録すれば、ノルムの増加が層の幅だけで説明できるかを比較できます。WeightのRMSが0なら比は定義できません。どの入力でモデルの予測が変わったかは、この尺度だけでは分かりません。同じ大きさでも、入力が使う方向に更新が向くかで出力差が変わります。

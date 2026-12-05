@@ -1,0 +1,36 @@
+---
+uid: "paper:train-mixed-precision"
+kind: "paper"
+title: "半精度の学習で、なぜFP32の重みも持つのか"
+description: "演算、勾配、更新先の精度を分離し、loss scalingの往復を計算する。"
+domains: ["optimization","systems"]
+aliases: ["mixed-precision"]
+year: 2017
+originalTitle: "Mixed Precision Training"
+authors: "Paulius Micikevicius, Sharan Narang, Jonah Alben, Gregory Diamos, Erich Elsen, David Garcia, Boris Ginsburg, Michael Houston, Oleksii Kuchaiev, Ganesh Venkatesh, Hao Wu"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:1710.03740"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tensor","lesson:autograd"]
+related: [{"id":"paper:train-gradient-clipping","reason":"勾配の尺度を戻してからノルムを測る"}]
+sources: [{"title":"Mixed Precision Training","url":"https://arxiv.org/pdf/1710.03740v3","locator":"§2–3、FP32 master weights・loss scaling、Table 1"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 容量を減らしたら学習が止まった
+
+FP16はFP32より少ないビットで大きな行列を保持できます。しかし重みの近くで表現できる値の間隔より小さい更新は、何度足しても丸めで消えます。非常に小さい勾配そのものもゼロになり得ます。原論文はこの二つを別々に解決します。
+
+<CalculationPath steps={[{"label":"Forward","value":"FP16の重み・活性を使い積和は必要な精度で蓄積"},{"label":"Backward","value":"損失をS倍して小さい勾配を拡大"},{"label":"更新","value":"勾配をSで割りFP32の基準重みに適用"}]} caption="次回のForward用に、更新済みの基準重みから半精度コピーを作ります。" />
+
+## 二つの丸め問題を区別する
+
+1付近のFP16のすぐ上の値は1＋2⁻¹⁰です。教育例で重み1に+0.0001を加えてFP16へ戻すと再び1。FP32の基準重みへ毎回加えれば、半精度の表示が何回か変わらなくても小さい更新を蓄積できます。
+
+損失を1,024倍すると、勾配0.000001は0.001024としてBackwardを進みます。Optimizerに渡す時点では1,024で割ります。割り忘れると学習率を変えたのと同じでは済まず、クリップや適応履歴にも影響します。逆に拡大しすぎればoverflowが起きます。
+
+## 全演算を半精度にして得た結果か？
+
+著者はCNN、RNN、生成モデルなどで精度を比較しました。ILSVRC12のTable 1でAlexNetのtop-1はFP32 56.77%、混合精度56.93%です。Opごとの蓄積精度、基準重み、必要に応じたloss scalingを含む結果です。ホストメモリやOptimizer状態まで正確に半分になるわけではなく、現代のBF16とは指数幅も異なります。

@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-icl-feature-basis
+kind: paper
+title: 曲線の集合でも、共有する基底を使うと文脈内の線形推定になる
+description: 入力xの非線形表現と、課題ごとに異なるその組合せ係数を分けて計算する。
+domains: [interpretability, foundations, representations]
+aliases: ["icl-feature-basis"]
+year: 2024
+originalTitle: "In-Context Learning with Representations: Contextual Generalization of Trained Transformers"
+authors: "Tong Yang, Yu Huang, Yingbin Liang, Yuejie Chi"
+version: "NeurIPS 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2408.10147v2"}
+identifiers: ['arxiv:2408.10147']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-icl-function-classes","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"In-Context Learning with Representations: Contextual Generalization of Trained Transformers","url":"https://arxiv.org/pdf/2408.10147v2","locator":"§2–4、partially labeled prompts とbasis-space ridge"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力と出力が直線関係でなくても、毎回ゼロから曲線を作る必要はある？
+
+課題が共通の基底関数を持ち、その重みだけが変わる設定を考えます。たとえばφ(x)=(1,x²)、課題ごとの係数w=(2,3)なら、元のxに対しては曲線ですが、特徴φの座標に対しては線形です。
+
+<Formula tex={String.raw`f(x)=w^\top\phi(x)=2+3x^2,\qquad \phi(2)=(1,4),\quad f(2)=14`} />
+
+文脈にx=0で2、x=1で5の二つを提示すれば、ノイズがなく基底が既知なら係数を特定できます。x=0の一つだけでは定数項2しか分からず、二乗の係数は定まりません。少数例・ノイズつきでは正則化や訓練分布の事前情報が働きます。
+
+原論文はラベルの一部だけを与えたprompt、Gaussian noise、有限次元の基底空間を置き、一層multi-head Transformerを勾配降下で訓練したときに基底上のridgeに相当する推定を学ぶ条件を解析しました。定理で仮定した特徴・分布・構成のもとでの一般化です。未観測の任意の非線形関数を、二例を見せれば必ず再構成できるという保証ではありません。

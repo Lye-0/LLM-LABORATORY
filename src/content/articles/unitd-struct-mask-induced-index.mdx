@@ -1,0 +1,22 @@
+---
+uid: technology:unitd-struct-mask-induced-index
+kind: technology
+title: 因果マスクだけで位置の手掛かりが生まれる場合と生まれない場合
+description: 冒頭に一つだけ目印を置く列と、全位置に同じ値を置く列を同じ均等注意で比較する。
+domains: [position, attention, foundations]
+aliases: ["NoPE positional signal","causal marker"]
+status: published
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-nope-algorithmic","reason":"NoPEの構成と外挿の実験へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2305.19466","locator":"causal position information"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## はじめのTokenが見えるという条件だけで、時刻を区別できる？
+
+4位置の因果マスクを使い、どのQueryも許された過去を均等に読むとします。Value列が(1,0,0,0)なら出力は(1,.5,.333,.25)。分母は1,2,3,4と増え、先頭の目印の影響が薄くなります。
+
+<Formula tex={String.raw`h_i=\sum_{j=0}^i v_j/(i+1)`} />
+
+すべてのValueが1なら、同じ重みでも出力は(1,1,1,1)。因果マスクが位置ごとに異なるだけで、どんな値にも位置番号が確実に符号化されるわけではありません。最初のケースでも位置100と101の差は1/101−1/102ほどで、有限精度とノイズが効きます。位置の違いを表せることと、その違いを学習済みネットが使ったことを分けて検査します。

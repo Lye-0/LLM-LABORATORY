@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-virtual-page-tail"
+kind: "technology"
+title: "KVの仮想予約量、物理割当量、最後のページの空きを数える"
+description: "三つの要求で必要ページ数を別々に丸め、実際の履歴量と確保済み実体、アドレス予約の単位を比べる。"
+domains: ["systems","inference"]
+aliases: ["virtual reservation","internal fragmentation"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-vattention","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention","url":"https://arxiv.org/pdf/2405.04437","locator":"仮想予約とオンデマンド物理ページ"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+1ページ4位置、各要求の最大長は12位置とします。長さ1、5、8の三件に対して最初から全範囲の仮想アドレスを予約しますが、物理ページは使用する直前に割り当てるとします。
+
+<EvaluationMarks axes={["有効位置","物理ページ数","物理枠","末尾の空き"]} rows={[{"label":"要求A","cells":["1","1","4","3"]},{"label":"要求B","cells":["5","2","8","3"]},{"label":"要求C","cells":["8","2","8","0"]},{"label":"合計","cells":["14","5",{"text":"20","focus":true},"6"]}]} caption="論理上の予約は12×3＝36位置。使用量14、物理枠20、予約36はそれぞれ別の総数。" />
+
+必要な物理ページを合計長14だけから切り上げると4ページと出ますが、別の要求の末尾同士は同じ物理ページを使う設定ではありません。1ステップ伸ばすときA・Bは既存の空きを使えますが、Cには追加ページが必要です。ページ粒度を細かくしたときの節約と、マッピング処理や管理情報の増加を合わせて測ります。

@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-accepted-prompt-weight"
+kind: "technology"
+title: "成功した回答だけを集めると、どの質問が重くなるか"
+description: "正答だけで学ぶときの、系列ごとの平均と質問ごとの平均を同じ5候補で比較する。"
+domains: ["posttraining","reasoning"]
+aliases: ["rejection sampling finetuning","per prompt weighting","成功サンプル選別"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-restem","reason":"自己生成した成功例で再学習する方式を見る"}]
+sources: [{"title":"Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models","url":"https://arxiv.org/pdf/2312.06585","locator":"§3、filtering と問題ごとの生成・採用"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ回数ずつ試したのに、モデルが易しい問題ばかり学ぶ？
+
+訓練用に各問から同じ本数だけ生成しても、成功した系列だけを残すと、元の質問分布は保存されません。次の例ではAの4系列とBの1系列を採用し、Cは全滅したとします。
+
+<Matrix corner="質問" columns={["成功系列数","各系列を等重み","成功した各問を等重み"]} rows={["A","B","C"]} cells={[["4","全体の4/5","全体の1/2"],["1","全体の1/5","全体の1/2"],["0","0","0"]]} emphasis={[[1],[2],[]]} caption="系列ごとに長さ正規化したLossを一つ持つ教育例。全Tokenをまとめて平均する実装では、回答長にも重みが付く。" />
+
+Aの各系列のLossを1、Bを3としましょう。系列平均は(4×1＋3)/5＝1.4、質問内平均をさらに質問間平均すれば(1＋3)/2＝2です。同じデータ、同じモデルでも、どの単位のLossを平均したかでBへの学習信号が変わります。
+
+成功例を一つも作れなかったCには、再重み付けだけではデータを与えられません。候補を増やす、強い教師から取得する、失敗の情報自体を活かす、はそれぞれ別の対応です。教育例で挙げた二つの集計は一般的な設計の比較で、すべての自己学習論文が同じ平均で実装されるという意味ではありません。

@@ -1,0 +1,8 @@
+<figure>
+  <div class="flow">
+    <section><b>順伝播</b><p>(2, 3)</p><span>左に 2×3 を足す</span><p>(8, 3)</p><span>右に 1×8 を足す</span><p>(8, 11)</p></section>
+    <section><b>逆伝播での復元</b><p>(8, 11)</p><span>右から 1×8 を引く</span><p>(8, 3)</p><span>左から 2×3 を引く</span><p>(2, 3)</p></section>
+  </div>
+  <figcaption>縦に読むと片方の成分だけが変わります。逆側でFやGをもう一度計算する入力は、その段階ですでに手元にあります。</figcaption>
+</figure>
+<style>.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem}.flow section{padding:.7rem;border:1px solid var(--line)}.flow p{padding:.2rem .5rem;margin:.4rem 0;background:var(--surface);font-weight:600}.flow span{color:var(--muted);font-size:.9em}</style>

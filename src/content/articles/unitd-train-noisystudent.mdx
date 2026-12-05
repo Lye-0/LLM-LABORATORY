@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-noisystudent"
+kind: "paper"
+title: "Noisy Studentは、教師と生徒のどちらにノイズを加えるか"
+description: "教師のラベル生成・生徒の学習・次世代への交代を分け、どの段階で勾配が戻るかを読む。"
+domains: ["optimization","multimodal"]
+aliases: ["noisystudent","Self-training with Noisy Student improves ImageNet classification"]
+year: 2019
+originalTitle: "Self-training with Noisy Student improves ImageNet classification"
+authors: "Qizhe Xie, Minh-Thang Luong, Eduard Hovy, Quoc V. Le"
+version: "arXiv v4を参照。CVPR 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:1911.04252"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content_CVPR_2020/html/Xie_Self-Training_With_Noisy_Student_Improves_ImageNet_Classification_CVPR_2020_paper.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-train-meanteacher","reason":"EMAで毎ステップ動く教師と比較"}]
+sources: [{"title":"Self-training with Noisy Student improves ImageNet classification","url":"https://arxiv.org/pdf/1911.04252v4","locator":"§3–4、Table 1、教師と生徒のノイズ・反復"},{"title":"CVPR 2020 掲載記録","url":"https://openaccess.thecvf.com/content_CVPR_2020/html/Xie_Self-Training_With_Noisy_Student_Improves_ImageNet_Classification_CVPR_2020_paper.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## まだラベルの付いていない画像を、訓練セットへ加える
+
+最初にラベル付き画像で分類器を訓練します。このTeacherで未ラベル画像の擬似ラベルを作るときには、頑健性を学ばせるためのノイズをかけず、品質の高い教師信号を作ります。Studentの学習時に入力拡張やDropout、stochastic depthなどを使います。より難しい条件でも教師と同じラベルを推定できるようにするためです。
+
+<Matrix corner="同じ未ラベル画像" rows={["教師が推論","生徒が学習","次の世代"]} columns={["入力・モデルの条件","作るもの","更新"]} cells={[["比較的安定な画像・教師","擬似クラスA","教師を固定"],["拡張した画像・ノイズ付き生徒","Aを予測する損失","生徒の重みを更新"],["訓練済み生徒を教師へ","全体の擬似ラベルを再作成","次の生徒で学ぶ"]]} emphasis={[[],[2],[1]]} caption="世代の途中で教師を毎ステップEMA更新する方式とは違い、前世代の学習結果を次のラベル生成器に替える。" />
+
+例えば教師がAを0.9で支持し硬いラベルAを採る場合、強い変換後の生徒がAを0.5しか出せば損失は−ln 0.5≈0.693。教師が同じ元画像をもう一度読んだだけではこの頑健性の条件は直接学べません。著者はソフトな擬似ラベルも扱い、生徒を教師と同等以上の容量にできることを利用しています。小さなモデルへ圧縮する蒸留に限定されません。
+
+原論文はImageNetと約3億枚の未ラベル画像を使い、EfficientNet-L2でImageNet top-1 88.4%、ImageNet-Aで61.0%から83.7%への改善を報告しました。データ規模、モデル容量、反復、ノイズが含まれた全システムの値です。タスクに無関係な画像を大量に足したり、初期教師の誤りを繰り返したりすれば同じ利益を期待できるとは限りません。

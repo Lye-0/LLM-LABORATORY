@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-gtp"
+kind: "paper"
+title: "GTPで、行列積の直前に集める対象を重みと活性から選ぶ"
+description: "異なる並列方式を一つの行列積の分割として捉え、どの入力をいつall-gatherするかをメモリと通信から考える。"
+domains: ["systems","optimization"]
+aliases: ["gtp","Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s"]
+year: 2026
+originalTitle: "Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s"
+authors: "Shiqing Fan, Deepak Narayanan, Jimmy Zhang, Jiangfei Duan, Prajwal Singhania, Haoran Zhang, Wanying Wang, Philip Monk, Xuwen Chen, Liangyu Zhao, Jared Casper, Jun Yang, Mohammad Shoeybi, Bryan Catanzaro, Vijay Anand Korthikanti"
+version: "arXiv 2026年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2611.32057"}
+identifiers: ["arxiv:2611.32057"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s","url":"https://arxiv.org/pdf/2611.32057","locator":"GTP行列積の定式化・スケジュール・GB300での評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-fsdp","reason":"モジュール単位で重みを集める方法を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 全ブロックの重みを先に集める必要があるか
+
+Y＝XWの二つの入力は役割が違います。一方はbatchや系列が作る活性、もう一方はパラメータです。GTPは線形層でデータ・テンソル・系列・文脈・FSDPの分割の共通点を整理し、積に必要となる段階でどちらを再構成するかをより細かく決めました。
+
+<EvaluationMarks rowHeading="配置例" axes={["各GPUが持つX","各GPUが持つW","起きること"]} rows={[{"label":"行で分割","cells":["別の入力行","全W","出力行は独立"]},{"label":"縮約軸で分割","cells":["入力特徴の一部","対応するW行",{"text":"部分積を足す","focus":true}]},{"label":"Wも分割保持","cells":["現在の入力に応じたX","通常はWの一部","積の直前に必要なWを集める"]}]} caption="上は2次元の教育用分類。論文では配置・集団通信を組合せ、通信を重ねながらピークを抑える。" />
+
+著者は社内の2T MoEモデル、12,288基のGB300で13.0 model EFLOP/sと98%の弱スケール効率を報告。同一の仕事を固定しGPUを増やす強スケールと、GPUと一緒に仕事も増やす弱スケールを区別します。実機構成、対象の行列サイズ、モデルFLOP数の定義を越えて値を比較することはできません。

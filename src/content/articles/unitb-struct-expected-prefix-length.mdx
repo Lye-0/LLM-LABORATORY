@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-expected-prefix-length
+kind: technology
+title: 下書きの採用率から、一回の検証で何語まで連続して進めるか
+description: 位置ごとの条件付き受理率を順に掛け、後ろの一語を当ててもprefixが通らなければ利益にならないことを計算する。
+domains: [inference, systems]
+aliases: ["expected acceptance length","draft prefix","accepted tokens"]
+status: published
+prerequisites: ['paper:speculative']
+related: [{"id":"paper:unitb-struct-blockwise-decoding","reason":"最初の不一致で止まるブロック検証を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/1811.03115","locator":"§3–5、longest prefix criterion"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 3語をどれも80%の確率で通せるなら、2.4語進む？
+
+最初の棄却で後ろを捨てる方式では、3語目を採用するには1・2語目も通っている必要があります。各位置へ到達したときの条件付き受理率がすべて.8という教育例で、使える下書き数Lを数えます。
+
+| 少なくとも何語採用するか | その事象の確率 |
+|---|---:|
+| 1語 | .8 |
+| 2語 | .8×.8＝.64 |
+| 3語 | .8³＝.512 |
+
+<Formula tex={String.raw`\mathbb E[L]=\sum_{j=1}^{b}\Pr(L\ge j)=.8+.64+.512=1.952`} />
+
+これは「受理されたdraft Token数」です。最初の棄却で補正Tokenを一つ出し、全件採用時にも追加の本体Tokenを出す実装なら、EOSや長さ上限を無視した一ラウンドの進捗は1＋E[L]＝2.952です。全位置を独立に採点した正答数、実際にprefixとして採用した語数、最終的に確定した総語数は別の集計です。
+
+3語目の条件付き受理率を改善しても、その利益は2語目まで到達する.64倍になります。実ログでは各深さに到達した回数を分母に受理率を測り、棄却後の仮想の正誤を混ぜないようにします。

@@ -1,0 +1,9 @@
+---
+const steps=[{name:'e₁へ書く',cells:[[2,0],[1,0]]},{name:'e₂にも書く',cells:[[2,1],[1,3]]}];
+---
+<figure><svg viewBox="0 0 380 191" role="img" aria-label="e1の列に値(2,1)を書き、e2の列に(1,3)を書く。両方のキーを使えば値の和(3,4)を読む。">
+ {steps.map((step,i)=><g transform={`translate(${8+i*179},0)`}><text x="72" y="19" text-anchor="middle">{step.name}</text><text x="51" y="42">e₁</text><text x="110" y="42">e₂</text>
+ {step.cells.map((row,r)=>row.map((val,c)=><g><rect x={26+c*58} y={49+r*30} width="55" height="28" fill="var(--surface)" stroke={c===i?'var(--accent)':'var(--line)'}/><text x={53+c*58} y={69+r*30} text-anchor="middle">{val}</text></g>))}</g>)}
+ <text x="19" y="139">読む q＝(1,0) → 第1列 (2,1)</text><text x="19" y="168">読む q＝(1,1) → 2列の合計 (3,4)</text>
+</svg><figcaption>書込みの行列は「値の次元×Keyの次元」。同じ状態行列でも、右から掛けるQueryによって読む列の組み合わせが変わります。</figcaption></figure>
+<style>svg{display:block;width:min(100%,35rem);height:auto}text{font:13px system-ui;fill:var(--text)}</style>

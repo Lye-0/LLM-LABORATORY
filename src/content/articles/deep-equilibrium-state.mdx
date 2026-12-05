@@ -1,0 +1,43 @@
+---
+uid: paper:deep-equilibrium-state
+kind: paper
+title: 層を何枚通すかの代わりに、状態が満たす式で出力を決める
+description: 更新直線と等値線の交点を読み、反復を記録しなくても固定点を微分できる理由を一変数から追う。
+domains: [architectures, foundations, systems]
+year: 2019
+originalTitle: Deep Equilibrium Models
+authors: Shaojie Bai, J. Zico Kolter, Vladlen Koltun
+version: NeurIPS 2019採録版
+identifiers: ['arxiv:1909.01377']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.neurips.cc/paper/2019/hash/01386bd6d8e091c2ab4c7c7de644d37b-Abstract.html'}
+aliases: [DEQ, implicit depth, fixed point, 陰的微分, 平衡モデル]
+status: published
+experiment: not-run
+prerequisites: ['technology:input-direction-derivative', 'lesson:transformer-block']
+related: [{id: 'paper:stabilizing-equilibria', reason: '固定点付近の傾きが計算時間に効く条件を調べる'}, {id: 'paper:unitb-train-recurrentdepth', reason: '有限回の内部反復で推論計算量を選ぶ設計と比較する'}]
+sources: [{title: 'Deep Equilibrium Models', url: 'https://arxiv.org/pdf/1909.01377', locator: '§3–4、root-finding・陰的微分・系列モデリング比較'}]
+---
+import EquilibriumSteps from '../../components/articles/EquilibriumSteps.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じブロックをもう一度通したら、出力は変わる？
+
+入力xを各回に与える共有ブロックFを考えます。通常の有限層モデルなら「8回通した状態」などを返します。DEQは、もう一度更新しても同じ状態を返す点をそのブロックの出力として定義します。したがって計算上の問いは「決めた回数を消化したか」から「この方程式を十分な精度で解けたか」に変わります。
+
+<EquilibriumSteps />
+
+教育例は F(z,x)＝0.5z＋x、入力x＝1。初期値0から更新すると1、1.5、1.75、1.875。解は z＝0.5z＋1 より2です。実モデルのFは非線形で、各Tokenの隠れ状態が結びつき得ます。原論文は残差 F(z,x)−z が0になる点を、Broyden法などの数値解法で探しました。
+
+## 逆伝播に全反復の活性が必要にならない理由
+
+一変数の例で、解に対する入力の影響を知りたいとします。固定点の式をそのまま微分すると dz/dx＝0.5 dz/dx＋1。従って dz/dx＝2です。各反復を逆向きに記録して 1＋0.5＋0.25＋… を足さなくても、同じ答えが得られます。
+
+多次元では解におけるJ＝∂F/∂zを使い、上流の損失勾配gから次の線形方程式を解きます。
+
+<Formula tex={String.raw`(I-J^\top)u=g,\qquad \nabla_\theta L=(\partial_\theta F)^\top u`} />
+
+これは損失がFのパラメータθに固定点を介して依存する部分の式です。局所的に逆が存在することを仮定します。必要なのは固定点付近での積の計算で、深さに比例して全反復の計算グラフを保存する費用を避けられます。系列長・隠れ幅・解法の作業領域の費用は残ります。
+
+## 何を実測したか
+
+著者は重みを共有する系列モデルでWikiText-103などを評価し、同程度のパラメータ数の基準モデルと予測性能・メモリを比較しました。報告された最大88%のメモリ削減は論文の実験条件での最大値です。固定点を探す回数は入力と解法に依存し、単純な反復がどんなFでも一意な解へ収束する保証はありません。

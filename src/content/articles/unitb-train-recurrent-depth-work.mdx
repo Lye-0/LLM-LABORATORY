@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-recurrent-depth-work"
+kind: "technology"
+title: "同じ層を繰り返す場合、パラメータ数と通った層の数をどう数えるか"
+description: "共有coreの保存量とforwardの実行量を、独立に積み増す場合と分ける。"
+domains: ["optimization","representations"]
+aliases: ["depth recurrence","weight tying across depth","unrolled computation"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-recurrentdepth","reason":"任意の反復回数を使うように訓練する方式を見る"}]
+sources: [{"title":"Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach","url":"https://arxiv.org/abs/2502.05171","locator":"§3、prelude, recurrent block, coda"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 2層の部品を4回通ると、重みも8層分になるか？
+
+入口1層、core 2層、出口1層があり、各層の重み数が100とします。すべての回で同じcoreを呼ぶ方法と、違うcoreを作る方法を比べます。
+
+<Matrix corner="教育例" columns={["保存する独立層","forwardで通る層","独立した重み数"]} rows={["core 1回","同じcore 4回","異なるcore 4組"]} cells={[["1＋2＋1=4","4","400"],["4","1＋4×2＋1=10","400"],["10","10","1,000"]]} emphasis={[[0],[0,1],[2]]} caption="各層の演算形状・費用も同じと仮定し、活性・KV・Optimizer履歴は重み数に含めない。実際のネットでは層によって費用が違う。" />
+
+学習中は共有重みに各回から勾配が集まります。重みの保存量が同じことと、逆伝播が必要とする中間状態まで同じ量で済むことは別です。切り詰めて勾配を返す範囲を短くすると、その分だけ初期回からの寄与を省く近似になります。
+
+推論時に反復を増やした場合、1ステップあたりに使う計算が増えます。生成Token数が同じでも待ち時間は変わり得るため、品質対Token数のグラフだけでなく、実時間またはFLOPsも併記します。

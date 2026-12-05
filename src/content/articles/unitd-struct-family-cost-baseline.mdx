@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-family-cost-baseline
+kind: technology
+title: 小型モデル一つを作る費用と、モデル系列すべての費用を分ける
+description: 大きい教師を既に保有する場合と、新規に用意する場合で分母が変わることを計算する。
+domains: [compression, architectures]
+aliases: ["model family cost","pruning cost accounting"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-minitron-family","reason":"Nemotron系列の削減費用を参照する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2407.14679","locator":"family compute savings"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「追加費用が10分の1」を全体予算にも使えるか
+
+説明用に大モデルの事前学習120単位、独立に2つの小型モデルを学ぶ費用40と20、剪定後の回復費用4と2とします。教師を既に使えるなら小型の追加費用は60から6へ、10倍の違いです。
+
+<Formula tex={String.raw`\frac{C_{\rm base}+C_{\rm small,scratch}}{C_{\rm base}+C_{\rm recover}}=\frac{120+60}{120+6}\approx1.43`} />
+
+大きいモデルを含む系列全体では180から126なので比は1.43。教師を小型モデルのためだけに新規訓練する比較なら、そもそも「小型だけを60で作る」選択肢と教師込み126を比較する必要があります。
+
+それぞれの「単位」がGPU時間、訓練Token、FLOPsのどれかをそろえます。大きいTeacherのForward、校正、モデル幅の違いがあると、訓練Tokenの比をそのまま通貨や壁時計時間の節約に換算できません。

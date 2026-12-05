@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-react"
+kind: "paper"
+title: "ReActでモデルが書く行動と外部から戻る観測を分ける"
+description: "質問から検索・観測・回答をたどり、失敗が計画か取得かを区別する。"
+domains: ["reasoning", "external"]
+aliases: ["react"]
+year: 2022
+originalTitle: "ReAct: Synergizing Reasoning and Acting in Language Models"
+authors: "Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2210.03629"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:chat-template", "lesson:evaluation"]
+related: [{"id": "paper:rag", "reason": "外部から得た文章を回答に使う位置を比べる"}]
+sources: [{"title": "ReAct: Synergizing Reasoning and Acting in Language Models", "url": "https://arxiv.org/pdf/2210.03629v3", "locator": "reasoning/action trajectories、HotpotQA・FEVER・ALFWorld・WebShop"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 考えるだけでは、知らない事実を増やせない
+
+ReActは言語モデルが次に調べることを組み立てる推論文と、検索などの行動を交互に出力し、外部環境の観測を次の入力へ戻す方法です。すべての根拠を最初に一度だけ取り出す構成と異なり、途中で分かった固有名詞を次の検索に使えます。
+
+<CalculationPath steps={[{"label": "初期質問", "value": "作品Xの著者の出身地は？"}, {"label": "行動と観測", "value": "作品Xを検索 → 著者Y"}, {"label": "次の行動", "value": "Yを検索 → 出身地Zを確認"}]} caption="文字列「検索した」と書いただけでは観測は増えません。アプリが実行して返した内容を区別します。" />
+
+## 三つの対照を用意する
+
+推論だけなら不足する情報を想像で埋めてしまう可能性があります。行動だけなら前の失敗をまとめ直す記録が乏しくなります。ReActの軌跡では、検索語が悪かったのか、正しい観測を誤読したのかをログから追えます。環境側のエラーもそのまま行動失敗として残すと、回答モデルの知識不足と混ざりません。
+
+## どの環境で改善したか
+
+原論文ではWikipedia APIを使うHotpotQAとFEVERで、外部観測が根拠不足による失敗を減らす場合を示しました。対話的なALFWorldとWebShopでは少数の軌跡例を与えた条件で、比較した模倣学習・強化学習方式より成功率が高い結果も報告しています。推論文は人が読めますが、記述が正しい因果説明である保証はなく、検索結果の信頼性や実行回数も評価条件になります。

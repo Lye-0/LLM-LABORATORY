@@ -1,0 +1,27 @@
+---
+uid: "technology:unita-train-hessian-vector"
+kind: "technology"
+title: "Hessianを保存せず、動く方向の曲率を取り出す"
+description: "勾配との内積をもう一度微分する操作を、二変数のLossで手計算する。"
+domains: ["optimization","systems"]
+aliases: ["Hessian-vector product","HVP","二階微分"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-adahessian","reason":"符号ベクトルを使って対角を推定する"}]
+sources: [{"title":"Fast Exact Multiplication by the Hessian","url":"https://doi.org/10.1162/neco.1994.6.1.147","locator":"Pearlmutterの方向微分と積の計算"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 曲率を知るために全方向の組合せが必要か？
+
+二つの重みx,yのLossを x²＋xy＋2y² とします。勾配は(2x＋y, x＋4y)。一階勾配はLossがどちらへ増えるかを表しますが、重みを動かしたときに**勾配そのもの**がどう動くかは別の量です。
+
+<Matrix corner="(x,y)をv=(1,2)方向へ" columns={["新しい点","勾配","元の勾配との差"]} rows={["0倍","0.1倍"]} cells={[["(1,0)","(2,1)","(0,0)"],["(1.1,0.2)","(2.4,1.9)","(0.4,0.9)"]]} emphasis={[[],[2]]} caption="差を0.1で割ると(4,9)。二次式では勾配が位置に対し線形なので、この例の差分は丸め誤差を除き正確。" />
+
+## Autogradで同じ積を作る
+
+方向vを固定し、まずgᵀv=(2x＋y)＋2(x＋4y)=4x＋9yという一つの数を作ります。これを(x,y)で微分すると(4,9)。Hが対称な二階連続微分可能なLossでは、まさにHvです。実際のネットでは最初の勾配を計算するときにも計算グラフを保持します。単なる数値として取り出した勾配から後で二階微分はできません。
+
+入力方向を変えると別の積が得られます。1回の積は向きを一つ選んだ測定であり、全Hessianの列を読んだことにはなりません。平方行列を保存しない利点と、二度の微分に必要な演算・メモリを区別します。

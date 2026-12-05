@@ -1,0 +1,32 @@
+---
+uid: "paper:arch-talking-heads"
+kind: "paper"
+title: "Talking-HeadsはSoftmaxの前後でHead同士に何を渡すのか"
+description: "二つのスコア行を混ぜ、確率化する前と後で結果が変わることを計算する。"
+domains: ["attention","representations"]
+aliases: ["talking heads"]
+year: 2020
+originalTitle: "Talking-Heads Attention"
+authors: "Noam Shazeer, Zhenzhong Lan, Youlong Cheng, Nan Ding, Le Hou"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2003.02436"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention-heads","lesson:linear"]
+related: [{"id":"paper:ainslie-gqa","reason":"Head軸の投影とKV共有を区別する"}]
+sources: [{"title":"Talking-Heads Attention","url":"https://arxiv.org/pdf/2003.02436v1","locator":"§3、head-axis projections、Table 1のT5比較"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 複数のHeadはいつ出会う？
+通常のMulti-Head Attentionでは、各Headが自分のスコアをSoftmaxに通してValueを集約し、最後に出力投影で混ぜます。Talking-Headsでは位置対ごとの**Head軸**に線形投影を加えます。最初の投影はスコアからSoftmax用Headへ、二番目は得られた重みからValue集約用Headへ情報を渡します。
+
+## 平均してからSoftmaxか、その逆か
+一つのQuery位置、二つのKeyについて、Head Aのスコアを(ln 9,0)、Bを(0,0)とします。Softmax後の割合は(0.9,0.1)と(0.5,0.5)。両者を平均する出力Headなら第1位置は0.7です。
+
+一方でスコアを先に平均すると(ln 3,0)、Softmax後の第1位置は0.75です。どちらも同じ入力を使いましたが、非線形操作の前後で混合の意味が違います。実際の投影は平均に限らず、Softmax**後**の線形結合には非負・和1の制約も自動では付きません。
+
+<CalculationPath steps={[{"label":"Q/Kの内積","value":"各位置対にHead数だけスコア"},{"label":"Headを投影","value":"SoftmaxでKey位置方向を正規化"},{"label":"再度Headを投影","value":"各Value Headへ渡す重み"}]} caption="横方向に混ぜる軸はHead、正規化する軸は参照先の位置です。" />
+
+著者はT5のMasked LMと、事前学習後のSQuAD・MNLIなどでHead数・投影を比較し、通常のMulti-Headより低いPerplexityや良い転移成績を示す条件を報告しています。追加重みが少なくても位置対ごとの投影は必要です。総幅、Head数、実測step時間をそろえて得失を読みます。

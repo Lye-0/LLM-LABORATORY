@@ -1,0 +1,27 @@
+---
+uid: "technology:unita-train-kronecker-action"
+kind: "technology"
+title: "Kronecker積を展開せず、小さな行列を左右から掛ける"
+description: "4×4の線形変換と、2×2の勾配行列を行・列方向へ変換する計算の一致を追う。"
+domains: ["optimization","systems"]
+aliases: ["Kronecker product","vectorization","クロネッカー積"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-kfac","reason":"曲率ブロックの逆を近似する使い道を見る"},{"id":"paper:unita-train-shampoo","reason":"行・列の前処理との関係を読む"}]
+sources: [{"title":"Optimizing Neural Networks with Kronecker-factored Approximate Curvature","url":"https://proceedings.mlr.press/v37/martens15.html","locator":"§3–5、vectorizationとKronecker factor"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 四つの成分を一つの行列で変換するには？
+
+Weight勾配Gの第1行が(1,2)、第2行が(3,4)。行には倍率2,3、列には倍率5,7を掛けたいとします。同じ操作の繰り返しを、大きな行列の全項として保存する必要はありません。
+
+<Matrix corner="行の倍率" columns={["列1の倍率5","列2の倍率7"]} rows={["行1の倍率2","行2の倍率3"]} cells={[["1×2×5=10","2×2×7=28"],["3×3×5=45","4×3×7=84"]]} emphasis={[[0],[1]]} caption="左からB=diag(2,3)、右からAᵀ=diag(5,7)。4成分それぞれの倍率は二つの小さい因子の積。" />
+
+Gを列優先で平らにすると、成分の順番は(1,3,2,4)。この順にまとめた倍率(10,15,14,21)を掛けると(10,45,28,84)。元のShapeに戻せば図と一致します。一般の行列では成分の混合も生じますが、同じ恒等式が使えます。
+
+<Formula tex={String.raw`\mathrm{vec}(BGA^\top)=(A\otimes B)\,\mathrm{vec}(G)`} />
+
+これは因子A,Bで表せた変換の適用では厳密な等式です。元の曲率全体を初めから一つのKronecker積で近似してよいかは別途検証が必要です。実装で行優先のreshapeを使うならvectorizationの順番も合わせます。四つの数が正しい順に並んだかは、小さい教育例で単体で検算できます。

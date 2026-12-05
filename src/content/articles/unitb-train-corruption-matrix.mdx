@@ -1,0 +1,23 @@
+---
+uid: "technology:unitb-train-corruption-matrix"
+kind: "technology"
+title: "離散ノイズを二回かけたときの遷移確率を求める"
+description: "置換行列の積が、途中の記号を経由する複数の経路をどう足すかを二状態で計算する。"
+domains: ["data","architectures"]
+aliases: ["Markov kernel","cumulative noise transition","離散遷移行列"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-d3pm","reason":"構造依存の置換行列を使う学習へ進む"}]
+sources: [{"title":"Structured Denoising Diffusion Models in Discrete State-Spaces","url":"https://arxiv.org/pdf/2107.03006","locator":"§2、cumulative transition matrix"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 1回で20%入れ替えるなら、2回後には40%入れ替わる？
+
+二語A,Bのどちらも確率0.2で他方へ、0.8でそのままとします。出発がAのとき、2歩後にBへ着くには途中で一回だけ入れ替わります。2回入れ替えればAへ戻ります。
+
+<Matrix corner="途中の語" columns={["Aへ終わる経路","Bへ終わる経路"]} rows={["途中A","途中B","合計"]} cells={[["0.8×0.8=0.64","0.8×0.2=0.16"],["0.2×0.2=0.04","0.2×0.8=0.16"],["0.68","0.32"]]} emphasis={[[1],[1],[0,1]]} caption="A行から始まる2ステップ。条件付き確率は経路に沿って掛け、異なる途中状態の経路は足す。『一度以上入れ替える』確率0.36と、最後がBの確率0.32も違う。" />
+
+行ベクトルで状態分布を表す流儀なら、最初の行列Q₁、次のQ₂に対してp₂=p₀Q₁Q₂。同じ向きに行を読むと、各段でも最終分布でも行和が1になるはずです。行列によっては順番を交換すると結果が変わります。吸収maskなら戻る経路がないため、同じ0.2でも表は変わります。実際の学習では累積遷移を使えば、中間の履歴をすべて生成せず目的時刻の破損例を作れます。

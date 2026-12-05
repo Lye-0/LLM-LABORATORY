@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-training-statistical-goodput"
+kind: "technology"
+title: "訓練のgoodputを、毎秒処理数と統計効率に分けて比較する"
+description: "GPU数を増やす判断に必要な効率の下限を求め、推論で使う同名のgoodputとの違いを明示する。"
+domains: ["systems","optimization"]
+aliases: ["training goodput","statistical efficiency threshold"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-pollux","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Pollux: Co-adaptive Cluster Scheduling for Goodput-Optimized Deep Learning","url":"https://arxiv.org/pdf/2008.12260","locator":"goodput model"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+基準ジョブは毎秒80例を処理し、基準単位の統計効率を1とします。新しい構成は毎秒125例を処理します。より大きいバッチで一例当たりの進捗がどれだけ下がってよいかを考えます。
+
+<EvaluationMarks axes={["効率","処理数","有用な進捗/秒"]} rows={[{"label":"基準","cells":["1.00","80","80"]},{"label":"新構成A","cells":["0.60","125","75"]},{"label":"境界","cells":["0.64","125",{"text":"80","focus":true}]},{"label":"新構成B","cells":["0.80","125","100"]}]} caption="教育例。125×効率＞80なので、元より先へ進むには0.64を超える必要がある。" />
+
+新構成のGPU数が2倍なら、単位時間で速くてもGPU時間当たりに進む量では劣ることがあります。学習の進み方と完了期限、他ジョブに戻せる資源を別の軸として記録します。推論で「goodput」をSLO内に応答した要求数と定義する研究もありますが、ここで掛けた効率は勾配更新から得る進捗に関する量です。

@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-train-tinyreplay"
+kind: "paper"
+title: "クラスごとに一例しか残せないとき、リプレイで何を学べるか"
+description: "新旧を混ぜる通常の勾配更新を、制約やパラメータ罰則と比較し、保存例とテスト例の忘却を切り分ける。"
+domains: ["optimization","data"]
+aliases: ["tinyreplay","On Tiny Episodic Memories in Continual Learning"]
+year: 2019
+originalTitle: "On Tiny Episodic Memories in Continual Learning"
+authors: "Arslan Chaudhry, Marcus Rohrbach, Mohamed Elhoseiny, Thalaiyasingam Ajanthan, Puneet K. Dokania, Philip H. S. Torr, Marc'Aurelio Ranzato"
+version: "arXiv v4を参照。初回投稿年で分類"
+identifiers: ["arxiv:1902.10486"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1902.10486v4"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-gem","reason":"同じ保存例を制約として使う場合"},{"id":"paper:unitc-train-der","reason":"正解に加えて過去ロジットを保持する場合"}]
+sources: [{"title":"On Tiny Episodic Memories in Continual Learning","url":"https://arxiv.org/pdf/1902.10486v4","locator":"§3–5、Tables 1–2、保存方式と忘却指標"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 「昔の例をもう一度学ぶ」だけでは、すぐ丸暗記しないのか
+
+旧課題を代表する例がごく少ないと、同じ例を網羅的に再学習しても一般化しない懸念があります。著者は小さなメモリの例と、新しく届いたたくさんの訓練例を同時にミニバッチに入れ、両方の損失を通常どおり最適化する単純な経験再生を測り直しました。過去の正解は勾配の向きを制限するためだけに使うのではなく、その正解の損失自体をもう一度下げます。
+
+<Matrix corner="新旧のミニバッチ" rows={["新しい2例","旧メモリの2例","4例を等重み"]} columns={["勾配の教育例","更新に使う平均"]} cells={[["2, 4","3"],["−1, −1","−1"],["2, 4, −1, −1","1"]]} emphasis={[[],[],[1]]} caption="新データだけなら勾配3。古い2例を混ぜると1。混合比が最適化の目標を変えるので、何例を保存したかだけでは規定できない。" />
+
+## 小さなメモリへ、どの例を残すか
+
+全出現から等しい確率で残すreservoirは、少数クラスが一例も残らない場合があります。クラス別に枠を割り当てるring bufferは少数クラスの代表を保ちやすい一方、クラスの数や新しい例の出現順に左右されます。著者は途中で保持規則を切り替える方法も検討しました。訓練中に保存例の損失が小さくなっても、古い**テスト例**の性能を継続して計らなければ丸暗記と保持を区別できません。
+
+原論文Table 1は各クラス1例で、CIFARのforgettingが通常微調整0.27、A-GEM 0.14、ER-RINGBUFFER 0.13、CUBでは0.13、0.09、0.03でした。これらは低いほうが保持の良い忘却指標です。同じ0.13でも最終正解率13%を意味しません。入力を持ち出せない用途では、たとえ一例でも保存する前提が成り立たないため、出力蒸留やパラメータ単位の方法も比較対象になります。

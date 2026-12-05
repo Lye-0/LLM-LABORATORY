@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-tsvm"
+kind: "paper"
+title: "Task Singular Vectorsは、学習差分をどの入力方向と出力方向に分解するか"
+description: "2×2の重み差分に基底入力を流して低ランク化を計算し、方向を共有するタスク間の干渉を考える。"
+domains: ["optimization","representations"]
+aliases: ["tsvm","Task Singular Vectors: Reducing Task Interference in Model Merging"]
+year: 2024
+originalTitle: "Task Singular Vectors: Reducing Task Interference in Model Merging"
+authors: "Antonio Andrea Gargiulo, Donato Crisostomi, Maria Sofia Bucarelli, Simone Scardapane, Fabrizio Silvestri, Emanuele Rodolà"
+version: "arXiv v3を参照。CVPR 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2412.00081"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content/CVPR2025/html/Gargiulo_Task_Singular_Vectors_Reducing_Task_Interference_in_Model_Merging_CVPR_2025_paper.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-functionaltsv","reason":"入力分布で距離を変える2026年の派生研究"},{"id":"paper:unitc-train-taskarith","reason":"全パラメータを差分ベクトルとして加える方法"}]
+sources: [{"title":"Task Singular Vectors: Reducing Task Interference in Model Merging","url":"https://arxiv.org/pdf/2412.00081v3","locator":"§3–5、TSV-Compress、TSV-Merge、Fig. 2–4"},{"title":"CVPR 2025 掲載記録","url":"https://openaccess.thecvf.com/content/CVPR2025/html/Gargiulo_Task_Singular_Vectors_Reducing_Task_Interference_in_Model_Merging_CVPR_2025_paper.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 学習で変わった行列は、どんな入力に反応するか
+
+微調整前後のLinear層の差を行列ΔWとして保ちます。特異値分解では、入力が方向vにどれだけ沿うかを内積で測り、対応する強さσ倍だけ出力を方向uに動かす経路の和としてこの行列を読めます。右特異ベクトルは入力幅、左特異ベクトルは出力幅の長さです。ΔWを単一の長いベクトルにしてしまうと、この入出力の対応が見えにくくなります。
+
+<Formula tex={String.raw`\Delta W x=\sum_j\sigma_j u_j(v_j^\top x)`} />
+
+<Matrix corner="入力" rows={["(1,0)","(0,1)","(1,1)"]} columns={["元の差分 diag(4,1)","最大方向だけ残す diag(4,0)","失われた出力"]} cells={[["(4,0)","(4,0)","(0,0)"],["(0,1)","(0,0)","(0,1)"],["(4,1)","(4,0)","(0,1)"]]} emphasis={[[],[2],[]]} caption="教育例。特異値の二乗和は17から16へ。全体の94%ほどを保っても、第2軸から来る入力では差分の効果が丸ごと消える。" />
+
+## 圧縮と合成の二つの操作
+
+TSV-Compressは各層で主要な特異値と左右の方向だけを記録します。たとえば正方形の幅dの層をランクrで保存するなら、両側の行列と特異値で概ね2dr+r個の数値。行列の割合と保存する数値の割合は同じではありません。小さすぎる2×2の例では実際のファイル容量削減を模擬できません。
+
+複数タスクで主要な入力方向・出力方向が近いと、同じ入力が別タスク向けの経路を同時に動かします。TSV-Mergeではタスク別に保った左右の方向をまとめ、元の方向に近い直交した組を求めて、各特異値の強さと組み合わせ直します。単にすべての差分を同じ係数で小さくする操作と違い、モデル同士で衝突する方向の関係を変えます。いくつの方向を残せるかは層の幅と合成するタスク数に依存します。
+
+著者は画像分類の専門モデルで検証し、Fig. 2ではViT-B/32・20タスクの各モデルに低ランク化した差分を適用して平均絶対精度を測りました。論文の「元のサイズの約10%で精度の99%を維持」は、タスク差分の圧縮と元の精度に対する保持率の報告です。配備する基盤モデル全体を10%にした結果でも、どのタスクでも絶対正解率99%という意味でもありません。

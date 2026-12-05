@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-qafacteval"
+kind: "paper"
+title: "QAFactEvalで質問生成・回答可能性・答えの照合を点検する"
+description: "質問が悪い、元記事に証拠がない、表現が違うという三つの失敗を分けて要約を評価する。"
+domains: ["evaluation","trust"]
+aliases: ["qafacteval","QAFactEval: Improved QA-Based Factual Consistency Evaluation for Summarization"]
+year: 2021
+originalTitle: "QAFactEval: Improved QA-Based Factual Consistency Evaluation for Summarization"
+authors: "Alexander Richard Fabbri, Chien-Sheng Wu, Wenhao Liu, Caiming Xiong"
+version: "Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies 2022 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.naacl-main.187/"}
+identifiers: ["doi:10.18653/v1/2022.naacl-main.187", "acl:2022.naacl-main.187", "arxiv:2112.08542"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QAFactEval: Improved QA-Based Factual Consistency Evaluation for Summarization","url":"https://aclanthology.org/2022.naacl-main.187.pdf","locator":"§2–4、Table 2–3、QAの構成要素とNLIの組合せ"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-qags","reason":"二つの回答で要約内のずれを発見する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 元記事で答えられないのは、要約に嘘があるから？
+
+必ずしもそうとは言えません。例えば要約に「新館は6月に開いた」とあり、質問生成器が「何時に開いた？」と作れば、時刻が記事にないのは質問生成の誤りです。QAFactEvalはQA型の事実性指標を、候補選択、質問生成、回答可能性の判定、回答照合などに分け、どの組み合わせが人手ラベルと合うかを調べました。
+
+<EvaluationMarks rowHeading="生成した問い" axes={["記事で得られるもの","点検する箇所"]} rows={[{"label":"開館は何月？","cells":["6月",{"text":"答えを照合","focus":true}]},{"label":"開館は何時？","cells":["時刻は書いていない",{"text":"質問が月から時刻へずれた","focus":true}]},{"label":"新館の客数は？","cells":["元記事に人数の記載なし",{"text":"要約が実際に人数を主張したか","focus":true}]}]} caption="答えなしという観測だけで三つの原因を区別できない。要約側で元の回答候補を回収できるかも確かめる。" />
+
+記事と要約で「六月」と「6月」が別の形なら、完全な文字列一致に頼る指標は誤って減点します。一方で曖昧な質問に強引に答えを出す読解器は、不正な主張にも偶然合った答えを返します。質問への答えやすさと答えそのものの類似を別に扱う理由です。
+
+原典はSummaCの6データセットを使って構成を比較しました。Table 3でQAとNLIを組み合わせる合成教師条件は平均balanced accuracy 78.3%、監督あり条件は79.5%。これらは人手が付けた整合・不整合ラベルとの一致をクラス均衡で見た値です。個別の質問が正しく生成された割合、あるいは単一の要約の正しさの確率とは異なります。

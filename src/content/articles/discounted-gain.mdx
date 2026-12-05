@@ -1,0 +1,28 @@
+---
+uid: "technology:discounted-gain"
+kind: "technology"
+title: "nDCGで上位ほど重要な検索結果を採点する"
+description: "正解が複数の強さを持つとき、同じ文書集合の並べ替えを評価する。"
+domains: ["evaluation","external"]
+status: "published"
+aliases: ["discounted gain"]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"technology:retrieval-mrr","reason":"最初の正解だけを見る場合と比較する"}]
+sources: [{"title":"scikit-learn — ndcg_score","url":"https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html","locator":"関連度を順位で割り引き、理想順位で正規化する"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 二つとも関係する文書なら、どちらが上に欲しい？
+
+教育例で完全な根拠に関連度3、部分的な根拠に1、無関係に0を付けます。検索上位3件の関連度が [1,3,0] だとします。ここでは関連度gをそのまま利得に使う規約です。
+
+<Formula tex={String.raw`{\rm DCG}@k=\sum_{r=1}^k\frac{g_r}{\log_2(r+1)}`} />
+
+1位の分母は1、2位は約1.585、3位は2。したがってDCGは1＋3/1.585≈2.893。理想順位 [3,1,0] なら3＋1/1.585≈3.631。実際の値を理想値で割ったnDCG@3は約0.797です。文書集合が同じでも、強い根拠を1位に戻せば1になります。
+
+## 質問の間で比較するとき
+
+質問によって存在する正解数や関連度の合計が違うため、その質問で実現可能な理想値を基準とします。全て0なら割り算が定義できないので扱いを決めます。スコアが同率のときの順位決定も記録します。
+
+利得を 2の関連度乗−1 とする流儀では、強い関連度へさらに大きな重みが付きます。評価名だけ同じでも、k・利得関数・正解ラベルが違えば数値を直接比べられません。生成器が複数文書をまとめて使うなら、順位品質に加えて必要な根拠がそろったかも測ります。

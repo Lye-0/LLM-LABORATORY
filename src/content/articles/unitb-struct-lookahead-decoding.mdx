@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-lookahead-decoding
+kind: paper
+title: Lookahead Decodingは別の下書きモデルなしで候補のn-gramをどこから取るか
+description: 古い仮説列で複数位置を同時更新し、そこで見つけた候補を確定prefixに照らす二つの経路を追う。
+domains: [inference, systems]
+aliases: ["lookahead-decoding"]
+year: 2024
+originalTitle: "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding"
+authors: "Yichao Fu, Peter Bailis, Ion Stoica, Hao Zhang"
+version: "ICML 2024、参照版 arXiv v1"
+publication: {"type":"会議論文","evidence":"https://proceedings.mlr.press/v235/fu24a.html","review":"査読掲載を確認"}
+identifiers: ['arxiv:2402.02057']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-blockwise-decoding","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"Break the Sequential Dependency of LLM Inference Using Lookahead Decoding","url":"https://arxiv.org/pdf/2402.02057v1","locator":"§2–4、Jacobi decoding、lookahead/verification branches、MT-Benchとcode実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「次を決めてから次へ」を一度に先読みできない？
+
+後ろの位置に仮の語があれば、その**古い仮説**を使って複数位置の次の予測を同時に計算できます。Jacobi反復では新しい列を丸ごと得てから次の反復へ進むので、一回で未来がすべて正しくなるとは限りません。Lookahead Decodingは、この途中で現れる繰り返しのn-gramを候補として集め、実際の確定prefixから元モデルで検証する別経路を組み合わせます。
+
+| 教育用・正しい続きがA B Cの場合 | 位置1 | 位置2 | 位置3 |
+|---|---|---|---|
+| 初期の仮説 | X | Y | Z |
+| 次の一斉更新 | 確定prefixからA | 古いXを前提に仮予測 | 古いX,Yを前提に仮予測 |
+| 次回 | A | AからBを予測できる | 位置2の旧仮説に依存 |
+
+<Formula tex={String.raw`y_i^{(r+1)}=\arg\max_y p(y\mid x,y_{<i}^{(r)})\quad\text{（greedyでのJacobi更新）}`} />
+
+例えば何度も現れる「for i in」の並びが先読み中に見つかれば、その並びを貯め、現在のprefixにうまく続く場合に候補として試せます。候補を得た場所と、確定するために照合する場所は同じとは限りません。文脈が合わなければ棄却するので、別の位置に出現したn-gramを無条件にコピーしません。
+
+著者は補助モデルや外部データストアを使わず、MT-Benchで最大1.8倍、コード補完の複数GPU強スケーリングで最大4倍と報告しました。後者は利用したGPU数を含む条件です。各反復で面積を広げて候補を増やせばFLOPsは増えるため、追加演算を隠せるGPU上の余裕と採用できる長さの両方が必要です。

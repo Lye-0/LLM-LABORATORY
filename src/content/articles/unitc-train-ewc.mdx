@@ -1,0 +1,37 @@
+---
+uid: "paper:unitc-train-ewc"
+kind: "paper"
+title: "EWCは、前の課題で大事だった重みをどれだけ動かすか"
+description: "次の課題の損失へ座標別のばねを加え、凍結と一律のL2罰則との違いを計算する。"
+domains: ["optimization","foundations"]
+aliases: ["ewc","Overcoming catastrophic forgetting in neural networks"]
+year: 2016
+originalTitle: "Overcoming catastrophic forgetting in neural networks"
+authors: "James Kirkpatrick, Razvan Pascanu, Neil Rabinowitz, Joel Veness, Guillaume Desjardins, Andrei A. Rusu, Kieran Milan, John Quan, Tiago Ramalho, Agnieszka Grabska-Barwinska, Demis Hassabis, Claudia Clopath, Dharshan Kumaran, Raia Hadsell"
+version: "arXiv v2を参照。PNAS 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1612.00796"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1073/pnas.1611835114"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-fishmerge","reason":"Fisherを既存重みの合成に使う場合との違い"}]
+sources: [{"title":"Overcoming catastrophic forgetting in neural networks","url":"https://arxiv.org/pdf/1612.00796v2","locator":"式2–3、Fig. 2–3、permuted MNISTとAtariの逐次学習"},{"title":"PNAS 2017 掲載記録","url":"https://doi.org/10.1073/pnas.1611835114","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 次の課題を覚えると、前の課題を忘れるのはなぜか
+
+一つのネットの同じ重みが複数課題を担うと、新しいデータだけの勾配は前の機能を守るとは限りません。全部凍結すれば古い予測は残っても新しい仕事に適応できません。Elastic Weight Consolidationは、前の課題が終了した重みを中心に、敏感な座標ほど強いばねを置く考え方です。保持するのは基準重みと重要度で、毎回過去の全データを再生する方法とは異なります。
+
+<Formula tex={String.raw`L=L_B+\frac{\lambda}{2}\sum_j F_{Aj}(\theta_j-\theta^*_{Aj})^2`} />
+
+<Matrix corner="座標" rows={["前課題に敏感","弱く関係"]} columns={["重要度F","基準からのずれ","元へ引く勾配","その座標の罰則"]} cells={[["9","+0.2","+1.8","0.18"],["1","+0.2","+0.2","0.02"]]} emphasis={[[2],[2]]} caption="λ=1の教育例。正の勾配を重みから引くので更新方向は元へ向かう。同じ距離だけ動いても費用は異なる。" />
+
+## どの座標に強いばねをつけるか
+
+過去の最適点近くで負の対数事後分布を二次近似し、曲率の近似に対角Fisherを使います。旧予測の対数確率のパラメータ微分を二乗して平均するので、ある重みを少し動かしたときに出力分布が大きく変わるなら重要度が大きくなります。過去の損失を学習し終えて平均勾配がほぼゼロでも、例ごとの勾配の二乗までゼロとは限りません。
+
+原論文Fig. 2は画素順列を変えたMNISTを順に学ぶ実験、Fig. 3は19候補から選んだ10のAtariゲームを順に訓練して過去のゲームも評価する実験です。単一モデルの逐次学習で元の課題を保てる条件を報告しました。座標ごとのばねでは斜め方向の相関を保てず、学習に必要な方向と過去の敏感な方向が一致すれば両方の要求を満たす保証はありません。

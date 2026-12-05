@@ -1,0 +1,12 @@
+---
+const steps=[.2,.4,.6,.8,1];
+const x=(z:number)=>34+202*z;
+const y=(loss:number)=>119-86*loss;
+const curve=Array.from({length:41},(_,i)=>{const z=i/40;return x(z)+','+y((1-z)**2)}).join(' ');
+---
+<figure><svg viewBox="0 0 275 156" role="img" aria-label="入力を0から1へ混ぜた損失曲線。1では傾き0だが途中の点には負の傾きがある。">
+  <path d="M31 15V119H251" fill="none" stroke="var(--muted)"/><polyline points={curve} stroke="var(--accent)" stroke-width="2" fill="none"/>
+  {steps.map(z=><g><path d={`M${x(z)-8} ${y((1-z)**2)+8*(2*z-2)*86/202}L${x(z)+8} ${y((1-z)**2)-8*(2*z-2)*86/202}`} stroke="var(--amber)" stroke-width="2"/><circle cx={x(z)} cy={y((1-z)**2)} r="2.5" fill="var(--text)"/></g>)}
+  <text x="2" y="15">損失</text><text x="18" y="139">0 置換元</text><text x="187" y="139">1 clean</text><text x="117" y="48">5点の接線</text>
+</svg><figcaption>教育例 L(z)＝(1−z)²。線分は混合入力で測る局所的な傾きです。右端の1点だけを使う近似では、左へ戻すときの損失増加を見逃します。</figcaption></figure>
+<style>svg{display:block;width:100%;max-width:30rem;margin:auto}text{fill:var(--text);font-size:11px}</style>

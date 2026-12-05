@@ -1,0 +1,47 @@
+---
+uid: paper:scalenorm-radius
+kind: paper
+title: ScaleNormは、隠れ状態の向きを保って何を学習するのか
+description: 同じ方向を向く二つの状態を同じ半径へ移す計算から、正規化の位置と倍率の自由度を分けて考える。
+domains: [normalization, architectures, optimization]
+aliases: [ScaleNorm, FixNorm, Transformers without Tears]
+year: 2019
+originalTitle: 'Transformers without Tears: Improving the Normalization of Self-Attention'
+authors: Toan Q. Nguyen, Julian Salazar
+version: IWSLT 2019掲載版
+identifiers: ['acl:2019.iwslt-1.17']
+publication: {type: 会議論文, review: 査読状況未確認, evidence: 'https://aclanthology.org/2019.iwslt-1.17/'}
+status: published
+experiment: not-run
+prerequisites: ['paper:layernorm']
+related: [{id: 'paper:rmsnorm', reason: '倍率を成分ごとに持つ場合と、全成分で共有する場合を比較する'}]
+sources: [{title: 'Transformers without Tears', url: 'https://aclanthology.org/2019.iwslt-1.17.pdf', locator: '§2の正規化、§4.2・表7・図3の倍率の分析'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 長い矢印と短い矢印を、同じ円の上に置く
+
+以下の図表ではgを正とします。符号を制限せずに学習する実装でgが負になれば、向きは反転し、半径は |g| になります。
+
+一つのTokenの隠れ状態を矢印として描きます。状態 (3,4) と (6,8) は同じ方向を指しますが、後者を次のLinear層へそのまま渡せば、バイアスを除いた出力は前者の2倍になります。次の層へ渡す長さを学習で決めたいとき、ScaleNormは矢印の長さを1にそろえてから、全成分に共通の倍率gを掛けます。
+
+<Formula tex={String.raw`s(x)=g\frac{x}{\|x\|_2},\qquad \|(3,4)\|_2=\sqrt{3^2+4^2}=5`} />
+
+<EvaluationMarks axes={['元の長さ','単位方向','g＝2での出力']} rows={[
+  {label:'(3, 4)',cells:['5','(0.6, 0.8)',{text:'(1.2, 1.6)',focus:true}]},
+  {label:'(6, 8)',cells:['10','(0.6, 0.8)',{text:'(1.2, 1.6)',focus:true}]},
+  {label:'(−3, 4)',cells:['5','(−0.6, 0.8)','(−1.2, 1.6)']}
+]} caption="教育用の2次元例。三つの出力はいずれも原点から距離2にあります。左右の向きの違いは残ります。" />
+
+幅dのベクトルを入力すると、出力も幅dです。バッチや系列がある場合も、長さを測る範囲は各Tokenの特徴軸です。上の式は長さが正の場合を示します。ゼロ付近で割る実装には分母の下限などが必要です。
+
+## 一つの倍率と、特徴ごとの倍率
+
+RMSNormでは分母が二乗平均の平方根なので、L2ノルムの分母より√dだけ小さくなります。成分ごとの倍率をすべてg/√dに固定すれば、安定化項を省いた計算はScaleNormに一致します。別々の値を学ぶと、例えば片方の成分だけ2倍にできるため、矢印の向きまで変えられます。両方式とも、LayerNormで行う特徴平均の引き算を省いています。
+
+## 翻訳モデルのどこで試したのか
+
+論文には、異なる三つの選択があります。PreNormはAttentionやFFNへ**渡す前**に正規化し、残差の直通経路を残す配置です。ScaleNormはその位置で使う演算を選びます。FixNormは語彙の埋め込みの長さを制御し、特定の語のスコアが埋め込みの長さだけで有利になる要因を抑えます。これらを分けて比較することで、学習が安定した理由を一つの変更に帰してしまうのを防げます。
+
+著者の低資源機械翻訳実験では、表7の条件でScaleNormはRMSNormと同程度以上の成績でした。gを√dに固定しても近い成績となる設定がありましたが、学習率を上げた一部の言語対では固定版の成績が下がりました。図3の学習後の倍率も全層一様ではありません。逆に高資源の元のTransformer Base設定ではPostNormの方が良い結果でした。単一の倍率で十分か、正規化を層の前に置くかは、この論文でも別々に実験で調べた問いです。

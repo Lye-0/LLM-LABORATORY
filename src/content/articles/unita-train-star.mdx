@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-star"
+kind: "paper"
+title: "STaRは正解できなかった問題をどう教師データへ戻すか"
+description: "自力で正解した理由と、答えをヒントにして作った理由を別経路で集め、次世代の訓練へ渡す。"
+domains: ["reasoning","posttraining"]
+aliases: ["star","STaR: Bootstrapping Reasoning With Reasoning"]
+year: 2022
+originalTitle: "STaR: Bootstrapping Reasoning With Reasoning"
+authors: "Eric Zelikman, Yuhuai Wu, Jesse Mu, Noah D. Goodman"
+version: "arXiv v2を参照。NeurIPS 2022掲載。初回投稿年で分類"
+identifiers: ["arxiv:2203.14465"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2022/hash/639a9a172c044fbb64175b5fad42e9a5-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning"]
+related: [{"id":"paper:unita-train-stepdistill","reason":"他のモデルが書いた説明を教師にする方式と比べる"}]
+sources: [{"title":"STaR: Bootstrapping Reasoning With Reasoning","url":"https://arxiv.org/pdf/2203.14465v2","locator":"Algorithms 1–2、Figures 1–2、Tables 1–2"},{"title":"NeurIPS 2022 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2022/hash/639a9a172c044fbb64175b5fad42e9a5-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 最終答えだけ分かっている問題で、途中の説明も学べる？
+
+少数の理由付きのお手本をプロンプトに入れ、他の問題の「理由＋答え」をモデル自身に生成させます。自力で正解したものから学ぶと、苦手で一度も当たらない問題は訓練に入りません。STaRは、その問題に限って既知の正解をヒントにして理由をもう一度生成します。
+
+<Matrix corner="教育用の3問" columns={["初回の最終答え","正解ヒントで再生成","次の訓練へ"]} rows={["A","B","C"]} cells={[["正","不要","初回の理由＋答え"],["誤","正解に到達","再生成した理由＋答え"],["誤","なお誤り","採用せず"]]} emphasis={[[2],[2],[]]} caption="訓練用の入力には正解ヒントを取り除く。Bで理由を作るときに使った答えを、予測時にも先に見せるわけではない。" />
+
+## どのモデルを次世代として残す？
+
+採用したデータで次のモデルを教師あり学習し、それを使って新しい理由を生成します。原論文の反復では、採用データに対するfine-tuningは毎回元の事前学習モデルから始めます。同じ重みに以前の例を際限なく上書きすることを避けるためです。最終答えの一致で理由を選ぶので、途中が間違っていて偶然正しい選択をした場合も入り得ます。
+
+## ヒント経路は何に効いた？
+
+CommonsenseQA開発集合でGPT-Jの正解率は、答えだけをfine-tuningすると60.0%、ヒントによるrationalizationを省いたSTaRが68.8%、加えた設定が72.5%でした。使用できた訓練例の割合も69.7%から86.7%へ変わっています。途中の説明が正しいという人手評価と、最終選択肢が正しいというこの指標は異なります。

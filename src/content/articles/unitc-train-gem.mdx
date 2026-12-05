@@ -1,0 +1,40 @@
+---
+uid: "paper:unitc-train-gem"
+kind: "paper"
+title: "GEMは新しい課題の勾配をどこへ曲げるか"
+description: "保存例の勾配が定める半平面を二つ重ね、新しい勾配から最も近い点を読んで更新する。"
+domains: ["optimization","foundations"]
+aliases: ["gem","Gradient Episodic Memory for Continual Learning"]
+year: 2017
+originalTitle: "Gradient Episodic Memory for Continual Learning"
+authors: "David Lopez-Paz, Marc'Aurelio Ranzato"
+version: "arXiv v6を参照。NeurIPS 2017掲載。初回投稿年で分類"
+identifiers: ["arxiv:1706.08840"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://papers.nips.cc/paper/7225-gradient-episodic-memory-for-continual-learning.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"technology:unitb-train-control-variate-strength","reason":"勾配推定を変える場合と比較する"}]
+sources: [{"title":"Gradient Episodic Memory for Continual Learning","url":"https://arxiv.org/pdf/1706.08840v6","locator":"§2–4、式6以降、Algorithm 1、Table 2"},{"title":"NeurIPS 2017 掲載記録","url":"https://papers.nips.cc/paper/7225-gradient-episodic-memory-for-continual-learning.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import GradientHalfPlane from '../../components/articles/GradientHalfPlane.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 今の課題を学ぶ一歩は、昨日の課題で何を壊すか
+
+少数の過去の入力と正解をタスクごとに保存しておきます。新しい訓練例で得た勾配gをそのまま引く前に、古いタスクのメモリ上で損失が増えそうかを検査します。保存例で古い勾配rを一度計算できれば、重みを−ηgだけ動かしたときの一次の損失変化は −η rᵀg。内積が負なら増加方向です。
+
+<GradientHalfPlane />
+
+## 複数の旧タスクが出す条件を同時に満たす
+
+教育例で古い勾配を (1,0) と (0,1) とします。今の勾配 (−1,2) は最初の旧タスクだけに逆らいます。これを0ベクトルに消せば忘却は止められても新しい学習も止まります。GEMはすべての旧タスクの条件の交差へ、今の勾配をユークリッド距離で最も近く射影します。図なら (0,2) で、第1方向の衝突だけを抑え、第2方向は生かせます。
+
+<Formula tex={String.raw`\min_z \tfrac12\lVert z-g\rVert^2,\qquad r_k^\top z\geq0\ \text{（各旧課題）}`} />
+
+一般の勾配は軸に揃っていないので、衝突する座標だけを0にするアルゴリズムではありません。著者はパラメータ数よりタスク数のほうが小さいことを利用して双対の二次計画問題を解きます。過去の例をもう一度新しいミニバッチに混ぜて平均損失を最小化する方式とも異なります。
+
+Table 2の逐次CIFAR-100実験では、GEMの平均精度ACCはメモリ200例で0.487、5,120例で0.654でした。各段階の制約は少量の**保存例**の損失についての局所的な判定です。有限の大きさの学習率で実際に動いた後、あるいは過去タスクの別のテスト例での損失を必ず保つ保証ではありません。

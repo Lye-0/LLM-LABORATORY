@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-impala"
+kind: "paper"
+title: "IMPALAのV-traceは、古い方策の軌道を価値の教師へどう変えるか"
+description: "行動の重要度比を二種類に切り詰め、目の前のTD差と後続の差をどの大きさで足すかを追う。"
+domains: ["optimization","reasoning"]
+aliases: ["impala","IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures"]
+year: 2018
+originalTitle: "IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures"
+authors: "Lasse Espeholt, Hubert Soyer, Remi Munos, Karen Simonyan, Volodymir Mnih, Tom Ward, Yotam Doron, Vlad Firoiu, Tim Harley, Iain Dunning, Shane Legg, Koray Kavukcuoglu"
+version: "arXiv v3を参照。ICML 2018掲載。初回投稿年で分類"
+identifiers: ["arxiv:1802.01561"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v80/espeholt18a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-areal","reason":"LLMの長い生成で起こる方策遅延と比較"}]
+sources: [{"title":"IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures","url":"https://arxiv.org/pdf/1802.01561v3","locator":"§3–4、式1のV-trace、分散Actor/Learner構成"},{"title":"ICML 2018 掲載記録","url":"https://proceedings.mlr.press/v80/espeholt18a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 違う時刻の方策が取った行動から、今の方策の価値を教えられるか
+
+分散Actorが古い重みμで経験を集める間にもLearnerの方策πは変わります。IMPALAでは軌道をLearnerへ集約し、同じ状態で実際に選んだ行動の確率比π/μを手掛かりに、価値推定を補正します。比をそのまま長い系列で掛け続けると極端に大きくなりやすいため、上限を設けます。
+
+<Matrix corner="教育例の二時点" rows={["0","1"]} columns={["μ→π の選択確率","比を上限1に切る","補正前のTD残差"]} cells={[[".5→.25",".5","2"],[".2→.8","1","3"]]} emphasis={[[1],[1]]} caption="ここではρとcの上限を両方1、γ=0.9とする。二つを別々の役目に使う。" />
+
+時刻0の価値への即時補正は ρ₀×2=1。次の時点から来る補正は γ c₀ ρ₁×3=.9×.5×1×3=1.35。したがってV(s₀)に2.35を足したものがこの二項のV-trace目標です。ρは各時点のTD差を重み付けし、過去からそこまでのcの積は将来の補正をどこまでさかのぼらせるかを決めます。一般には上限が同じである必要はありません。
+
+著者は単機に固定せず多数のActorを動かし、DMLab-30等の複数環境を評価、スケール実験で最大毎秒25万フレームを報告しました。このフレームは環境の経験生成数で、正解率でも言語モデルの生成Token数でもありません。ρを有限に切ると、極端な方策差を完全に消す代わりに、学ぶ価値の固定点が切り詰めた比に依存する場合があります。

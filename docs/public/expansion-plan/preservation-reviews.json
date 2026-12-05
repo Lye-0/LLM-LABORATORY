@@ -1,0 +1,23 @@
+{
+  "src/layouts/SiteLayout.astro": {
+    "baseline": "afc8b423f1a5c3f68a830cf1f9e2b5ee23a870521670e53dc3a565eb2ae0e9d5",
+    "reviewed": "cd87cd8e8eaa3b64d6e054074666174d357d58de980840b3df59990149e0a2c5",
+    "reason": "承認済みの6入口、検索分類と関連資料を共有外枠に追加した。 Phase 3.2で関連資料の9件目以降も展開可能にし、関連タイトルを本文検索から除外した。 Phase 3.3で前提・次に読む教材・関連研究を識別し、各区分の4件目以降を展開して読める構成にした。",
+    "retained": "教材の本文と動きの演算・時刻・操作は各教材側に残した。",
+    "verification": "元のquery・アンカーと保護検査、関連する論文との往復、専門E2Eで照合。 320/768/1440/2510pxの3教材で表示幅を測定し、キーボード展開と操作準備直後の実操作を含む101件が1,002ページの統合版で成功。"
+  },
+  "src/content/lessons/loss.mdx": {
+    "baseline": "7269238302bebda7f4a18a557380557525ba33e306abde0e9602a63fafe53d36",
+    "reviewed": "eeb6561a79c4cbbc505f3210a1836545147af71bbecb25140db6631a8899a60e",
+    "reason": "Logitsから0.4076までの途中式とSGD更新後の損失を補った。",
+    "retained": "元の二つのコード、その出力、位置shift、ignore_index、勾配とstepの区別を保持。",
+    "verification": "同一入力のSoftmaxと自然対数、更新後0.16を再計算。旧見出しとリンクをビルドで照合。"
+  },
+  "src/content/lessons/data-evaluation.mdx": {
+    "baseline": "3eb1e02043b8c055880486e43095d5a7d2cb288519ea90b16acbdb406fe86a56",
+    "reviewed": "7e89b8685c2889b9f1afd3ee541894d61abb9b100bcb235b28b0e922a8fa9227",
+    "reason": "長さの違う回答でToken平均と回答平均が分かれる例を追加。",
+    "retained": "train・validation・testの分け方、exp(1.5)のコードと4.482の出力、過学習の注意を保持。",
+    "verification": "有効Token4個の平均1.25とexp(1.25)を再計算。見出しと旧URLを照合。"
+  }
+}

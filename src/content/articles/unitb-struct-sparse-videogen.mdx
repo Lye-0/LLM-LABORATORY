@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-sparse-videogen
+kind: paper
+title: Sparse VideoGenは動画のどの軸に沿ってAttentionを残すか
+description: 同じ座標を時刻方向にたどるHeadと、同じフレーム内を読むHeadを、Tokenの配置とともに比べる。
+domains: [attention, systems]
+aliases: ["sparse-videogen"]
+year: 2025
+originalTitle: "Sparse VideoGen: Accelerating Video Diffusion Transformers with Spatial-Temporal Sparsity"
+authors: "Haocheng Xi, Shuo Yang, Yilong Zhao, Chenfeng Xu, Muyang Li, Xiuyu Li, Yujun Lin, Han Cai, Jintao Zhang, Dacheng Li, Jianfei Chen, Ion Stoica, Kurt Keutzer, Song Han"
+version: "ICML 2025、参照版 arXiv v2"
+publication: {"evidence":"https://proceedings.mlr.press/v267/xi25c.html","type":"会議論文","review":"査読掲載を確認"}
+identifiers: ['arxiv:2502.01776']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-minference","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"Sparse VideoGen: Accelerating Video Diffusion Transformers with Spatial-Temporal Sparsity","url":"https://arxiv.org/pdf/2502.01776v2","locator":"§3–4、Fig. 4、Algorithm 1、CogVideoX-v1.5とHunyuanVideoの実測"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 動画の3次元Attentionを一本の長い列にすると？
+
+各フレームに多数の空間パッチがあり、時間も長ければ、すべての時刻・位置を組み合わせる密なAttentionは大きくなります。Sparse VideoGen（SVG）は動画拡散TransformerのHeadに、同じフレーム付近の空間をよく参照するものと、時間をまたいだ位置をよく参照するものがあることを観察します。全Headへ同じ局所窓を押しつけず、生成時にどちらの構造が合うかを調べます。
+
+| 教育例、時刻2の右位置がQuery | 時刻1・左 | 時刻1・右 | 時刻2・左 | 時刻2・右 | 時刻3・左 | 時刻3・右 |
+|---|---|---|---|---|---|---|
+| 同フレームを読む空間型 | · | · | ○ | ○ | · | · |
+| 同座標を読む時間型 | · | ○ | · | ○ | · | ○ |
+
+この例は極端な単一行です。実際の方式は帯やブロックを使います。動画拡散のAttentionなので時刻3への参照は自己回帰言語生成の未来漏れとは同じではありません。時間型の位置はフレーム優先の並びで離れるので、似た参照が連続する配置へ変換することも実速度に影響します。
+
+<Formula tex={String.raw`E_m=\lVert O_{\rm dense}(Q_p)-O_m(Q_p)\rVert^2,\qquad m\in\{\mathrm{spatial},\mathrm{temporal}\}`} />
+
+Qの一部をサンプルして二種類の疎Attentionが密出力にどの程度近いかを調べ、Headへ適した型を選びます。すべてのQueryで密出力を試してから選べば高速化の利点が失われるので、小さいプロファイルと専用カーネルが組み合わされています。原論文はCogVideoX-v1.5で最大2.28倍、HunyuanVideoで最大2.33倍のend-to-end高速化を報告しました。これは動画生成条件の測定で、会話LLMのdecode速度や各フレームの完全一致を示す値ではありません。

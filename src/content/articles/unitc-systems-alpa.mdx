@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-alpa"
+kind: "paper"
+title: "Alpaはどの層をまとめ、どの軸をGPUに渡すかをどう選ぶ？"
+description: "演算内の分割を決める探索と、層のまとまりを装置群に割り振る探索の二段階を同じグラフで読む。"
+domains: ["systems","optimization"]
+aliases: ["alpa","Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning"]
+year: 2022
+originalTitle: "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning"
+authors: "Lianmin Zheng, Zhuohan Li, Hao Zhang, Yonghao Zhuang, Zhifeng Chen, Yanping Huang, Yida Wang, Yuanzhong Xu, Danyang Zhuo, Eric P. Xing, Joseph E. Gonzalez, Ion Stoica"
+version: "OSDI 2022掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi22/presentation/zheng-lianmin"}
+identifiers: ["arxiv:2201.12023"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning","url":"https://arxiv.org/pdf/2201.12023","locator":"§3–6、二段階の探索、64 GPU評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-megatron-lm","reason":"設計者が行列の分割軸を決めた例と照合する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 層ごとの最速配置を並べるだけでは遅くなる
+
+最初の層を出力列で2分割して速く計算できても、次の層がその行列を別の軸で必要とすれば、計算の間にデータを並べ替えます。Alpaは同じ装置群の中で演算をどう分割するか探す段と、演算のまとまりをどの装置群へ割り付けるか探す段に問題を分けました。
+
+<EvaluationMarks axes={["演算1","境界の再配置","演算2","合計"]} rows={[{"label":"個別の最速を組み合わせる","cells":["3 ms","4 ms","3 ms","10 ms"]},{"label":"互換な配置で続ける","cells":["4 ms","0 ms","3 ms",{"text":"7 ms","focus":true}]}]} caption="教育例。演算の通信・再配置を省くと誤った計画を選ぶ。同じ入力・同じGPU群で考える。" />
+
+内部の探索では演算ごとの候補戦略・装置メッシュ・境界の再配置を費用として扱います。外側の探索はステージ境界と装置の割当を選びます。パイプラインを十分な回数使うと遅いステージの時間が繰り返されるので、単一回の通過の合計だけを最小化することと、訓練のスループットを良くすることは一致しません。メモリに入らない候補は速くても採用できません。
+
+著者は8台のp3.16xlarge、計64 GPUでGPT系などを比較し、GPTでは特化したMegatron-LMに匹敵する条件を報告しました。費用モデルが異なるネットワークやカーネルへそのまま当てはまるわけではなく、探索時間と生成した訓練計画の実行時間は別々に測ります。

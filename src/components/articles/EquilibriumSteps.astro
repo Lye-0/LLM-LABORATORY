@@ -1,0 +1,23 @@
+---
+const x = (z:number) => 35 + z*92;
+const y = (z:number) => 218 - z*80;
+let state=0;
+const points=[[x(0),y(0)]];
+for(let step=0;step<4;step++){
+  const next=.5*state+1;
+  points.push([x(state),y(next)],[x(next),y(next)]);
+  state=next;
+}
+---
+<figure>
+  <svg viewBox="0 0 315 252" role="img" aria-label="横軸は今の状態、縦軸は次の状態。更新直線0.5z+1と等値線の交点は(2,2)。初期値0から1、1.5、1.75と交点へ進む。">
+    <path d="M35 12V218H281" stroke="var(--muted)" fill="none"/>
+    <path d="M35 218L265 18" fill="none" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    <path d="M35 138L265 38" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <polyline points={points.map(p=>p.join(',')).join(' ')} fill="none" stroke="var(--amber)" stroke-width="2.5"/>
+    <circle cx={x(2)} cy={y(2)} r="4" fill="var(--text)"/>
+    <g fill="var(--text)" font-size="12"><text x="6" y="14">次の状態</text><text x="225" y="239">今の状態</text><text x="202" y="40">固定点 (2,2)</text><text x="40" y="128">更新関数</text><text x="71" y="204">現在値を引き継ぐ</text></g>
+  </svg>
+  <figcaption>縦移動で関数を一回計算し、横移動で結果を次の入力へ移します。破線は次の値と今の値が等しい場所です。実際のDEQでは、この階段を全て通る反復以外の解法も使えます。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:32rem;margin:auto}</style>

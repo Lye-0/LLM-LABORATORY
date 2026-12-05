@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-deep-lift-rules
+kind: paper
+title: 現在値の微分の代わりに、基準からの活性差を逆向きに配る
+description: DeepLIFTのRescale規則を直線区間と飽和をまたぐ例で読む。
+domains: [interpretability, representations, evaluation]
+aliases: ["deep-lift-rules"]
+year: 2017
+originalTitle: "Learning Important Features Through Propagating Activation Differences"
+authors: "Avanti Shrikumar, Peyton Greenside, Anshul Kundaje"
+version: "ICML 2017、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1704.02685v2"}
+identifiers: ['arxiv:1704.02685']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-integrated-gradients","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"Learning Important Features Through Propagating Activation Differences","url":"https://arxiv.org/pdf/1704.02685v2","locator":"Rescale・RevealCancel、reference differences と評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## ReLUの負側にいる入力が、なぜ出力差へ寄与する？
+
+基準入力1、実際の入力−1をReLUへ入れると出力は1から0へ変わります。実際の点だけで微分すると0ですが、この移動で出力が−1動いた事実は残ります。DeepLIFTは基準と現在の中間活性を使い、差を入力へ配る規則を構成します。
+
+<Formula tex={String.raw`m_{\Delta x\to\Delta y}=\frac{\Delta y}{\Delta x}=\frac{-1}{-2}=.5,\qquad C_{\Delta x\to\Delta y}=(-2)\cdot.5=-1`} />
+
+上は一入力非線形のRescale規則です。線形層なら基準と現在の差へ重みを掛けて成分ごとの寄与を得ます。多入力が非線形な閾値をまたぐ場合には、正負の影響を分けて扱うRevealCancelなど別の伝播規則を提案しています。ネットワークに応じた規則の選択が必要です。
+
+原論文はMNISTなどのモデルで勾配法と比較し、基準からの差を一度の逆向き伝播で扱える利点を検証しました。関連する2016年の前稿もありますが、ここで説明したのは2017年の掲載稿です。IGが実際の経路で多数点の勾配を求める方法と、すべての非線形構造で必ず同一になるわけではありません。

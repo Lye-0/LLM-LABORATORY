@@ -1,0 +1,30 @@
+---
+uid: "technology:unitc-train-merge-coordinate-alignment"
+kind: "technology"
+title: "重み行列を交換するとき、どの軸を一緒に動かすか"
+description: "2層のReLUネットから、関数を保つ行と列の置換、残差分岐に追加される制約を導く。"
+domains: ["optimization","representations"]
+aliases: ["permutation symmetry","hidden-unit alignment"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-rebasin","reason":"独立した重みの配置を合わせる研究"}]
+sources: [{"title":"Git Re-Basin","url":"https://arxiv.org/pdf/2209.04836","locator":"§2、隠れ層の置換群"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 重みを入れ替えても同じ関数になる場合
+
+入力が二つ、隠れユニットが二つ、出力が一つのMLPを考えます。最初の行列は入力から各ユニットへ送るので、行はユニットを、列は入力特徴を表します。次の行列では逆に、列が隠れユニットです。名前を交換するなら、この二つの対応を同時に変えます。
+
+<Formula tex={String.raw`\begin{aligned}W_1&=\begin{pmatrix}1&0\\0&2\end{pmatrix}\\W_2&=\begin{pmatrix}3&-1\end{pmatrix}\\x&=\binom12\end{aligned}`} />
+
+<Matrix corner="操作" columns={["ReLU後の2成分","読む列の重み","出力"]} rows={["元の順番","最初の行だけ交換","行と次の列を交換"]} cells={[["(1,4)","(3,−1)","−1"],["(4,1)","(3,−1)","11"],["(4,1)","(−1,3)","−1"]]} emphasis={[[2],[2],[2]]} caption="入れ替えた側だけに注目すると11を見逃す。並べ替え後に同じ意味を読む接続をたどる。" />
+
+## 幅が同じだけでは十分でない理由
+
+行ごとのバイアス、対応する正規化パラメータ、複数の分岐で足し合わせるチャネルも対応を保つ必要があります。仮に変換後の左分岐の値が (4,1)、右は元の順番で (10,20) なら、加算は (14,21)。右も (20,10) へ合わせれば (24,11) となり、元の和 (11,24) の並べ替えと一致します。独立した入出力を持つ局所MLPの交換を、残差流全体へ無条件に適用できません。
+
+この演算で機能を保つことと、二つの独立モデルが順列を除いて同じだと示すことも別の問題です。後者では本当に似たユニットを探し、実際の入力で出力や損失を評価します。

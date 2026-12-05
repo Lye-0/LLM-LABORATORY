@@ -1,0 +1,34 @@
+---
+interface Props { label: string; caption: string; }
+const { label, caption } = Astro.props;
+---
+<figure class="training-plot" aria-label={label}>
+  <div class="drawing" data-training-plot tabindex="0" role="region" aria-label={label + 'の図'}><slot /></div>
+  <small hidden>図は横にスクロールできます。</small>
+  <figcaption>{caption}</figcaption>
+</figure>
+<script>
+  const observer = new ResizeObserver(entries => {
+    for (const {target} of entries) {
+      const region = target as HTMLElement;
+      const hint = region.nextElementSibling as HTMLElement;
+      const overflows = region.scrollWidth > region.clientWidth + 1;
+      hint.hidden = !overflows;
+      if (overflows) region.tabIndex = 0;
+      else region.removeAttribute('tabindex');
+    }
+  });
+  document.querySelectorAll('[data-training-plot]').forEach(el => observer.observe(el));
+</script>
+<style>
+  .drawing { overflow-x: auto; }
+  small { color: var(--muted); }
+  .drawing :global(svg) { display: block; width: 100%; min-width: 26rem; max-width: 43rem; margin-inline: auto; }
+  .drawing :global(text) { fill: var(--text); font-family: var(--sans); font-size: 14px; }
+  .drawing :global(.grid) { fill: none; stroke: var(--line); stroke-width: 1; }
+  .drawing :global(.axis) { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .drawing :global(.active) { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .drawing :global(.other) { fill: none; stroke: var(--teal); stroke-width: 3; stroke-dasharray: 7 4; }
+  .drawing :global(.note) { fill: var(--muted); font-size: 13px; }
+  .drawing :global(.box) { fill: var(--raised); stroke: var(--faint); }
+</style>

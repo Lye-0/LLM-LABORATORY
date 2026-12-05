@@ -3,6 +3,13 @@ export const topics = [
     slug: 'runtime',
     title: '実行基盤の役割',
     summary: 'Transformers・PyTorch・Accelerate・CUDAを重ねて読む。',
+    caseStudy: {
+      question: '入力と重みが別の場所にあるとき',
+      answer:
+        '入力IDをCPUに作り、Embeddingの重みをGPUに置いた例では、lookup前に両方のdeviceを確認します。単一GPUなら入力を重みの配置先へ移す段階、複数GPUなら入力層の配置を確認する段階が切り分け点です。',
+      url: '/reference/compare/tensor-module-to/',
+      label: 'TensorとModuleを移す操作の違い',
+    },
     sections: [
       [
         'モデル実装と計算基盤',
@@ -24,6 +31,13 @@ export const topics = [
     slug: 'reproducibility',
     title: '再現性とGit',
     summary: 'コードだけでなく、依存・データ・モデルの版を記録する。',
+    caseStudy: {
+      question: '同じseedで結果が違ったら',
+      answer:
+        '同じ入力で出した末尾Logitsを二つ保存し、モデルとTokenizerのrevision、dtype、生成設定の順で照合します。生成文章だけが異なるなら、まずサンプリング前のLogitsが一致したかを調べると原因の範囲が狭まります。',
+      url: '/reference/glossary/revision/',
+      label: 'revisionで固定する対象',
+    },
     sections: [
       [
         '固定する対象',
@@ -45,6 +59,13 @@ export const topics = [
     slug: 'formats',
     title: 'モデルの保存形式',
     summary: 'safetensors、GGUF、adapter、configを区別する。',
+    caseStudy: {
+      question: '保存した重みを別の形の層に戻せる？',
+      answer:
+        '入力幅2、出力幅3のLinearのweightは[3,2]。保存ファイルが読めても、出力幅4の層は[4,2]を要求します。読み戻す前にモデル設定・キー名・shapeを照合します。',
+      url: '/reference/api/load-state-dict/',
+      label: '同じ構造へ重みを読み戻す例',
+    },
     sections: [
       [
         '重みと構造',
@@ -66,6 +87,13 @@ export const topics = [
     slug: 'engines',
     title: '推論エンジンとツール',
     summary: 'Ollama、llama.cpp、vLLMが担当する範囲を見る。',
+    caseStudy: {
+      question: '速度を比べる単位を決める',
+      answer:
+        '1件で20 Tokenを2秒なら10 Token/s。4件で合計80 Tokenを4秒なら全体は20 Token/sですが、各要求の待ち時間が短くなったとは言えません。最初のTokenまでの時間と、全要求の処理量を分けて記録します。',
+      url: '/papers/paged/',
+      label: '複数要求のKV Cacheを管理する仕組み',
+    },
     sections: [
       [
         '使うための包装',
@@ -87,6 +115,13 @@ export const topics = [
     slug: 'rag',
     title: 'RAGと検索用Embedding',
     summary: '検索することと、モデルの重みを更新することを分ける。',
+    caseStudy: {
+      question: '出典に答えがあるのに生成が外れたら',
+      answer:
+        '検索上位3件を保存し、その中に根拠の一文があるかを先に調べます。根拠が取得できた質問だけで生成の正しさを測れば、検索で落とした例と、読んでも答えられない例を分けられます。',
+      url: '/papers/rag/',
+      label: '二つの文書の生成確率を混ぜる計算',
+    },
     sections: [
       [
         '検索で文脈を補う',
@@ -108,6 +143,13 @@ export const topics = [
     slug: 'tools-multimodal',
     title: 'Tool Useとマルチモーダル',
     summary: '境界トークンの存在と、モデルや外側の処理を区別する。',
+    caseStudy: {
+      question: '天気を答えるまでに何が動く？',
+      answer:
+        'モデルが返す関数名と都市名は実行の依頼です。アプリが引数を確認し、天気サービスから得た値を会話に戻して初めて、実測に基づく回答を生成できます。引数の誤りと、取得済みの値を回答で読み違えた場合は別々に評価します。',
+      url: '/learn/chat-template/',
+      label: '会話中の役割と境界',
+    },
     sections: [
       [
         'Tool Call',
@@ -129,6 +171,13 @@ export const topics = [
     slug: 'licenses',
     title: 'データとモデルの利用条件',
     summary: 'モデルカード、ライセンス、データの由来を一緒に読む。',
+    caseStudy: {
+      question: '公開するファイルを単位に確認する',
+      answer:
+        'Tokenizer、基盤の重み、自作Adapterの3点を配布する計画なら、各ファイルの入手先・版・適用条件を別の行に記録します。Adapterだけ配布する計画へ変えたときも、必要な基盤の名称と利用条件の参照先を残せます。',
+      url: '/reference/glossary/adapter/',
+      label: 'Adapterと基盤重みの関係',
+    },
     sections: [
       [
         '配布物ごとに確認する',
@@ -150,6 +199,13 @@ export const topics = [
     slug: 'profiling',
     title: '性能測定とProfiler',
     summary: '時間だけでなく、どの計算が資源を使うかを見る。',
+    caseStudy: {
+      question: 'どちらの処理が短くなった？',
+      answer:
+        '説明用に、初回の入力処理が0.4秒、続く20 Tokenの生成が1.0秒なら、後半だけで20 Token/s。全体1.4秒から求める値とは分母が違います。比較表には区間・入力長・生成長を一緒に書きます。',
+      url: '/recipes/benchmark/',
+      label: '同じ条件で生成時間を測るコード',
+    },
     sections: [
       [
         '測定を分離する',
@@ -171,6 +227,13 @@ export const topics = [
     slug: 'research',
     title: 'この先の研究テーマ',
     summary: '蒸留・Pruning・MoE・分散・高速化へ進むための入口。',
+    caseStudy: {
+      question: '比較条件を一つの問いにする',
+      answer:
+        '「低ビット化は速いか」を、同じGPU・同じ入力・同じ生成長での時間と、未使用の質問での品質に分けます。サイズが減った事実と、実際に速くなったかは別の測定で確かめます。',
+      url: '/papers/gptq/',
+      label: '較正入力での誤差と未知入力での誤差',
+    },
     sections: [
       [
         '重みと構造を減らす',

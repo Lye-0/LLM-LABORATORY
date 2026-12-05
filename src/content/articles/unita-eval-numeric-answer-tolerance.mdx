@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-numeric-answer-tolerance"
+kind: "technology"
+title: "図表の回答値を許容誤差つきで判定する"
+description: "相対誤差を正解値に対して測り、ゼロ・単位・四捨五入の例外を見つける。"
+domains: ["evaluation"]
+aliases: ["relaxed chart accuracy","relative answer tolerance","数値回答の許容誤差"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-chartqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"ChartQA: A Benchmark for Question Answering about Charts with Visual and Logical Reasoning","url":"https://aclanthology.org/2022.findings-acl.177.pdf","locator":"評価節、数値正解に対する5%の許容幅"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 99.9は正解でも、0.1はいつも許容できるか
+
+目盛りを読んで推定した値に丸め誤差がある場合、絶対に一字一句同じことを求めると図の理解以外の差が得点に入ります。正解が非ゼロの教育例では、絶対誤差を正解の絶対値で割り、5%以下かを調べます。
+
+<EvaluationMarks axes={["正解","予測","相対誤差","判定"]} rows={[{"label":"A","cells":["100","104","4/100=4%",{"text":"許容","focus":true}]},{"label":"B","cells":["5","5.4","0.4/5=8%","範囲外"]},{"label":"C","cells":["−20","−21","1/20=5%",{"text":"境界を含めて許容","focus":true}]}]} caption="予測104の誤差4は大きく見えるが、基準となる数量に対しては4%。許容幅は正解ごとに変わる。" />
+
+正解0ではこの分数を計算できません。評価実装が完全一致を先に認めるのか、別の絶対幅を使うのかを明記します。正解を0.05にしたときは0.05の5%が0.0025で、5ポイントという意味ではありません。「20%」を先に0.20へ変えるなら正解と予測で同じ規約を使います。
+
+許容幅の導入は図の目盛りからの丸めを許す設計です。単位・系列・期間が違っていて偶然数値が近い場合には、それだけで推論が正しかったとは判断できません。単位や根拠のセルを別欄に残すと数値の近さと理解の対応を確かめられます。

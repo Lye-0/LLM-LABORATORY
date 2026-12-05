@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-struct-nop-broadcast-sinks
+kind: paper
+title: 同じAttention Sinkが、更新の抑制にも情報の配信にもなる
+description: 注意行列とValueの大きさ、Head出力の行方向を組み合わせて、同じ見た目の異なる機能を識別する。
+domains: [attention, interpretability, normalization]
+aliases: ["nop-broadcast-sinks"]
+year: 2026
+originalTitle: "A Unifying View of Attention Sinks: From Mechanisms to Architectural Interventions"
+authors: "Lukas Fesser*, Mozes Jacobs*, Thomas Fel*, Andy Keller, Sham Kakade"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2606.08105v2"}
+identifiers: ['arxiv:2606.08105']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-when-sinks-emerge","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"A Unifying View of Attention Sinks: From Mechanisms to Architectural Interventions","url":"https://arxiv.org/pdf/2606.08105v2","locator":"v2 人工課題、事前学習済みVision Transformerの診断と介入"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import SinkOutputs from '../../components/articles/SinkOutputs.astro';
+
+## 同じ色のAttention行列から二つの出力が生まれる
+
+多くの位置が同じアンカーを強く見ると、注意行列に縦線が現れる。もしアンカーがほぼ何も送らなければ、その行へ集中したHeadは更新を抑える。反対にアンカーが画像全体を要約したベクトルを持てば、各位置が同じ情報を受け取れる。見たいのは、注意の強さとValueの積である。
+
+<SinkOutputs />
+
+## なぜ出力のランクを見るのか
+
+2つのQueryが同じベクトル (3,4) を .8 と .6 で受け取れば、アンカー由来の出力は (2.4,3.2) と (1.8,2.4)。二行が同じ方向なので、この成分の行列はランク1である。他の位置からの情報も足すと、全出力のランクは上がり得る。アンカーのValueだけをゼロにして共通方向が消えるかを見ると、単に別の仕組みで出力が似た場合を切り分けやすい。
+
+## 著者はどこで両者を見分けたか
+
+人工課題で更新の抑制と共通情報の配信を分け、事前学習済みVision TransformerでValueノルム、出力の低ランク性、介入後の変化を調べた。初期層のCLSから深い層の一部パッチへ集中が移る例や、役割が特定のHeadに集中する例を報告している。画像の層・位置に関する観察は、ある文章モデルで先頭Tokenが何をするかを直接決めるものではない。

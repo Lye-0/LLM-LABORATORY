@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-eval-groundednli"
+kind: "paper"
+title: "画像を加えると前提文から言えることはどう変わるか"
+description: "テキスト推論に場面画像を追加し、ラベル変化を学習モデルの改善と混同しないように確かめる。"
+domains: ["evaluation","multimodal"]
+aliases: ["groundednli","Grounded Textual Entailment"]
+year: 2018
+originalTitle: "Grounded Textual Entailment"
+authors: "Hoa Trong Vu, Claudio Greco, Aliia Erofeeva, Somayeh Jafaritazehjani, Guido Linders, Marc Tanti, Alberto Testoni, Raffaella Bernardi, Albert Gatt"
+version: "Proceedings of the 27th International Conference on Computational Linguistics 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/C18-1199/"}
+identifiers: ["acl:C18-1199", "arxiv:1806.05645"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Grounded Textual Entailment","url":"https://aclanthology.org/C18-1199.pdf","locator":"§2–5、V-SNLI、画像を入れ替える実験、Appendix A"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xnli","reason":"前提と仮説に対する三つの判定を読む"}]
+---
+
+
+import GroundedScene from '../../components/articles/GroundedScene.astro';
+
+## 同じ前提と仮説を保って画像だけを加える
+
+前提が「台の上に二つの物がある」、仮説が「丸い物は右にある」だとします。文章だけでは形も左右も定まらないため中立です。画像がこの同じ場面を示すという前提で、二つの位置を照らし合わせましょう。
+
+<GroundedScene />
+
+図からは右に青い円、左に赤い三角があるので仮説が支持されます。画像を左右反転すれば今度は反証されます。文章を固定して画像だけを替えるこの対照は、視覚情報を使っているかの検査になります。ただしデータの既存ラベルが**画像なし**で付いたものなら、追加の証拠で正しいラベル自体が変わる場合があります。元ラベルに一致しないことを一律にモデルの誤りとすると採点を誤ります。
+
+## 著者が比較した入力と診断
+
+SNLIの前提は画像の説明に由来するため、著者は元の画像を対応させたV-SNLIで、テキストのみのモデルと視覚情報を加えたモデルを比較しました。Table 2では人が判定した一部の元ラベルの問題も検討します。視覚を加えたモデルが総合ではわずかに上回っても、画像を別のものに置き換えても差が残る条件がありました。画像を渡したことと、画像の証拠を正しく判断に使ったことを切り分けるための検査です。

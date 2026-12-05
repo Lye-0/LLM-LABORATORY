@@ -1,0 +1,47 @@
+---
+uid: "paper:train-lookahead"
+kind: "paper"
+title: "Lookaheadは二組の重みをどのタイミングで同期するのか"
+description: "内側のOptimizerが数歩進んだ後、ゆっくり動く重みへ補間する。"
+domains: ["optimization","foundations"]
+aliases: ["lookahead"]
+year: 2019
+originalTitle: "Lookahead Optimizer: k steps forward, 1 step back"
+authors: "Michael R. Zhang, James Lucas, Geoffrey Hinton, Jimmy Ba"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1907.08610"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:scale-training"]
+related: [{"id":"paper:train-swa","reason":"学習途中の補間と最後の重み平均を比べる"}]
+sources: [{"title":"Lookahead Optimizer: k steps forward, 1 step back","url":"https://arxiv.org/pdf/1907.08610v2","locator":"Algorithm 1、Fig. 5・Table 1"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import LookaheadTrajectory from "../../components/articles/LookaheadTrajectory.astro";
+
+## 更新ルールそのものを作り替えず、短い軌跡を利用する
+
+ミニバッチごとの勾配は揺れるので、1歩の到達点をそのまま受け入れ続けると軌跡が振動することがあります。LookaheadはSGDやAdamを内側で動かし、その外側にfastとslowの二組の重みを置きます。毎回の予測に二つのモデルを合議させる手法ではありません。
+
+<Formula tex={String.raw`\phi'=\phi+\alpha(\theta_k-\phi),\qquad \theta_0^{\rm next}=\phi'`} />
+
+φはサイクル開始時のslow重み、θₖはその地点から内側でk回更新したfast重みです。補間後の値が次のサイクルの共通の出発点になります。
+
+## 2歩分の軌跡のどこを拾う？
+
+<LookaheadTrajectory />
+
+二つの線が離れている間、ミニバッチのForwardが読むのはfast側です。2回目を終えた直後にslowはまだ1.0、fastは0.8。この二点を結ぶ線分の途中に新しいslowを置き、fastにもコピーして、次のミニバッチを0.9から始めます。
+
+| 教育例 | slow | fast |
+|---|---:|---:|
+| 開始 | 1.0 | 1.0 |
+| 内側で2回更新 | 1.0 | 0.4 → 0.8 |
+| α=0.5で同期 | 0.9 | 0.9 |
+
+0.9は1.0と0.8の中点です。途中の0.4も含めた3点平均ではありません。α=1なら区間末をそのまま取るため、重みの補間による平滑化は消えます。追加保存はslowのコピーが中心で、k本の過去モデルすべてを持つ必要はありません。
+
+## 安定化をどの指標で読む？
+
+Table 1のResNet-18ではCIFAR-100のvalidation accuracyがSGDで78.24、SGDを包むLookaheadで78.34でした。著者は精度だけでなく学習曲線や分散を調査し、翻訳や言語モデルにも適用しました。小さな精度差を大きな一般則にせず、同じ更新回数・学習率探索予算で揺れと到達性能を比較します。

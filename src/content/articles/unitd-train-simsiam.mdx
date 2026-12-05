@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-simsiam"
+kind: "paper"
+title: "SimSiamは、同じEncoderを使いながら目標側への勾配だけをどう止めるか"
+description: "同じパラメータを共有する二つの呼び出しで、値を保つ操作と逆伝播の経路を区別する。"
+domains: ["representations","optimization"]
+aliases: ["simsiam","Exploring Simple Siamese Representation Learning"]
+year: 2020
+originalTitle: "Exploring Simple Siamese Representation Learning"
+authors: "Xinlei Chen, Kaiming He"
+version: "arXiv v1を参照。CVPR 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2011.10566"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content/CVPR2021/html/Chen_Exploring_Simple_Siamese_Representation_Learning_CVPR_2021_paper.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-byol","reason":"別の移動平均モデルを維持する方式"},{"id":"technology:unitb-train-straight-through","reason":"Forward値と局所微分の違い"}]
+sources: [{"title":"Exploring Simple Siamese Representation Learning","url":"https://arxiv.org/pdf/2011.10566v1","locator":"§3–4、Algorithm 1、stop-gradient ablation"},{"title":"CVPR 2021 掲載記録","url":"https://openaccess.thecvf.com/content/CVPR2021/html/Chen_Exploring_Simple_Siamese_Representation_Learning_CVPR_2021_paper.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 目標ネットがないのに、何を固定するのか
+
+同じEncoderで二つの画像ビューからz₁、z₂を作り、片側のz₁だけを追加の予測器に通します。予測p₁をz₂の方向へ寄せるとき、stop-gradientでz₂の値を保存し、その経路への微分を止めます。重みは同一で、一方向で止めたことと、Encoderの重みを学習対象から外すことは違います。
+
+<Matrix corner="同じ訓練ステップ" rows={["第1項","第2項"]} columns={["予測側","目標側","Encoderへ勾配が戻るビュー"]} cells={[["p₁","stopgrad(z₂)","ビュー1"],["p₂","stopgrad(z₁)","ビュー2"]]} emphasis={[[2],[2]]} caption="予測器を通す側を入れ替えて二項を平均。二つを合わせると、同じEncoderが両ビューで更新される。" />
+
+向きの類似度は正規化したpとzの内積を用います。仮に同じ重みwから予測が2w、目標がwと出る**微分の教育例**を作り、距離を簡単に二乗誤差 (2w−w)²/2 とします。w=1で値は0.5。目標を固定すると微分は (2−1)×2=2、両方へ返すと (2−1)×(2−1)=1です。これは原論文のコサイン損失そのものの数値例ではなく、同じForward値でも学習経路が変わることを示します。
+
+著者はImageNetの自己教師あり学習で、負例、大きいバッチ、EMAの別Encoderを必須とせず表現を学び、stop-gradientを外す比較で損失は小さくなっても特徴が崩壊する条件を示しました。下流の線形精度や特徴のばらつきを測る理由は、ビュー間の一致度だけを最大化した定数表現と識別するためです。

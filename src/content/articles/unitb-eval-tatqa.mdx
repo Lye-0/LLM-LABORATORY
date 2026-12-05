@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-tatqa"
+kind: "paper"
+title: "TAT-QAで表の数値を本文の注意書きと合わせて読む"
+description: "範囲を抜き出す・複数項目を選ぶ・数える・計算するという回答形式と、単位の選択を追う。"
+domains: ["evaluation","data"]
+aliases: ["tatqa","TAT-QA: A Question Answering Benchmark on a Hybrid of Tabular and Textual Content in Finance"]
+year: 2021
+originalTitle: "TAT-QA: A Question Answering Benchmark on a Hybrid of Tabular and Textual Content in Finance"
+authors: "Fengbin Zhu, Wenqiang Lei, Youcheng Huang, Chao Wang, Shuo Zhang, Jiancheng Lv, Fuli Feng, Tat-Seng Chua"
+version: "Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers) 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.acl-long.254/"}
+identifiers: ["doi:10.18653/v1/2021.acl-long.254","acl:2021.acl-long.254"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TAT-QA: A Question Answering Benchmark on a Hybrid of Tabular and Textual Content in Finance","url":"https://aclanthology.org/2021.acl-long.254.pdf","locator":"§3–5、Table 1、TAGOPのタグ・演算・scaleと結果"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-finqa","reason":"演算列を教師にする方式と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 関連するセルだけでなく、その値の説明を探す
+
+架空の表で会員数が昨年40・今年50と書かれ、本文の注記に「単位は千人」とあります。「何人増えた？」なら二つのセルと注記が必要です。表の値を読むだけでは差の10までは分かっても、人で表示した10,000には届かないかもしれません。
+
+<EvaluationMarks axes={["必要な情報","処理","出力"]} rows={[{"label":"「今年の行の名称は？」","cells":["行見出し","区間を読む","今年"]},{"label":"「何千人増えた？」","cells":["50・40","差を取る","10（単位は千人）"]},{"label":"「何人増えた？」","cells":["50・40・単位注記","差と単位",{"text":"10,000人","focus":true}]}]} caption="問いの単位が違うだけで表示値が変わる。和・差・個数など、問われた演算は入力の値だけでは定まらない。" />
+
+TAT-QAは財務報告書の表と付随する文章から、抽出・複数スパン・計数・算術を必要とする問いを作ります。TAGOPは有用なTokenを選ぶタグと演算を結び、問題に適した操作とスケールを判定します。同じ二つの値を足す、引く、割ることができるので、正しいセルを選んだ割合だけでは最終得点を決められません。
+
+著者の評価でTAGOPのF1は58.0%、比較した先行システムより11.1ポイント高く、専門家の90.8%には届きませんでした。F1は形式別の回答を集計する値で、数値計算の成功率だけを表したパーセンテージではありません。別の資料構成や桁の表記を扱う場合は、抽出した値と単位も記録します。

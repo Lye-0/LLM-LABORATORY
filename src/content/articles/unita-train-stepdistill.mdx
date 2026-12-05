@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-stepdistill"
+kind: "paper"
+title: "答えと理由を別タスクにすると、小さなStudentは何を学ぶか"
+description: "入力の接頭辞で教師信号を切り替え、学習時に説明を利用しながら予測時には答えだけを出す。"
+domains: ["compression","reasoning"]
+aliases: ["stepdistill","Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data and Smaller Model Sizes"]
+year: 2023
+originalTitle: "Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data and Smaller Model Sizes"
+authors: "Cheng-Yu Hsieh, Chun-Liang Li, Chih-Kuan Yeh, Hootan Nakhost, Yasuhisa Fujii, Alexander Ratner, Ranjay Krishna, Chen-Yu Lee, Tomas Pfister"
+version: "arXiv v2を参照。Findings of ACL 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2305.02301"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.findings-acl.507/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning"]
+related: [{"id":"paper:unita-train-star","reason":"自己生成した理由を学ぶ場合との違いを確認する"}]
+sources: [{"title":"Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data and Smaller Model Sizes","url":"https://arxiv.org/pdf/2305.02301v2","locator":"§3のmulti-task training、Figure 2、Tables 1–2"},{"title":"Findings of ACL 2023 掲載記録","url":"https://aclanthology.org/2023.findings-acl.507/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 説明を教師信号にすると、毎回説明を書き終えないと答えられない？
+
+強いLLMに少数のお手本を与え、訓練例ごとに説明を生成させます。Studentには同じ入力を二つの問題として渡します。タスク接頭辞で「ラベルを答える」と「理由を説明する」を切り替えるため、ラベルを使いたい推論時に前もって説明を書かせる必要はありません。
+
+<Matrix corner="架空の入力 · 箱に3個を2組" columns={["先頭の指示","教師出力","共有するもの"]} rows={["ラベル学習","理由学習","ラベル予測"]} cells={[["答え","6","Studentの重み"],["理由","3+3で6個になる","同じStudentの重み"],["答え","正解列を与えず予測","学習後の重み"]]} emphasis={[[1],[1],[2]]} caption="ラベルToken列のLossと、理由Token列のLossは別の条件付き生成。強い教師モデルを毎回推論に同席させる構成ではない。" />
+
+横に二つの出力を連結する方法なら、理由の長さや順番が答えの予測条件まで変えます。論文は二つのLossを係数で合わせ、同じ重みに両方の勾配を返します。ラベル付きデータならラベルは用意された答えを利用でき、ラベルなしでは教師が出すラベルを使う蒸留設定も区別しています。
+
+## どの教師・Studentで検証した？
+
+Table 1は220MのT5 Studentで、ANLIの標準fine-tuningが43.58、20B GPT-NeoXの理由を使う設定が48.15、540B教師の理由では49.58。別のタスクでも同程度の改善になるとは限りません。教師の理由が誤っていても訓練信号に入る可能性があり、ラベル正解だけでは理由の忠実性は評価できません。

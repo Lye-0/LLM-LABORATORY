@@ -1,0 +1,46 @@
+---
+uid: paper:unita-struct-evit
+kind: paper
+title: EViTはCLSが見ていないパッチを何個のTokenにまとめるか
+description: 重要な行を保持し、残りを一行に融合する操作を、CLSの重みとValueの例から追う。
+domains: [attention, architectures]
+aliases: ["Not All Patches are What You Need"]
+year: 2022
+originalTitle: "Not All Patches are What You Need: Expediting Vision Transformers via Token Reorganizations"
+authors: "Youwei Liang, Chongjian Ge, Zhan Tong, Yibing Song, Jue Wang, Pengtao Xie"
+version: "ICLR 2022、arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2202.07800v2"}
+identifiers: ['arxiv:2202.07800']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-dynamicvit","reason":"同じ入力を短い系列へ変えるときの集約操作を比較する"}]
+sources: [{"title":"原論文","url":"https://arxiv.org/pdf/2202.07800v2","locator":"§3.1–3.3、Fig. 2、Table 1、oracle guidance実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## パッチごとの重要度を、元のViTから取り出す
+
+画像分類用ViTのCLSはパッチと同じ系列に入り、最終的にクラス予測に使われます。CLSが各パッチを読むAttention行に着目すれば、新しい重要度予測器を加えずに中間層でパッチを順位付けできます。EViTはHeadにまたがってCLSの重みを集約し、高い行を個別に保持します。低い行にも手がかりは残り得るので、一つのTokenにまとめて後の層に渡す選択肢を持ちます。
+
+## 4個から「2個＋要約1個」へ
+
+教育例はCLS以外の四つの重みを抜き出したものです。CLS自身への重みが残りの0.1であるとします。上位2個を個別に保ち、下位の組を融合します。
+
+| パッチ | CLSの重み | 特徴の一成分 | 出口 |
+|---|---:|---:|---|
+| A | .45 | 8 | 個別に保持 |
+| B | .30 | 3 | 個別に保持 |
+| C | .10 | 2 | 融合Tokenへ |
+| D | .05 | 4 | 融合Tokenへ |
+
+原論文の重み付き和では融合成分は.10×2＋.05×4＝.40。残った行はCLS、A、B、融合Tokenです。CとDに対する重みを合計1に正規化し直す平均なら値は.40/.15と変わります。元の重みを使うことで、低い注目度も融合後の大きさに反映されます。以後の層はAとBには別々にAttentionできますが、Cだけを直接読み直すことはできません。
+
+<Formula tex={String.raw`x_{\rm fused}=\sum_{i\in\mathcal D}a_{{\rm CLS},i}x_i`} />
+
+## 挿入場所と結果を区別する
+
+再編成は対象ブロック内のAttentionの後、FFNの前にあります。対象層自身のAttentionを短くする効果はなく、その層のFFNと次の層以降を軽くします。原論文Table 1は学習済みDeiT-Sの4、7、10層目で**単純に除去**した比較で、保持率1.0の79.8%から0.7の78.5%へ低下しました。重要度を表す重みが小さくても、捨てた情報が無害とは限りません。著者は別条件でoracle ViTから選択を導く訓練も調べ、ImageNetで80.7%・元のDeiT-Sより36%少ないMACを報告しています。単純除去に融合を加えただけの効果と解釈するには、訓練条件をそろえた比較が必要です。
+
+分類のためにCLSを使うこの読み方には適用範囲があります。各画素への予測や因果言語モデルの各出力位置にとって何が重要かは、同じCLS行からは決められません。

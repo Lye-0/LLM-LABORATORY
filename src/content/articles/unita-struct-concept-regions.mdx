@@ -1,0 +1,38 @@
+---
+uid: paper:unita-struct-concept-regions
+kind: paper
+title: Concept Activation Regionsは一本の方向に収まらない概念をどう表すか
+description: 二つの離れた正例の間に負例がある配置を使い、線形の概念方向と非線形の領域を比較する。
+domains: [interpretability, representations]
+aliases: ["concept-regions"]
+year: 2022
+originalTitle: "Concept Activation Regions: A Generalized Framework For Concept-Based Explanations"
+authors: "Jonathan Crabbé, Mihaela van der Schaar"
+version: "NeurIPS 2022、参照版 arXiv v1"
+publication: {"review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2022/hash/11a7f429d75f9f8c6e9c630aeb6524b5-Abstract-Conference.html","type":"会議論文"}
+identifiers: ['arxiv:2209.11222']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tcav","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Concept Activation Regions: A Generalized Framework For Concept-Based Explanations","url":"https://arxiv.org/pdf/2209.11222v1","locator":"§2–4、CAR/CAV比較、カーネルと局所・大域の概念説明"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ概念に見えるものが、表現空間では二か所に分かれる
+
+黒い縞と白い縞が別々の特徴の組合せで表され、無地が両者の中間にあるとします。CAVは一つの方向へ進むほど概念が強いという仮定を置きますが、一本の直線の片側に二群をまとめられないことがあります。CARは概念例と負例を使って、カーネルを用いた分類器で概念が現れる**領域**を学ぶ提案です。
+
+| 教育例の1次元位置 | −2 | 0 | 2 |
+|---|---:|---:|---:|
+| 正負ラベル | 正 | 負 | 正 |
+| カーネルによる近さを合計 | 両端の一方に近い | 両端とも遠い | 両端の一方に近い |
+
+単一閾値x＞bやx＜bでは、この3点の正負を完全に再現できません。例えば幅パラメータ1のガウスカーネルを使って二つの正例への近さを足せば、中央で2 exp(−4)≈.037、右端で1＋exp(−16)≈1になります。これは非線形な領域が作れる教育例で、実際のCARは正負の例から支持ベクトルや係数も学習します。
+
+<Formula tex={String.raw`k(h,z)=e^{-\gamma\lVert h-z\rVert^2},\quad f_C(h)=\sum_i\alpha_i y_i k(h,h_i)+b`} />
+
+領域のどちら側かをデータ全体で集計すれば大域的な概念の出現を調べられ、入力の近くでスコアがどちらへ変わるかを調べれば局所的な説明も作れます。半径方向のカーネルは表現間の距離を使うので、全表現を同じだけ回転・平行移動して距離が保たれれば判定も保たれます。
+
+著者は学習済み分類器の表現でCAVとCARを比較し、単一方向の仮定を外した場合の概念の検出と特徴説明を調べました。カーネルの幅を狭くしすぎると個別の訓練例だけを囲うこともできるため、新しい概念例への一般化と、判定領域の人間にとっての意味は別々に検証します。

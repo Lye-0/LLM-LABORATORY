@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-threshold-differential
+kind: paper
+title: 文脈が伸びても偶然大きくなったスコアを大量に通さない工夫
+description: TDAが長さ依存のしきい値と抑制側のviewを使い、行ごとの誤通過を抑える条件。
+domains: [attention, interpretability, normalization]
+aliases: ["threshold-differential"]
+year: 2026
+originalTitle: "Threshold Differential Attention for Sink-Free, Ultra-Sparse, and Non-Dispersive Language Modeling"
+authors: "Xingyue Huang, Xueying Ding, Mingxuan Ju, Yozen Liu, Neil Shah, Tong Zhao"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2601.12145v3"}
+identifiers: ['arxiv:2601.12145']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-differential-attention","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"Threshold Differential Attention for Sink-Free, Ultra-Sparse, and Non-Dispersive Language Modeling","url":"https://arxiv.org/pdf/2601.12145v3","locator":"row-wise extreme value threshold・inhibitory view とlength evaluations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 無関係なKeyを100倍に増やしても、同じしきい値でよい？
+
+ノイズだけのスコアがしきい値を越す確率をpとすると、n個で通る個数の期待はnp。独立性がなくても期待の線形性からこの式は成り立ちます。p=.01のままなら100位置で1、1万位置で100へ増えます。大きい文脈ほど少数だけを残したいなら、しきい値が長さや分布に依存する理由があります。
+
+<Formula tex={String.raw`\mathbb E[N_{\rm false}]=\sum_{j=1}^n\Pr(s_j>\tau_n),\qquad p_n\approx1/n\Rightarrow \mathbb E[N_{\rm false}]\approx1`} />
+
+提案は行の極値を考慮してしきい値を決め、超過したスコアだけを通します。さらにdifferential attentionに着想を得た抑制viewを引き、通過しても共通の不要成分を減らします。教育例の1/nは直観のためであり、単に上位1個へ固定する手法ではありません。
+
+原論文は分布等の仮定を置いて偶然の通過数の期待が定数オーダーにとどまる条件と、独立な二viewの誤一致の振る舞いを論じ、言語モデルで99%以上の厳密な0となる条件を報告しました。係数が多数0でも、スコア計算をすべて行った後にゼロ化する実装では計算時間が同じ割合で減るとは限りません。

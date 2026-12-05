@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-math-householder-rnn
+kind: paper
+title: 一枚の鏡で隠れベクトルを反射し、直交遷移を作る
+description: 一つの法線ベクトルの学習から、直交行列の積を密に保存せず適用する。
+domains: [architectures, mlp]
+aliases: ["householder-rnn"]
+year: 2016
+originalTitle: "Efficient Orthogonal Parametrisation of Recurrent Neural Networks Using Householder Reflections"
+authors: "Zakaria Mhammedi, Andrew Hellicar, Ashfaqur Rahman, James Bailey"
+version: "ICML 2017、参照版 arXiv v5"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v70/mhammedi17a.html"}
+identifiers: ['arxiv:1612.00188']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-exponential-orthogonality","reason":"同じ線形写像をどの因子・制約で実装するかを比べる"}]
+sources: [{"title":"Efficient Orthogonal Parametrisation of Recurrent Neural Networks Using Householder Reflections","url":"https://arxiv.org/pdf/1612.00188v5","locator":"Householder parameterization、MNIST Table 3・Penn Treebank Table 4"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import Mirror from '../../components/articles/unitd-math-reflection.astro';
+
+## 長さを保ちながら、方向を学習で変える
+
+法線vに垂直な平面を鏡とする。入力xのうちv方向だけを反転し、鏡に沿う成分を保存する。必要なのは内積一つと元座標への書き戻しである。
+
+<Formula tex={String.raw`H(v)x=x-2v\frac{v^\top x}{v^\top v},\qquad v\ne0`} />
+
+<Mirror />
+
+x=(2,1)、v=(1,1)ならvᵀx=3、vᵀv=2。元のxから(3,3)を引くと(−1,−2)。反射前後の長さの二乗はいずれも5。vを2倍しても分子と分母の倍率が相殺され、同じ鏡になる。複数段では後ろの反射が前の出力へ作用するので、一般に順序も重要である。
+
+## 毎時刻の再帰計算でどこに入れるか
+
+前時刻の隠れ状態に反射の積を適用し、入力投影と合わせて非線形へ渡す。反射の本数を増やせば使える遷移の範囲と計算負担が変わる。著者は段に応じて成分数の異なる法線を使う構成を示し、系列化したMNISTとPenn Treebankを含む課題で評価した。長さ保存を保証するのは交換した線形遷移で、後続の活性関数・入力加算まで含む隠れ状態が毎時刻同じ長さとは限らない。

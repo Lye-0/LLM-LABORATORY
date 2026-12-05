@@ -1,0 +1,18 @@
+---
+const tokens=['a','b','c','d','e','f'];
+const windows = [
+  {label:'窓1', roles:['文脈','採点','採点','採点','','']},
+  {label:'窓2', roles:['','','文脈','文脈','採点','採点']},
+];
+---
+<figure>
+  <table><thead><tr><th scope="col">位置</th>{tokens.map(t=><th scope="col">{t}</th>)}</tr></thead>
+    <tbody>{windows.map(w=><tr><th scope="row">{w.label}</th>{w.roles.map(r=><td class:list={[{target:r==='採点',context:r==='文脈'}]}>{r||'—'}</td>)}</tr>)}</tbody>
+  </table>
+  <figcaption>同じ列は元の文書の同じ位置です。dは窓1では正解として数え、窓2ではeを予測する手掛かりに使います。「採点」はその列のTokenが正解になることを示し、予測Logitsは左隣の位置から取ります。</figcaption>
+</figure>
+<style>
+  table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:.12rem}
+  td,th{text-align:center;padding:.3rem 0;font-size:clamp(.72rem,2vw,.95rem)}
+  .target{border:2px solid var(--accent);font-weight:700}.context{border:1px dashed var(--muted)}
+</style>

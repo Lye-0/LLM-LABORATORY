@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-multirc"
+kind: "paper"
+title: "MultiRCでは選択肢ごとに真偽を決め、複数の文をつなぐ"
+description: "一問に複数の正解を許し、候補単位で合うことと問い全体を正しく解くことを比較する。"
+domains: ["evaluation","data"]
+aliases: ["multirc","Looking Beyond the Surface: A Challenge Set for Reading Comprehension over Multiple Sentences"]
+year: 2018
+originalTitle: "Looking Beyond the Surface: A Challenge Set for Reading Comprehension over Multiple Sentences"
+authors: "Daniel Khashabi, Snigdha Chaturvedi, Michael Roth, Shyam Upadhyay, Dan Roth"
+version: "Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers) 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/N18-1023/"}
+identifiers: ["doi:10.18653/v1/N18-1023","acl:N18-1023"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Looking Beyond the Surface: A Challenge Set for Reading Comprehension over Multiple Sentences","url":"https://aclanthology.org/N18-1023.pdf","locator":"§2–6、データ収集、複数文の根拠とF1評価"}]
+prerequisites: []
+related: [{"id":"paper:fig33-contrast-sets","reason":"個別正解と組全体の正解の違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 読解問題の解答が一つとは限らない
+
+架空の段落「青バスは東駅に停まる。東駅から博物館へは歩ける。赤バスは港にだけ停まる」を読んで、根拠がある説明をすべて選びます。MultiRCは複数文から情報を集める必要のある質問を作り、正しい候補と誤った候補のそれぞれを判定させます。一つを選んだら他が自動的に不正解になる多クラス分類とは違います。
+
+<EvaluationMarks axes={["正解","あるモデル","根拠"]} rows={[{"label":"青バスで東駅へ行ける","cells":[{"text":"真","focus":true},"真","第1文"]},{"label":"青バスを降りて博物館へ歩ける","cells":[{"text":"真","focus":true},"偽","第1＋2文"]},{"label":"赤バスが東駅に停まる","cells":["偽","偽","第3文"]}]} caption="候補別の予測は2/3正解。一問の正解集合を再現するには二番目も選ぶ必要がある。" />
+
+この例の真の候補2件のうち1件を選び、誤って選んだ候補は0件。適合率1、再現率1/2、F1は2/3です。3候補中2正解もたまたま2/3ですが、前者は正の回答に対する調和平均、後者は全候補の正解率です。問い全体の完全一致は0。どの単位で平均するかにより結果の意味が変わります。
+
+## 複数文を必要とすることをどう確かめる？
+
+原典は物語・ニュースなど800超の段落と約6,000問を収集し、作問・検証で一つの文だけから答えが分かってしまう問いを抑えました。人に解かせた部分集合でF1は86.4%でした。あるモデルが正解候補を全て選んでも、関係をたどったか、選択肢特有の文体を使ったかは、根拠文を変える対照や個別誤答で検証します。

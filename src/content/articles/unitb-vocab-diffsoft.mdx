@@ -1,0 +1,33 @@
+---
+uid: "paper:unitb-vocab-diffsoft"
+kind: "paper"
+title: "Differentiated Softmaxで各語が読む隠れ成分を頻度別に分ける"
+description: "出力行列のゼロ領域を固定して語ごとの自由度を変え、階層化・サンプリングと別の計算節約であることを追う。"
+domains: ["tokenization","representations"]
+aliases: ["diffsoft","Strategies for Training Large Vocabulary Neural Language Models"]
+year: 2015
+originalTitle: "Strategies for Training Large Vocabulary Neural Language Models"
+authors: "Wenlin Chen, David Grangier, Michael Auli"
+version: "Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2016 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P16-1186/"}
+identifiers: ["doi:10.18653/v1/P16-1186", "acl:P16-1186", "arxiv:1512.04906"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Strategies for Training Large Vocabulary Neural Language Models","url":"https://aclanthology.org/P16-1186.pdf","locator":"§2–4、Fig. 1、D-Softmaxと大語彙訓練の比較"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-adaptivesoft","reason":"確率分布をグループの積にする方式と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 出力候補を捨てずに、候補一つあたりの内積を軽くする
+
+通常の出力行列ではどの語も隠れ状態の全成分を読みます。D-Softmaxは頻度帯ごとに異なる幅を割り当て、隠れ状態を帯別の部分へ分けて使います。元論文はこれを、大語彙言語モデルを効率よく訓練する複数の方法の一つとして比較しました。
+
+<EvaluationMarks axes={["隠れ成分1","成分2","成分3","logit"]} rows={[{"label":"頻出語A","cells":["重み2","重み−1","接続なし","2h₁−h₂"]},{"label":"希少語B","cells":["接続なし","接続なし","重み3","3h₃"]}]} caption="教育用の非ゼロブロック。h=(1,2,1)ならAは0、Bは3。出力語は両方とも候補に残る。" />
+
+二語ならBの確率はexp(3)/(1＋exp(3))≒0.953です。AとBのlogitを計算する経路は分けても、Softmaxの分母は両方を含む共通の分母です。クラスに入る確率を先に掛けるAdaptive Softmaxや、損失の分母から一部の語を外す標本化とは区別できます。
+
+語数をV₁・V₂、使う幅をd₁・d₂とすれば非ゼロ出力重みの数はV₁d₁＋V₂d₂。各語に全幅d₁＋d₂を持たせる場合より小さくなりますが、使えない隠れ成分に強い情報があってもその語はそのまま利用できません。
+
+著者はPTB、Gigaword、Billion Wordで平坦Softmax・階層化・標本化・正規化近似等を同じ研究内で比較しました。PTB約1万語とBillion Word約79.3万語で出力が占める時間は異なります。全語の分布を必要とする推論と訓練の時間も分けて読みます。

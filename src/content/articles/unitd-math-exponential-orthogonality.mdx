@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-math-exponential-orthogonality
+kind: paper
+title: 行列指数で、学習中も回転の条件を保つ
+description: 自由に更新できる反対称な数値から直交行列を作り、再帰重みを共有して使う。
+domains: [architectures, mlp]
+aliases: ["exponential-orthogonality"]
+year: 2019
+originalTitle: "Cheap Orthogonal Constraints in Neural Networks: A Simple Parametrization of the Orthogonal and Unitary Group"
+authors: "Mario Lezcano-Casado, David Martínez-Rubio"
+version: "ICML 2019、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v97/lezcano-casado19a.html"}
+identifiers: ['arxiv:1901.08428']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-householder-rnn","reason":"同じ線形写像をどの因子・制約で実装するかを比べる"}]
+sources: [{"title":"Cheap Orthogonal Constraints in Neural Networks: A Simple Parametrization of the Orthogonal and Unitary Group","url":"https://arxiv.org/pdf/1901.08428v3","locator":"exponential map、expRNN、copyingとsequential MNIST"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 行列の各要素へ勾配を足したら、直交性をどう保つか
+
+恒等行列から単に勾配を引くと、列の長さや列どうしの直交は崩れ得る。expRNNでは実直交の場合、自由に学習するパラメータから反対称行列Aを作り、行列指数で実際の重みへ写す。Aは「更新後の重み」ではなく回転を指定する座標である。
+
+<Formula tex={String.raw`A=\begin{pmatrix}0&-\theta\\\theta&0\end{pmatrix},\quad \exp(A)=\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}`} />
+
+θ=π/2なら入力(2,1)は(−1,2)へ移る。各要素を独立に指数化する操作ではなく行列積の級数なので、ゼロの対角をexp(0)=1と置いて計算することはできない。Aᵀ=−Aにより exp(A)ᵀexp(A)=exp(−A)exp(A)=I。実数の構成は行列式+1の回転群を扱い、一枚の鏡映（行列式−1）とは成分が違う。
+
+## 費用と実験の読み方
+
+重みが変わるたびに新しい行列指数を計算するが、同一の重みを使う長い系列では各時刻が変換済みの行列を共有できる。著者はコピー課題や画素列の分類などで直交制約を扱う他の方法と収束・精度を比較した。制約により勾配の安定化が期待できても、すべての時刻にかかる非線形の微分や最適化の条件まで自動で満たすわけではない。

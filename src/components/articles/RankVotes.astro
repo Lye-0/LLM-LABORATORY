@@ -1,0 +1,12 @@
+---
+const rows = [
+  {id:'A',r:[1,0]}, {id:'B',r:[2,2]}, {id:'C',r:[3,0]},
+  {id:'D',r:[0,1]}, {id:'E',r:[0,3]}
+];
+---
+<figure>
+  <p>語彙検索　A → B → C<br/>意味検索　D → B → E</p>
+  {rows.map(({id,r})=><div class="row"><strong>{id}</strong><div class="bar">{r.map((rank,j)=>rank>0&&<span class:list={['vote',{semantic:j===1}]} style={'width:'+100*(1/(rank+2))/.55+'%'}>{j?'意味':'語彙'}{rank}位</span>)}</div><b>{r.reduce((s,v)=>s+(v?1/(2+v):0),0).toFixed(3)}</b></div>)}
+  <figcaption>教育用に定数k＝2。横棒の長さが得点です。Bの2本は別の検索器による票で、同じ検索結果内の重複票ではありません。</figcaption>
+</figure>
+<style>.row{display:grid;grid-template-columns:1.1rem 1fr 3rem;gap:.35rem;align-items:center;margin:.25rem 0}.bar{display:flex;background:var(--surface)}.vote{box-sizing:border-box;text-align:center;border:1px solid var(--accent);font-size:.75rem}.semantic{border-style:dashed;border-color:var(--muted)}b{font-variant-numeric:tabular-nums}p{margin:0 0 .7rem}</style>

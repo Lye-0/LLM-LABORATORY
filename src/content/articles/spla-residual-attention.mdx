@@ -1,0 +1,53 @@
+---
+uid: paper:spla-residual-attention
+kind: paper
+title: SPLAは選ばれなかったブロックの寄与を、二重に数えずに戻す
+description: ブロック平均に分散の情報を足す理由と、全履歴の線形近似から選択分だけを引く計算を追う。
+domains: [attention, position, inference]
+aliases: [SPLA, residual linear attention, sparse plus linear attention]
+year: 2026
+originalTitle: 'SPLA: Block Sparse Plus Linear Attention for Long Context Modeling'
+authors: 'Bailin Wang, Dan Friedman, Tao Lei, Chong Wang'
+version: 'arXiv v1、2026年1月29日初投稿'
+publication: {type: 'プレプリント', review: '査読状況未確認', evidence: 'https://arxiv.org/abs/2601.22379v1'}
+identifiers: ['arxiv:2601.22379']
+prerequisites: ['paper:moba-block-routing','paper:arch-linear-transformer']
+related: [{id: 'technology:retrieved-attention-mass', reason: '候補外に残る重みと出力誤差を計算する'}]
+status: published
+experiment: not-run
+sources: [{title: 'SPLA 初稿', url: 'https://arxiv.org/html/2601.22379v1', locator: '§3.1–3.3、式10・14–16、§4.1 Table 3'}]
+---
+
+import SplaTail from '../../components/articles/SplaTail.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つずつ見れば弱い手掛かりを、すべて捨ててよい？
+
+ブロックを選んでその中だけでAttentionを計算すると、全履歴の照合を省けます。しかし、外したブロック一つひとつの重みが小さくても、たくさんあれば全体の寄与は大きくなります。SPLAは一つのAttention Headの中で、選択したブロックをToken単位で読み、選択外のブロックは線形Attentionで要約して足します。さらに、どのブロックを詳しく読むかを選ぶスコアにも変更を加えます。
+
+## 平均Keyが同じ二つのブロックから選ぶ
+
+QueryとKeyの幅を1、Queryを1とします。AのKeyは(−1,1)、Bは(0,0)。両方の平均は0です。ところがSoftmaxの分母に寄与する指数和はAが約3.086、Bが2。ばらついたAの正の成分は、指数を取ると強く効くためです。
+
+平均の周囲で指数を二次まで展開すると、平均して消える一次のずれと、残る二次のずれを分けられます。2位置・Query 1のAなら近似値は2×exp(0)×(1＋1/2)＝3、Bは2です。高次元では分散に相当する共分散行列を使い、原論文は保存量を抑えるため対角近似を使います。実装には短い窓で評価したスコアからブロックを選ぶ処理もあり、近似値が正解の順位を常に返す保証はありません。
+
+## 選択外だけの和を、選択外のK/Vを再読せずに得る
+
+<SplaTail />
+
+選ばれた集合はQueryごとに異なります。選択外の全ブロックを毎回走査しては、疎にした利点が消えます。線形Attentionの特徴による積和は分割できるため、あらかじめ全履歴で作った状態の読み出しから、既にメモリへロードした選択ブロック分を引けます。
+
+<Formula tex={String.raw`o_{\rm tail}=o_{\rm all,lin}-o_{\rm selected,lin},\qquad o=o_{\rm selected,softmax}+\operatorname{RMSNorm}(o_{\rm tail})`} />
+
+図の3は残差経路の正規化**前**の一成分です。最終出力では選んだブロックの疎なSoftmax出力と、RMSで尺度を整えた選択外の近似を合わせます。密なSoftmaxの分母を厳密に復元する恒等式とは異なります。全履歴を線形近似した値をそのまま加えると、B・Dが疎経路と線形経路の両方に現れてしまいます。
+
+## 外挿した長さでも利点は残るか
+
+著者は10T Tokenで事前学習した密な14Bモデルから継続事前学習しました。長文用の比較では各方式を長さ128k、130B Tokenで学習し、RULERで訓練範囲と外挿を分けて評価しています。
+
+| Table 3の条件 | 密なAttention | SPA | SPLA |
+|---|---:|---:|---:|
+| 128k・訓練長 | 83.2 | 62.4 | 85.2 |
+| 256k・外挿 | 69.3 | 44.5 | 72.3 |
+
+SPAは原論文の疎な経路のみの対照です。この比較で残差経路を含む方式は疎経路のみを上回りました。一方、別の文書分布で目的の根拠を必ず拾えることや、全モデル規模での速度・性能をこの表だけからは判断できません。継続事前学習・カーネル・精度・評価長を合わせて解釈します。

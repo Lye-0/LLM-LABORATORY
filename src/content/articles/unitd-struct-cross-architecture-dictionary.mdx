@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-cross-architecture-dictionary
+kind: paper
+title: 幅や座標系が異なる二つのLLMに、同じ特徴があるかを調べる
+description: 別々の活性空間を再構成するcrosscoderと、片方に専用の特徴を設けたDFCの設計。
+domains: [interpretability, representations, mlp]
+aliases: ["cross-architecture-dictionary"]
+year: 2026
+originalTitle: "Cross-Architecture Model Diffing with Crosscoders: Unsupervised Discovery of Differences Between LLMs"
+authors: "Thomas Jiralerspong, Trenton Bricken"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2602.11729v1"}
+identifiers: ['arxiv:2602.11729']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-delta-crosscoder","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Cross-Architecture Model Diffing with Crosscoders: Unsupervised Discovery of Differences Between LLMs","url":"https://arxiv.org/pdf/2602.11729v1","locator":"DFC architecture・cross-model alignment とcase studies"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## モデルAのニューロン17と、モデルBのニューロン17は同じ意味か
+
+学習経路や幅が異なると、残差の座標番号は直接対応しません。同じ入力の対応位置で得た活性xᴬ,xᴮを一緒に観測し、共通の疎な符号aから各モデル**別々の辞書**で再構成すれば、一つの特徴が両方へどう現れるかを比較できます。
+
+<Formula tex={String.raw`\hat x^A=D_Aa,\qquad\hat x^B=D_Ba,\qquad D_A\in\mathbb R^{d_A\times m},\ D_B\in\mathbb R^{d_B\times m}`} />
+
+教育例でdA=2、dB=3、共有特徴の係数2、それぞれの復号方向が(1,0)、(0,1,1)なら寄与は(2,0)と(0,2,2)。同じ係数でも同じ長さのベクトルや同じ座標を必要としません。異なるTokenizerで位置対応を取る場合は、比較する文字列の境界もそろえます。
+
+著者はDFCでモデル固有の特徴を分離するため専用の枠を設け、複数のLLM間で特徴と行動の違いを調査しました。ある辞書モデルが片側専用として説明したことだけで、他方のLLMでその概念が完全に表現不能とはなりません。表記を変えた入力・因果介入・辞書の設定を変えて確かめます。

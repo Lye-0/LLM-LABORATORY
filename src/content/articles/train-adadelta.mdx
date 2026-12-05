@@ -1,0 +1,41 @@
+---
+uid: "paper:train-adadelta"
+kind: "paper"
+title: "ADADELTAは過去の勾配と更新量をどう使い分けるか"
+description: "二つの移動平均を使って、勾配を重みの変化量へ換算する。"
+domains: ["optimization","foundations"]
+aliases: ["adadelta"]
+year: 2012
+originalTitle: "ADADELTA: An Adaptive Learning Rate Method"
+authors: "Matthew D. Zeiler"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1212.5701"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:scale-training"]
+related: [{"id":"paper:adam","reason":"更新量と勾配の履歴を比較する"}]
+sources: [{"title":"ADADELTA: An Adaptive Learning Rate Method","url":"https://arxiv.org/pdf/1212.5701v1","locator":"Algorithm 1、MNISTのFig. 1・Tables 1–2"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 勾配の大きい座標だけ進みすぎる
+
+一律の学習率で全ての重みを更新すると、勾配の尺度が違う座標で歩幅が合いません。AdaGradは過去の二乗勾配の和で割りますが、和が増え続けるため終盤に歩幅が小さくなり得ます。ADADELTAは直近を重く見る二乗平均に替え、分子には実際に動いた量の履歴を使います。
+
+<Formula tex={String.raw`G_t=\rho G_{t-1}+(1-\rho)g_t^2,\qquad \Delta x_t=-\frac{\sqrt{U_{t-1}+\epsilon}}{\sqrt{G_t+\epsilon}}g_t`} />
+
+Gは勾配、Uは更新量の二乗平均です。どちらも重みと同じ形で座標ごとに持ちます。分子が一つ前の時刻なのは、今の更新量をまだ計算していないためです。
+
+## 1座標を動かして次の準備をする
+
+教育用にρ=0.5、Gの旧値4、Uの旧値0.04、現在の勾配2とします。丸めを見やすくするため今回はεを省略します。
+
+<CalculationPath steps={[{"label":"勾配の履歴","value":"G＝0.5×4＋0.5×4＝4"},{"label":"換算","value":"Δx＝−(0.2/2)×2＝−0.2"},{"label":"次回用の履歴","value":"U＝0.5×0.04＋0.5×0.04＝0.04"}]} caption="同じ座標の履歴を、分母→更新→分子用の記録の順に処理します。" />
+
+本来の初期状態は二つともゼロです。εがなければ最初に分子がゼロになり学習を始められません。更新再開時には重みに加えて両履歴も戻します。
+
+## 学習率を選ぶ作業はどれだけ減った？
+
+著者のMNIST分類・6 epochのTable 2ではρ=0.95、ε=10⁻⁶でテスト誤り1.83%。同じρでε=10⁻²なら2.58%でした。明示的な単一学習率を設定しない設計でも、εや減衰率、データの尺度は結果に影響します。

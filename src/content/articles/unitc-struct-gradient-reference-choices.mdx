@@ -1,0 +1,29 @@
+---
+uid: comparison:unitc-struct-gradient-reference-choices
+kind: comparison
+title: 勾配を一度取る、近傍で平均する、基準から積分する操作は何を測る？
+description: 同じ積の関数を用い、局所感度、平均感度、共通基準と各語別基準の出力差を比較する。
+domains: [interpretability, foundations, evaluation]
+status: published
+prerequisites: ['lesson:autograd', 'lesson:embedding']
+related: [{id: 'paper:unitc-struct-integrated-gradients', reason: '直線経路の完全性'}, {id: 'paper:unitc-struct-smoothgrad-neighborhood', reason: '近傍の勾配平均'}, {id: 'paper:unitc-struct-sequential-ig-token', reason: '各語に固有の基準文'}, {id: 'paper:unitc-struct-saliency-sanity', reason: '説明が訓練モデルに依存するか検査'}]
+sources: [{title: 'Integrated Gradients', url: 'https://arxiv.org/abs/1703.01365', locator: '§3'}, {title: 'SmoothGrad', url: 'https://arxiv.org/abs/1706.03825', locator: '§2'}, {title: 'Sequential Integrated Gradients', url: 'https://arxiv.org/abs/2305.15853', locator: '§2'}, {title: 'DeepLIFT', url: 'https://arxiv.org/abs/1704.02685', locator: 'reference activations'}]
+aliases: [saliency comparison, Integrated Gradients, SmoothGrad, DeepLIFT, SIG]
+---
+import PathAttributionPlane from '../../components/articles/PathAttributionPlane.astro';
+
+## 「この二語のどちらが答えに効いた？」から、測れる問いへ
+
+二つの入力成分からスコアF(x,y)=xyを計算し、実入力を(1,1)とします。変数が実際にはTokenのEmbedding成分だと考えてください。
+
+| 手法 | 何と比べるか | この例から読める値 |
+|---|---|---|
+|入力勾配|今の入力からの微小な変化|∂F/∂x=1、∂F/∂y=1。出力差を分割した数字ではない|
+|SmoothGrad|今の入力の近くで、同じ関数の傾きを平均|対称・平均0の摂動ならこの関数の期待勾配は(1,1)。個々の標本では異なる|
+|標準IG|両座標を一緒に(0,0)から動かす|(.5,.5)で合計1|
+|各語別のSIG|もう一方を実入力に保ち、それぞれ(0,1)・(1,0)から動かす|(1,1)。異なる二つの比較なので合計2|
+|DeepLIFT|基準時の活性との差を伝播規則で配る|演算の種類に応じた規則が必要。終点の勾配に入力を掛けるだけではない|
+
+<PathAttributionPlane />
+
+同じ色のヒートマップにできても、「変化しやすいか」と「過去からの変化のどれだけか」は異なります。語を実際に言い換えたり削除したりする場合は、Embeddingの補間点を通る操作とも別です。対象Logit、基準の文、符号の表示、途中のどの位置を動かしたかを明記してから比較します。

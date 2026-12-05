@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-q-support-identifiability"
+kind: "technology"
+title: "行動ログに一度もない選択の価値は、なぜデータだけでは決まらないか"
+description: "同じ記録を生成する二つの環境で未観測行動の報酬だけを変更し、オフライン学習の識別限界を確認する。"
+domains: ["optimization","data"]
+aliases: ["action support","offline RL","identifiability"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-cql","reason":"保守的な見積もりを選ぶ目的"},{"id":"paper:unitd-train-iql","reason":"観測行動上で方策を学ぶ方法"}]
+sources: [{"title":"Conservative Q-Learning","url":"https://arxiv.org/pdf/2006.04779","locator":"§2–3、offline dataとdistributional shift"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## Aを100回試して平均報酬1と判明したら、行動Bより良いと判断できるか
+
+一手で終了する問題で、記録方策が常にAを選び、全100件で報酬1が得られたとします。このデータを二つの環境のどちらでも全く同じにできます。Bを実行していないので、その結果だけを変えても過去のファイルは変わりません。
+
+<Matrix corner="環境" rows={["E₁","E₂"]} columns={["Aの報酬","Bの報酬","100件の記録","真の最善行動"]} cells={[["1","3","(A,1)のみ","B"],["1","−2","(A,1)のみ","A"]]} emphasis={[[3],[3]]} caption="記録に出る部分だけを見れば二つの環境は区別不能。それでも最適方策は違う。" />
+
+方策の能力が高ければBにもQ値を**出力**できますが、この二つの世界のどちらが真かをログだけで決定したわけではありません。行動間で報酬が滑らか、外部知識でBの予測が可能、記録方策がBにも正の確率を付ける、などの追加仮定やデータで初めて状況が変わります。
+
+Bを避ける保守的な方策はE₂での大きな損失を防ぎますが、E₁の利益も逃します。モデル予測でBの未来を生成した場合も、その評価は学習した環境モデルの仮定に依存します。文章生成について「あるプロンプトで特定の答えを一度も試さなかった」を考えると、答えの価値を確かめることと、モデルがそこへスコアを与えられることを分けて理解できます。

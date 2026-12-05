@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-recurrentdepth"
+kind: "paper"
+title: "同じ重みを深さ方向に再利用して、推論の計算時間を変える"
+description: "外に書くTokenを増やす方式と、出力を決める前に内部状態を何回も更新する方式を比べる。"
+domains: ["architectures","reasoning"]
+aliases: ["recurrentdepth","Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach"]
+year: 2025
+originalTitle: "Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach"
+authors: "Jonas Geiping, Sean McLeish, Neel Jain, John Kirchenbauer, Siddharth Singh, Brian R. Bartoldson, Bhavya Kailkhura, Abhinav Bhatele, Tom Goldstein"
+version: "arXiv v2を参照。NeurIPS 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2502.05171"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/3b01972cf31e6fa0fe29e4b8b5c2a0a1-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:decoder-stack"]
+related: [{"id":"paper:unita-train-coconut","reason":"連続状態を次の位置へ渡す設計と区別する"}]
+sources: [{"title":"Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach","url":"https://arxiv.org/pdf/2502.05171v2","locator":"§3–5、Figure 2、recurrent depthのスケーリング"},{"title":"NeurIPS 2025 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/3b01972cf31e6fa0fe29e4b8b5c2a0a1-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「もう一度考える」を、生成文へ一語追加せず実現するには？
+
+著者は入力を表現へ変換するprelude、同じ重みで反復するcore、結果を語彙へ写すcodaにモデルを分けました。反復のたびに、現在の状態と入力情報から新しい状態を作ります。時系列に新しい思考Tokenを追加する方法と違い、同じ入力位置における計算深度が増えます。
+
+<Matrix corner="同じ問題と1個の次語" columns={["prelude","共有core","coda","重みの別コピー"]} rows={["短く考える","長く考える"]} cells={[["1回","2回","1回","増えない"],["1回","6回","1回","増えない"]]} emphasis={[[1],[1]]} caption="教育例。coreを2回/6回通るのでパラメータ容量が同じでも計算量は異なる。未学習の通常ブロックを任意に繰り返して同じ性能が得られるとは限らない。" />
+
+訓練では反復回数を変えて学ばせ、計算グラフをどの反復まで戻すかも設計します。推論時に反復を追加して有用かは、同じ表現を繰り返すだけになっていないか、答えが収束するか、課題によって改善するかで調べます。追加の思考文が外から読めないことは、内部状態が必ず正しい推論を表すという意味ではありません。
+
+著者の試作は3.5Bパラメータ、800B学習Token。反復を増やして計算量がより大きなモデル相当に達する条件で推論評価の改善を調べました。「50B相当」は報告した計算負荷の比較であって、50B個の独立重みを保持する、あるいは50Bモデルと全課題で同じ性能という主張ではありません。

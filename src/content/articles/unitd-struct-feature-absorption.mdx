@@ -1,0 +1,34 @@
+---
+uid: paper:unitd-struct-feature-absorption
+kind: paper
+title: 「Aで始まる語」の特徴が、あるAの単語で発火しないのはなぜ？
+description: 親特徴が子の辞書方向へ吸収される現象を、復元誤差を変えずに発火数が変わる例で読む。
+domains: [interpretability, representations, mlp]
+aliases: ["feature-absorption"]
+year: 2024
+originalTitle: "A is for Absorption: Studying Feature Splitting and Absorption in Sparse Autoencoders"
+authors: "David Chanin, James Wilken-Smith, Tomáš Dulka, Hardik Bhatnagar, Satvik Golechha, Joseph Bloom"
+version: "NeurIPS 2025、参照版 arXiv v6"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2409.14507v6"}
+identifiers: ['arxiv:2409.14507']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-correlated-feature-hedging","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"A is for Absorption: Studying Feature Splitting and Absorption in Sparse Autoencoders","url":"https://arxiv.org/pdf/2409.14507v6","locator":"first-letter task・feature absorption metrics・実LM辞書の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 親特徴が必要でも、その名前のlatentがオンとは限らない
+
+教育例で「Aで始まる」という方向pと「特定の語」という方向cを考えます。その特定語が出るたびpも同時に必要なら、辞書にはpとcを別々に保存する選択と、特定語用の方向p+cを一つ作る選択があります。
+
+|入力|分離した辞書の発火|親を含めた子方向の辞書|
+|---|---|---|
+|別のA語|p|p|
+|特定のA語|p と c|p+c 一つ|
+
+どちらも特定語で同じベクトルを再構成しますが、後者は発火数を減らせます。親用latentの上位発火を読むと純粋なA語に見える一方、現れるべき全場面を覆えません。高いprecisionと低いrecallの共存です。
+
+原論文は先頭文字のようにラベルを検証できる特徴を使い、数百のLLM SAEで吸収を検出して辞書幅・疎さの影響を調べました。ある語で親latentが0でも、親概念をモデルが表現しなかったとは結論できません。子の復号方向の寄与や元の残差に残る信号も調べる必要があります。

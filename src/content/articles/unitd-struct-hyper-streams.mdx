@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-hyper-streams
+kind: paper
+title: Hyper-Connectionsでは一層が複数の残差ストリームをどう読むか
+description: 枝への入力を作る混合、履歴どうしの混合、枝の書き戻しを分けて調べる。
+domains: [architectures, normalization]
+aliases: ["hyper-streams"]
+year: 2024
+originalTitle: "Hyper-Connections"
+authors: "Defa Zhu, Hongzhi Huang, Zihao Huang, Yutao Zeng, Yunyao Mao, Banggu Wu, Qiyang Min, Xun Zhou"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2409.19606v3"}
+identifiers: ['arxiv:2409.19606']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-residual-dual-stream","reason":"重みを再利用する場所と深さ方向の情報の渡し方を比べる"}]
+sources: [{"title":"Hyper-Connections","url":"https://arxiv.org/pdf/2409.19606v3","locator":"Hyper-Connections定式化、Table 1、Dynamic HC"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 隠れ幅を倍にすることと、残差を二本持つことの違い
+
+残差をn本に広げても高価な変換Fは一回だけ呼べる。入力の状態は n×d。n本から一本を混ぜてFへ渡し、更新をn本に異なる係数で戻す。さらにn本の古い状態どうしを混ぜて次の履歴を作る。
+
+<Formula tex={String.raw`H' = A H + b\,F(c^\top H),\quad H\in\mathbb R^{n\times d},\ A\in\mathbb R^{n\times n}`} />
+
+行にストリームを置いた教育例でH=(2,6)、c=(.25,.75)なら枝の入力は5。Fが1を返し、Aが恒等、b=(0,2)なら次は(2,8)。動的方式はこの混合を現在の入力にも依存させる。ストリーム間を入れ替えることと、各ストリームの内側で特徴を非線形変換することは別の演算である。
+
+## 本数と成績は単調に対応するか
+
+原典Table 1の500B Token学習では、OLMo-1Bの下流平均62.5、tanhを外した動的4本で64.4、8本で63.8。V3評価のPPLはそれぞれ14.229、13.844、13.819。損失と下流平均の両方で8本が必ず優るわけではない。ストリームが増えると履歴混合とメモリ転送も増える。係数行列を別途制約する後続手法との違いは、どの混合行列を許すかにある。

@@ -1,0 +1,42 @@
+---
+uid: "paper:bpe"
+kind: "paper"
+title: "未知語を翻訳できる単位は、文字と単語の間にある"
+description: "頻出ペアの併合を2回たどり、学習した規則を新しい単語へ適用する。"
+domains: ["tokenization","data"]
+aliases: ["bpe"]
+year: 2015
+originalTitle: "Neural Machine Translation of Rare Words with Subword Units"
+authors: "Rico Sennrich, Barry Haddow, Alexandra Birch"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:1508.07909"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:bpe","lesson:vocabulary"]
+related: [{"id":"paper:bert","reason":"分割後の単位を予測する事前学習とつなぐ"}]
+sources: [{"title":"Neural Machine Translation of Rare Words with Subword Units","url":"https://arxiv.org/pdf/1508.07909v5","locator":"§3、Algorithm 1、§5・Table 2のrare-word translation"}]
+---
+
+## 単語単位では辞書にない語をどう訳す？
+
+語彙を有限に制限した翻訳モデルでは、珍しい複合語や新しい名前が未知語に集約されます。別辞書で翻訳候補を補う方法はあっても、語の中の構成や音の対応を翻訳モデル自身が扱いにくくなります。著者らは圧縮アルゴリズムのByte Pair Encodingを記号列の分割に転用し、よく現れる文字のまとまりを翻訳単位として学びました。
+
+## 頻度は単語の種類と出現回数のどちらで数える？
+
+教育用コーパスは ab が3回、abc が2回、bc が1回。単語境界をまたがず、ここでは境界記号の併合を省きます。
+
+| 段階 | ab（3回） | abc（2回） | bc（1回） |
+|---|---|---|---|
+| 初期 | a・b | a・b・c | b・c |
+| a,bを併合 | ab | ab・c | b・c |
+| ab,cを併合 | ab | abc | b・c |
+
+最初の a,b は3＋2＝5回、b,c は2＋1＝3回。最多の a,b を全箇所でまとめた後、隣り合うペアを数え直すので次は ab,c が2回です。学習時には各ステップの規則順を保存します。未知の語 abca にこの順で適用すると abc・a で入力でき、辞書に「abca」全体がなくても扱えます。
+
+## なぜ文字だけにしない？
+
+文字単位なら再利用しやすい反面、系列が長くなります。頻繁な語片を一単位にすると系列を短く保ちつつ、珍しい語は部品に分けられます。翻訳元・訳先の両言語から共同で規則を学ぶ設定では、名前などの対応する部分を同じ境界で切りやすくなります。原論文の文字記号による分割と、現代のTokenizerでUTF-8のバイトを初期単位にする方式は区別します。
+
+## 評価で何を比べた？
+
+著者はWMT 2015の英独・英露翻訳で、大語彙＋辞書、文字n-gram、BPEの変種を比較しました。英独newstest2015のTable 2で8モデルのensembleは辞書ベースライン24.2 BLEU、共同BPEのBPE-J90kは24.7。文字bigramのC2-50kは25.3です。サブワード全般の最大改善をBPE単独の値として扱えません。BLEUに加え、低頻度語の生成精度や、未見の名前の分割例を見ると、何を改善した手法かが分かります。

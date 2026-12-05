@@ -1,0 +1,26 @@
+---
+uid: technology:unitb-struct-edit-key-compatibility
+kind: technology
+title: 二つの編集要求を同じ行列で満たせる条件
+description: キーが比例するとき、要求した出力も同じ比率で両立するかを調べる。
+domains: [interpretability, mlp, evaluation]
+aliases: ["edit key compatibility","rank deficiency"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitb-struct-emmet","reason":"複数の等式をまとめて満たす編集法へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2403.14236","locator":"保存と記憶の等式制約"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つとも単独で書けるのに、一緒に書けない？
+
+特徴を縦ベクトル、重みを1行の行列とします。二つの入力キーを横に並べた行列Kに、同じ更新Dを左から掛けると、列ごとに要求した出力差が出るはずです。
+
+<Formula tex={String.raw`K=\begin{pmatrix}1&2\\0&0\end{pmatrix},\quad D=(a,b),\quad DK=(a,2a)`} />
+
+出力差が(3,6)ならa＝3で同時に満たせます。要求が(3,7)なら、最初からa＝3が決まり、二つ目では6しか出ません。反復回数を増やしても、入力が2倍なら出力も2倍という線形関係は残ります。保存したいキーに対して「差は0」も同じ式に加わります。
+
+## どこを検査する？
+
+キーの間に線形関係Kc＝0があれば、実現できる出力差RにもRc＝0が必要です。上の例ではc＝(−2,1)で、−2×3＋7＝1が矛盾を表します。実モデルではキーが完全な倍数でなくても、ほとんど同じ向きだと要求差のために大きな更新が要ります。実際の編集成功率には、その層から最終予測までの非線形演算も効きます。

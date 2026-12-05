@@ -1,0 +1,41 @@
+---
+uid: paper:unita-struct-flex-attention
+kind: paper
+title: FlexAttentionは新しいAttention規則をどう高速カーネルへ伝えるか
+description: スコアの数値変更と見てよい位置の規則を分離し、トークンマスクをタイルごとの省略判断に変える。
+domains: [attention, systems]
+aliases: ["flex-attention"]
+year: 2024
+originalTitle: "Flex Attention: A Programming Model for Generating Optimized Attention Kernels"
+authors: "Juechu Dong, Boyuan Feng, Driss Guessous, Yanbo Liang, Horace He"
+version: "MLSys 2025掲載、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlsys.org/paper_files/paper/2025/hash/61a9278dfef5f871b5e472389f8d6fa1-Abstract-Conference.html"}
+identifiers: ['arxiv:2412.05496']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-flashattention4","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"Flex Attention: A Programming Model for Generating Optimized Attention Kernels","url":"https://arxiv.org/pdf/2412.05496v1","locator":"§3–5、score_mod・mask_mod・BlockMask、コンパイルと実時間比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import FlexMaskTiles from '../../components/articles/FlexMaskTiles.astro';
+
+## 距離バイアスを一つ足すだけで、大きなスコア行列を作り直す？
+
+GPU上で融合済みのAttentionを使えば行列全体を書き戻さずに済みますが、独自のバイアスや参照制約が既存の実装にないと、その利点を失う場合があります。FlexAttentionは研究者が「スコアをどう変えるか」「どの位置を許すか」を小さな関数として書き、コンパイラ側でタイル化したカーネルへ組み込む提案です。
+
+## 数値と経路を別々に表す
+
+距離に応じてスコアへ−α(i−j)を足せば、遠い位置の重みは小さくなります。文書IDが異なる位置を隠せば、その位置は候補から外れます。前者は読めるKの間での配分、後者はどの内積を評価する必要があるかに関わります。
+
+<Formula tex={String.raw`s'_{ij}=s_{ij}-\alpha(i-j),\qquad M_{ij}=[j\le i]\land[\mathrm{doc}(i)=\mathrm{doc}(j)]`} />
+
+<FlexMaskTiles />
+
+教育図のQuery 3は第2文書の最初です。因果順だけなら0〜3も過去ですが、同文書条件を合わせると3だけが残ります。タイルで許可される位置が一つもなければタイル全体を飛ばせます。一つでもあれば、そのタイルの一部を計算して必要な位置を隠します。境界がタイルと揃わないとき、Token単位の疎さがそのままGPUの削減割合にならない理由です。
+
+## 何をコンパイラへ任せられる？
+
+要素ごとの変更を融合すれば、事前に長さの二乗のバイアスやスコア行列を実体化する必要がありません。BlockMaskはどのブロックが必要かを示し、同じパターンなら再利用できます。形状・位置規則が変わるたびに新しいマスクの構築やコンパイルが必要なら、その時間も計上します。著者はALiBi、文書マスク、スライディング窓などを表現し、専用実装との速度を複数条件で比較しました。任意の入力依存の選択が自動で安価になるという結果ではありません。

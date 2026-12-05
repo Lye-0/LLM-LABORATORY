@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-tokenization-comparable-loss"
+kind: "technology"
+title: "違うTokenizerの予測損失を同じ原文量へ戻す"
+description: "同じ語列確率でもTokenあたりPPLが変わる計算を通じて、評価時にそろえる文字・バイト・境界を整理する。"
+domains: ["tokenization"]
+aliases: ["bits per byte","tokenization normalized loss","Tokenizer間のPPL比較"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-largevocab","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Large Vocabulary Size Improves Large Language Models","url":"https://aclanthology.org/2025.findings-acl.57.pdf","locator":"§3、比較する原文量とToken予算の条件。本文のbits/byteは比較単位の教育例"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## PPLが小さくなったのに、原文への確率は同じことがある
+
+同じ8バイトの原文について、一意に定めた分割経路でモデルAは2 Token、モデルBは4 Tokenを予測し、どちらも負の対数尤度の合計が8 bitだったとします。両者の経路確率は2の−8乗です。
+
+<EvaluationMarks axes={["Token数","bit/Token","PPL","bit/byte"]} rows={[{"label":"A","cells":["2","4",{"text":"16","focus":true},"1"]},{"label":"B","cells":["4","2",{"text":"4","focus":true},"1"]}]} caption="PPL＝2の平均bit/Token乗。分割した回数だけが違うこの例では、値16と4を同じ性能尺度として比較できない。" />
+
+バイトあたり損失はTokenの負の対数確率をbit単位で合計し、評価した元のUTF-8バイト数で割ります。Unicodeコードポイントあたりにするなら、同じ合計でも別の分母です。モデルが「文字列へ確率を与える」厳密な定義では同じ表記へ復号できる複数のToken列がある場合もあります。この例は通常の固定エンコード経路の評価です。
+
+評価セットを同じ原文にし、特殊Token、空白・Unicodeの正規化、未知語への縮約、文書境界、文脈の切り方を記録します。短いToken列なら同じモデルの窓へより長い原文が入り得るので、同じ長さの文脈を与えた比較も目的に応じて追加します。

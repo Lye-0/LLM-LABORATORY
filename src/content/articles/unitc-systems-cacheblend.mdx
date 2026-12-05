@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-cacheblend"
+kind: "paper"
+title: "CacheBlendで、前に別の文章が付いた検索文書のKVを部分的に計算し直す"
+description: "前置きに依存するKVを見分け、独立に保存した文書のキャッシュを組み合わせるときの品質と速度を調べる。"
+domains: ["systems","inference"]
+aliases: ["cacheblend","CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion"]
+year: 2024
+originalTitle: "CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion"
+authors: "Jiayi Yao, Hanchen Li, Yuhan Liu, Siddhant Ray, Yihua Cheng, Qizheng Zhang, Kuntai Du, Shan Lu, Junchen Jiang"
+version: "EuroSys 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3689031.3696098"}
+identifiers: ["arxiv:2405.16444"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion","url":"https://arxiv.org/pdf/2405.16444","locator":"§3–5、selective recomputeとRAG評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-sglang","reason":"完全な接頭辞が一致するときの厳密な再利用に戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## Aの後ろに置いたBは、単独のBと同じか
+
+検索結果Bを単独で計算したとき、Bの各位置は同じ文書の過去を読みます。Aの後ろにBを置くとBから前のAへもAttentionが届くので、文字列Bが同じでも、その層以降の表現は一致するとは限りません。CacheBlendは保存したBのKVを出発点に、影響の大きな位置を選んで再計算し、全体のprefillより安く組み合わせる方法を調べました。
+
+<EvaluationMarks axes={["読める過去","Bのキャッシュ","処理"]} rows={[{"label":"B単独","cells":["現在位置より前のB内Tokenのみ","Bだけで作った状態","保存する"]},{"label":"A＋Bを完全再計算","cells":["Aと現在位置より前のB内Tokenのみ","全位置で変化し得る","基準"]},{"label":"A＋Bを選択再計算","cells":["Aと現在位置より前のB内Tokenのみ","一部の位置を更新",{"text":"残りを再利用","focus":true}]}]} caption="同じモデルを仮定。変更位置の割合を固定しただけでは、どの質問にも同じ答えが返る保証はない。" />
+
+## 全部作り直さず、どこまで品質を保てるか
+
+原論文のRAGワークロードでは、全KV再計算と比べ最初のTokenまでの時間を2.2–3.3倍短縮し、スループットを2.8–5倍にした条件を報告しました。文書境界の位置補正、どの位置が重要か、保存KVをどこから運ぶかが関わります。長い完全共通prefixの利用率と、非prefix文書に対する再計算済みの割合は別に記録します。

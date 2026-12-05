@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-zeropp"
+kind: "paper"
+title: "ZeRO++で、重みを集める通信と勾配を集約する通信を別々に減らす"
+description: "低精度転送と階層内の追加コピーが帯域を減らす理由を、ForwardとBackwardに分けて読む。"
+domains: ["systems","optimization"]
+aliases: ["zeropp","ZeRO++: Extremely Efficient Collective Communication for Giant Model Training"]
+year: 2023
+originalTitle: "ZeRO++: Extremely Efficient Collective Communication for Giant Model Training"
+authors: "Guanhua Wang, Heyang Qin, Sam Ade Jacobs, Connor Holmes, Samyam Rajbhandari, Olatunji Ruwase, Feng Yan, Lei Yang, Yuxiong He"
+version: "2023年ML for Systemsワークショップ掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://mlforsystems.org/assets/papers/neurips2023/paper32.pdf"}
+identifiers: ["arxiv:2306.10209"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ZeRO++: Extremely Efficient Collective Communication for Giant Model Training","url":"https://arxiv.org/pdf/2306.10209","locator":"qwZ・hpZ・qgZ、384GPU評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-zero","reason":"分割する重みと勾配を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 分割してメモリに入っても、なぜGPUが待つのか
+
+完全分割のZeROではForwardとBackwardで必要な重みを集め、Backward後に勾配を集約します。小さいmicrobatchや低速なノード間リンクでは計算より転送が律速になり得ます。著者は三つの通信に異なる戦略を対応させました。
+
+<EvaluationMarks axes={["工夫","主に抑える費用","付随する費用"]} rows={[{"label":"Forward","cells":["ブロック量子化でall-gather","重みの転送Byte","圧縮・展開"]},{"label":"Backward","cells":["階層内の重み配置","遠いノードからの再送","追加メモリ"]},{"label":"勾配","cells":["量子化とall-to-allを用いた集約","勾配通信",{"text":"量子化誤差を管理","focus":true}]}]} caption="教育例では100万個の16bit値を8bitで運ぶと2 MBから1 MBに減る。scaleのサイズは別。" />
+
+論文全体の通信量4分の1は、この一回の8bit化だけの効果ではありません。384 GPUまでの比較で最大2.16倍のスループットを報告しました。メッセージ数、圧縮と解凍の費用、計算との重なりにより時間の比は通信量の比と違います。

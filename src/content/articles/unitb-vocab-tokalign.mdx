@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-tokalign"
+kind: "paper"
+title: "TokAlignで異なる語彙のIDと行を対応付ける"
+description: "同じコーパスを二通りに分割し、共起から推定した対応で埋め込みとToken単位の教師を移す。"
+domains: ["tokenization"]
+aliases: ["tokalign","TokAlign: Efficient Vocabulary Adaptation via Token Alignment"]
+year: 2025
+originalTitle: "TokAlign: Efficient Vocabulary Adaptation via Token Alignment"
+authors: "Chong Li, Jiajun Zhang, Chengqing Zong"
+version: "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.acl-long.207/"}
+identifiers: ["doi:10.18653/v1/2025.acl-long.207", "acl:2025.acl-long.207", "arxiv:2506.03523"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TokAlign: Efficient Vocabulary Adaptation via Token Alignment","url":"https://aclanthology.org/2025.acl-long.207.pdf","locator":"§3、Step 1–3、Tables 1–3、token alignmentとdistillation"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-wechsel","reason":"複数の行を平均する方式との違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 教師と生徒の「列7」が別の語だったら
+
+教師がID 7に0.8の確率を与えても、生徒で7が別の語を指すなら、その列をそのままKL損失へ入れると違う事実を教えてしまいます。TokAlignは共通の文字列だけで解決しない部分について、元と対象のTokenの共起情報を使ってIDを対応させます。
+
+<EvaluationMarks axes={["元ID・行","対応先の新ID","新しい場所のベクトル"]} rows={[{"label":"共通表記A","cells":["旧0：(1,0)",{"text":"新2","focus":true},"(1,0)"]},{"label":"対応したB","cells":["旧1：(0,2)",{"text":"新0","focus":true},"(0,2)"]},{"label":"対応したC","cells":["旧2：(3,1)",{"text":"新1","focus":true},"(3,1)"]}]} caption="教育例。行を平均せず、新ID順へ入れ替えると、新0・1・2はそれぞれ旧1・2・0を読む。" />
+
+元の確率列が(0.1,0.8,0.1)なら、新IDでは(0.8,0.1,0.1)に並べ直すのがこの例の対応です。置換行列Pを新ID×旧IDと定義すると、埋め込みの行は次のように移ります。
+
+<Formula tex={String.raw`E_{\rm new}=P E_{\rm old},\qquad P=\begin{bmatrix}0&1&0\\0&0&1\\1&0&0\end{bmatrix}`} />
+
+原典は多言語テキスト・コード・数学の混合コーパスからToken表現を学び、共有Tokenを直接対応させ、残りには共起から得た表現の類似を使いました。語彙交換後に段階的に調整し、Tokenレベル蒸留にも応用しています。掲載版は初期化直後の比較で正規化PPLが約340から約120へ改善したと報告しました。単語の分割位置が異なる場合、IDの対応だけで全時刻の正解ラベルが完全な訳語になることはありません。

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-collective-compression-crossover"
+kind: "technology"
+title: "低bit通信が得になるのは、圧縮時間が何ms以下のときか"
+description: "帯域とメッセージ長から省ける通信時間を求め、変換の固定費を回収できる条件を調べる。"
+domains: ["systems","optimization"]
+aliases: ["communication compression break-even","collective compression"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-tacotp","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TACO: Efficient Communication Compression of Intermediate Tensors for Scalable Tensor-Parallel LLM Training","url":"https://arxiv.org/pdf/2604.24088","locator":"圧縮カーネルと通信のオーバーラップ"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+ある転送が40 MB、圧縮後20 MB、実効帯域10 GB/sだとします。通信区間は4 msから2 msになります。圧縮と展開で合計3 msを別に直列実行するなら、合計は5 msとなり元のほうが速くなります。
+
+<EvaluationMarks axes={["変換に要する時間","圧縮後の転送","直列の全時間"]} rows={[{"label":"元の転送","cells":["0 ms","40 MB＝4 ms","4 ms"]},{"label":"小さい変換費","cells":["1 ms","20 MB＝2 ms",{"text":"3 ms","focus":true}]},{"label":"大きい変換費","cells":["3 ms","20 MB＝2 ms","5 ms"]}]} caption="教育例では省ける20 MB÷10 GB/s＝2 msが変換費の損益分岐。メタデータと集団通信の起動費は省略。" />
+
+計算との並走が可能なら合計時間の代わりに実際の待ち時間を比較します。量子化誤差が訓練品質に影響する場合は、同じ損失値へ達するまでに必要な総ステップ数も加わります。通信量が半分という数字は、この三つの検査のうち転送量にしか答えません。

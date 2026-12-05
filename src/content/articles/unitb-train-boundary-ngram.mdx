@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-boundary-ngram"
+kind: "technology"
+title: "文字n-gramの窓は、どの語形間でパラメータを共有するか"
+description: "単語の境界を付けた二語の窓を重ね、同じ部分列でも位置により別の特徴になる場合を数える。"
+domains: ["data","architectures"]
+aliases: ["character ngrams","word boundary","subword composition"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-fasttext","reason":"共有したパラメータがどこから勾配を受けるかを見る"}]
+sources: [{"title":"Enriching Word Vectors with Subword Information","url":"https://aclanthology.org/Q17-1010/","locator":"§3.2、boundary symbolsとcharacter n-grams"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 末尾に出る文字列と、語の内部に出る同じ綴りを分けたい
+
+境界を〈と〉で表し、幅3の窓を1文字ずつ移します。catとscatにはcatという部分が含まれますが、最初のcが語頭にあるかは同じではありません。
+
+<Matrix corner="窓の有無" columns={["〈ca","〈sc","sca","cat","at〉"]} rows={["〈cat〉","〈scat〉"]} cells={[["有","—","—","有","有"],["—","有","有","有","有"]]} emphasis={[[3,4],[3,4]]} caption="文字幅3のみ。catの窓は3個、scatの窓は4個で、共通するのは2個。境界記号付きの〈caはscatに出現しない。" />
+
+すべての窓のベクトルを足す方式なら、例えばcat・at〉の学習は両方の語に影響します。語頭を示す〈caの学習は最初の語だけに直接効きます。複数の幅を使うと短い接辞から長い語幹まで共有できますが、窓の数と辞書サイズは増えます。窓のハッシュ衝突による偶然の共有と、本当に同じ文字列を共有する場合も分けます。
+
+この仕組みは綴り由来の一般化です。似た窓が多くても語義が似る保証はなく、文中で意味が変わる語に対応するには文脈を読む別の層が必要です。

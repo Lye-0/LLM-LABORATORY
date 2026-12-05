@@ -1,0 +1,41 @@
+---
+uid: "paper:unitc-train-tiesmerge"
+kind: "paper"
+title: "TIES-Mergingは、逆向きに学んだ重みをどう合成するか"
+description: "三つのタスク差分の各座標をたどり、刈り込み・符号の決定・採用された成分だけの平均を区別する。"
+domains: ["optimization","architectures"]
+aliases: ["tiesmerge","TIES-Merging: Resolving Interference When Merging Models"]
+year: 2023
+originalTitle: "TIES-Merging: Resolving Interference When Merging Models"
+authors: "Prateek Yadav, Derek Tam, Leshem Choshen, Colin Raffel, Mohit Bansal"
+version: "arXiv v2を参照。NeurIPS 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2306.01708"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2023/file/1644c9af28ab7916874f6fd6228a9bcf-Paper-Conference.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-taskarith","reason":"合成する前のタスク差分の取り方"}]
+sources: [{"title":"TIES-Merging: Resolving Interference When Merging Models","url":"https://arxiv.org/pdf/2306.01708v2","locator":"§3–6、Algorithm 1、Table 1"},{"title":"NeurIPS 2023 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2023/file/1644c9af28ab7916874f6fd6228a9bcf-Paper-Conference.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 多くのタスクに共通な大きな変更を、ほかのタスクが打ち消す
+
+同じ出発点から作った複数の微調整モデルに対し、一つの重みを増やす変更と減らす変更が混ざることがあります。符号を見ずに平均すると、どのタスクにも狙いどおりの大きさで働かないかもしれません。TIESは初期重みとの差分を加工し、最後に初期重みへ一度だけ足し戻す方法です。
+
+<Matrix corner="差分と操作" columns={["座標1","座標2","座標3"]} rows={["A（刈り込み前）","B（刈り込み前）","C（刈り込み前）","A / B / Cで残る値","残った値の総和","選んだ符号と一致する平均"]} cells={[["+4","−2","+0.1"],["−3","−0.2","+2"],["+2","+1","−0.1"],["4, −3, 2","−2, 0, 1","0, 2, 0"],["+3","−1","+2"],["+3","−2","+2"]]} emphasis={[[],[],[],[],[],[0,1,2]]} caption="教育例では各タスクで絶対値の大きな2成分を残す。削った座標の0は、最後の平均の分母に含めない。" />
+
+## どの軸で選ぶかが途中で変わる
+
+最初のtrimはタスクごとに大きい成分を残します。一方electでは同じ座標をタスク横断で見て、残った値の総和の符号を選びます。単純な票数では、少数でも絶対値の大きい成分の影響が失われます。最後のmergeはその符号に同意した非ゼロ成分だけを平均します。第1座標なら全員の平均は1ですが、採用された4と2の平均は3。第2座標では−2だけが採用され、そのまま−2になります。
+
+<Formula tex={String.raw`I_j=\{i:\tilde\tau_{ij}\,s_j>0\},\qquad \theta'_j=\theta_{0j}+\lambda\frac{\sum_{i\in I_j}\tilde\tau_{ij}}{|I_j|}`} />
+
+ここで波線は刈り込み後、sは選んだ符号、式は採用成分がある座標に適用します。全成分が消えれば、その座標には加算する差分もありません。単一の合成モデルになり、推論時にはタスクごとにモデルを切り替える追加経路は生じません。逆向きの変化を必要としていたタスクの振る舞いまで保存できる保証はありません。
+
+## ハイパーパラメータを決めるデータはあったか
+
+原論文Table 1の検証データを使わない固定設定では、事前に定めた上位20%と係数1を使いました。ViT-B/32の8タスク集約ではTask Arithmetic 60.4に対してTIES 72.4。一方、T5-Baseの全重み微調整では73.2に対し69.7でした。表の角括弧はその設定の最良の比較手法との差であり、常にTask Arithmeticとの差ではありません。検証データで係数を選ぶ行は別条件です。

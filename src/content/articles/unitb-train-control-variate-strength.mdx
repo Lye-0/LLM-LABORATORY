@@ -1,0 +1,23 @@
+---
+uid: "technology:unitb-train-control-variate-strength"
+kind: "technology"
+title: "制御変量を引く強さは、なぜ1が常に最適ではないか"
+description: "同じ期待値を保つ補正を加え、共分散からばらつきが一番小さくなる係数を計算する。"
+domains: ["optimization","representations"]
+aliases: ["control variate","variance reduction coefficient","covariance"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-saga","reason":"過去勾配と平均を使う例へ進む"},{"id":"paper:unita-train-mars","reason":"補正の大きさに係数を持つ方法を見る"}]
+sources: [{"title":"MARS","url":"https://proceedings.mlr.press/v267/yuan25f.html","locator":"§3、control-variate interpretation"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 揺れを相殺する別の測定値の平均が分かっているとき
+
+求めたい値Xと一緒にYを観測し、Yの平均μを正しく知っているとします。X−a(Y−μ)はaをどう選んでも期待値はE[X]。一方、分散はa次第で減ることも増えることもあります。
+
+<Matrix corner="Var(X)=4, Var(Y)=1, Cov(X,Y)=1.5" columns={["補正前の4","a² Var(Y)","−2a Cov","合計"]} rows={["a=0","a=1","a=1.5","a=4"]} cells={[["4","0","0","4"],["4","1","−3","2"],["4","2.25","−4.5","1.75"],["4","16","−12","8"]]} emphasis={[[3],[3],[3],[3]]} caption="aが大きすぎれば、平均が正しくても分散は元より増える。この教育例の共分散は分散が許す範囲内。" />
+
+aについて微分すると最小点はCov(X,Y)/Var(Y)=1.5。Yにばらつきがなければこの割り算で係数を推定する必要はありません。またμの代わりに偏った平均を用いれば、補正が期待上ゼロという条件も壊れます。実験では相関の大きさ、補正に必要な追加計算、過去から持つ値の古さを併せて確認します。

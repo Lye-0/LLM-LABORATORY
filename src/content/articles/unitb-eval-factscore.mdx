@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-factscore"
+kind: "paper"
+title: "FActScoreで長い回答を小さな事実に分け、支持される割合を測る"
+description: "一文に含まれる複数の独立した主張を外部資料に照らし、精度と情報量の違いを確かめる。"
+domains: ["evaluation","trust"]
+aliases: ["factscore","FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation"]
+year: 2023
+originalTitle: "FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation"
+authors: "Sewon Min, Kalpesh Krishna, Xinxi Lyu, Mike Lewis, Wen-tau Yih, Pang Koh, Mohit Iyyer, Luke Zettlemoyer, Hannaneh Hajishirzi"
+version: "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing 2023 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.emnlp-main.741/"}
+identifiers: ["doi:10.18653/v1/2023.emnlp-main.741","acl:2023.emnlp-main.741"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation","url":"https://aclanthology.org/2023.emnlp-main.741.pdf","locator":"§2–4、Table 1・3、atomic facts、人物紹介の評価"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-scifact","reason":"出典内で支持される根拠の範囲を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 半分だけ正しい長い一文にどう点を付ける？
+
+架空の紹介文「ミナは青橋を設計した建築家で、1990年に北町で生まれた」を考えます。全体を丸か×にすると、設計者だけ合っていて出生地を取り違えた事例を表現しにくい。FActScoreは、文章を個別に検証できる小さな主張へ分解し、指定の知識源に支持される比率を測ります。
+
+<EvaluationMarks rowHeading="小さな主張" axes={["資料での状態"]} rows={[{"label":"ミナは建築家","cells":[{"text":"支持","focus":true}]},{"label":"青橋を設計した","cells":[{"text":"支持","focus":true}]},{"label":"1990年生まれ","cells":[{"text":"支持","focus":true}]},{"label":"北町生まれ","cells":["資料では東町"]}]} caption="教育例は4主張のうち3支持で75%。資料に書かれていないだけの場合と、反対の資料がある場合を人が読む際は区別する。" />
+
+「ミナは建築家だ」とだけ返せば1/1＝100%ですが、情報量は前の回答より少なくなります。論文は回答当たりの事実数や、回答を控えた場合なども扱います。Precisionが高い値と、利用者の知りたい事実をすべて含むことは同じではありません。文の分割粒度や、どの知識源を正しい基準として採るかも得点を変えます。
+
+著者は生成モデルによる人物紹介を人が評価し、自動化のために外部資料を検索して判定する方式も検証しました。Table 1のChatGPTのFActScoreは58.3%。これは評価条件にある人物・回答と知識源に対する集計で、すべての問いの一般的な事実正答率を表す値ではありません。

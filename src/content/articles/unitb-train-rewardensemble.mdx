@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-rewardensemble"
+kind: "paper"
+title: "複数の報酬モデルで、平均の高さと意見の割れを分ける"
+description: "同じ平均得点でも分散が大きい回答を、最小値や不確かさの罰則でどう扱うかを計算する。"
+domains: ["posttraining","optimization"]
+aliases: ["rewardensemble","Reward Model Ensembles Help Mitigate Overoptimization"]
+year: 2023
+originalTitle: "Reward Model Ensembles Help Mitigate Overoptimization"
+authors: "Thomas Coste, Usman Anwar, Robert Kirk, David Krueger"
+version: "arXiv v2を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2310.02743"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/dda7f9378a210c25e470e19304cce85d-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-overopt"]
+related: [{"id":"paper:unitb-train-humanpref","reason":"報酬モデルが学ぶ選好と方策を区別する"}]
+sources: [{"title":"Reward Model Ensembles Help Mitigate Overoptimization","url":"https://arxiv.org/pdf/2310.02743v2","locator":"§3–4、式4–5、WCO/UWO、過剰最適化の評価"},{"title":"ICLR 2024 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/dda7f9378a210c25e470e19304cce85d-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一つの得点器だけが極端に高く評価したら？
+
+異なる初期値などで複数の報酬モデルを訓練し、ある応答を全モデルで採点します。平均を使うだけでなく、最低点を用いるWCO、モデル間の分散に罰則をかけるUWOを検討したのがこの論文です。
+
+<Matrix corner="教育用の2モデル" columns={["得点1","得点2","平均","最小","平均−0.5×分散"]} rows={["A","B"]} cells={[["2","2","2","2","2"],["0","4","2","0","0"]]} emphasis={[[4],[4]]} caption="Bの母分散は((0−2)²＋(4−2)²)/2＝4。平均では同点でも、罰則付きの順位が変わる。実際のモデルは比較できる尺度に揃える必要がある。" />
+
+元の応答の正誤ラベルを新たに得たわけではありません。違うモデルが不確かな応答を過信しない仕掛けです。最低点を採ると、一モデルだけが不当に低く付けても優良な応答を避けることがあります。すべてのモデルが同じデータに由来する誤りを持てば、全員一致で誤った高得点を出す可能性もあります。
+
+著者はbest-of-NとPPOなどの選択・最適化設定で、単独報酬と保守的な集合報酬、さらにKL罰則を組み合わせた場合を比較しました。報告された過剰最適化の抑制は測定した基準と範囲に依存し、どの人間集団に対しても好まれることを保証しません。報酬モデルを何個評価するかも推論や訓練の費用に数えます。

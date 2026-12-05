@@ -1,0 +1,23 @@
+---
+uid: "technology:unitb-train-importance-ess"
+kind: "technology"
+title: "重要度サンプルが何個あっても、一個だけが重くなるのはなぜか"
+description: "重みを正規化して有効サンプル数を計算し、候補の本数と推定に寄与する本数を区別する。"
+domains: ["optimization","representations"]
+aliases: ["effective sample size","self-normalized importance weights","ESS"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-iwae","reason":"複数の潜在候補を評価する目的とつなげる"}]
+sources: [{"title":"Importance Weighted Autoencoders","url":"https://arxiv.org/abs/1509.00519","locator":"§2、normalized importance weightsと勾配"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 4個の潜在候補を引いたら、4個分の情報が得られるか？
+
+重みwを全候補の和で割って正規化します。同じ重みなら各候補は1/4を担当し、一候補だけが大きければその値に推定が偏ります。実効サンプル数の一つの診断は1/Σŵᵢ²です。
+
+<Matrix corner="未正規化の重み" columns={["正規化後","二乗和","有効サンプル数"]} rows={["1,1,1,1","7,1,1,1","10,0,0,0"]} cells={[["各0.25","0.25","4"],[".7,.1,.1,.1","0.52","約1.92"],["1,0,0,0","1","1"]]} emphasis={[[2],[2],[2]]} caption="同じ4個の候補、同じ計算予算でも実際に効く重みの集中度は異なる。ゼロ値は極端な教育例。すべてゼロなら正規化できない。" />
+
+すべてのwを100倍してもこの数は同じです。対してIWAEのlog平均重みはln 100だけ変わります。ESSは相対的なばらつきを測る診断で、モデルの対数尤度そのものではありません。また4候補とも同じ狭い領域からしか引けなかった場合、均等な重みでも母集団全体をよく覆ったとは限りません。

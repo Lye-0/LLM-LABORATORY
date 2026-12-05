@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-unilm"
+kind: "paper"
+title: "UniLMの一つのTransformerを、参照マスクで三通りに使う"
+description: "同じ四つの入力位置について、双方向・左から右・系列間生成で見てよい相手を照合する。"
+domains: ["architectures","data"]
+aliases: ["unilm","Unified Language Model Pre-training for Natural Language Understanding and Generation"]
+year: 2019
+originalTitle: "Unified Language Model Pre-training for Natural Language Understanding and Generation"
+authors: "Li Dong, Nan Yang, Wenhui Wang, Furu Wei, Xiaodong Liu, Yu Wang, Jianfeng Gao, Ming Zhou, Hsiao-Wuen Hon"
+version: "arXiv v3を参照。NeurIPS 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1905.03197"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper/2019/file/c20bb2d9a50d5ac1f713f8b34d9aac5a-Paper.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention"]
+related: [{"id":"paper:unita-train-unilmv2","reason":"予測位置を別マスクへ分けた発展を読む"}]
+sources: [{"title":"Unified Language Model Pre-training for Natural Language Understanding and Generation","url":"https://arxiv.org/pdf/1905.03197v3","locator":"§2、Figure 1、要約・CoQAなどのfine-tuning結果"},{"title":"NeurIPS 2019 掲載記録","url":"https://proceedings.neurips.cc/paper/2019/file/c20bb2d9a50d5ac1f713f8b34d9aac5a-Paper.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 理解用と生成用で、必ず重みを二組持つのか？
+
+UniLMは同じTransformerのパラメータを共有しながら、どの位置のAttentionがどの位置を参照できるかを切り替えます。文脈を広く読む双方向の理解、左から右など片方向の生成、入力を条件に別の系列を生成する場合を、一つのネットワークで事前学習します。
+
+<Matrix corner="Query＼Key" columns={["入力A","入力B","出力C","出力D"]} rows={["入力A","入力B","出力C","出力D"]} cells={[["可","可","—","—"],["可","可","—","—"],["可","可","可","—"],["可","可","可","可"]]} emphasis={[[0,1],[0,1],[0,1,2],[0,1,2,3]]} caption="系列間生成モードの許可行列。右上が空なので入力を経由しても出力の未来を読めない。可はAttention重みの大きさではなく情報経路の許可。" />
+
+双方向なら全四位置を相互に見られます。左から右なら上三角が隠れ、入力Aから入力Bを読むことも制限されます。図の混合マスクではAとBは互いに読めて、CとDの側は入力全体と自分以前の位置を読めます。事前学習で当てるTokenの正体をマスクすることと、位置間の参照を遮るAttentionマスクは別の仕掛けです。正解Cをそのまま見せてCを当てる目的にはなりません。
+
+## 一つの事前学習済みモデルから何を評価したか
+
+原論文は理解・生成の双方へfine-tuningし、Gigaword要約でROUGE-L 35.75、CoQAの生成回答でF1 82.5などを報告しました。同じ重みから出発することと、異なるタスクでfine-tuning後の重みや指標が同じであることは別です。単一のマスクだけが改善の全原因だったとこの二つの値からは言えません。

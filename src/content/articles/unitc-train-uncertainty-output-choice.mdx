@@ -1,0 +1,25 @@
+---
+uid: "comparison:unitc-train-uncertainty-output-choice"
+kind: "comparison"
+title: "確信度、予測集合、回答の見送りをどう使い分けるか"
+description: "同じ二択予測の四例から、確率の二乗誤差・候補の被覆・回答した例の正解率を計算する。"
+domains: ["evaluation","trust"]
+status: "published"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"technology:unitc-train-confidence-resolution","reason":"予測確率を採点する"},{"id":"paper:unitc-train-aps","reason":"候補集合の被覆を校正する"},{"id":"paper:unitc-train-nonmonorisk","reason":"回答を絞った後のリスクを考える"}]
+sources: [{"title":"On Calibration of Modern Neural Networks","url":"https://arxiv.org/pdf/1706.04599","locator":"§2"},{"title":"Classification with Valid and Adaptive Coverage","url":"https://arxiv.org/pdf/2006.02544","locator":"§2、予測集合の評価"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じ四例に対して、利用者に何を返すか
+
+「Aらしさを数値で知りたい」「正解候補を読み比べたい」「自信が足りなければ人間へ送ってほしい」は異なる要求です。以下は方法の出力単位を見分ける教育例です。しきい値や候補を検証データで校正した実験ではありません。
+
+<Matrix corner="対象" rows={["1","2","3","4"]} columns={["P(A)","真のラベル","仮の候補集合","最大確率0.8以上で回答"]} cells={[["0.9","A","{A}","A"],["0.8","B","{A}","A"],["0.6","A","{A,B}","見送り"],["0.4","B","{A,B}","見送り"]]} emphasis={[[],[2,3],[],[]]} caption="同じモデル・対象・予測確率を固定し、利用者へ渡す形式だけを替えた。波括弧は候補の集合。" />
+
+正クラスAに対する二値Brierは (0.01+0.64+0.16+0.16)/4=0.2425。予測集合では4問中3問が正解を含み、平均サイズは1.5。選択的分類は4問中2問へ回答し、そのうち1問が正しいので回答率50%、回答した中の正解率50%。後者で分母を4にすると、見送った2件をどう扱うかという別の評価になります。
+
+単一の確率を下流の期待費用に使うなら確率の信頼性を点検し、候補一覧を渡すなら被覆とサイズの両方を点検します。見送れるなら、回答した範囲のリスクと利用者へ返せた割合を併記します。被覆や許容リスクについて将来の統計的保証も必要な場合には、別の校正データと抽出条件を確認します。この四例の観測だけでは保証は得られません。

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-offload-prefetch-window"
+kind: "technology"
+title: "先読みで転送を隠せる最低帯域を計算する"
+description: "一層分を何秒以内に届けるかを単位から求め、複数の資源が同じ経路を共有したときの不足を読む。"
+domains: ["systems","optimization"]
+aliases: ["prefetch deadline","offload bandwidth budget"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-zeroinfinity","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"ZeRO-Infinity: Breaking the GPU Memory Wall for Extreme Scale Deep Learning","url":"https://arxiv.org/pdf/2104.07857","locator":"帯域中心の分割とtransfer/computation overlap"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+次に計算する重みが600 MB、現在の層に100 msかかるとします。転送が現在の層と同時に始まり、100 ms後ちょうどに次の重みを使うと、必要な実効帯域は0.6 GB / 0.1 s＝6 GB/sです。
+
+<EvaluationMarks axes={["実効帯域","転送に必要な時間","次の計算が待つ時間"]} rows={[{"label":"経路が空いている","cells":["8 GB/s","75 ms",{"text":"0 ms","focus":true}]},{"label":"別の転送と競合","cells":["4 GB/s","150 ms",{"text":"50 ms","focus":true}]},{"label":"直列な二経路","cells":["8→4 GB/s","75＋150 ms","125 ms"]}]} caption="教育例は10進単位。最後の行はチャンク分割せず、最初の全転送終了後に次の転送を開始するとき。" />
+
+二経路を小さいチャンクで流水化できるなら、最後の行の合計をそのまま使うと保守的です。逆にDMAの立ち上がり、キューの競合、GPUの計算と通信が同じ資源を使う状況では、公称帯域からの計算より遅くなります。ピークメモリに余裕があるときだけ、二層以上早く読み始める選択肢が取れます。

@@ -1,0 +1,37 @@
+---
+uid: "paper:train-lion"
+kind: "paper"
+title: "Lionは二乗勾配を持たず、どう更新方向を決めるか"
+description: "候補プログラム探索で見つかった符号更新を、1個の重みと二つの係数でたどる。"
+domains: ["optimization","systems"]
+aliases: ["lion"]
+year: 2023
+originalTitle: "Symbolic Discovery of Optimization Algorithms"
+authors: "Xiangning Chen, Chen Liang, Da Huang, Esteban Real, Kaiyuan Wang, Yao Liu, Hieu Pham, Xuanyi Dong, Thang Luong, Cho-Jui Hsieh, Yifeng Lu, Quoc V. Le"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2302.06675"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:scale-training"]
+related: [{"id":"paper:adam","reason":"二次モーメントの有無を比較する"}]
+sources: [{"title":"Symbolic Discovery of Optimization Algorithms","url":"https://arxiv.org/pdf/2302.06675v4","locator":"§2–4、Algorithm 2、ViTと言語モデルの比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 検索で見つかったOptimizerを簡単な式に戻す
+
+著者は更新手続きをプログラムとして探索し、高性能な候補を簡約してLionを得ました。特徴は、一つのモメンタム状態だけを保存し、その混合値の符号で各成分の更新方向を決めることです。勾配の絶対値をそのまま歩幅にするわけではありません。
+
+<Formula tex={String.raw`c=\beta_1 m+(1-\beta_1)g,\quad w'=w-\eta(\operatorname{sign}(c)+\lambda w)`} />
+<Formula tex={String.raw`m'=\beta_2m+(1-\beta_2)g`} />
+
+## 同じ勾配を、なぜ二度混ぜる？
+
+教育用に旧m=0.2、g=−1、β₁=0.5、β₂=0.9、η=0.01、減衰なしとします。今動く方向はc=−0.4なので、wは0.01増えます。一方、次回に残す履歴は0.18−0.1＝0.08で正のままです。更新方向を決める混合と、長く残す履歴は目的が違います。wがベクトルなら符号は各座標で求めます。
+
+符号が非零の成分の歩幅は同じηです。多くの成分が同時に動くと更新のL2ノルムが大きくなるため、Adamで使った学習率をそのまま流用する比較は公平にならないことがあります。
+
+## 探索した課題から別のモデルへ移る？
+
+論文は画像分類だけでなく拡散・言語モデルへ候補を移して評価しました。ImageNetのViTでAdamWより精度が向上した設定があり、言語モデリングでは同等または改善を報告しています。利得はバッチ規模などに依存し、全課題で有意に優れるわけではありません。保存メモリ、到達した検証損失、到達に要した時間を分けて比較します。

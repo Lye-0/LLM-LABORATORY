@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-snli"
+kind: "paper"
+title: "SNLIで「前提から必ず言える」「両立しない」「まだ分からない」を学ぶ"
+description: "同じ情景の説明を固定し、含意・矛盾・中立の三つのラベルを、あり得る場面の違いから考える。"
+domains: ["evaluation","data"]
+aliases: ["snli","A large annotated corpus for learning natural language inference"]
+year: 2015
+originalTitle: "A large annotated corpus for learning natural language inference"
+authors: "Samuel R. Bowman, Gabor Angeli, Christopher Potts, Christopher D. Manning"
+version: "Proceedings of the 2015 Conference on Empirical Methods in Natural Language Processing 2015 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D15-1075/"}
+identifiers: ["doi:10.18653/v1/D15-1075","acl:D15-1075"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"A large annotated corpus for learning natural language inference","url":"https://aclanthology.org/D15-1075.pdf","locator":"§2–4、画像説明から人が作る仮説、モデル比較"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-groundednli","reason":"元画像を評価時に加えた場合と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 前提が本当として、仮説まで本当か
+
+前提が「赤い傘を持つ人が一人、駅に立っている」とします。「誰かが傘を持っている」はこの一文だけで言えます。「駅には人が一人もいない」は同時に成り立ちません。「その人は旅行者だ」は成り立つ場面も成り立たない場面も描けます。中立というラベルは話題が無関係という意味に限りません。
+
+<EvaluationMarks axes={["前提が成り立つ場面A：通勤客","前提が成り立つ場面B：旅行者","関係"]} rows={[{"label":"人が傘を持つ","cells":["真","真",{"text":"含意","focus":true}]},{"label":"駅には人がいない","cells":["偽","偽",{"text":"矛盾","focus":true}]},{"label":"傘の人は旅行者","cells":["偽","真",{"text":"中立","focus":true}]}]} caption="可能な場面から三判定を考える教育例。二例で全ての論理を証明できるという意味ではない。" />
+
+SNLIは実在の場面を記述した画像キャプションを前提にし、人に三種の関係を満たす仮説を自由に書いてもらいました。分類器への基本入力は前提文と仮説文です。元画像が同じ情景を示すことは作問の助けになりますが、分類時にその画像を必ず与える設計ではありません。
+
+約57万対という規模により語や構文を学ぶ教師ありモデルも比較できました。大量収集には、矛盾例に否定語を置きやすいなどの書き手の傾向が入る余地があります。三択の平均正解率だけでは、仮説だけで判定したモデルと前提との関係を読んだモデルを区別できません。

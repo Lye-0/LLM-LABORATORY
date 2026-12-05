@@ -1,0 +1,50 @@
+---
+uid: paper:unita-struct-structural-probe
+kind: paper
+title: 構造プローブは隠れ表現の距離からどう構文木を読めるか
+description: 3語の木で辺を一本ずつ歩いた距離と、学習した線形変換後の二乗距離を照合する。
+domains: [interpretability]
+aliases: ["A Structural Probe for Finding Syntax in Word Representations"]
+year: 2019
+originalTitle: "A Structural Probe for Finding Syntax in Word Representations"
+authors: "John Hewitt, Christopher D. Manning"
+identifiers: ["doi:10.18653/v1/N19-1419"]
+version: "NAACL 2019掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/N19-1419/"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-probe-controls","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/N19-1419.pdf","locator":"§2、Table 1、Fig. 1、距離と深さの評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import TreeMetricPlane from '../../components/articles/TreeMetricPlane.astro';
+
+## 隠れ状態から品詞を当てるだけでは分からないこと
+
+「鳥が 餌を 食べる」の主語と目的語は、ともに動詞に結び付くとします。語を一つずつ分類する代わりに、木の上で二語がどれだけ離れているかを、書き換えずに凍結したモデルの隠れ状態から読み出せるでしょうか。構造プローブは全語に共通の線形変換Bを学び、その後のユークリッド距離の**二乗**が、依存木で二語を結ぶ辺の本数に近くなるよう訓練します。
+
+## 3語の木を2次元に置く
+
+教育例では動詞を原点(0,0)、鳥を(1,0)、餌を(0,1)へ写せたとします。これは元の隠れ状態の値ではなく、変換Bを通った後の座標です。
+
+<TreeMetricPlane />
+
+| 二語 | 二乗距離 | 木でたどる経路 |
+|---|---:|---|
+| 鳥と食べる | 1²＋0²＝1 | 鳥―食べる |
+| 餌と食べる | 0²＋1²＝1 | 餌―食べる |
+| 鳥と餌 | 1²＋(−1)²＝2 | 鳥―食べる―餌 |
+
+<Formula tex={String.raw`d_B(i,j)=\lVert B(h_i-h_j)\rVert_2^2=(h_i-h_j)^\top B^\top B(h_i-h_j)`} />
+
+元次元がd、読み出す次元がkならBはk×dです。各文の全語対について、正解の木距離と予測値の絶対誤差を減らします。テスト時には語対の予測距離を辺の費用として最小全域木を作れば、元の正解木を見ずに辺集合を推定できます。短い辺を無条件にすべて張る方法と異なり、ループを避け文全体を一つにつなぎます。
+
+## 根や方向も距離から分かる？
+
+距離は対称なので「どちらが親か」は距離だけに現れません。著者は別のプローブで、変換後の語ベクトルの二乗ノルムを根からの深さへ合わせました。上例で原点の動詞が根と読めるのは、深さの座標原点まで明示したからです。距離プローブだけなら、全点を同じだけ平行移動しても条件は変わりません。
+
+## 良い読取りと、因果的な利用はどう違う？
+
+Penn TreebankのTable 1ではBERT-baseの第7層の距離プローブで無向辺の一致率UUASが79.8、距離の順位相関が0.85でした。深さ用プローブの根の正答率88.0は別の列です。これらは固定された表現から正解の構造を復元できる程度を測ります。モデル自身が予測時にこの木を作るか、特定の文法判断がこの部分空間を利用するかは介入なしには特定できません。

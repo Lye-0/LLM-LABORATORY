@@ -1,0 +1,36 @@
+---
+uid: "paper:train-ipo"
+kind: "paper"
+title: "IPOは好まれる回答の確率をどこまで押し上げるか"
+description: "選好対の勝ちを、有限の対数比差へ変換する。"
+domains: ["posttraining","optimization"]
+aliases: ["ipo"]
+year: 2023
+originalTitle: "A General Theoretical Paradigm to Understand Learning from Human Preferences"
+authors: "Mohammad Gheshlaghi Azar, Mark Rowland, Bilal Piot, Daniel Guo, Daniele Calandriello, Michal Valko, Rémi Munos"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2310.12036"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:fine-tuning"]
+related: [{"id":"paper:dpo","reason":"DPOのロジスティック損失の形と比べる"}]
+sources: [{"title":"A General Theoretical Paradigm to Understand Learning from Human Preferences","url":"https://arxiv.org/pdf/2310.12036v2","locator":"ΨPOの導出、identityの目的関数、bandit例"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 同じ回答がいつも勝つ小さなデータ
+
+回答AがBに3回とも勝ったとします。観測上の勝率は1ですが、質問を変えたり別の人に聞いたりすれば逆転するかもしれません。決定的な選好をロジスティック損失だけで説明すると、勝者の優位を広げ続ける方向へ学習が進みます。論文は選好を一点の報酬へ写すという前提も吟味し、対比較を直接扱うΨPOという枠組みを導きました。
+
+## 参照方策からの変化量を引き算する
+
+現在の方策と参照方策の対数確率比を各回答に求め、勝者から敗者を引いたものをhとします。Identity変換を選んだIPOでは有限の目標幅への二乗誤差を取ります。
+
+<Formula tex={String.raw`h=\log\frac{\pi(A)}{\pi_{\rm ref}(A)}-\log\frac{\pi(B)}{\pi_{\rm ref}(B)},\qquad L=\left(h-\frac{1}{2\tau}\right)^2`} />
+
+教育例でτ=0.5なら目標は1。h=0、1、2で損失は順に1、0、1です。最初はAを押し上げても、すでに目標を越えれば逆向きの力が働きます。参照確率が同じ二候補だけならh=1でAの確率は約0.731です。
+
+## 原論文が検証した範囲
+
+著者は一般目的と既存手法との関係、推定の性質を導出し、例示的な選好問題でDPOとの振る舞いを比較しました。図の少数行動での優位は大規模チャットの勝率ではありません。有限目標には正則化強度τと、どの候補対を収集したかが反映されます。

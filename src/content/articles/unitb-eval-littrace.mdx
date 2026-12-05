@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-littrace"
+kind: "paper"
+title: "LitTraceQAで論文・掲載位置・最終回答を一組の追跡記録にする"
+description: "図や表の場所を含む根拠の連鎖をたどり、正解だけを言い当てた例を切り分ける。"
+domains: ["evaluation","external"]
+aliases: ["littrace","LitTraceQA: A Benchmark for Multi-Stage Grounding and Verification in Scientific Question Answering"]
+year: 2026
+originalTitle: "LitTraceQA: A Benchmark for Multi-Stage Grounding and Verification in Scientific Question Answering"
+authors: "Xuye Liu, Yimu Wang, Peng Shi, Bo Xue, Xiangrui Ke, Songcheng Cai, Yee Man Choi, Di Wu, Freda Shi, Krzysztof Czarnecki"
+version: "Proceedings of the 1st Workshop on Grounding Language Models: Learning Faithfully and Efficiently (GroundLM 2026) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.groundlm-1.81/"}
+identifiers: ["doi:10.18653/2026.groundlm-1.81","acl:2026.groundlm-1.81","arxiv:2608.07370"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"LitTraceQA: A Benchmark for Multi-Stage Grounding and Verification in Scientific Question Answering","url":"https://aclanthology.org/2026.groundlm-1.81.pdf","locator":"§3–5、generate–ground–challenge、retrieval/grounding/answer/joint"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-qasper","reason":"一論文に固定したQA設定との違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正しい比較値を返しただけでは、出典の確認ができない
+
+架空の問い「手法AとBは同条件でどちらが高速か？」に対し、論文Xの表2にA＝8 ms、論文Yの図3にB＝6 msとあるとします。比較した入力長・GPUが一致するという条件の確認も必要です。論文名が正しくても、訓練時間を載せた別の表を引用すれば、回答を再検証できません。
+
+<EvaluationMarks axes={["論文ID","掲載位置","値と単位"]} rows={[{"label":"比較元A","cells":["論文X",{"text":"表2・推論時間の行","focus":true},"8 ms"]},{"label":"比較先B","cells":["論文Y",{"text":"図3・同じ長さ","focus":true},"6 ms"]},{"label":"回答","cells":["両方を照合","同じ条件なら",{"text":"Bが2 ms短い","focus":true}]}]} caption="教育例。値だけを暗記して正しい答えを返しても、元資料の位置がずれれば追跡の鎖が切れる。" />
+
+LitTraceQAは元論文を初めから渡す設定から進め、論文の恒久的な識別子、表・図・文などの種別を持つ掲載位置、検査できる回答を一緒に提出する課題です。何件の論文を拾えたか、根拠位置が正しいか、答えが正しいか、全てそろったかを個別に報告します。
+
+著者によれば4,859本の論文に根拠を持つ4,978問で、64.85%は複数論文を必要としました。構築時の知識のみで答える比較モデルが全て外した問いは61.9%。この割合は全ての現代モデルへの恒久的な難度を示す数値ではなく、その時に用いた挑戦モデルを基準にしたものです。

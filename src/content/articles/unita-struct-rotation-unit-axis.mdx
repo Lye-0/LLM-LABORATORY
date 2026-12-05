@@ -1,0 +1,31 @@
+---
+uid: technology:unita-struct-rotation-unit-axis
+kind: technology
+title: 表現を回転しても予測を保てるのに、単一ニューロンの解釈が変わる理由
+description: 最後の線形層を逆向きに直し、出力が同じ二つのネットで概念を担う軸の数を比べる。
+domains: [interpretability, representations, foundations]
+aliases: ["change of basis","unit interpretability","orthogonal rotation"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:tensor']
+related: [{"id":"paper:unita-struct-network-dissection","reason":"座標をランダムに回した対照と意味ラベルの対応を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/1704.05796","locator":"§3、Random Rotation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## どの点を動かし、どこを補償する？
+
+2成分h＝(1,0)を読み出しw＝(1,0)で評価すると内積は1。両者を45度回転すれば両成分が約.707になり、個別チャネルには元より小さな値が現れます。それでも新しい読み出しとの内積は1です。
+
+<Formula tex={String.raw`h'=Qh,\quad w'=Qw,\quad w'^\top h'=w^\top Q^\top Qh=w^\top h`} />
+
+| 座標系 | 表現 | 読出し | 予測値 |
+|---|---|---|---:|
+| 元 | (1,0) | (1,0) | 1 |
+| 回転後 | (1/√2,1/√2) | (1/√2,1/√2) | ½＋½＝1 |
+
+「概念の活性が第1軸にある」という見方は、二つの成分に分散しました。片方の成分だけに閾値.8を掛ければ結果は変わります。一方、同じQを全サンプルへかけた距離や内積は保存されるので、例同士を比べる線形CKAや距離を使う説明とは変化のしかたが違います。
+
+## どの層間でも自由に回転できる？
+
+この計算は線形読み出しの入力に挿入し、後段に逆変換を置けることを仮定します。回転と要素ごとのReLUは一般に交換できず、一方だけを移動すれば元の関数は変化します。残差、ゲート、同じ状態から分岐する複数の読み出しにも対応が必要です。この対照で測るのはある座標の解釈しやすさであって、どの成分が実ネットワークの訓練で選ばれやすいかは別に調べます。

@@ -1,0 +1,43 @@
+---
+uid: paper:unita-struct-prumerge
+kind: paper
+title: PruMergeは画像ごとに残すパッチをどう決めて補うか
+description: 四分位範囲で主要な位置を検出し、Keyの近さで他の特徴をまとめる二つの尺度を使い分ける。
+domains: [multimodal, systems]
+aliases: ["prumerge"]
+year: 2024
+originalTitle: "LLaVA-PruMerge: Adaptive Token Reduction for Efficient Large Multimodal Models"
+authors: "Yuzhang Shang, Mu Cai, Bingxin Xu, Yong Jae Lee, Yan Yan"
+version: "ICCV 2025、参照版 arXiv v6"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2403.15388v6"}
+identifiers: ['arxiv:2403.15388']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-visionzip","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"LLaVA-PruMerge: Adaptive Token Reduction for Efficient Large Multimodal Models","url":"https://arxiv.org/pdf/2403.15388v6","locator":"§3、Fig. 1–3、四分位範囲とtoken merging、画像・動画の比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 余白の多い画像と、文字が密な画像を同じ長さにする？
+
+LLaVA系の構成では、視覚Encoderの出力パッチを接頭辞としてLLMへ渡します。PruMergeは画像側でCLSが強く読んだパッチをまず抽出し、他のパッチの情報も一部そこに統合します。言語側の各層へ長い列を通す前に削減でき、残す個数は固定の上位k個を取る場合と違って画像のスコア分布で変わります。
+
+## 注目度で中心を選び、類似度で中身を補う
+
+| 操作 | 使う量 | 決めること |
+|---|---|---|
+| 主要パッチの候補抽出 | CLSから各視覚位置へのAttention | どの位置を残すか |
+| 統合相手の探索 | パッチのKey同士の類似 | どの特徴を代表へ集めるか |
+| 入力づくり | 統合後の特徴ベクトル | LLMへ送る各行の内容 |
+
+教育例でAttentionスコアの第1四分位が.01、第3四分位が.03なら、四分位範囲は.02です。上側の外れ値を判定する境界は次の通りです。
+
+<Formula tex={String.raw`Q_3+1.5(Q_3-Q_1)=.03+1.5\times .02=.06`} />
+
+.08の位置は候補に入り、.04はこの基準を超えません。数値は閾値決定の例で、著者の画像の実測値ではありません。注目度が小さいパッチにも糸や文字の端などが残っているため、選んだパッチと近い特徴を照合して補います。CLSが重要とした位置とKeyが似ている位置は必ずしも同じ場所ではありません。
+
+## どの場面で取りこぼすか
+
+著者はLLaVA-1.5およびVideo-LLaVAを使い、視覚Token数を約4分の1にした構成で複数の質問応答・推論ベンチマークの性能を比較しました。これはToken数の比で、全推論時間が4分の1になったという値ではありません。画像のCLSは質問をまだ見ていないので、質問文で初めて重要になる背景の小文字を拾える保証はありません。主要パッチに加えて空間位置を補うPruMerge+は、この種の取りこぼしと予算の交換になります。

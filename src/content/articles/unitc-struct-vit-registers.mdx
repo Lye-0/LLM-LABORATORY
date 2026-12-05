@@ -1,0 +1,34 @@
+---
+uid: paper:unitc-struct-vit-registers
+kind: paper
+title: 空に見える背景パッチの大きな活性は、何に使われている？
+description: 画像パッチとは別のregister Tokenを追加し、空間特徴を保ちながら内部計算を置く余地を作る。
+domains: [multimodal, architectures, representations]
+aliases: ["vit-registers"]
+year: 2023
+originalTitle: "Vision Transformers Need Registers"
+authors: "Timothée Darcet, Maxime Oquab, Julien Mairal, Piotr Bojanowski"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2309.16588v2"}
+identifiers: ['arxiv:2309.16588']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-dino-v2-features","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"Vision Transformers Need Registers","url":"https://arxiv.org/pdf/2309.16588v2","locator":"§2–4、outlier patches・register tokens・dense evaluation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 空間の地図に、高いノルムの外れ点がある
+
+大きなVision Transformerのパッチ特徴を地図に戻すと、目立つ対象がない場所で例外的に大きなノルムを持つパッチが見つかることがあります。著者はその場所が本来の局所特徴を失い、画像全体の情報に役立つ内部作業として使われている可能性を調べました。
+
+| 入力列の教育例 | 画像に対応する位置 | 内部用の位置 | 局所予測に戻す行 |
+|---|---:|---:|---|
+| CLS＋4パッチ | 4 | CLS | 4パッチ |
+| CLS＋2 register＋4パッチ | 4 | CLSと2 register | 同じ4パッチ |
+
+registerは学習する追加Tokenで、画像上の画素位置に対応しません。全行でAttentionを計算し、密な出力が必要なときは追加Tokenを空間マップに並べず、元のパッチ行だけを読みます。教育例で自己Attentionのスコア枠は5²＝25から7²＝49。registerの導入には計算・保存の費用もあります。
+
+著者は教師付き・自己教師ありの複数ViTでregisterを有するモデルを調べ、特徴マップの外れ値や自己教師あり物体の発見、密な予測を評価しました。既存の学習済みモデルへ無学習でTokenを付ければ同じ効果が出る、または高ノルムなパッチはすべて無意味な背景である、とまでは示していません。

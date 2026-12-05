@@ -1,0 +1,36 @@
+---
+uid: "paper:arch-synthesizer"
+kind: "paper"
+title: "SynthesizerはQueryとKeyの内積なしで何を混ぜるのか"
+description: "Attentionの重み表を直接生成し、入力依存の部分と位置に固定される部分を切り分ける。"
+domains: ["attention","architectures"]
+aliases: ["synthesizer"]
+year: 2020
+originalTitle: "Synthesizer: Rethinking Self-Attention in Transformer Models"
+authors: "Yi Tay, Dara Bahri, Donald Metzler, Da-Cheng Juan, Zhe Zhao, Che Zheng"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2005.00743"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:linear"]
+related: [{"id":"paper:transformer","reason":"QとKの内積を使う元の計算へ戻る"}]
+sources: [{"title":"Synthesizer: Rethinking Self-Attention in Transformer Models","url":"https://arxiv.org/pdf/2005.00743v3","locator":"§2–4、Dense/Random Synthesizer、Table 4"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import SynthesizerContributions from "../../components/articles/SynthesizerContributions.astro";
+
+## 混合の重みは必ず内容同士の一致から作るのか
+Self-Attentionには、位置間の割合を決める処理と、Valueをその割合で混ぜる処理があります。Synthesizerは前者を取り替え、内積が果たす役割を実験します。Dense版は現在位置の表現からMLPで全位置向けLogitsを出し、Random版は位置対ごとの表を使います。学習する表と固定する対照設定も区別されます。
+
+## 重みを固定しても出力は変わる
+ある位置のLogits行を(ln 3,0)とすれば割合は(0.75,0.25)。Valueが(2,6)なら出力3、同じ重みでもValueが(6,2)なら5です。
+
+<Formula tex={String.raw`Y=\operatorname{softmax}(R)\,V`} />
+
+<SynthesizerContributions />
+
+Rは長さTならT×Tで、VはT×d。固定行でも情報の内容はValueから届きます。一方、この行は「今回だけ遠い固有名詞を探す」ような内容依存の照合を単独では作れません。Dense版でも各KeyとQueryの組をその場で比較する計算とは違います。著者は因数分解や元の内積Attentionとの混合も試しています。
+
+## 得られた成績から何を言えるか
+翻訳・言語モデル・理解課題で複数方式を比較し、内積との混合が有効な条件がありました。Masked LMのTable 4ではRandom版がDynamic Convolutionとの比較で相対3.5%の改善と約60%の速度向上を報告しています。この数字は通常の全Transformerに対する一律の加速率ではありません。単なるT×Tの学習表は系列長とともに大きくなり、訓練時より長い位置で何を使うかも設計が必要です。

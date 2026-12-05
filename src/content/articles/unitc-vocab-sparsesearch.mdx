@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-sparsesearch"
+kind: "paper"
+title: "疎な次語分布とラベル平滑化が系列探索の空の答えにどう効くか"
+description: "確率を掛けた最短系列と長い系列の競合を手で計算し、候補の削除と教師分布の変更を分けて読む。"
+domains: ["foundations","representations"]
+aliases: ["sparsesearch","Smoothing and Shrinking the Sparse Seq2Seq Search Space"]
+year: 2021
+originalTitle: "Smoothing and Shrinking the Sparse Seq2Seq Search Space"
+authors: "Ben Peters, André F. T. Martins"
+version: "Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies 2021 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2021.naacl-main.210/"}
+identifiers: ["doi:10.18653/v1/2021.naacl-main.210","acl:2021.naacl-main.210"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Smoothing and Shrinking the Sparse Seq2Seq Search Space","url":"https://aclanthology.org/2021.naacl-main.210.pdf","locator":"§2–4、Fenchel-Young label smoothing、exact searchと生成課題"}]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-sparseseq","reason":"局所の次語分布にゼロを作る出力層を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 最初のEOSは一回の掛け算、正しい長文には何回も必要
+
+教育例で最初のEOSは0.35。語Aは0.60で、その次に終了する条件付き確率が0.50なら「A、EOS」の確率は0.30です。最初の一手でAが最高でも、完成した文字列同士の順位では何も書かず終了する0.35が勝ちます。EOS後には追加の語の確率を掛けません。
+
+<EvaluationMarks axes={["第1位置","第2位置","完成系列確率"]} rows={[{"label":"空の回答","cells":["EOS 0.35","終了済み",{"text":"0.35","focus":true}]},{"label":"Aだけ","cells":["A 0.60","EOS 0.50","0.30"]},{"label":"Bから続ける","cells":["B 0.05","条件付き確率≤1","最大0.05"]}]} caption="確率の小さい枝を完全探索で落とせる場合と、疎な分布が初めから0にした枝を区別する。" />
+
+原典は語彙の一部へ厳密な0を割り当てられるentmax系モデルと、Fenchel–Young損失に対するラベル平滑化を扱います。平滑化の教師をone-hotからわずかに分散させると、真の候補以外にどれだけ学習信号を残すかが変わります。一方、推論時の支持語数は出力写像とその時点のlogitsで決まります。平滑化と枝刈りを同じ操作にしてはいけません。
+
+著者は多言語の書記素→音素変換、語形生成、翻訳などで、通常のBeam Searchに加え探索の誤りとモデル自身の好みを区別する検査を行いました。出力系列が短いというだけで良い翻訳ではないので、正解率・品質と探索コストも別々に比較します。

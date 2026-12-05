@@ -1,0 +1,16 @@
+---
+const tiers = [
+  { end: 1, output:'(2, 0, 0)', error: 2 },
+  { end: 2, output:'(2, 1, 0)', error: 1 },
+  { end: 3, output:'(2, 1, 1)', error: 0 },
+];
+---
+<figure>
+  <div class="tiers">{tiers.map(t=><div class="tier">
+    <strong>先頭{t.end}列</strong>
+    <div class="atoms">{['2d₁','1d₂','1d₃'].map((label,i)=><span class:list={[{on:i<t.end}]}>{i<t.end?label:'—'}</span>)}</div>
+    <span>{t.output}　誤差²＝{t.error}</span>
+  </div>)}</div>
+  <figcaption>各段の同じ列は、同じ辞書方向と同じ発火強度です。横に足すと各段の復元、縦に見ると先頭列がいくつの復元に参加するかを追えます。空欄はその段で使えない方向です。</figcaption>
+</figure>
+<style>.tier{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.45rem;border-bottom:1px solid var(--line)}.atoms{display:grid;grid-template-columns:repeat(3,2.4rem);gap:.18rem}.atoms span{text-align:center;border:1px dashed var(--muted);padding:.22rem}.atoms .on{border:2px solid var(--accent);font-weight:700}</style>

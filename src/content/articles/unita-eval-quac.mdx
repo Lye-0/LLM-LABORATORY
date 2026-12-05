@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-quac"
+kind: "paper"
+title: "QuACでは質問する人から記事本体を隠す"
+description: "質問者と回答者の見える情報を分け、前の応答が次の質問の意味を決める対話型読解を追う。"
+domains: ["evaluation","data"]
+aliases: ["quac","QuAC: Question Answering in Context"]
+year: 2018
+originalTitle: "QuAC: Question Answering in Context"
+authors: "Eunsol Choi, He He, Mohit Iyyer, Mark Yatskar, Wen-tau Yih, Yejin Choi, Percy Liang, Luke Zettlemoyer"
+version: "Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing 2018 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D18-1241/"}
+identifiers: ["doi:10.18653/v1/D18-1241","acl:D18-1241"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QuAC: Question Answering in Context","url":"https://aclanthology.org/D18-1241.pdf","locator":"§2–5、データ収集UI、対話履歴と回答区間の評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-naturalquestions","reason":"独立した検索質問から対話中の質問へ比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「それはいつ？」の「それ」はどこから来た？
+
+記事の節には、ある演奏家の最初の公演と受賞が両方記載されています。「それはいつ？」だけではどちらの年を答えればよいか決まりません。QuACでは質問者が記事全体を読めない状態で話題を掘り下げ、記事を読める回答者が本文中の区間を選びます。次の質問では以前の答えも共有された文脈になります。
+
+<EvaluationMarks axes={["質問者が知ること","回答者が参照するもの","答える区間"]} rows={[{"label":"第1ターン","cells":["記事の話題・節","1960年に初めて大舞台に立った。1972年に受賞した。",{"text":"初めて大舞台に立った","focus":true}]},{"label":"第2ターン「それはいつ？」","cells":["前の公演についての答え","同じ本文＋対話履歴",{"text":"1960年","focus":true}]},{"label":"別の履歴で同じ質問","cells":["前の答えが受賞の話","同じ本文＋別の対話履歴",{"text":"1972年","focus":true}]}]} caption="架空の2通りの履歴。同じ質問文字列と記事を保持し、直前の出来事だけ交換した。" />
+
+## 過去を渡せば答えが漏れないか
+
+モデルが当該ターンで使ってよいものは現時点までの履歴で、そのターンの正解区間や以降の質問は見せません。先行回答の情報を含めれば省略や指示語を処理しやすくなります。記事に根拠が無ければ無回答を選ぶ仕組みもあり、近くのもっともらしい年を選ぶだけでは不十分です。
+
+## 一問正解と、対話を最後まで追えること
+
+原典は約14,000対話、約100,000の質問回答を収集し、語の重なりに加えて、人に相当する水準で正解できた質問・対話の割合を検討しました。例えば一つの5ターン対話で第4問だけ落とせば、質問単位では4/5でも完全に追えた対話は0/1です。これは教育例で、原典の人との一致判定には複数参照を用います。与えられた履歴を読む評価が高くても、モデル自身の誤答を次へ渡す実サービスの成績は別途確かめる必要があります。

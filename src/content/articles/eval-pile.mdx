@@ -1,0 +1,39 @@
+---
+uid: "paper:eval-pile"
+kind: "paper"
+title: "The Pileで多様な文章を混ぜるとき、容量と学習割合が違う理由"
+description: "コーパスの構成・繰り返し・分野別評価を切り分け、平均損失の裏にある差を読む。"
+domains: ["data", "evaluation"]
+aliases: ["pile"]
+year: 2021
+originalTitle: "The Pile: An 800GB Dataset of Diverse Text for Language Modeling"
+authors: "Leo Gao, Stella Biderman, Sid Black, Laurence Golding, Travis Hoppe, Charles Foster, Jason Phang, Horace He, Anish Thite, Noa Nabeshima, Shawn Presser, Connor Leahy"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2101.00027"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:loss"]
+related: [{"id": "paper:eval-dolma", "reason": "後続の混合コーパスの工程記録と比べる"}]
+sources: [{"title": "The Pile: An 800GB Dataset of Diverse Text for Language Modeling", "url": "https://arxiv.org/pdf/2101.00027v1", "locator": "dataset composition、component-wise evaluation、exploratory analyses"}]
+---
+
+## 訓練したい分野をWebの掲載量だけで決める？
+
+Webに多い文体で損失が低くても、学術文書やコードで同じ性能とは限りません。The Pileは学術資料、書籍、Web、コードなど22成分をまとめた英語中心のコーパスで、異なる分野の言語モデリングを同じ枠で調べられるようにしました。
+
+## 配布サイズの大きい成分が必ず多く読まれるか
+
+| 説明用の成分 | 元のサイズ | 訓練中の反復 | 読む量 |
+|---|---:|---:|---:|
+| A | 60 | 1 | 60 |
+| B | 20 | 3 | 60 |
+
+教育例では元の比率が3対1でも有効な混合比は1対1です。実際にはバイト数とToken数も一致しません。Tokenizerが異なれば同じファイルに対する系列長が変わります。混合の比較には元データの版、重み、総Token予算を残します。
+
+## コーパスの効果をどこで見る？
+
+著者は既存モデルの損失を成分ごとに調べ、学術文などで難しさが残ることを示しました。さらにThe Pileで訓練したモデルとWeb中心のRaw CC・CC-100による訓練を比較し、Pileの各評価成分と下流評価で改善を報告しました。構成データの探索分析や注意点の文書化も成果です。ある分布を厚くした効果と、他の分野への一般化を区別するには、訓練混合とは独立した評価セットが要ります。
+
+## サイズをそろえても残る差
+
+Table 3では比較する訓練データを約40 GBへサブサンプリングし、評価データとの重複を除いて比較しました。Pileの独立テスト側で、Pileによる学習は0.9433 bits/byte、Raw CCは1.1275、CC-100（英語）は1.3293です。低いほど同じテキストの予測に必要なビット数が少なくなります。全ての評価で同じ順位ではなく、LAMBADAのPerplexityではCC-100が11.78、Pileが12.78でした。混合中の成分の得意さと、未知分布への転移は別々に読めます。

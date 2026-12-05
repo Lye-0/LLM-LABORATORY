@@ -1,0 +1,37 @@
+---
+uid: "paper:unita-eval-meteor"
+kind: "paper"
+title: "METEORは単語が全部合う二つの訳をどう区別するか"
+description: "候補語と参照語を対応させ、一致数と連続したまとまりを分けて数える。"
+domains: ["evaluation","tokenization"]
+aliases: ["meteor","METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments"]
+year: 2005
+originalTitle: "METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments"
+authors: "Satanjeev Banerjee, Alon Lavie"
+version: "Proceedings of the ACL Workshop on Intrinsic and Extrinsic Evaluation Measures for Machine Translation and/or Summarization 2005 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/W05-0909/"}
+identifiers: ["acl:W05-0909"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments","url":"https://aclanthology.org/W05-0909.pdf","locator":"§2–4、unigram alignment、chunk penalty、LDC TIDES 2003 Arabic/Chinese to English"}]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:eval-bertscore","reason":"意味に近い別語も対応させる評価と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同義語を含む短い訳を一文ずつ見たい
+
+表層の4語列が一致しないときも、候補文が人の訳の意味をかなり保存する場合があります。METEORは文を丸ごと一つのベクトルにする前に、候補語と参照語を一対一に対応させます。初期の提案では完全一致に加え、語幹や同義語を使う照合も検討しました。対応できた語数から再現率を重くした平均を求め、語順がばらけた分を差し引きます。
+
+## 同じ3語でも連続する塊の数が違う
+
+<EvaluationMarks axes={["候補位置1","候補位置2","候補位置3","連続した塊"]} rows={[{"label":"参照 ABC と同順","cells":[{"text":"A→1","focus":true},{"text":"B→2","focus":true},{"text":"C→3","focus":true},"1"]},{"label":"候補 ACB","cells":[{"text":"A→1","focus":true},"C→3","B→2","3"]}]} caption="数字は参照内の位置。参照位置が一つずつ増え続ける対応を一つのchunkと数える。候補の全語が対応してもACBの順序は分断される。" />
+
+両方の訳で一致数3、候補長・参照長3なので精度と再現率はともに1。原論文の例の形で罰則を0.5×(chunk数/一致数)³とすると、ABCは約0.0185、ACBは0.5です。最終値は平均に(1−罰則)を掛けるので、約0.9815と0.5になります。完全一致でもこの設定では短文に小さな罰則が残ることが式から見えます。後の実装の係数を無条件に初版へ移さないことが重要です。
+
+## どこに人の評価を使った？
+
+著者はLDC TIDES 2003のアラビア語・中国語から英語への翻訳で、人が付けた品質評価との対応をシステム別とセグメント別に調べました。一致語の柔軟さや語順への罰則などの構成を比較することで、一文の評価での相関の改善を検討しています。
+
+同義語の辞書や語幹化は対象言語に依存し、品詞や文脈を無視すると似た語を誤って合わせます。否定語を含む語順の違いと、文法上自由な語順を同じ罰則で扱う場合もあります。値を比較するときはMETEORの版・モジュール・言語条件を残します。

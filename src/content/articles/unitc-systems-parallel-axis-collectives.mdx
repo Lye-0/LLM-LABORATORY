@@ -1,0 +1,24 @@
+---
+uid: "comparison:unitc-systems-parallel-axis-collectives"
+kind: "comparison"
+title: "同期学習でGPU間を渡るのは、活性・重み・勾配のどれか"
+description: "同じLinear層でデータ並列、Tensor並列、FSDP、Head・系列交換の違いを追い、どれを分割したために何を集めるかを整理する。"
+domains: ["systems","optimization"]
+aliases: ["all-gather vs all-to-all","parallel training axes"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-gtp","reason":"行列積の入力ごとの分割"},{"id":"paper:unitc-systems-ulysses","reason":"位置とHeadの担当交換"},{"id":"paper:unitc-systems-zeropp","reason":"重みと勾配の低精度配送"}]
+sources: [{"title":"Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s","url":"https://arxiv.org/pdf/2611.32057","locator":"行列積の入力ごとの分割"},{"title":"DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models","url":"https://arxiv.org/pdf/2309.14509","locator":"位置とHeadの担当交換"},{"title":"ZeRO++: Extremely Efficient Collective Communication for Giant Model Training","url":"https://arxiv.org/pdf/2306.10209","locator":"重みと勾配の低精度配送"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 形の違うTensorを同じ「通信」と数えていないか
+
+行列積Y＝XWを二台で計算します。入力は4例×6特徴、重みは6×8、出力は4×8とします。どちらの台も同じ計算をする設計と、異なる部分積を担当する設計では境界を渡るTensorが変わります。
+
+<EvaluationMarks axes={["GPU 1台ぶんの入力と重み","局所出力","必要になる通信の例"]} rows={[{"label":"データで分ける","cells":["X[2,6]、W[6,8]","Y[2,8]","Backward後にWの勾配を集約"]},{"label":"縮約軸を分ける","cells":["X[4,3]、W[3,8]","部分Y[4,8]",{"text":"2台の部分出力を足す","focus":true}]},{"label":"重みを分割保存","cells":["通常はWの半分","実行時に完全Wを使う","計算前に重みを集める"]},{"label":"Attentionの位置と頭","cells":["位置×頭の担当を交換","自分の頭は全位置を処理",{"text":"all-to-all後に担当位置へ戻す","focus":true}]}]} caption="入力と重みが分割済みとした理想化した1層。次の層が同じレイアウトなら一部の通信を先へ延ばせる。" />
+
+たとえば2台の部分積が同じ出力位置に2と3を返したら真のYは5。これを並べるだけでは同じ行列積になりません。一方、異なる訓練例の出力2と3を足せば、本来二行ある予測が失われます。通信名を先に選ぶのでなく、どの軸を和に消し、どの軸を出力へ残すかから決めます。
+
+重みを8bitで通信する場合も、なぜその重みを集めるかという分割の条件は残ります。巨大なメッセージを減らすときはバイト数、通信回数、各カーネルの待ち、量子化誤差を別々に記録すると方式を組み合わせる条件が分かります。

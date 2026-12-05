@@ -1,0 +1,31 @@
+---
+uid: "technology:unita-train-second-moment-batch"
+kind: "technology"
+title: "勾配をいつ二乗すると、どの情報が残る？"
+description: "例別の感度、バッチ勾配、Optimizerの履歴を、符号が打ち消し合う2例で分ける。"
+domains: ["optimization","systems"]
+aliases: ["per-sample gradient","empirical Fisher diagonal","second moment","勾配二乗"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-fishmask","reason":"例ごとの二乗で更新座標を選ぶ"},{"id":"paper:train-adafactor","reason":"バッチ勾配の二乗の履歴を近似する"}]
+sources: [{"title":"Training Neural Networks with Fixed Sparse Masks","url":"https://arxiv.org/pdf/2111.09839v1","locator":"§2.2、Fisherと経験的推定"},{"title":"Adam: A Method for Stochastic Optimization","url":"https://arxiv.org/pdf/1412.6980","locator":"Algorithm 1、二次モーメントの移動平均"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+
+## 「勾配の二乗」は、どの勾配のこと？
+
+一つの重みについて、訓練例AのLossからは+3、Bからは−1の勾配が得られたとします。平均Lossを下げる方向を知るには符号を残して平均します。一方、それぞれの例がこの重みにどれだけ反応するかを測るなら、打ち消しで情報を失いたくありません。
+
+<Matrix corner="演算の順" columns={["例A","例B","集計した結果"]} rows={["二乗→平均","平均→二乗"]} cells={[["3²＝9","(−1)²＝1","(9＋1)/2＝5"],["+3","−1","((3−1)/2)²＝1"]]} emphasis={[[2],[2]]} caption="教育例。各例を同じ重みで集計。二つの結果の差4は、母分散として計算した例間のばらつき。" />
+
+<Formula tex={String.raw`\frac{1}{N}\sum_i g_i^2-\bar g^2=\frac{1}{N}\sum_i(g_i-\bar g)^2`} />
+
+<Formula tex={String.raw`\bar g=\frac1N\sum_i g_i`} />
+
+平均勾配は1。正の学習率のSGDならこの重みは減ります。例別の二乗平均5は大きさを表し、符号を持ちません。Fisher対角の経験的推定では、各例の対数確率の微分を二乗して集計します。Adamでバッチ平均Lossを微分して更新する場合、Optimizerに届く勾配は1なので、そのステップの二次モーメントへ入る二乗値は1です。複数ステップにわたる移動平均とも別の集計です。
+
+## 実装で取り違えないために
+
+バッチ平均Lossで一度だけbackwardした後にParameterのgradを読むと、例間の平均は完了しています。この値だけから5を復元できません。例別の感度が必要なら、各例の勾配を明示的に求めてから二乗・集計します。全サンプル分を同時に保持せず、例ごとの二乗を順に合計して最後に件数で割る実装も可能です。

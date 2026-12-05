@@ -1,0 +1,16 @@
+---
+const chars = ['a','b','c','d','e','f','g','h'];
+---
+<figure>
+  <div class="stream">{chars.map(c=><span>{c}</span>)}</div>
+  <p>文字ごとの局所表現を、stride 4 の畳み込みへ渡す</p>
+  <div class="blocks"><strong>位置0–3の代表</strong><strong>位置4–7の代表</strong></div>
+  <p>短い2位置でTransformerを深く重ね、文字位置へ複製して戻す</p>
+  <div class="stream">{chars.map((_,i)=><span>{i<4?'左':'右'}</span>)}</div>
+  <figcaption>下段の「左」「右」は複製元。元の文字ごとの局所表現も一緒に使うため、最終出力8行が二種類に固定されるわけではありません。</figcaption>
+</figure>
+<style>
+ figure{margin:1.4rem 0}.stream,.blocks{display:grid;gap:.22rem}.stream{grid-template-columns:repeat(8,minmax(0,1fr))}.blocks{grid-template-columns:1fr 1fr}
+ span,strong{text-align:center;padding:.5rem .1rem;border:1px solid currentColor}
+ p,figcaption{margin:.45rem 0}.blocks strong{background:var(--surface-2,transparent)}
+</style>

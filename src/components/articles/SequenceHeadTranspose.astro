@@ -1,0 +1,5 @@
+---
+const steps = ['位置を分担','Headを分担'] as const;
+---
+<figure class="transpose"><div class="views">{steps.map((step,index)=><section><h4>{step}</h4><table aria-label={step}><thead><tr><th>位置</th>{[0,1,2,3].map(h=><th>H{h}</th>)}</tr></thead><tbody>{[0,1,2,3,4,5,6,7].map(pos=><tr><th>{pos}</th>{[0,1,2,3].map(head=>{const gpu=index===0?Math.floor(pos/4):Math.floor(head/2);return <td class:list={[gpu===0?'one':'two']}>{gpu}</td>})}</tr>)}</tbody></table></section>)}</div><figcaption>同じ行が同じ位置、同じ列が同じHead。セルの0・1は担当GPU番号。all-to-allの後はGPU 0が全位置のH0/H1をまとめて処理できる。</figcaption></figure>
+<style>.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:1rem;max-width:34rem}h4{margin:.25rem 0}.transpose table{width:100%;border-collapse:collapse;font-size:.85rem;text-align:center}.transpose th,.transpose td{border:1px solid var(--line);padding:.1rem .2rem;text-align:center}.one{color:var(--accent);background:var(--surface)}.two{color:var(--text)}figcaption{color:var(--muted);margin-top:.5rem}</style>

@@ -1,0 +1,26 @@
+---
+uid: technology:unitc-struct-block-denoise-cache-validity
+kind: technology
+title: 拡散中に再利用できる状態と、ひとつ前の反復が残ると困る状態
+description: 確定ブロックの線形和と現在のブロックを分け、二重加算の反例を確かめる。
+domains: [attention, architectures, evaluation]
+aliases: ["block diffusion cache validity","linear state cache"]
+status: published
+prerequisites: ['lesson:attention', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-diffusion-block-linear","reason":"過去だけを線形化するブロック拡散へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2608.06628","locator":"block-hybrid attention"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DenoiseBlockMask from '../../components/articles/DenoiseBlockMask.astro';
+
+## 一回計算した状態を次の推敲でも使ってよい？
+
+確定済みの位置が状態に寄与する合計を5とします。現在ブロックの候補から一時的に＋2、次の反復でその候補が＋4に変わりました。二度目の正しい合計は5＋4＝9です。一回目の7を保存してさらに4を足せば11になり、もう存在しない候補の＋2が残ります。
+
+<DenoiseBlockMask />
+
+原則は、次回も変わらない**基底状態**を保存し、未確定な領域をその都度計算することです。単純な加算なら古い候補を引く補正も可能ですが、古い位置が別の位置の特徴やゲートを変える構造では、その後の状態全体を見直す必要があります。
+
+ここでの可否は、どの入力が変わるか、どの層の入力表現が将来の位置に依存するかで決まります。通常の自己回帰Decoderのappend-only KV Cacheを、同じ場所を書き直すモデルに無条件に移すことはできません。

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-weight-version-gradient"
+kind: "technology"
+title: "ForwardとBackwardの間で更新された重みを取り違えると、どの勾配が変わる？"
+description: "1層の乗算の二つの偏微分を比較し、入力の保存と重みの版の保存を別々に確かめる。"
+domains: ["systems","optimization"]
+aliases: ["weight stashing","weight version matching"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-twobw","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Memory-Efficient Pipeline-Parallel DNN Training","url":"https://arxiv.org/pdf/2006.09503","locator":"§2–3、weight versions"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+訓練例のForwardで入力3、重み2を使って出力6を得たとします。上流からの勾配が0.5なら、Backwardで求めたいのはそのForwardの計算グラフの偏微分です。
+
+<EvaluationMarks axes={["Backwardに渡した値","入力勾配＝上流×重み","重み勾配＝上流×入力"]} rows={[{"label":"正しい版","cells":["x=3, w=2",{"text":"1.0","focus":true},{"text":"1.5","focus":true}]},{"label":"最新の重みだけ読む","cells":["x=3, w=2.4","1.2","1.5"]},{"label":"入力も異なる例と混同","cells":["x=4, w=2.4","1.2","2.0"]}]} caption="上流勾配を0.5に固定した局所検査。層をまたいで間違った入力勾配が伝われば、それより前の層の重み勾配も変わる。" />
+
+この例では重み勾配の式にwが直接出てこないので、層の重み勾配だけ検査すれば取り違えを見逃します。パイプラインではどのmicrobatchと重み版を対にするかを記録し、入力勾配側にも照合を置きます。二つの勾配を正しく計算した後に、古い重みで得た勾配をいつ適用するかは訓練アルゴリズム側の次の問いです。

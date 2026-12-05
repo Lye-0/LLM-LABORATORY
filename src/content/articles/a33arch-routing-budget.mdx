@@ -1,0 +1,43 @@
+---
+uid: "comparison:a33arch-routing-budget"
+kind: "comparison"
+title: "Token-choice・Expert-choice・Mixture-of-Depthsで、枠を選ぶ向きはどう違う？"
+description: "同じルーティング表を行から読むか列から読むかで、計算量の偏りとTokenの扱いの違いを確かめる。"
+domains: ["moe","architectures"]
+status: "published"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-expert-choice","reason":"専門家の席数が固定される割当を確認する"},{"id":"paper:a33arch-mixture-depths","reason":"層全体を飛ばす場合の因果性を確認する"}]
+sources: [{"title":"GShard","url":"https://arxiv.org/pdf/2006.16668v1","locator":"Group-level top-2 gating"},{"title":"Expert Choice Routing","url":"https://arxiv.org/abs/2202.09368","locator":"Expert choice and capacity"},{"title":"Mixture-of-Depths","url":"https://arxiv.org/html/2404.02258v1","locator":"Methods and sampling"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 「top-k」をどの軸で取る？
+
+3個のToken A・B・C、二つの専門家E0・E1を想定し、教育用に大きい方が好ましいスコアを置きます。ここでは順位だけに注目します。
+
+| Token | E0の得点 | E1の得点 |
+|---|---:|---:|
+| A | 0.9 | 0.8 |
+| B | 0.7 | 0.2 |
+| C | 0.6 | 0.5 |
+
+Tokenごとに行の最大を一つ選ぶと、全員がE0へ行きます。各Tokenの呼出し数は1で一定ですが、専門家ごとの人数は3対0。容量制限を入れると、入り切らないTokenの扱いが別に必要です。
+
+専門家ごとに列の最大を一つ選ぶと、E0もE1もAを選びます。各専門家は一席ずつを確実に使い、Aには2枝、BとCには0枝が割り当てられます。専門家出力がない位置でも残差経路に元の状態を通せます。列方向の上位選択だけで、各Tokenに最低一つの専門家を割り当てる保証はありません。
+
+## MoDの「一席」は、同じ専門家の席か？
+
+MoDの場合、候補はFFNの専門家の種類ではありません。ある層で、その層のAttentionとMLPを使う枠がk個あります。教育用にRouterがA/B/Cに(0.9,0.7,0.6)を返しk=1なら、この層ではAだけを重い枝へ入れます。BとCは位置ごとの残差をそのまま後段へ運びます。その層でAが参照できるK/Vも、選ばれた位置から作る点が重要です。
+
+| 固定するもの | Token-choice MoE | Expert-choice MoE | MoD |
+|---|---|---|---|
+| 主な予算 | 各位置が選ぶ専門家数 | 各専門家が受け取る位置数 | 対象層が処理する位置数 |
+| 何が疎になる？ | TokenとFFNの組合せ | 同左、割当の向きが逆 | Attention・MLPを通る位置 |
+| 詰まりやすい点 | 特定専門家への集中 | 同じTokenが多数の席を占める | 未来のTokenを含む順位を生成時に使えない |
+
+## 同じ計算量で比較するには？
+
+一層あたりの専門家呼出し数、1個のFFN幅、全Tokenが通る共有層の割合、通信、捨てた経路を記録します。この表の行方向は3席、列方向は2席であり、そのまま速度対品質の公平な実験にはなりません。総枠を合わせるには、例えば均等に割り切れるToken数と席数を最初に選び直します。
+
+また、Tokenの行き先が未来のTokenとの比較で決まるなら、訓練時に作った割当のまま逐次生成できるとは限りません。MoDは現在の入力だけで参加を予測する補助信号を検討しました。モデル全体では、専門家を使う層と深さ選択を使う層の組合せも設計できますが、両方を使うとどの位置まで情報が届いたかを別に検証する必要があります。

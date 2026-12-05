@@ -1,0 +1,23 @@
+---
+uid: technology:unitd-struct-joint-activation-range
+kind: technology
+title: 各ニューロンの値が自然でも、組み合わせが自然とは限らない
+description: 介入で生じた表現について、座標ごとの範囲と同時分布の違いを平面で読む。
+domains: [interpretability, representations]
+aliases: ["joint-activation-range"]
+status: published
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-hidden-pathway-diagnostic","reason":"原典で介入の設計と評価指標を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2609.39243","locator":"因果介入と解釈手法の検証"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import InterventionPlane from '../../components/articles/InterventionPlane.astro';
+
+<InterventionPlane />
+
+自然な入力が作る二つの活性を (−1,−1) と (1,1) とする。各軸の自然な範囲は [−1,1]。部分介入で作った (1,−1) はどちらの軸でも範囲内だが、同時にこの符号になった経験はない。
+
+<Formula tex={String.raw`g(h)=|h_1-h_2|,\qquad g(1,1)=g(-1,-1)=0,\quad g(1,-1)=2`} />
+
+この下流演算は自然入力では休んでおり、介入した組み合わせだけで動く。各軸を自然範囲へクリップしても(1,−1)はそのまま通る。対照実行から同時分布や相関も推定すれば、新しい経路を検出する材料になる。ただし希少な自然入力と人工的な組み合わせは有限標本では区別しにくい。

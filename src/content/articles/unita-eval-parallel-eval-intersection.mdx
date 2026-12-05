@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-parallel-eval-intersection"
+kind: "technology"
+title: "同じ問いを二言語で公平に比べるには"
+description: "欠測のある翻訳対で、言語別の全問得点と共通IDだけの対比較を使い分ける。"
+domains: ["evaluation"]
+aliases: ["paired multilingual evaluation","並行評価の共通集合"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-mlqa","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MLQA: Evaluating Cross-lingual Extractive Question Answering","url":"https://aclanthology.org/2020.acl-main.653.pdf","locator":"§2–4、多言語の対応問題・質問言語と記事言語"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ある言語だけで解けた問題をどう数える？
+
+英語と別言語の評価で同じ問題IDを用意しても、すべての問題に両方の根拠が存在するとは限りません。単に言語ごとの平均を比べると、問いの難しさと処理言語の違いが混ざります。仮に以下の記録を得ました。「欠測」は誤答に含めません。
+
+<EvaluationMarks axes={["ID1","ID2","ID3","ID4"]} rows={[{"label":"言語A","cells":[{"text":"正","focus":true},{"text":"誤","focus":true},"正","正"]},{"label":"言語B","cells":[{"text":"正","focus":true},{"text":"誤","focus":true},"未収録","未収録"]}]} caption="枠は両言語に存在する問い。Aのみの追加2問は同一内容の言語間比較には使えない。" />
+
+全問ではAが3/4＝75%、Bが1/2＝50%です。共通のID1・2ではどちらも1/2＝50%。したがって少なくともこの二つで25ポイントの言語差が起きたとは言えません。一方、共通部分の結果だけで「AとBの全ての用途が同等」とも言えません。数値の隣に全問数、共通問題数、何を条件に除外したかを記します。
+
+## 実際に対を作るとき
+
+問題の内容を示すIDと、質問の言語・根拠の言語を独立の列で保存します。一つの問題に別の表現が複数あれば、何を一単位として各言語で得点をまとめるか決めます。欠測の理由が特定分野に偏っていれば、共通集合の比較はその分野を十分に代表しません。

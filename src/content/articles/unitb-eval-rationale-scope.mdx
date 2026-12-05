@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-rationale-scope"
+kind: "technology"
+title: "科学要旨の根拠文が主張と同じ対象・条件・方向を扱うか調べる"
+description: "語の重なりだけで判断せず、測定対象と比較条件を対応付けて支持と証拠不足を分ける。"
+domains: ["evaluation"]
+aliases: ["scientific rationale","科学文献の根拠範囲"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-scifact","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Fact or Fiction: Verifying Scientific Claims","url":"https://aclanthology.org/2020.emnlp-main.609.pdf","locator":"§2–3、最小根拠文集合とclaim–abstract関係"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「精度が向上した」は何の精度か
+
+架空の研究主張を「新モデルは英語の短文分類で従来モデルより精度が高い」とします。「精度が上がった」という文を一つ見つけるだけでは、言語・長さ・課題・比較元が分かりません。
+
+<EvaluationMarks axes={["対象","比較","結論"]} rows={[{"label":"根拠A","cells":["英語短文分類","新対従来",{"text":"82%対79%","focus":true}]},{"label":"根拠B","cells":["英語長文分類","新対従来","対象が異なる"]},{"label":"根拠C","cells":["英語短文分類","新の訓練前対後","比較元が異なる"]}]} caption="数値は教育用。BやCの測定が本当に行われていても、この主張の反証になるとは限らない。" />
+
+文が二つに分かれ、第一文に対象条件、第二文に82対79だけがある場合、第二文単独では主張を裏付けられません。最小根拠の単位は「数字を含む一文」に固定されず、一緒に必要になる文が変わります。
+
+支持関係の判定と、実験の統計的な強さは別です。差が3ポイントでもサンプル数、反復条件、ばらつきがなければ再現可能性は判断できません。文献照合の評価時には、元論文が主張した範囲から外れた一般化を加えずにラベルを付けます。

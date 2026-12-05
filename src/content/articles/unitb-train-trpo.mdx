@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-trpo"
+kind: "paper"
+title: "TRPOで、よい行動を増やす幅をなぜKLで制限するか"
+description: "同じ古いデータで学んでも大きく方策を変えると将来訪れる状態が変わることを、二択で確かめる。"
+domains: ["optimization","posttraining"]
+aliases: ["trpo","Trust Region Policy Optimization"]
+year: 2015
+originalTitle: "Trust Region Policy Optimization"
+authors: "John Schulman, Sergey Levine, Philipp Moritz, Michael I. Jordan, Pieter Abbeel"
+version: "arXiv v5を参照。ICML 2015掲載。初回投稿年で分類"
+identifiers: ["arxiv:1502.05477"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v37/schulman15.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-ppo","reason":"明示的な制約を緩和して一階更新する手法と比べる"}]
+sources: [{"title":"Trust Region Policy Optimization","url":"https://arxiv.org/pdf/1502.05477v5","locator":"§2–5、constrained policy optimization、Figure 1と連続制御実験"},{"title":"ICML 2015 掲載記録","url":"https://proceedings.mlr.press/v37/schulman15.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 今の方策で得たデータから、遠く離れた方策まで評価できる？
+
+方策は環境の状態に応じて行動を選ぶ確率分布です。旧方策の実行で集めた状態・行動・advantageを使い、同じ行動が新方策でどれだけ起きやすくなるかを確率比で補正します。大きく更新すると訪れる状態まで変わり、旧方策のデータによる近似の信頼性が下がります。TRPOは改善の代理目的に、旧方策と新方策のKL距離の制約を加えます。
+
+<Matrix corner="二択の新方策" columns={["旧方策","新方策","選択Aの確率比","旧→新KL"]} rows={["小さい更新","大きい更新"]} cells={[["(0.5,0.5)","(0.6,0.4)","1.2","約0.0204"],["(0.5,0.5)","(0.9,0.1)","1.8","約0.5108"]]} emphasis={[[3],[3]]} caption="ある1状態での教育例。KLは0.5 ln(0.5/pA)+0.5 ln(0.5/pB)。代理目的がAの増加を好んでも、半径0.03なら二つ目は制約を外れる。" />
+
+局所的には目的を一次、KLを二次で近似し、Fisherに対応する曲率に沿った方向を求めます。原論文の実装は共役勾配法で行列を明示せず方向を計算し、線探索で目的と制約を確認します。理論上使う状態全体の最大のずれと、実装でサンプル平均したKLは同じ保証を与えません。
+
+著者は水泳・歩行などのシミュレートした連続制御やAtariで評価しました。LMでは過去Tokenが状態、次Tokenが行動と対応づけられますが、原論文がLLMの人手選好で有効性を直接示したわけではありません。またRLHFで固定参照モデルから離れすぎないためのKLと、今回の**直前の**方策に対する近接制約も目的が違います。

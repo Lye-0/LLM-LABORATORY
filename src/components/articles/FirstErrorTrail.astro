@@ -1,0 +1,5 @@
+---
+const steps=[['与件','青なら丸い。丸ければ重い。箱Xは青い。'],['1','箱Xは丸い。'],['2','箱Xは軽い。'],['3','箱Xは丸くて軽い。']];
+---
+<figure><figcaption>最初に、直前までの根拠から導けなくなった位置</figcaption><ol>{steps.map(([n,v],i)=><li class:list={[i===2&&'wrong']}><strong>{n}</strong><span>{v}</span>{i===2&&<small>最初の誤り</small>}</li>)}</ol><p>3は誤った2を受け入れれば1と組み合わせられる。元の与件に対して、3に新しい誤りがなくても正しい証明には戻らない。</p></figure>
+<style>figure{border:1px solid var(--line);padding:1rem;margin:1rem 0}figcaption{font-weight:700}ol{padding:0;list-style:none}li{display:flex;align-items:center;gap:.6rem;padding:.4rem;border-left:3px solid var(--line);margin:.25rem 0}li.wrong{border-left-color:var(--accent);background:var(--surface)}strong,small{color:var(--accent)}p{color:var(--muted);margin-bottom:0}</style>

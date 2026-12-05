@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-filter-parameter-vs-span
+kind: technology
+title: フィルタ長、学習する係数の個数、適用に要る計算を別に数える
+description: 補間で長い畳み込みを作る例を使い、届く範囲が広くても自由度が同じな場合を示す。
+domains: [architectures, mlp, foundations]
+aliases: ["implicit convolution filter","kernel parameter count"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitd-struct-structured-global-conv","reason":"距離帯別の大域フィルタへ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2210.09298","locator":"kernel parameterization"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 長さ5のフィルタを持つのに、学習した係数は2個？
+
+端点a,bを学習し、その間の三点を均等に線形補間する設定です。a=1,b=0ならk=(1,.75,.5,.25,0)。長さ5なので現在を含む5位置まで接続できますが、5係数をすべて独立には選べません。
+
+<Formula tex={String.raw`k[d]=(1-d/4)a+(d/4)b\quad(0\le d\le4),\qquad y_t=\sum_{d=0}^4 k[d]x_{t-d}`} />
+
+入力の過去5値を現在から(2,4,0,8,1)とすれば出力は2＋3＋0＋2＋0＝7です。学習した値は2個でも、展開したカーネルを直接適用する場合の内積は最大5位置を読みます。FFTなどでまとめて処理するなら実行時の仕事の形も変わります。
+
+端点のどちらかを0にする例で一番遠い寄与が消えたとしても、構造としてフィルタの範囲を4位置に切ったわけではありません。パラメータ、実際の係数、カーネル実行の形をそれぞれ測ります。

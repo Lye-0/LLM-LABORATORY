@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-ligerkernel"
+kind: "paper"
+title: "Liger-Kernelで、LLMの演算の途中でGPUメモリへ書く回数を減らす"
+description: "正規化やゲート、出力損失のカーネル融合を、演算回数と中間Tensorの往復に分けて読む。"
+domains: ["systems","optimization"]
+aliases: ["ligerkernel","Liger Kernel: Efficient Triton Kernels for LLM Training"]
+year: 2024
+originalTitle: "Liger Kernel: Efficient Triton Kernels for LLM Training"
+authors: "Pin-Lun Hsu, Yun Dai, Vignesh Kothapalli, Qingquan Song, Shao Tang, Siyu Zhu, Steven Shimizu, Shivam Sahni, Haowen Ning, Yanning Chen"
+version: "arXiv著者本文 v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2410.10989"}
+identifiers: ["arxiv:2410.10989"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Liger Kernel: Efficient Triton Kernels for LLM Training","url":"https://arxiv.org/pdf/2410.10989","locator":"Triton kernels・fused linear cross entropy、throughputとメモリ"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-cutloss","reason":"同じ出力層の損失を別手法で計算する研究を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ数式でも、なぜGPU時間が変わる？
+
+要素ごとの演算 y＝g(x)×u で、g(x)を別の大きなGPUメモリ領域へ書いてから読み直すと、演算自体に比べて往復が高価になることがあります。複数の段を同じカーネルで計算すれば、小さなタイルをレジスタ等に置いたまま次へ渡せます。Liger-KernelはLLMで頻出する演算をTritonで実装し、融合と分割を使います。
+
+<EvaluationMarks axes={["中間値の数","外部メモリへの追加の往復","例のByte数"]} rows={[{"label":"別々の演算","cells":["100万個、16 bit","書いて読む",{"text":"4 MB","focus":true}]},{"label":"融合","cells":["同じ中間値","タイル内部で消費","その往復は不要"]}]} caption="保存が必要なBackwardの値、入力・最終出力の読み書き、キャッシュ効果は省略。" />
+
+大きな語彙を扱う損失では、一度に全Tokenのlogitsを保存せず、小さく分けて処理する方法も扱います。著者は複数LLMで訓練throughputが平均約20%改善、GPUメモリ約60%削減と報告しました。融合しすぎるとレジスタ不足や再計算の費用が生じるため、演算の正しさと対象形状での速度を両方確かめます。

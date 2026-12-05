@@ -1,0 +1,27 @@
+---
+uid: "technology:retrieval-mrr"
+kind: "technology"
+title: "検索の最初の正解と、正解文書の回収率を分ける"
+description: "候補リストを2件の質問で採点し、同じ検索器でも異なる指標になる理由を読む。"
+domains: ["evaluation","external"]
+status: "published"
+aliases: ["retrieval mrr"]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:rag","reason":"生成前に根拠を検索できたか調べる"}]
+sources: [{"title":"TorchMetrics — RetrievalMRR","url":"https://lightning.ai/docs/torchmetrics/stable/retrieval/mrr.html","locator":"クエリ別の最初の正解順位と集約"}]
+---
+
+## 生成が外れたとき、まず検索結果を採点する
+
+正解文書の集合が分かる場合、上位k件が根拠を含んだかを生成器の成績と分けて測れます。最初に該当文書が出た順位rの逆数がreciprocal rank。質問単位にこれを平均するのがMRRです。上位k件だけを評価すると決めた場合、範囲内に正解がなければその質問は0点です。
+
+| 質問 | 上位3件の関連性 | 全正解文書数 | RR@3 | Recall@3 |
+|---|---|---:|---:|---:|
+| A | ×、○、○ | 4 | 1/2 | 2/4 |
+| B | ○、×、× | 1 | 1 | 1 |
+
+質問ごとの平均ではMRR@3もRecall@3も0.75ですが、たまたま一致しただけです。質問Aの3位の正解が消えると、最初の正解は2位のままなのでRRは変わらず、Recallは1/4になります。1件でもあるかだけならHit@3では両方の質問が成功です。
+
+## 評価の単位を固定する
+
+文書を複数チャンクに切った検索で「同じ文書の別チャンク」をどう数えるかを先に決めます。重複をそのまま複数の正解扱いにすると回収率が膨らみます。正解が最初から一つも付いていない質問を除外するか0点にするかも平均値に影響します。検索、根拠を使った生成、最終回答の正しさを段階別に照合します。

@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-dual-sae-residual
+kind: paper
+title: 疎な説明で捨てた細部を別経路へ任せると、何を評価すべきか
+description: DualSAEのSparseとResidualの二枝を分け、良い総再構成だけでは説明成分が決まらない理由を読む。
+domains: [interpretability, representations, mlp]
+aliases: ["dual-sae-residual"]
+year: 2026
+originalTitle: "Separating Interpretability and Reconstruction in Sparse Autoencoders"
+authors: "Anh Tien Nguyen, Dimitris Samaras, Mahdi S. Hosseini"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2611.25165v3"}
+identifiers: ['arxiv:2611.25165']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-gated-sae-amplitude","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Separating Interpretability and Reconstruction in Sparse Autoencoders","url":"https://arxiv.org/pdf/2611.25165v3","locator":"two-stage training・decorrelation・vision/language experiments"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## すべての小さな差まで一つの疎特徴に背負わせたいか
+
+疎な辞書で分かりやすい方向を見つけたい一方、元の活性をできるだけ正確に再構成する損失は、複数概念の微妙な組み合わせまで説明するよう求めます。DualSAEは疎な枝が扱う成分と、残りを拾うResidual Branchを分け、二つの寄与の過度な重複を抑える目的を置きます。
+
+<Formula tex={String.raw`x\approx \hat x_{\rm sparse}+\hat x_{\rm residual}`} />
+
+教育例x=(3,.2)に対し、(3,0)+(0,.2)でも(1.5,.1)+(1.5,.1)でも合計は同じ。総MSEだけではどちらを選んだか区別できません。枝別の疎性や相関を測る理由です。実論文は最初に疎な学習を安定させ、その後に二枝を連結して最適化する二段階手順を取ります。
+
+著者は二つの画像データと二つの言語コーパスにまたがる構成で、再構成品質とmonosemanticity scoreを別々に比較しました。平均相対改善として約29%、約34%と報告されています。後者は定義したスコアによる尺度で、全特徴の意味が人間により一意に同定された割合ではありません。全体の誤差、疎な枝単独の説明、残差へ押し出した情報をそれぞれ検査します。

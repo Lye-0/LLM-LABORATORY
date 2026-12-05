@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-incrbpe"
+kind: "paper"
+title: "末尾に1 Byte届くたび、BPEはどこまで分割をやり直す？"
+description: "ある接頭辞の最後のTokenが後の入力で置き換わる例から、各接頭辞の分割を共有する木と逐次更新の計算量を読む。"
+domains: ["tokenization","inference"]
+aliases: ["incrbpe","Incremental BPE Tokenization"]
+year: 2026
+originalTitle: "Incremental BPE Tokenization"
+authors: "Shenghu Jiang, Ruihao Gong"
+version: "2026年PMLR掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/jiang26l.html"}
+identifiers: ["arxiv:2605.30813"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Incremental BPE Tokenization","url":"https://arxiv.org/pdf/2605.30813","locator":"§3–5、prefix tree of tokens、Table 1"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitc-vocab-linwordpiece","reason":"WordPieceの失敗遷移による高速化と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## すでに表示したTokenを、末尾追加で取り消す場合がある
+
+優先順の高い規則が b+c→bc、次が a+b→ab なら、入力「ab」の標準BPEはabの1語です。後ろにcが届いて全文字列がabcになると、今度はb+cを先にまとめるので正しい列はa｜bcです。以前の最後のTokenに追記するだけでは一致しません。
+
+<EvaluationMarks axes={["確定したい文字列","標準BPEの結果","末尾の親"]} rows={[{"label":"長さ1","cells":["a","a","空文字列"]},{"label":"長さ2","cells":["ab","ab","空文字列"]},{"label":"長さ3","cells":["abc","a｜bc",{"text":"aの後ろにbc","focus":true}]}]} caption="教育例。各接頭辞を、その分割結果から末尾1 Tokenを取り除いた先行の接頭辞に結ぶ。" />
+
+原論文は全接頭辞の分割履歴をこの共有した木に保持し、追加Byteで末尾候補を調べて過去の経路へつなぐ増分方式を提案します。一度出たあらゆるTokenが不変という仮定には頼りません。標準のBPE規則を実装した上で、長さn・最長Token長tについて1 Byte当たり最悪O(log² t)、全体O(n log² t)を示しました。前処理が異なるTokenizerでは結合規則の意味の差にも注意が必要です。
+
+Table 1でHugging Face tokenizers互換の端から端の速度比はCodeLlamaで英語3.13倍、コード2.88倍でした。DeepSeek-3.2の中国語では0.93倍。正規表現による前分割や短い入力のキャッシュを含む実行環境では、BPEだけの理論時間と全体の高速化率は一致しません。

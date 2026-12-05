@@ -1,0 +1,36 @@
+---
+uid: paper:unitb-struct-spargeattn
+kind: paper
+title: SpargeAttnではQKの前と後で何を省けるか
+description: 代表で近似しにくいブロックを保護し、スコアを既に求めた後でもValueとの積だけを省く二段階を比較する。
+domains: [attention, systems]
+aliases: ["spargeattn"]
+year: 2025
+originalTitle: "SpargeAttention: Accurate and Training-free Sparse Attention Accelerating Any Model Inference"
+authors: "Jintao Zhang, Chendong Xiang, Haofeng Huang, Jia Wei, Haocheng Xi, Jun Zhu, Jianfei Chen"
+version: "ICML 2025、参照版 arXiv v8"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2502.18137v8"}
+identifiers: ['arxiv:2502.18137']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-xattention","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"SpargeAttention: Accurate and Training-free Sparse Attention Accelerating Any Model Inference","url":"https://arxiv.org/pdf/2502.18137v8","locator":"§3、self-similarity judge、softmax-aware filter、各モダリティの実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 事前の粗い予測が怪しいブロックはどうする？
+
+すべてのQやKを無条件に平均すると、異なる成分が打ち消し合ってブロックを誤って低評価する場合があります。SpargeAttnはブロック内部のToken同士が似ているかを確かめ、代表で近似できそうな領域だけを圧縮した注意地図で選別します。内部が不揃いで代表を信頼しづらいブロックは、本計算へ残します。疎化と低精度カーネルを組み合わせることも設計に含まれます。
+
+| 段階 | 判断に使える情報 | 既に払った計算 | スキップの候補 |
+|---|---|---|---|
+| 粗い地図の選択 | Q/Kブロックの内部類似度と代表 | 小さい地図 | 詳細QKと、対応するPV |
+| オンライン判定 | 既に計算したブロックスコアと行最大値 | 詳細QK | 対応するPV |
+
+教育例として、基準となる最大値が0、次のブロックの全スコアが−10以下なら、各指数は最大でもexp(−10)≈.0000454。4列なら重みの和の上限は約.000182です。原理上、スコアまで見て小さいと判断できれば、まだ実行していないValueとの積を省く余地があります。
+
+<Formula tex={String.raw`\sum_{j\in B}e^{s_j-m}\le |B|e^{\max_{j\in B}s_j-m}`} />
+
+これは段階の意味を示す上限であり、そのまま実装の判定式や出力誤差ではありません。Valueが巨大なら小さい質量でも出力への寄与は大きくなります。著者は言語、画像・動画生成のモデルで個別の選択条件と高速化を比較し、あらかじめ一種類の規則的な疎パターンへ限定しない方法を検討しました。最初の段で捨てたブロックは後段で本当のスコアを確認できないため、近似が難しい領域を温存する設計に意味があります。

@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-vocab-conditional-normalizer"
+kind: "technology"
+title: "文脈ごとの正規化定数は、どこに消えるのか"
+description: "二つの語の未正規化質量を並べ、同じ次語分布をもつ二つの文脈が、固定の正規化定数では違って見える条件を調べる。"
+domains: ["tokenization"]
+aliases: ["log partition","self normalization"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-mnihnce","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"A Fast and Simple Algorithm for Training Neural Probabilistic Language Models","url":"https://arxiv.org/pdf/1206.6426","locator":"§3、文脈ごとの正規化定数の扱い"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 順位と確率を別々に検算する
+
+出力ヘッドが各語にスコアを与えたあと、その指数を足し合わせると、その文脈の正規化定数 Z(h) になります。同じ順番で語が並んでいても、この合計が文脈間で一定とは限りません。
+
+<EvaluationMarks axes={["語Aの質量","語Bの質量","合計","正規化後のA"]} rows={[{"label":"文脈1","cells":["2","1","3",{"text":"2/3","focus":true}]},{"label":"文脈2","cells":["20","10","30",{"text":"2/3","focus":true}]}]} caption="教育例。スコアの指数を10倍すると、全語に同じ log(10) を足したことになります。" />
+
+<Formula tex={String.raw`\log p(A\mid h)=s_A(h)-\log Z(h),\qquad Z(h)=\sum_{v\in V}e^{s_v(h)}`} />
+
+文脈2でも文脈1の Z=3 を流用すると、二語の質量の合計は 30/3=10 になります。最大の語を選ぶだけなら両方ともAです。文の対数尤度を求めるときは各位置で正規化誤差が加算されます。NCEで正規化の項を固定して学ぶ設計には、学習の間にスコアの絶対水準を合わせるという仕事も含まれます。実機で確かめるには、異なる文脈を採って全語で計算した log Z の分布を測ります。

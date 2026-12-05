@@ -1,0 +1,45 @@
+---
+uid: "paper:a33train-asam"
+kind: "paper"
+title: "ASAMはなぜ重みの周囲を円から楕円に変えるのか"
+description: "関数が同じでも変わるsharpnessを、二つの重みの近傍と一次近似で追う。"
+domains: ["optimization","foundations"]
+aliases: ["ASAM","adaptive sharpness-aware minimization"]
+year: 2021
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v139/kwon21b.html"}
+originalTitle: "ASAM: Adaptive Sharpness-Aware Minimization for Scale-Invariant Learning of Deep Neural Networks"
+authors: "Jungmin Kwon, Jeongseop Kim, Hyunseo Park, In Kwon Choi"
+version: "ICML 2021掲載版。arXiv初投稿2021年"
+identifiers: ["arxiv:2102.11600"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-sam","technology:a33train-rescaling-symmetry"]
+related: []
+sources: [{"title":"ASAM（ICML 2021）","url":"https://proceedings.mlr.press/v139/kwon21b.html","locator":"§3–4、Algorithm 1、Table 2・3のCIFAR実験"}]
+---
+
+
+import Formula from '../../components/articles/Formula.astro';
+import AsamNeighborhood from '../../components/articles/AsamNeighborhood.astro';
+
+## 同じ予測でも、山の急さが違って見える
+
+SAMは重みの近くで損失がどれほど上がるかを調べて更新します。しかしReLUの前後の重みを正の倍率とその逆数で変えると、予測を保ったまま重みの尺度だけが変わります。両方に同じ「0.1だけ動かす」という規則を適用すると、別の変化を試したことになります。ASAMは重みから正規化作用素を作り、その座標で測った摂動半径を揃えます。モデルに層を足す方法ではなく、訓練中に二回目の勾配をどこで評価するかを変えます。
+
+## 半径を揃えるのはどの空間か
+
+二つの重みの教育例で w=(1,4) とし、正規化には絶対値を対角に置いた行列 T=diag(1,4) を使います。正規化した変化量をv、実際の摂動をe=Tvとします。vの長さを0.25以下に制限すると、横方向には最大0.25、縦方向には最大1を試せます。
+
+<AsamNeighborhood />
+
+一次近似で損失の上昇は勾配gとeの内積です。gᵀTvを最大にするvはTᵀgと同方向です。対角のTについて、実際に与える変化はさらにTを掛けて元の座標へ戻したものになります。
+
+<Formula tex={String.raw`\lVert T^{-1}e\rVert_2\le\rho,\qquad v=\rho\frac{Tg}{\lVert Tg\rVert_2},\qquad e=Tv=\rho\frac{T^2g}{\lVert Tg\rVert_2}`} />
+
+g=(1,1)なら、SAMでは両成分が0.25/√2 ≈ 0.177。ASAMでは(1,16)×0.25/√17 ≈ (0.061,0.970)。縦の変化は大きくても、正規化すれば長さは0.25です。摂動先で再度勾配を取り、元の重みへ戻って更新します。図の点は移動先を恒久的に上書きする本更新ではありません。
+
+## 原論文が示す範囲
+
+著者は尺度変換と整合する正規化作用素を使ったadaptive sharpnessを定義し、汎化境界との関係と最適化手順を与えました。要素ごと・フィルタごとの正規化を調べ、CIFAR-10のResNet-20で報告した最大テスト正解率はSGD 93.18%、SAM 93.56%、ASAM 93.82%でした（Table 2）。この数値は訓練中に測る楕円の半径や、LLMを再学習した結果ではありません。
+
+重みが0付近だと絶対値だけで作ったTは特異または非常に小さくなります。原論文では実用上の調整に正の定数も使います。値の選択はどの成分をどの程度揺らすかを変え、理想化した尺度不変性をそのまま保証するものではありません。二度の勾配計算と探索半径の設定も残ります。

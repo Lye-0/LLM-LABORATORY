@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-scatter-gradient-add
+kind: technology
+title: 複数Expertから同じ入力行へ戻る勾配を、なぜ加算する？
+description: 前向きのgatherで同じTokenが複数回使われたとき、逆向きの勾配が合流する理由を示す。
+domains: [moe, mlp, systems]
+aliases: ["scatter add","expert dispatch backward"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-scattermoe","reason":"Expert別の並べ替えを含む線形演算へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2403.08245","locator":"ParallelLinear と backward"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 違うExpertが同じTokenを読んでいる
+
+Token xを二つのExpertに渡し、片方は2x、他方は−3xを返すとします。出力を固定係数.8,.2で混ぜたlossがそのまま出力の値に等しければ、xからlossまで二本の計算経路があります。
+
+<Formula tex={String.raw`L=.8(2x)+.2(-3x)=x,\qquad \frac{\partial L}{\partial x}=1.6-.6=1`} />
+
+Expert順に計算したxの勾配は＋1.6と−.6。同じ入力行へ最後の枝で単純に上書きすると−.6が残り、数式の1と一致しません。配送先を並べ替えても、元の行番号に対して両方を足し込むのが逆伝播です。
+
+係数がxを読むRouterで決まる場合は、係数自体の微分も別経路になります。この例は係数を固定したExpert経路だけを検査しています。単発の学習確認なら解析式のほか、微小なεに対する(L(x+ε)−L(x−ε))/(2ε)とも照合できます。

@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-final-number-helix
+kind: paper
+title: 足し算の途中で、数の大きさと周期はどう表現されるか
+description: 整数の傾向と周期成分を併せ持つらせんから、加算前後の位相・下流Logit・介入をつなぐ。
+domains: [representations, interpretability]
+aliases: ["number-helix"]
+year: 2025
+originalTitle: "Language Models Use Trigonometry to Do Addition"
+authors: "Subhash Kantamneni, Max Tegmark"
+version: "参照版 arXiv v1。ICLR 2025 Workshop on Reasoning and Planning for LLMs発表版も公開。"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2502.00873v1"}
+identifiers: ['arxiv:2502.00873']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-cyclic-calendar-features","reason":"表現から読み取った特徴と、介入で確かめられる役割を区別する"}]
+sources: [{"title":"Language Models Use Trigonometry to Do Addition","url":"https://arxiv.org/pdf/2502.00873v1","locator":"generalized helix、Clock algorithm、MLP・Head介入"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PhaseCircle from '../../components/articles/unitd-final-circle.astro';
+
+## 一の位が同じ数を区別するには
+
+7と17は一の位が同じでも大きさが異なる。一周期10の (cosθ,sinθ) だけでは両者が同じ点になる。一般化らせんは整数に応じて直線的に変わる成分と、複数周期のsin・cosを混ぜる。教育例なら (n,cos(2πn/10),sin(2πn/10)) の周期成分は同じでも、先頭の座標で7と17を区別できる。
+
+<Formula tex={String.raw`\cos(a+b)=\cos a\cos b-\sin a\sin b,\qquad \sin(a+b)=\sin a\cos b+\cos a\sin b`} />
+
+<PhaseCircle />
+
+周期4の成分に限ると、1の位相90度に1を足すと180度へ行く。二つの入力ベクトルを成分別にそのまま足せば (0,1)+(0,1)=(0,2) となり、答え2の位相 (−1,0) には届かない。位相の加算を実現する演算が内部に必要である。
+
+## 数が読める証拠と、計算で使う証拠を分ける
+
+原論文はGPT-J、Pythia-6.9B、Llama 3.1-8Bで、二つの加数がそれぞれ0〜99の問題を分析した。周期2・5・10などの成分を含むらせんで内部表現を近似し、各加数のTokenにあるらせんから、最後のToken位置に和のらせんを形成してLogitへ読むClockという仮説を検討する。特にGPT-Jでは重要なMLP、Head、ニューロンの入出力への当てはめと介入を組み合わせた。これらの証拠が対象にするのは著者が測った計算範囲であり、未知の桁数に対する厳密な加算器の抽出ではない。

@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-pruning-objective-search
+kind: paper
+title: 「不要な層」の順位は、何を保存したいかで入れ替わる？
+description: 校正の目的と探索戦略を別々に動かし、perplexityと理由づけ課題での順位の違いを調べる。
+domains: [compression, architectures, inference]
+aliases: ["pruning-objective-search"]
+year: 2026
+originalTitle: "Rethinking Layer Redundancy: Calibration Matters More Than Search in LLM Depth Pruning"
+authors: "Minkyu Kim, Vincent-Daniel Yun, Youngrae Kim, Suin Cho, Woosang Lim, Sunwoo Lee"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2604.24938v3"}
+identifiers: ['arxiv:2604.24938']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-shortgpt-block-influence","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"Rethinking Layer Redundancy: Calibration Matters More Than Search in LLM Depth Pruning","url":"https://arxiv.org/pdf/2604.24938v3","locator":"calibration configurations・pruned subsets・search algorithms と評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## どの質問のどの損失で、冗長と呼んだか
+
+層Aを削ると通常文の予測損失は.01悪化するが、計算問題の正答率は5ポイント落ちるとします。層Bは予測損失.04悪化、計算問題は1ポイント低下。言語モデルの平均損失ならAを先に選び、計算の正答を保ちたければBが候補です。これは架空の成績で、層の重要度は目的関数を固定してはじめて解釈できます。
+
+|実験で変えるもの|固定するもの|判断できる差|
+|---|---|---|
+|校正入力と目的|探索手順・削る深さ|目的により削る層集合が変わるか|
+|探索戦略|同一の校正条件・深さ|同じ目的内で候補選択が改善するか|
+|評価集合|確定した剪定モデル|未使用課題への移行で順位が保たれるか|
+
+著者は複数のLLM系列・校正条件・探索法を比較し、同じ条件内では複雑な探索がone-shotを大きく上回らない場合と、校正の仕方で剪定パターンが変わることを報告しました。校正perplexityと下流の推論精度も同じ順序にはなりません。最も大きな勾配や最も似た活性を測っても、検証した課題以外に普遍的な層順位が決まるわけではありません。

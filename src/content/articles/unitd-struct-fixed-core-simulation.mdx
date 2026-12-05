@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-fixed-core-simulation
+kind: paper
+title: 重みを固定したTransformerでは、どこに計算の指定を書くのか
+description: 入力埋め込みに対象モデルの記述を持たせる普遍性と、層を繰り返すUniversal Transformerの違いを調べる。
+domains: [architectures, normalization]
+aliases: ["fixed-core-simulation"]
+year: 2026
+originalTitle: "Fixed Universal Transformers"
+authors: "Jingwen Liu, Alexandr Andoni, Daniel Hsu"
+version: "NeurIPS 2026、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2605.31423v2"}
+identifiers: ['arxiv:2605.31423']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitb-struct-preln-postln']
+related: [{"id":"paper:unitd-struct-relaxed-layer-reuse","reason":"重みを再利用する場所と深さ方向の情報の渡し方を比べる"}]
+sources: [{"title":"Fixed Universal Transformers","url":"https://arxiv.org/pdf/2605.31423v2","locator":"構成・ランダム重みについての定理、括弧判定とk-hop実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 内部の重みが固定なのに別の計算ができるのか
+
+固定回路に「倍にする」「符号を変える」という選択情報を入力する電卓を考える。教育例として固定計算g(a,x)=axに対し、入力側のaを2と−1で切り替えれば、同じx=3から6と−3が得られる。能力を考える際は内部だけでなく、入力側に何を記述できるかを指定しなければならない。
+
+## 「万能」の範囲を確かめる
+
+この論文では入力埋め込みに対象Transformerの記述を符号化し、内部のパラメータを固定したTransformerで指定したクラスを模擬する。十分な埋め込み次元などの条件下で疎な構成を明示し、ランダム初期化についてもほとんど確実に表せることを示した。存在証明は、その埋め込みを少量データから効率よく見つけられる保証と異なる。層を深さ方向に繰り返して計算する2018年のUniversal Transformersとも、何を共通化するかが違う。
+
+## どの課題で検査したのか
+
+括弧の釣り合いとk-hopの参照課題で埋め込みの指定・学習を検査している。原論文Table 1の括弧判定は4 Head・2層、埋め込み次元1024。複数段をたどる課題では問題ごとに層数や次元も変えている。現実の任意のLLMを同じ小型・同じ計算費で模擬できるという実験ではない。

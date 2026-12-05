@@ -1,0 +1,32 @@
+<figure data-gated-scalar>
+  <label>一つの入力 x
+    <select><option value="-1">−1</option><option>0</option><option selected>1</option><option>2</option></select>
+  </label>
+  <div class="branches">
+    <div><b>gate_proj → SiLU</b><output data-gate>(0, 0.731)</output></div>
+    <div><b>up_proj</b><output data-up>(3, 4)</output></div>
+  </div>
+  <div class="join"><b>同じ位置の成分を掛ける</b><output data-product>(0, 2.924)</output></div>
+  <p>down_proj の重み (1,1) で足した出力　<output data-result aria-live="polite">2.924</output></p>
+  <figcaption>本文と同じ固定重みで、xだけを切り替えます。gateの第1成分が0なので、upの第1成分が大きくてもその経路は閉じたままです。</figcaption>
+</figure>
+<script>
+  for (const figure of document.querySelectorAll('[data-gated-scalar]')) {
+    const input = figure.querySelector('select')!;
+    const render = () => {
+      const x = Number(input.value);
+      const gate = x / (1 + Math.exp(-x));
+      const product = 4 * x * gate;
+      figure.querySelector('[data-gate]')!.textContent = `(0, ${Number(gate.toFixed(3))})`;
+      figure.querySelector('[data-up]')!.textContent = `(${3*x}, ${4*x})`;
+      figure.querySelector('[data-product]')!.textContent = `(0, ${Number(product.toFixed(3))})`;
+      figure.querySelector('[data-result]')!.textContent = String(Number(product.toFixed(3)));
+    };
+    input.addEventListener('change', render);
+    render();
+  }
+</script>
+<style>
+.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin:.55rem 0}
+.branches div,.join{border:1px solid var(--line);padding:.5rem}.branches b,.join b{display:block;font-size:.85rem}.branches output,.join output{font-variant-numeric:tabular-nums;color:var(--accent)}select{font:inherit;background:var(--bg);color:var(--text)}
+</style>

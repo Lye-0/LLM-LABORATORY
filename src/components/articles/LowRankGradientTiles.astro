@@ -1,0 +1,9 @@
+---
+interface Props { left: number[][]; right: number[][]; leftLabel:string; rightLabel:string; caption:string }
+const {left,right,leftLabel,rightLabel,caption}=Astro.props;
+---
+<figure><div class="plots">{[[leftLabel,left],[rightLabel,right]].map(pair=>{
+ const label=pair[0] as string, values=pair[1] as number[][];
+ return <section><strong>{label}</strong><table aria-label={label}><tbody>{values.map(row=><tr>{row.map(v=><td class:list={{nonzero:v!==0}}>{v}</td>)}</tr>)}</tbody></table></section>
+})}</div><figcaption>{caption}</figcaption></figure>
+<style>.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:1rem}table{width:100%;border-collapse:separate;border-spacing:.2rem}td{border:1px solid var(--line);padding:.6rem;text-align:center;font-variant-numeric:tabular-nums}td.nonzero{background:var(--surface);border-color:var(--accent);font-weight:650}</style>

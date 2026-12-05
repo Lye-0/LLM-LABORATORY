@@ -1,0 +1,39 @@
+---
+uid: "comparison:a33arch-memory-update-rules"
+kind: "comparison"
+title: "加算・忘却・訂正で、同じ鍵の記憶はどう変わる？"
+description: "2回の書き込みを共通のスカラー例に固定し、Linear Attention、ゲート付き記憶、Delta則の違いを比較する。"
+domains: ["attention","architectures"]
+status: "published"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-linear-transformer","reason":"加算型の分子と分母の更新を追う"},{"id":"paper:arch-gated-linear-attention","reason":"各特徴で異なる忘却を読む"},{"id":"paper:a33arch-linear-routing","reason":"Delta系の記憶と層間ルーティングを比べる"}]
+sources: [{"title":"Transformers are RNNs","url":"https://proceedings.mlr.press/v119/katharopoulos20a.html","locator":"causal linear attention"},{"title":"Gated Linear Attention Transformers","url":"https://arxiv.org/abs/2312.06635","locator":"data-dependent gating"},{"title":"Linear Attention Architectures","url":"https://arxiv.org/html/2607.07953v1","locator":"unified recurrent updates"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 同じ名前の値が2から8へ変わったら？
+
+あるHeadが過去の情報を固定した形の行列Sに蓄えるとします。この方式なら1 Token生成するごとに個別の過去Tokenを読み返さずに済みます。ただし、限られた場所に二度同じ鍵が来たときの意味は、更新規則によって変わります。
+
+教育用に鍵・Queryの特徴を1成分の1、初期状態を0、二つのValueを2と8とします。以下は**記憶へ何が書かれるか**の比較で、各原論文を同一モデルで実測した表ではありません。
+
+| 更新 | 1回目の状態 | 2回目の状態 | 2回目に起きたこと |
+|---|---:|---:|---|
+| 加算 S←S＋v | 2 | 10 | 8を丸ごと追加 |
+| 減衰して加算 S←0.5S＋v | 2 | 9 | 古い値2を半分にしてから8を追加 |
+| Delta訂正 S←S＋(v−S)、β=1 | 2 | 8 | 古い読み2との差6だけを追加 |
+
+加算型の正規化Linear Attentionでは別に分母zも保持します。この例のzは2時点で2なので、最終出力は10/2＝5。表の10は分子用状態です。異なる方式を見比べるとき、内部状態と最終出力を同じ量として比べてはいけません。
+
+## 忘れることと訂正することが別になる例
+
+今のValueがすでに覚えていた値と同じ2だった場合、純粋な加算は4、減衰0.5なら3になります。Delta則は誤差ゼロなので2のままです。「同じ証拠を何度見たか」も保持したい場合と、「現在最も妥当な値」を保持したい場合で、望む動作が違います。
+
+<Formula tex={String.raw`S'=D S+\beta\, k\left(v^\top-k^\top D S\right)`} />
+
+上の式は忘却と訂正を組み合わせる概念形です。Dは古い状態をどの程度通すか、βは読み出しの誤差をどの程度反映するかを制御します。実モデルでは入力に応じたゲート、鍵の正規化、出力側の投影を持つので、固定係数の表だけで学習後の性能は決まりません。
+
+## 昔の値を必ず復元したいなら？
+
+状態が複数の鍵を重ねて持ち、それらが直交していないと、一方の更新で他方の読み出しも変わります。比較実験なら、同じ鍵を繰り返す列と異なる鍵を交互に書く列、途中で値を訂正する列を別々に用意します。最後の値だけが必要か、過去の変更履歴まで必要かで、正解の定義も変わります。全履歴のKV Cacheを残すモデルは別の記憶予算を使うため、品質に加えて状態幅、系列長、1 Tokenの読み書き量を並べると解釈しやすくなります。

@@ -1,0 +1,9 @@
+---
+const point=(x:number,y:number)=>[53+78*x,112-13*y];
+---
+<figure><svg viewBox="0 0 355 195" role="img" aria-label="x=1,2の例から同じx=3を予測。傾き2の文脈では6、傾きマイナス1ではマイナス3。点線より先は未提示。">
+ <g fill="none"><path d="M38 112H320M53 168V20" stroke="var(--muted)"/><path d="M53 112L287 34" stroke="var(--accent)" stroke-width="2"/><path d="M53 112L287 151" stroke="var(--amber)" stroke-width="2"/><path d="M248 15V166" stroke="var(--muted)" stroke-dasharray="4 3"/></g>
+ {[1,2].map(x=>[2,-1].map((a,i)=>{const [cx,cy]=point(x,x*a);return <circle cx={cx} cy={cy} r="4" fill={i?'var(--amber)':'var(--accent)'}/> }))}
+ <g fill="var(--text)" font-size="12"><text x="290" y="34">6</text><text x="290" y="157">−3</text><text x="122" y="129">1</text><text x="203" y="129">2</text><text x="282" y="129">3</text><text x="9" y="15">y</text><text x="321" y="116">x</text><text x="46" y="186">丸＝文脈の例　／　右側の値＝同じ質問への予測</text></g>
+</svg><figcaption>例の対が変わると、同じ入力3に答える規則が変わる。二つの線は別々のpromptで使う架空の関数です。</figcaption></figure>
+<style>svg{display:block;width:min(100%,34rem)}</style>

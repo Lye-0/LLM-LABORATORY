@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-sparse-index-overhead"
+kind: "technology"
+title: "勾配を疎にしたとき、インデックスは何バイトを占める？"
+description: "値のbit数と座標のbit数から選択する成分数の損益分岐を計算する。"
+domains: ["systems","optimization"]
+aliases: ["sparse indices","coordinate encoding"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-sparseallreduce","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Near-Optimal Sparse Allreduce for Distributed Deep Learning","url":"https://arxiv.org/pdf/2201.07598","locator":"疎な勾配の通信コスト"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+長さ1024の勾配を16 bitで送れば2048 Byte。選んだ成分ごとに16 bitの値と、ここでは符号なし16 bitの添字を1個ずつ送る方式とします。
+
+<EvaluationMarks axes={["選んだ成分k","値","添字","合計"]} rows={[{"label":"128件","cells":["128","256 B","256 B",{"text":"512 B","focus":true}]},{"label":"512件","cells":["512","1024 B","1024 B","2048 B"]},{"label":"768件","cells":["768","1536 B","1536 B","3072 B"]}]} caption="通信のヘッダは省略。選択率50%で元の密な表と同じ量、値だけを数えると2倍過小評価する。" />
+
+1024座標なら理論上10 bitで位置を表せますが、実装が16 bitまたは32 bitの配列を送る場合があります。ソートした位置の差分が小さければ別の符号化も可能です。どれが速いかは、転送サイズだけでなく符号化・復号とGPU集約の費用でも決まります。

@@ -1,0 +1,42 @@
+---
+uid: "paper:train-adalora"
+kind: "paper"
+title: "AdaLoRAは限られたrankをどの層へ配るか"
+description: "行列の成分ごとに重要度を測り、総予算を保ちながら不要な方向を落とす。"
+domains: ["posttraining","optimization"]
+aliases: ["adalora"]
+year: 2023
+originalTitle: "AdaLoRA: Adaptive Budget Allocation for Parameter-Efficient Fine-Tuning"
+authors: "Qingru Zhang, Minshuo Chen, Alexander Bukharin, Nikos Karampatziakis, Pengcheng He, Yu Cheng, Weizhu Chen, Tuo Zhao"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2303.10512"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:lora"]
+related: [{"id":"paper:hu-lora","reason":"各層で固定rankを使うLoRAから進む"}]
+sources: [{"title":"AdaLoRA: Adaptive Budget Allocation for Parameter-Efficient Fine-Tuning","url":"https://arxiv.org/pdf/2303.10512v2","locator":"§3、Algorithm 1、低予算でのNLU・QA・生成評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 各投影へ同じrankを配れば公平か？
+
+LoRAで層ごとに同じ幅を持たせても、目的に必要な更新の複雑さは同じとは限りません。AdaLoRAは差分をSVDに似た三つ組に表し、方向ごとの重要度に基づいて予算を割り振ります。訓練ごとに基盤重みの厳密なSVDを計算する方法ではありません。
+
+<Formula tex={String.raw`\Delta W=P\operatorname{diag}(\lambda)Q=\sum_i\lambda_i p_i q_i^\top`} />
+
+例として二つの2×2投影で、各二方向の重要度が (0.9,0.8)、(0.7,0.1) とします。残せる方向が3個なら、第1投影へ2、第2投影へ1。値の大小は教育例で、実際はλの大きさだけでなく、三つ組のParameterと勾配から感度とその変動を推定します。
+
+## 重要度は、重みの大きさとどう違う？
+
+ある値sの寄与を試すため、その成分をいったん0へ動かすとします。一次近似では損失変化の大きさは勾配と移動量の積です。たとえば値0.1・勾配10なら積の絶対値は1。値1・勾配0.01なら0.01。値の大きさだけで第1成分を落とすと、今のデータにより敏感な成分を失います。
+
+<Formula tex={String.raw`|\Delta L|\approx |(\partial L/\partial s)(0-s)|`} />
+
+ミニバッチ一つで求めた感度は揺れます。AdaLoRAは各値の感度を時間方向に平滑化し、その変動も考慮して三つ組を採点します。初期には多めの方向を学び、それから重要度で枠を絞り、最後に残った方向を学習する順序です。初めから小さい値を永久に除く方式より、方向の役割を見積もる時間を確保できます。
+
+## 成分を落とすとどの値が消える？
+
+λ₂を0にすると積から第2の外積の寄与が消えます。他の成分はそのまま調整できます。P、Qの方向が重複しすぎないよう直交性を促す正則化を使い、初期予算から目標予算へ段階的に減らします。評価時は残す方向で差分を構成して元の重みに加算できます。
+
+著者は言語理解・質問応答・生成で同規模の追加Parameter予算の手法と比べ、特に小さい予算で改善する条件を報告しました。途中の広いrankや重要度推定には費用があり、最終Adapterの保存数と訓練中の最大メモリは同じではありません。入力データが変われば重要度順も変わり得ます。

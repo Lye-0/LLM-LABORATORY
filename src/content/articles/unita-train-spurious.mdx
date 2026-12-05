@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-spurious"
+kind: "paper"
+title: "正解と無関係な報酬でも数学の成績が上がるのか"
+description: "同じモデルで正解報酬とランダムな報酬を比べ、手法の効果と既に持つ振る舞いの増幅を切り分ける。"
+domains: ["reasoning","posttraining","evaluation"]
+aliases: ["spurious","Spurious Rewards: Rethinking Training Signals in RLVR"]
+year: 2025
+originalTitle: "Spurious Rewards: Rethinking Training Signals in RLVR"
+authors: "Rulin Shao, Shuyue Stella Li, Rui Xin, Scott Geng, Yiping Wang, Sewoong Oh, Simon Shaolei Du, Nathan Lambert, Sewon Min, Ranjay Krishna, Yulia Tsvetkov, Hannaneh Hajishirzi, Pang Wei Koh, Luke Zettlemoyer"
+version: "arXiv v2を参照。ICML 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2506.10947"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v306/shao26d.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:a33train-drgrpo"]
+related: [{"id":"paper:a33train-dapo","reason":"方策比のクリップの役割を比べる"}]
+sources: [{"title":"Spurious Rewards: Rethinking Training Signals in RLVR","url":"https://arxiv.org/pdf/2506.10947v2","locator":"§3–6、Qwen2.5-Math・MATH-500、モデル系列間の対照"},{"title":"ICML 2026 掲載記録","url":"https://proceedings.mlr.press/v306/shao26d.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 最終テストの正解率が上がったら、訓練報酬は数学を教えたと言える？
+
+検証可能な報酬を用いる学習では、通常は生成した答えと正解を照合して報酬を返します。この論文は対照として、報酬が正解と関係しない状況でも同じような改善が見えるかを調べました。報酬の有用性を測るには、訓練前との差に加え、無情報の報酬を与えた対照との差も見ます。
+
+<Matrix corner="同じQwen2.5-Math-7B" columns={["報酬を決める情報","MATH-500正解率の変化"]} rows={["正解照合","ランダム"]} cells={[["実際の最終答え","+29.1ポイント"],["答えと独立の抽選","+21.4ポイント"]]} emphasis={[[1],[1]]} caption="原論文の同じモデル系列で著者が報告した訓練前からの絶対差。29.1%・21.4%という最終正解率ではない。" />
+
+もし方策の更新がどの回答に対しても対称なランダムな揺れにすぎなければ、無情報の報酬で一定の振る舞いが選択的に増える理由は乏しいはずです。著者はGRPOのクリップが更新の期待値に偏りを作り、もともと方策が選びやすい振る舞いを増幅し得ることを分析しました。実行していないコードを含めて解く「code reasoning」がQwenの数学モデルでもともと多く、擬似報酬下で65%から90%超に増える観察も示します。コードの実行成功を報酬にした実験ではありません。
+
+## ランダムな報酬を標準手法にしてよい？
+
+著者が調べたLlama 3やOLMo 2などでは同じ向上がしばしば現れません。初期方策にどの振る舞いが存在するかが違うからです。図の差7.7ポイントは同じ設定下の対照差ですが、全改善を二つの独立な因果効果に分解した値とは言えません。未見分布の問題、他系列、計算量や回答長を揃えた対照まで調べて、学習が新たに教えたことと既存の能力の引き出しを区別します。

@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-correlated-feature-hedging
+kind: paper
+title: 同時に出やすい二特徴を、一つの斜めの辞書方向が引き受ける
+description: 狭い辞書で再構成誤差を下げる振る舞いが、意味の分離とは一致しない理由。
+domains: [interpretability, representations, mlp]
+aliases: ["correlated-feature-hedging"]
+year: 2025
+originalTitle: "Feature Hedging: Correlated Features Break Narrow Sparse Autoencoders"
+authors: "David Chanin, Tomáš Dulka, Adrià Garriga-Alonso"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2505.11756v2"}
+identifiers: ['arxiv:2505.11756']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-feature-absorption","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Feature Hedging: Correlated Features Break Narrow Sparse Autoencoders","url":"https://arxiv.org/pdf/2505.11756v2","locator":"toy models・LLM SAE experiments・Matryoshka variant"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つの真の特徴がほぼ一緒に現れるのに、辞書の枠が一つだけなら？
+
+二つの軸e₁,e₂が真の特徴だと分かっている人工例で、多くの入力が(1,1)だとします。e₁だけを辞書に残せば二成分目の復元値は0。ところが斜めの単位方向d=(1,1)/√2を選ぶと、係数√2で(1,1)を完全に復元できます。
+
+<Formula tex={String.raw`dd^\top (1,0)^\top=(.5,.5)^\top`} />
+
+まれにe₁だけ出た場合、同じ方向への直交射影は(.5,.5)で、存在しない第二特徴まで立ちます。原論文のfeature hedgingは相関した複数特徴の要素を、一つの方向にまとめる傾向です。単なる学習不足でなく、再構成損失の視点では有利な場合があります。
+
+著者は辞書が真の特徴数より狭い制御系で理論・実験を行い、LLMのSAEでも調査し、Matryoshka SAEの改良案を検討しました。実モデルではどれが真の独立特徴かが初めから与えられないので、専用の入力、外部ラベル、辞書幅を変えた対照などで分離の妥当性を試します。

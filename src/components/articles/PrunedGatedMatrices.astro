@@ -1,0 +1,11 @@
+---
+const mats = [{name:'Gate',r:4,c:3,axis:'row'},{name:'Up',r:4,c:3,axis:'row'},{name:'Down',r:3,c:4,axis:'column'}];
+---
+<figure><div class="matrices">{mats.map(m=><section><b>{m.name} [{m.r},{m.c}]</b>
+  <div class="matrix" style={`grid-template-columns: repeat(${m.c},1.55rem)`}>{Array.from({length:m.r*m.c},(_,k)=>{
+    const remove=m.axis==='row'?Math.floor(k/m.c)===1:k%m.c===1;
+    return <span class:list={[{remove}]} aria-hidden="true">{remove?'×':'·'}</span>;
+  })}</div>
+  <small>{m.axis==='row'?'第2行を除く':'第2列を除く'}</small>
+</section>)}</div><figcaption>各マスは重み1個。入力幅と残差幅は3のまま、中間幅が4から3になる。×はゼロを書くだけでなく配列から取り除く場所。</figcaption></figure>
+<style>figure{margin:1.4rem 0}.matrices{display:flex;flex-wrap:wrap;align-items:flex-start;gap:1.5rem}.matrix{display:grid;gap:2px;margin:.4rem 0}.matrix span{display:grid;place-items:center;height:1.4rem;border:1px solid currentColor}.remove{background:color-mix(in srgb,currentColor 18%,transparent);font-weight:700}small{display:block}figcaption{margin-top:.75rem}</style>

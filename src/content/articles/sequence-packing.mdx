@@ -1,0 +1,33 @@
+---
+uid: "technology:sequence-packing"
+kind: "technology"
+title: "複数文書を1列に詰めるとき、どこを区切る？"
+description: "Attentionの境界と次Token損失の境界を別に図示し、空き枠の節約と学習内容を分ける。"
+domains: ["data","attention"]
+status: "published"
+aliases: ["sequence packing"]
+prerequisites: ["lesson:batch"]
+related: [{"id":"recipe:labels","reason":"Paddingと損失除外の対応を見る"}]
+sources: [{"title":"NeMo Framework — Packed sequences","url":"https://docs.nvidia.com/nemo-framework/user-guide/latest/sft_peft/packed_sequence.html","locator":"系列境界とAttention"}]
+---
+
+import DocumentBoundary from '../../components/articles/DocumentBoundary.astro';
+
+## 空き枠を減らしても、別の文が過去になる
+
+文書Aが2 Token、Bが3 Token。最大幅3で別々に並べると6枠を消費します。1列に詰めれば5枠ですが、通常の因果MaskだけではBの先頭からAが見えてしまいます。独立した2例として学びたい場合の可視範囲は次のようになります。
+
+| Query位置 | 見てよいKey |
+|---|---|
+| A0、A1 | A0 ／ A0,A1 |
+| B0、B1、B2 | B0 ／ B0,B1 ／ B0,B1,B2 |
+
+文書内を三角形、文書間を不可視にしたブロック対角のMaskです。実装によっては密な5×5表の代わりに開始offset [0,2,5] をカーネルへ渡します。
+
+<DocumentBoundary />
+
+## Maskだけで損失の境界も消える？
+
+通常の1位置shiftをそのまま使うと、A1のLogitsに対してB0が正解になります。例を独立にするならこの対象も除きます。各文書の先頭TokenやEOSを予測に含めるかはBOS/EOSの設計と合わせます。
+
+位置IDも文書ごとに始めるかを決め、同じ入力を個別に通した結果と詰めた結果を有効位置だけで突き合わせます。単に文書を連結し、境界越しの文脈も学ぶ事前学習とは目的が違います。

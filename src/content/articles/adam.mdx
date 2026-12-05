@@ -1,0 +1,44 @@
+---
+uid: "paper:adam"
+kind: "paper"
+title: "Adamは最初の勾配をなぜ補正してから使うのか"
+description: "1個のParameterを2回更新し、一次・二次モーメントに履歴が残る仕組みを追う。"
+domains: ["optimization","foundations"]
+aliases: ["adam"]
+year: 2014
+originalTitle: "Adam: A Method for Stochastic Optimization"
+authors: "Diederik P. Kingma, Jimmy Ba"
+version: "arXiv v9（初出年で分類）"
+identifiers: ["arxiv:1412.6980"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd","lesson:scale-training"]
+related: [{"id":"paper:adamw","reason":"減衰をこの履歴に入れる場合と分ける場合を比べる"}]
+sources: [{"title":"Adam: A Method for Stochastic Optimization","url":"https://arxiv.org/pdf/1412.6980v9","locator":"Algorithm 1、§3 Bias correction、§6・Fig. 3"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 符号と大きさが揺れる勾配で、更新幅をどう選ぶ？
+
+SGDは今の勾配に一つの学習率を掛けます。Adamは各Parameterと同じshapeの履歴を二つ持ち、勾配の平均方向と二乗の尺度を別々に推定します。二番目は分散ではなく、平均を引いていない二乗の移動平均です。
+
+<Formula tex={String.raw`m_t=\beta_1m_{t-1}+(1-\beta_1)g_t,\quad v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2`} />
+<Formula tex={String.raw`\Delta w=-\eta\frac{m_t/(1-\beta_1^t)}{\sqrt{v_t/(1-\beta_2^t)}+\epsilon}`} />
+
+## 2ステップ目に勾配が逆向きになったら？
+
+教育例では計算しやすいようβを両方0.5、学習率0.1、初期重み1、履歴0とします。分母が正なので表ではεを省きます。
+
+| step | 勾配 | m | v | 補正後のm、v | 更新後w |
+|---|---:|---:|---:|---|---:|
+| 1 | 2 | 1 | 2 | 2、4 | 0.9 |
+| 2 | −2 | −0.5 | 3 | −2/3、4 | 約0.9333 |
+
+初回の平均は0から作ったため半分に縮んでいます。1−0.5で割ると最初の観測2に戻ります。2回目は1−0.5²＝0.75で割ります。二乗は正負とも4なので、補正後の尺度は両方のstepで2。対照として同じSGDなら1→0.8→1となり、2回で元に戻ります。Adamは過去の正方向の勾配も覚えているため、2回目の戻り幅が小さいのです。
+
+## 実装で何を保存して再開する？
+
+モデルの重みだけではm、v、stepが欠けます。保存時点から同じ更新を続けたいときはOptimizerの状態も保存します。一方、異なる学習率の比較を最初から行うなら各試行で履歴を初期化します。
+
+論文はスパースな勾配やノイズを含む最適化を想定し、ロジスティック回帰やニューラルネットで学習曲線を比較しました。CIFAR-10の畳み込みモデルのFig. 3は訓練コストの推移です。訓練損失が早く下がることだけで、全データにおける汎化や収束を保証するものではありません。

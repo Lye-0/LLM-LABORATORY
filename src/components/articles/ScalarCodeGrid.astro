@@ -1,0 +1,14 @@
+---
+const xs=[-1,0,1], ys=[-2,-1,0,1,2];
+---
+<figure>
+<svg viewBox="0 0 295 174" role="img" aria-label="横に3水準、縦に5水準の15コード。入力(0.7,1.3)は各座標を丸めて(1,1)">
+  {xs.map((x,i)=><g><path d={`M ${50+46*i} 19 V 137`}/><text x={50+46*i} y="156" text-anchor="middle">{x}</text></g>)}
+  {ys.map((y,j)=><g><path d={`M 36 ${130-25*j} H 155`}/><text x="30" y={134-25*j} text-anchor="end">{y}</text></g>)}
+  {xs.map((x,i)=>ys.map((y,j)=><circle class:list={{chosen:x===1&&y===1}} cx={50+i*46} cy={130-25*j} r={x===1&&y===1?5:2.5}/>))}
+  <path class="arrow" d="M 128 47 L 141 54"/><circle class="input" cx="128" cy="47.5" r="3"/>
+  <text x="169" y="48">入力 (0.7, 1.3)</text><text x="169" y="73">確定 (1, 1)</text><text x="169" y="104">3 × 5 = 15 ID</text>
+</svg>
+<figcaption>各格子点が別の離散コード。横・縦で単位あたりの描画幅が違うため、教育例では各成分の丸めを個別に読んでください。</figcaption>
+</figure>
+<style>svg{width:100%;height:auto;max-width:36rem}path{fill:none;stroke:var(--line)}circle{fill:var(--muted)}.chosen{fill:var(--accent)}.input{fill:var(--amber)}.arrow{stroke:var(--amber);stroke-width:2}text{fill:var(--text);font-size:11px}</style>

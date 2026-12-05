@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-dataeffdiff"
+kind: "paper"
+title: "同じ文章を何周も読むとき、自己回帰と拡散の学習はどう違うか"
+description: "新規データ量、見たToken総数、更新計算量を分け、別々の穴が追加の予測問題を生む過程を比べる。"
+domains: ["data","optimization"]
+aliases: ["dataeffdiff","Diffusion Beats Autoregressive in Data-Constrained Settings"]
+year: 2025
+originalTitle: "Diffusion Beats Autoregressive in Data-Constrained Settings"
+authors: "Mihir Prabhudesai, Mengning Wu, Amir Zadeh, Katerina Fragkiadaki, Deepak Pathak"
+version: "arXiv v7を参照。NeurIPS 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2507.15857"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/0f705a932553c08ebf0d1bc520b7cbc6-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-mdlm"]
+related: [{"id":"paper:unitb-train-scalingbeyond","reason":"比較する予算と評価指標の取り違えを避ける"}]
+sources: [{"title":"Diffusion Beats Autoregressive in Data-Constrained Settings","url":"https://arxiv.org/pdf/2507.15857v7","locator":"§2–4、Figure 1、Table 1、data-constrained scaling"},{"title":"NeurIPS 2025 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2025/hash/0f705a932553c08ebf0d1bc520b7cbc6-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 手に入る良質な文章が限られ、計算だけは追加できる
+
+異なる文章を100件持ち、それを10回読むのと、異なる文章を1000件読むのは同じではありません。著者はユニークな訓練データ量を制限し、繰り返し学習したときの自己回帰モデルと拡散モデルのLossを比較しました。ランダムに隠す文脈が変わることを、同じデータを異なる予測問題にできる要因として検討します。
+
+<Matrix corner="同じ原文 A B C" columns={["学ぶ語B","Bを予測する手掛かり","新しい原文を取得？"]} rows={["自己回帰・再読","拡散・ある周回","拡散・別の周回"]} cells={[["B","A","いいえ"],["B","AとCが可視","いいえ"],["B","Cだけ可視","いいえ"]]} emphasis={[[1],[1],[1]]} caption="Dropoutや梱包・系列境界を固定した教育例。自己回帰の条件は左prefix、拡散では同じ目標語でも周回ごとに条件集合が変わる。" />
+
+これにより元文書が持たない新しい事実が生まれるわけではありません。一方、一回の読み取りで使う目標位置の数、逆過程、学習1ステップの計算にも差があります。予算が少ない間に素早くLossが下がる方式と、大量の再読で頭打ちになりにくい方式は、どちらも条件次第で合理的です。
+
+原論文はユニークなデータ量とFLOPsを変えた曲線を当てはめ、同じデータを繰り返す条件で拡散が自己回帰を上回る計算量の境目を分析しました。Figure 1は与えたFLOPs以下で到達した最良の検証Lossの比較です。データが豊富な通常の設定や異なるデータ品質に、その境目を普遍的な数として移せません。

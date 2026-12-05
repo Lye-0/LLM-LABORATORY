@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-zerobubble"
+kind: "paper"
+title: "Zero Bubbleで、逆伝播を前段へ返す勾配と重み勾配に分ける"
+description: "二つの偏微分の締切が違うことを使い、GPUの待ち時間に重み勾配の計算を入れる。"
+domains: ["systems","optimization"]
+aliases: ["zerobubble","Zero Bubble Pipeline Parallelism"]
+year: 2023
+originalTitle: "Zero Bubble Pipeline Parallelism"
+authors: "Penghui Qi, Xinyi Wan, Guangxing Huang, Min Lin"
+version: "ICLR 2024掲載研究の著者本文（会議版の題にAlmostを含む）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/d5a8e37f38a08c68162452dcba89ae9c-Abstract-Conference.html"}
+identifiers: ["arxiv:2401.10241"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Zero Bubble Pipeline Parallelism","url":"https://arxiv.org/pdf/2401.10241","locator":"§2–4、B/W分割・optimizer同期"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-gpipe","reason":"同期パイプラインの待ち時間を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じBackwardの中で、本当に急ぐべき値はどれ？
+
+行列積Y＝XWの前段が待つのは入力勾配dX＝dY Wᵀです。重み勾配dW＝XᵀdYはoptimizerが更新するまでに必要ですが、前のステージに伝える値ではありません。著者はこの二つを分離し、dWを従来は空いた実行枠へ置けるようにしました。
+
+<EvaluationMarks axes={["このステップで必要な値","教育例の値","誰が待つか"]} rows={[{"label":"x=3、w=2、上流=.5","cells":["入力勾配",{"text":".5×2＝1","focus":true},"前段のBackward"]},{"label":"同じForward","cells":["重み勾配",{"text":".5×3＝1.5","focus":true},"optimizer"]}]} caption="dWを遅らせる間は必要な入力Xと上流勾配を保持する。待ち時間と活性メモリがトレードオフになる。" />
+
+optimizerステップの同期を避ける工夫も含め、著者は同程度のメモリ制限で1F1Bより最大23%高いthroughput、制約を緩めた条件で最大31%の向上を報告しました。微分を計算する回数が半分になるわけではなく、どの計算をいつ実行するかが変わります。

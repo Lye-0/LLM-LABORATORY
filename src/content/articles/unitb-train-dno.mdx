@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-dno"
+kind: "paper"
+title: "Direct Nash Optimizationで、対戦結果を次の方策へどう移すか"
+description: "候補を新しく生成する段階と、相手集団への勝率差を使って比較対を学ぶ段階を読む。"
+domains: ["posttraining","optimization"]
+aliases: ["dno","Direct Nash Optimization: Teaching Language Models to Self-Improve with General Preferences"]
+year: 2024
+originalTitle: "Direct Nash Optimization: Teaching Language Models to Self-Improve with General Preferences"
+authors: "Corby Rosset, Ching-An Cheng, Arindam Mitra, Michael Santacroce, Ahmed Awadallah, Tengyang Xie"
+version: "arXiv v1を参照。初回投稿年で分類"
+identifiers: ["arxiv:2404.03715"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2404.03715v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-nashhf"]
+related: [{"id":"paper:dpo","reason":"固定選好対の訓練と対戦相手を更新する場合を比べる"}]
+sources: [{"title":"Direct Nash Optimization: Teaching Language Models to Self-Improve with General Preferences","url":"https://arxiv.org/pdf/2404.03715v1","locator":"§3–5、Algorithm 1、AlpacaEval 2.0、length-controlled win-rate"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 特定の相手に一度勝っただけで、良い応答を決められる？
+
+DNOは現在の方策から応答候補を生成し、選好関数で他の候補と比べ、現在の対戦分布に対して優位な応答へ方策を動かします。更新後の方策を使ってもう一度生成するので、古い固定ペアだけを繰り返し学ぶ場合とは異なります。
+
+<Matrix corner="教育例・同じ質問" columns={["相手1","相手2","相手3","推定勝率"]} rows={["候補A","候補B"]} cells={[["勝","勝","負","2/3"],["負","勝","負","1/3"]]} emphasis={[[3],[3]]} caption="この3相手に対する差は1/3。AがBとの直接対戦で常に勝つことや、別の相手集合に対する差を表してはいない。" />
+
+著者の実践方式は、候補ペアの優劣が十分に分かれた例を選び、方策の相対対数確率と前方策からの変更量を通じて選好へ合わせる回帰目的を使います。勝率を見積もる段階で必要な比較回数があり、採用するペアの範囲で学習信号も変わります。任意の相手に強い方策というゲーム上の目標と、特定の評価器を繰り返し使う実験上の制約を分けます。
+
+原論文の7B Orca-2.5への適用は、AlpacaEval 2.0でGPT-4-Turboとの長さ調整後の勝率が初期約7%から約33%に上がったと報告しました。これは絶対約26ポイントで、全質問での事実正答率ではありません。対戦相手、評価器、長さ調整の有無を揃えずに違う報告の勝率を比べることはできません。

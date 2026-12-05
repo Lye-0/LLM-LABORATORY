@@ -1,0 +1,40 @@
+---
+uid: "paper:unita-train-adabelief"
+kind: "paper"
+title: "AdaBeliefは「勾配が大きい」と「意外な勾配」をどう分けるか"
+description: "同じ大きさの勾配を二つの履歴に渡し、予想との差が歩幅を変えるしくみを比較する。"
+domains: ["optimization"]
+aliases: ["adabelief","AdaBelief Optimizer: Adapting Stepsizes by the Belief in Observed Gradients"]
+year: 2020
+originalTitle: "AdaBelief Optimizer: Adapting Stepsizes by the Belief in Observed Gradients"
+authors: "Juntang Zhuang, Tommy Tang, Yifan Ding, Sekhar Tatikonda, Nicha Dvornek, Xenophon Papademetris, James S. Duncan"
+version: "arXiv v5を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2010.07468"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/d9d4f495e875a2e075a1a4a6e1b9770f-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"technology:unita-train-second-moment-batch","reason":"ミニバッチの勾配と更新履歴の区別へ進む"}]
+sources: [{"title":"AdaBelief Optimizer: Adapting Stepsizes by the Belief in Observed Gradients","url":"https://arxiv.org/pdf/2010.07468v5","locator":"Algorithm 2、Figure 1、Table 2"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/d9d4f495e875a2e075a1a4a6e1b9770f-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ大きさの勾配なのに、片方だけ慎重に進みたい
+
+毎ステップ同じ向きで安定している座標と、正負が頻繁に反転する座標があります。勾配を二乗するとどちらも同じ大きさに見えます。AdaBeliefは、観測した勾配が指数移動平均からどれぐらい外れたかを、分母に使う履歴にします。学習率を調整する段階で働き、モデルの順伝播は変わりません。
+
+<Matrix corner="今回の勾配は両方2" columns={["直前の平均","新しい平均m","g²","(g−m)²"]} rows={["安定","直前と逆向き"]} cells={[["2","2","4","0"],["−2","0","4","4"]]} emphasis={[[3],[3]]} caption="教育用に一次の係数を0.5に設定。更新した平均を使ってから、同じ勾配との差を取る。Adamの二次履歴への入力はどちらも4。" />
+
+<Formula tex={String.raw`m_t=\beta_1m_{t-1}+(1-\beta_1)g_t`} />
+
+<Formula tex={String.raw`s_t=\beta_2s_{t-1}+(1-\beta_2)(g_t-m_t)^2`} />
+
+分子には平均勾配、分母にはsの平方根と安定化項を使います。上の0は新しく加える項で、以前からの履歴まで即座にゼロにはなりません。また右下で差が大きくても、その例の分子mは0。分母だけから実際の移動量を決めることはできません。履歴の初期バイアスやεも初期の歩幅に関わります。
+
+## 「予想」は将来を当てるモデルなのか？
+
+ここでの基準は勾配の移動平均です。関数が平らなのか、ノイズが少ないのか、過去の更新方向が今も通用するのかが、同じ数に影響します。Hessianを直接計算したわけではありません。
+
+Table 2のImageNet、ResNet18ではAdaBeliefのTop-1は70.08%、SGD比較行は70.23%で先行研究からの掲載です。学習画像と同じラベルの正解率でも、出典やハイパーパラメータ条件を確認します。深い言語モデルで同じ差が得られるかをこの数値から推定することはできません。

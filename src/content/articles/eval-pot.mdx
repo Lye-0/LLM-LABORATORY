@@ -1,0 +1,38 @@
+---
+uid: "paper:eval-pot"
+kind: "paper"
+title: "Program of Thoughtsは数値推論を式としてどう外に渡すか"
+description: "文章から変数・制約を構成し、計算エンジンの答えを使う工程を追う。"
+domains: ["reasoning", "external"]
+aliases: ["pot"]
+year: 2022
+originalTitle: "Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks"
+authors: "Wenhu Chen, Xueguang Ma, Xinyi Wang, William W. Cohen"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2211.12588"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits", "lesson:evaluation"]
+related: [{"id": "paper:eval-pal", "reason": "コードに意味のある変数を与える共通点を読む"}]
+sources: [{"title": "Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks", "url": "https://arxiv.org/pdf/2211.12588v4", "locator": "PoT prompting、few/zero-shot・数学／表形式数値推論"}]
+---
+
+## 途中の考え方が正しくても最後の数値が違う
+
+Program of Thoughtsは計算を含む問題に対し、モデルに実行可能な式やプログラムを生成させます。数値を直接書き切らせるCoTと違い、どの変数と演算が必要かを決める部分は言語モデル、数値計算は外部の実行器に分担させます。論文は算数だけでなく、表と説明文を合わせて読む数値課題でも調べました。
+
+## 表のどの列を使ったかを残す
+
+教育例として、前年の数量80、今年の数量100とします。
+
+| 手順 | 中間値 | 意味 |
+|---|---:|---|
+| 差を取る | 100−80＝20 | 増えた量 |
+| 基準で割る | 20÷80＝0.25 | 前年比の増加率 |
+| 単位へ変換 | 25 | 百分率の答え |
+
+式をコードとして生成すれば、20÷100と誤った分母を選んだ場合も、コードから誤りの位置を見つけられます。ただしインタプリタは文書中の「前年」の意味を検証しません。数値や単位を正しく取り出せたかは別の比較が必要です。
+
+## 複数の式を作るときは何を集約する？
+
+論文ではサンプリングした複数のプログラムの実行結果を使うself-consistencyも評価しました。表現が違う二つの式でも同じ最終数値を出せます。著者はCoTと比較し、few-shotの数学文章題では平均約8ポイント、金融の数値QAでは約15ポイント、zero-shotの数学文章題では約12ポイントの改善を報告しています。各課題で同じ差が出る意味ではなく、使ったモデル、実行器、候補数、採点時の丸めに依存します。

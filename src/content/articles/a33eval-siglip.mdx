@@ -1,0 +1,50 @@
+---
+uid: "paper:a33eval-siglip"
+kind: "paper"
+title: "SigLIPで画像と文の「対応」を一組ずつ学べる理由"
+description: "2×2の対応表で、Softmaxの行・列の正規化と、各セルの二値損失を比較する。"
+domains: ["multimodal","representations"]
+status: published
+year: 2023
+aliases: ["siglip"]
+originalTitle: "Sigmoid Loss for Language Image Pre-Training"
+authors: "Xiaohua Zhai, Basil Mustafa, Alexander Kolesnikov, Lucas Beyer"
+version: "ICCV 2023掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content/ICCV2023/html/Zhai_Sigmoid_Loss_for_Language_Image_Pre-Training_ICCV_2023_paper.html"}
+identifiers: ["arxiv:2303.15343"]
+experiment: "not-run"
+prerequisites: ["lesson:embedding","lesson:loss"]
+related: [{"id":"paper:a33eval-clip","reason":"同じ行列を行と列のSoftmaxで学習する方式を手計算する"}]
+sources: [{"title":"Sigmoid Loss for Language Image Pre-Training","url":"https://openaccess.thecvf.com/content/ICCV2023/papers/Zhai_Sigmoid_Loss_for_Language_Image_Pre-Training_ICCV_2023_paper.pdf","locator":"§3、Fig. 1・3・4、負例数とバッチサイズの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ画像・文章Encoderで、損失だけを変えると？
+
+CLIPでは一枚の画像に対する文候補全体が、Softmaxの分母を共有します。似た文をもう一つ加えると、元のペアのLogitが同じでも確率は下がります。SigLIPは画像と文章の各組について「収集時のペアか」を独立に二値分類する目的を使いました。入力・出力が画像と文のベクトルである点は共通です。
+
+## 対角に＋1、それ以外に−1を付ける
+
+教育用に2件のバッチを考えます。Sは画像と文の内積を倍率とバイアスで調整した後のLogitです。正例の符号zを＋1、負例を−1とすれば、1組の損失は次の形になります。
+
+<Formula tex={String.raw`\ell_{ij}=-\log\sigma(z_{ij}S_{ij})=\log(1+\exp(-z_{ij}S_{ij}))`} />
+
+| 画像と文 | S | z | 損失（概算） |
+|---|---:|---:|---:|
+| 1と1 | 2 | ＋1 | 0.127 |
+| 1と2 | 0 | −1 | 0.693 |
+| 2と1 | 1 | −1 | 1.313 |
+| 2と2 | 3 | ＋1 | 0.049 |
+
+2と1は対応しないのに高い値1が出たので、最も大きい罰が付きます。この4個を合計し、論文の式どおりバッチ内の正ペア数2で割ると約1.091です。4で割る平均とは勾配のスケールが異なります。ペアを追加しても時計算済みの各セルの損失は同じですが、新しいセルも目的へ加わるので、最終の勾配は変わります。
+
+## 全候補を一度に持たない計算がなぜできる？
+
+ある装置が自分の画像埋め込みを持ち、まず同じ装置の文章との部分行列を計算したとします。他の装置から文章埋め込みの塊を受け取るたび、対応する負例の損失を計算して加算できます。後から別の列を受信しても、先のセルの分母を更新する必要がありません。これは負例の照合を無償にする工夫ではなく、巨大なグローバル類似度行列を一時に保持する要求を緩める工夫です。
+
+バッチにN個の正ペアがあれば潜在的な負ペアはN(N−1)個です。Nが増えるほど正例より負例が増えます。著者はバイアスを含む損失を使い、バッチサイズや負例の割合を個別に調べました。データには、別の写真を撮った同じ物体の説明のような偽負例もあります。
+
+## 大きいバッチを使えることと、使う価値があること
+
+原論文は16チップ、バッチ16k、3日間の訓練でImageNetのzero-shot分類71%を報告しました。バッチを最大約100万まで調べた系列では、約32kを超えて増やした際の利益は小さくなりました。ハードウェアだけをそろえた速度比較と、学習した画像数・データ・モデルをそろえた品質比較を混ぜると、損失関数だけの効果を読み誤ります。

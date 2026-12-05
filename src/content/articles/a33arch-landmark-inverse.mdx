@@ -1,0 +1,33 @@
+---
+uid: "technology:a33arch-landmark-inverse"
+kind: "technology"
+title: "代表点から重みを復元するときに疑似逆行列を使う理由"
+description: "二つの代表点が互いに混ざる場合と、一つの情報に潰れる場合で、復元できる範囲を比較する。"
+domains: ["foundations","attention"]
+aliases: ["Moore–Penrose pseudoinverse","Nyström approximation","landmarks"]
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-nystromformer","reason":"この原理を使うモデルと著者の比較条件を調べる"}]
+status: "published"
+sources: [{"title":"Nyströmformer · Nyström approximation and iterative pseudoinverse","url":"https://arxiv.org/pdf/2102.03902v3","locator":"Nyströmformer · Nyström approximation and iterative pseudoinverse"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 代表点を二回通ると、情報が混ざりすぎる
+
+少数の代表点を使えば、全位置同士の表を構成せずに、代表の読み出しから各位置の出力を再構成できます。しかし、代表自身の表Bでも特徴を混ぜている場合、その結果にもう一度Bを掛けると二度混ぜてしまいます。中間に欲しいのは、Bで生じた混合を識別可能な方向だけ戻す変換です。
+
+## 二つの代表が違う割合で読む場合
+
+教育用に二つの元の値を2、6とし、代表1が3対1、代表2が1対3の比で読むとしましょう。二つの読み出しは3と5。元の二つの値を復元できるでしょうか。
+
+<Formula tex={String.raw`B=\begin{pmatrix}3/4&1/4\\1/4&3/4\end{pmatrix},\quad B\begin{pmatrix}2\\6\end{pmatrix}=\begin{pmatrix}3\\5\end{pmatrix}`} />
+<Formula tex={String.raw`B^{-1}=\begin{pmatrix}1.5&-0.5\\-0.5&1.5\end{pmatrix},\quad B^{-1}\begin{pmatrix}3\\5\end{pmatrix}=\begin{pmatrix}2\\6\end{pmatrix}`} />
+
+逆行列には負の係数も現れます。これは「−50%の確率で2番を選ぶ」という意味ではありません。一つの代表に混じった別の成分を差し引くための線形演算です。
+
+## 二つの代表が同じ平均しか返さない場合
+
+Bの両行が(1/2,1/2)なら、元が(2,6)でも(3,5)でも読み出しは(4,4)。観測値だけから差を復元できる演算は存在しません。このBは直交射影なので、疑似逆B⁺はB自身です。読み出し(4,4)からB⁺で得られる値も(4,4)で、平均成分だけが残ります。
+
+一般の疑似逆は、観測と両立する解が複数ある場合には最小ノルム解を選び、両立しない場合は最小二乗誤差を小さくします。Nyström型の近似で中央に疑似逆を挟む理由は、失った情報を魔法のように作るためではありません。代表表の作用を二重に数えず、表せる方向で整合するよう戻すためです。ほぼ同じ代表が多いと小さな数値誤差が増幅され得るため、実装では代表の選び方と逆の近似も検証します。

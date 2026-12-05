@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-future-horizon-loss"
+kind: "technology"
+title: "複数の未来位置を予測するとき、系列末尾の分母をどう数えるか"
+description: "一つ先と二つ先を同じ系列で採点し、範囲外の正解とPaddingを除いて損失を集計する。"
+domains: ["data","architectures"]
+aliases: ["future n-gram loss","multi-horizon prediction","target alignment"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-prophetnet","reason":"future streamを学ぶ具体的なモデルへ進む"}]
+sources: [{"title":"ProphetNet","url":"https://aclanthology.org/2020.findings-emnlp.217/","locator":"§2.1–2.2、future n-gram prediction objective"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ列を1つずらす場合と2つずらす場合
+
+Token列をA,B,C,Dとして、各位置までを読んだ表現からその先を予測します。終端記号を足さない例では、対象にできる位置数が予測距離によって変わります。
+
+<Matrix corner="予測する距離" columns={["Aまで","Bまで","Cまで","Dまで"]} rows={["1つ先","2つ先"]} cells={[["B","C","D","なし"],["C","D","なし","なし"]]} emphasis={[[0,1,2],[0,1]]} caption="二つ先のCをAから予測する位置ではBの内容は使えない。入力の末尾にpaddingを足しても、なしのセルが有効な教師になるわけではない。" />
+
+1つ先3個のlossが1,1,1、2つ先2個が2,2としましょう。全ての有効位置を等しく平均すれば7/5＝1.4。距離別に平均して二つの目的を等しく足し合わせた平均なら(1＋2)/2＝1.5です。二つの集計は近い数値でも、どちらの距離の失敗を重く扱うかが違います。
+
+可変長バッチでは各サンプルの有効長とhorizonから正解位置を作ります。EOSの予測も学びたい場合はEOSを実Tokenとして加え、その先を対象外にします。2つ先の予測を加えたことは、実際の生成が2 Tokenの一括確定になる保証ではありません。

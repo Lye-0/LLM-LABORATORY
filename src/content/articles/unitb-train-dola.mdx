@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-dola"
+kind: "paper"
+title: "DoLaで同じモデルの浅い層と深い層を比べると何が残るか"
+description: "一つのForward内の二つの語彙分布を比較し、最終層で特に強まった語を選ぶ。"
+domains: ["interpretability","reasoning"]
+aliases: ["dola","DoLa: Decoding by Contrasting Layers Improves Factuality in Large Language Models"]
+year: 2023
+originalTitle: "DoLa: Decoding by Contrasting Layers Improves Factuality in Large Language Models"
+authors: "Yung-Sung Chuang, Yujia Xie, Hongyin Luo, Yoon Kim, James Glass, Pengcheng He"
+version: "arXiv v2を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2309.03883"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/edc36117f795ca52a0cbf6a7b3882859-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-contrastdecode","reason":"強いモデルと弱いモデルの間で比較する方式と区別する"}]
+sources: [{"title":"DoLa: Decoding by Contrasting Layers Improves Factuality in Large Language Models","url":"https://arxiv.org/pdf/2309.03883v2","locator":"§2–4、Figure 2、dynamic premature layer selection、factuality benchmarks"},{"title":"ICLR 2024 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/edc36117f795ca52a0cbf6a7b3882859-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 最終層ではじめて強くなった予測を、復号時に活かせるか？
+
+DoLaは同じモデル内で、最終層と一つの途中層の隠れ状態をそれぞれ語彙分布へ写します。後段で増えた相対的な証拠を使い、途中でもすでに強かった表層的な候補との差を取ります。論文は候補となる途中層の中から、最終分布とのJensen–Shannon divergenceが大きい層を位置ごとに選ぶ方式を検討しています。
+
+<Matrix corner="同じprefix" columns={["途中層","最終層","最終/途中"]} rows={["候補A","候補B","候補C"]} cells={[["0.6","0.4","0.667"],["0.3","0.5","1.667"],["0.1","0.1","1"]]} emphasis={[[0],[2],[]]} caption="教育例。最終層で特に強まるのはB。実際は最終層で十分妥当な候補を選ぶマスクもある。値は原論文のある単語の測定値ではない。" />
+
+最終に対する途中層の変化は「その単語が事実である」ことの直接証明ではありません。内部隠れ状態を同じ語彙軸に射影できる前提と、どの層が語彙の予測として読みやすいかが関わります。アーキテクチャや最終正規化の扱いでも途中分布は変わります。
+
+著者はTruthfulQAなどで、追加学習せずに通常復号からの真実性関連の改善を検証しました。対照が同じモデル内なので二つの全モデルを動かす必要はありませんが、複数の隠れ状態を保持し語彙へ投影する費用は残ります。

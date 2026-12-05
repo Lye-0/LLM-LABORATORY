@@ -1,0 +1,34 @@
+---
+uid: paper:unitc-struct-diffusion-layer-ig
+kind: paper
+title: 拡散モデルが答えを固めていく途中で、どの語がどの層を通って支えたか
+description: 同じ完成候補に対する帰属を、入力位置・ネットワークの深さ・denoising stepの三軸で比べる。
+domains: [interpretability, representations, evaluation]
+aliases: ["diffusion-layer-ig"]
+year: 2026
+originalTitle: "Temporally-Resolved Token Attribution Reveals the Generation Dynamics of Diffusion Language Models"
+authors: "Darpan Aswal, Céline Hudelot"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2610.01177v1"}
+identifiers: ['arxiv:2610.01177']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-sequential-ig-token","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"Temporally-Resolved Token Attribution Reveals the Generation Dynamics of Diffusion Language Models","url":"https://arxiv.org/pdf/2610.01177v1","locator":"§3–5、DLIG・commitment とword sense/multi-hop/infilling"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 完成した文だけを見ると、「いつ答えが決まったか」は消える
+
+拡散言語モデルは一つの回答位置を複数のdenoising stepで更新します。DLIGは、ある完成候補に向けたモデルのcommitmentを、選んだ層・反復時点で捉え、promptを含まない基準とpromptを含む状態を結ぶ経路に沿って入力語の帰属を測ります。
+
+|教育例で固定した回答候補|早い反復|遅い反復|
+|---|---:|---:|
+|浅い層から見た語Aへの帰属|.1|.2|
+|深い層から見た語Aへの帰属|.3|.7|
+
+.1から.7への差は時刻と層の両方が変わっています。同じ層で横に比べてcommitmentの変化を見るか、同じ時刻で深さ方向を比べるかを先に決めます。表は説明用であり、全セルが異なる入力への帰属の分解項として足して1になるわけではありません。
+
+著者は自己生成または固定したcompletionを対象に、語義の曖昧性、複数段のグラフ推論、文の補完などで、いつどの手掛かりへの支持が変化するかを調べました。IGの完全性等との対応は、定義したスカラーの差と経路に対するものです。特定のセルが高いとき、その位置・層への因果介入を実際に行うまでは機構の仮説として読みます。

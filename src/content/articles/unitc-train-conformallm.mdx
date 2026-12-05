@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-conformallm"
+kind: "paper"
+title: "正しい文章を一つ以上含むまで、LLMの候補集合をどう作るか"
+description: "候補の質・重複・停止を別々に判定し、回答の採点と集合の失敗率の保証を読み分ける。"
+domains: ["evaluation","reasoning"]
+aliases: ["conformallm","Conformal Language Modeling"]
+year: 2023
+originalTitle: "Conformal Language Modeling"
+authors: "Victor Quach, Adam Fisch, Tal Schuster, Adam Yala, Jae Ho Sohn, Tommi S. Jaakkola, Regina Barzilay"
+version: "arXiv v2を参照。ICLR 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2306.10193"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=pzUhfQ74c5"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitc-train-aps","reason":"有限個のクラスを列挙できる場合の校正"}]
+sources: [{"title":"Conformal Language Modeling","url":"https://arxiv.org/pdf/2306.10193v2","locator":"§3–5、Algorithms 1–2、Learn then Test、生成上限"},{"title":"ICLR 2024 掲載記録","url":"https://openreview.net/forum?id=pzUhfQ74c5","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 一つの質問に正答がいくつあってもよいなら、集合の正しさはどう決めるか
+
+候補としてあり得る全文章を列挙し、正解にスコアを付けることはできません。著者は通常の言語モデルから文章を繰り返しサンプルし、得られた集合に「受け入れ可能な答えが少なくとも一つあるか」を失敗の対偶として定めました。個々の候補の質の指標と、実際に正答かを判定する校正用の基準を分けます。
+
+<Matrix corner="教育用の生成順" rows={["第1候補","第2候補","第3候補","停止"]} columns={["判定","保った候補"]} cells={[["質の基準を通る","A"],["Aと言い換えが重複","A"],["質を満たしAと異なる","A, C"],["集合の信頼度が設定値へ","A, C"]]} emphasis={[[],[],[],[1]]} caption="Aが誤答、Cが正答なら、この質問の集合の失敗は0。A単体の誤りが訂正されたわけではない。" />
+
+## しきい値を決めるための答えはどこから来るか
+
+生成候補の品質、既存候補との類似性、集合の信頼度による停止といった設定を変えると、出す候補数・必要生成回数・失敗頻度が変わります。校正例には、生成した候補が受け入れ可能かを判定する基準が必要です。著者はLearn then Testで候補設定を検定し、幾つもの設定を試した後にたまたま失敗率の小さいものを採用する偏りに対処します。
+
+<Formula tex={String.raw`L(C,x)=\mathbf 1\{C(x)\cap A(x)=\varnothing\}`} />
+
+ここでA(x)は入力xに対して受け入れ可能な回答全体です。候補集合と共通部分が空なら損失は1です。目標εと失敗確率δは別です。条件を満たす校正データの抽出について少なくとも1−δの確率で、選んだ設定の将来の失敗リスクがε以下になるという型の保証です。この特定の質問の答えが1−δで正しい、あるいは集合の全文が正しいという主張ではありません。原論文には複数の候補から個別の構成要素を抽出して選ぶ、別の内側の集合とその保証もあります。
+
+著者はオープンドメインQA、要約、放射線レポート生成で検討しました。複数の出力しか返せないAPIにも適用できる一方、校正時の正誤判定の品質、生成予算、テスト質問が校正時と同様に抽出される条件が結果を左右します。すべてのサンプルが同じ誤答になる質問では、単に候補を増やしても正答を作り出せません。

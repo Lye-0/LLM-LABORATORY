@@ -1,0 +1,33 @@
+---
+interface Props { mode: 'layer' | 'rms' }
+const { mode } = Astro.props;
+function normalize(x: number, y: number) {
+  const center = mode === 'layer' ? (x + y) / 2 : 0;
+  const scale = Math.sqrt(((x - center) ** 2 + (y - center) ** 2) / 2);
+  return [(x - center) / scale, (y - center) / scale];
+}
+const format = (v: number[]) => '(' + v.map(x => Number(x.toFixed(3))).join(', ') + ')';
+const cases = [[10,14],[-20,-28]].map(([c,d]) => ({
+  second: format([c,d]),
+  firstOutput: format(normalize(2,4)),
+  secondOutput: format(normalize(c,d)),
+  acrossTime: format([normalize(2,c)[0], normalize(4,d)[0]]),
+}));
+---
+<figure>
+  <p>第1位置の入力は (2, 4)。第2位置の値だけを変えます。</p>
+  {cases.map((c,i) => <section>
+    <strong>第2位置が {c.second} の場合</strong>
+    <div class="matrix">
+      <div><small>第1位置の2特徴</small><b>2　4</b></div><span aria-hidden="true">→</span>
+      <div><small>特徴方向で正規化</small><b>{c.firstOutput}</b></div>
+      <div><small>第2位置の2特徴</small><b>{c.second}</b></div><span aria-hidden="true">→</span>
+      <div><small>特徴方向で正規化</small><b>{c.secondOutput}</b></div>
+    </div>
+    <details><summary>位置方向を混ぜた場合の第1位置を見る</summary>
+      <p>第1特徴の2位置からなる列と、第2特徴の列を別々に正規化すると、第1位置は {c.acrossTime} です。{i === 1 ? '第1位置を固定したままでも結果が変わりました。' : '下の条件では第2位置だけが変わります。'}</p>
+    </details>
+  </section>)}
+  <figcaption>バッチ1、位置2、特徴2の教育例です。ゲイン1、バイアス0、ε＝0。通常の各Tokenの正規化では同じ位置内の特徴だけが分母を共有します。</figcaption>
+</figure>
+<style>section{margin:.65rem 0;padding:.65rem;border:1px solid var(--line)}.matrix{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.35rem;align-items:center;margin:.4rem 0}.matrix div{padding:.3rem;background:var(--surface)}.matrix b,.matrix small{display:block;overflow-wrap:anywhere}.matrix small{color:var(--muted)}summary{cursor:pointer;color:var(--accent)}p{margin:.45rem 0}</style>

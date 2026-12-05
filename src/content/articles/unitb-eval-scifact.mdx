@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-scifact"
+kind: "paper"
+title: "SciFactで研究主張の対象・方向・根拠文をそろえる"
+description: "関連する要旨を見つけた後、主張と同じ条件の結果を支持・反証する箇所を選ぶ。"
+domains: ["evaluation","trust"]
+aliases: ["scifact","Fact or Fiction: Verifying Scientific Claims"]
+year: 2020
+originalTitle: "Fact or Fiction: Verifying Scientific Claims"
+authors: "David Wadden, Shanchuan Lin, Kyle Lo, Lucy Lu Wang, Madeleine van Zuylen, Arman Cohan, Hannaneh Hajishirzi"
+version: "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.609/"}
+identifiers: ["doi:10.18653/v1/2020.emnlp-main.609","acl:2020.emnlp-main.609"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Fact or Fiction: Verifying Scientific Claims","url":"https://aclanthology.org/2020.emnlp-main.609.pdf","locator":"§2–5、claim–abstract labels・rationales、検索と判定評価"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-fever","reason":"一般分野の証拠つき主張検証と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ研究対象に言及する論文は、その主張の証拠になるか？
+
+教育例の主張を「素材Aは室温で素材Bより平均の伸びが大きい」とします。研究要旨に同じ素材の名前があっても、測定が低温で行われたなら室温の主張を直接支持しません。どの資料を読むか、読んだ資料が何を示すか、どの文からその判断を得たかを分けます。
+
+<EvaluationMarks axes={["条件と結果","主張への関係"]} rows={[{"label":"要旨1","cells":["室温：A 6 mm、B 4 mm",{"text":"支持する根拠の候補","focus":true}]},{"label":"要旨2","cells":["室温：A 3 mm、B 5 mm",{"text":"反対方向の根拠の候補","focus":true}]},{"label":"要旨3","cells":["低温：A 7 mm、B 4 mm","室温への証拠は不足"]}]} caption="実測や原論文の主張ではない独自例。一方の要旨だけから複数研究の総意を決めることはできない。" />
+
+SciFactは、主張に対応する科学論文の要旨を検索し、支持または反証するなら、その判断を支える最小の文の集まりを選ばせます。条件が違う要旨は、主張と逆のことを実証した要旨と区別します。試験モデルが「素材」「伸び」という語だけで文を選べば、低温の数値まで誤って根拠に含める可能性があります。
+
+著者は1,409の主張と5,183の論文要旨からなるコーパスを整備し、根拠文と主張・要旨の関係を注釈しました。評価単位は与えた研究文献の範囲です。根拠文の一致が高くても原研究の測定・統計が十分か、外部の文献を含め科学的に確立したかは別の検証になります。

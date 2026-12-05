@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-defeasible"
+kind: "paper"
+title: "新しい証拠で、もっともらしかった結論を強めたり弱めたりする"
+description: "追加文を元の推論へ重ね、最終ラベルと推論を変える理由を区別する。"
+domains: ["evaluation","data"]
+aliases: ["defeasible","Thinking Like a Skeptic: Defeasible Inference in Natural Language"]
+year: 2020
+originalTitle: "Thinking Like a Skeptic: Defeasible Inference in Natural Language"
+authors: "Rachel Rudinger, Vered Shwartz, Jena D. Hwang, Chandra Bhagavatula, Maxwell Forbes, Ronan Le Bras, Noah A. Smith, Yejin Choi"
+version: "Findings of the Association for Computational Linguistics: EMNLP 2020 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.findings-emnlp.418/"}
+identifiers: ["doi:10.18653/v1/2020.findings-emnlp.418","acl:2020.findings-emnlp.418"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Thinking Like a Skeptic: Defeasible Inference in Natural Language","url":"https://aclanthology.org/2020.findings-emnlp.418.pdf","locator":"§2–5、δ-SNLI/δ-ATOMIC/δ-SOCIAL、classification/generation"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-snli","reason":"厳密な含意と日常的な推論の違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 新情報を得る前と後で、同じ結論の信じやすさが変わる
+
+前提「ミナは駅へ急いでいる」、仮説「列車に乗る予定だ」はもっともらしくても確定しません。「手に乗車券を持っている」と知れば強まり、「忘れ物を届けに来ただけ」と知れば弱まります。Defeasible NLIは、人が追加した情報を見て、元の推論への影響を分類したり、その情報自体を生成したりする課題です。
+
+<EvaluationMarks axes={["元の推論","追加情報","どちらへ動く？"]} rows={[{"label":"共通","cells":["駅へ急ぐ→乗る予定","なし","基準"]},{"label":"強化","cells":["同じ前提と仮説",{"text":"乗車券を用意","focus":true},"よりもっともらしい"]},{"label":"弱化","cells":["同じ前提と仮説",{"text":"忘れ物を届けるだけ","focus":true},"以前より弱い"]}]} caption="強化は論理的に真だと証明することと異なる。乗車券があっても列車に乗らない場面は残る。" />
+
+分類では与えられた更新文を判断すればよいのに対し、生成では前提と矛盾しない自然な新証拠を自分で作る必要があります。単に仮説を丸ごと否定する文章を返す方式では、どの背景知識をどう変えたかが分かりません。元・更新・結論の三者を一緒に読みます。
+
+原典は既存の三資源を拡張し、自然言語推論、常識、社会的規範に関する更新を集め、分類と生成の両方を評価しました。生成の方が難しいという結果を、単純な三択の正答率と自由記述の人手評価を同じ物差しとして比較する意味には読み替えません。

@@ -1,0 +1,34 @@
+---
+uid: "paper:unitc-vocab-tokmarg"
+kind: "paper"
+title: "同じ文章の確率を測るとき、別のToken列も足すべきか"
+description: "文字列への尤度と既定の符号化の尤度を比べ、重要度サンプリングで残りの経路を推定する。"
+domains: ["tokenization","foundations"]
+aliases: ["tokmarg","Should you marginalize over possible tokenizations?"]
+year: 2023
+originalTitle: "Should you marginalize over possible tokenizations?"
+authors: "Nadezhda Chirkova, Germán Kruszewski, Jos Rozen, Marc Dymetman"
+version: "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers) 2023 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.acl-short.1/"}
+identifiers: ["doi:10.18653/v1/2023.acl-short.1","acl:2023.acl-short.1","arxiv:2306.17757"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Should you marginalize over possible tokenizations?","url":"https://aclanthology.org/2023.acl-short.1.pdf","locator":"§2–4、Figure 1・Table 1（BPC）"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitc-vocab-toksig","reason":"選択肢を採点するときの近似を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「ab」が出た経路は一つとは限らない
+
+語彙に a、b、ab があれば、生成モデルはabを1ステップでも、aの次にbを出す2ステップでも同じ文字列を作れます。終端まで含めた各経路の確率が0.30と0.12で、ほかに経路がなければ、二つは同時に起きないので足せます。
+
+<EvaluationMarks axes={["Token列","その列で終了する確率","文字数2当たりの情報量"]} rows={[{"label":"既定の符号化","cells":["ab, EOS","0.30","約0.868 bit/文字"]},{"label":"もう一つの符号化","cells":["a, b, EOS","0.12","—"]},{"label":"文字列として合計","cells":["いずれか",{"text":"0.42","focus":true},"約0.626 bit/文字"]}]} caption="教育例。式は −log₂(確率)/2。特定の列の確率と、文字列をちょうど生成して終了する事象を分ける。" />
+
+全経路列挙は文字列が長くなると急激に増えます。著者らは局所候補を考慮した分布から経路をサンプルし、モデル確率をその提案確率で割って平均する重要度推定を使いました。提案が可能な経路をすべて被覆することと、限られた回数で重い経路を当てられることは別です。
+
+<Formula tex={String.raw`P(x)=\sum_{t:D(t)=x}p(t)=\mathbb E_{t\sim q(\cdot\mid x)}\left[\frac{p(t)}{q(t\mid x)}\right]`} />
+
+原論文Table 1のGPT-2 125M・Wikiでは既定分割1.1076 BPC、周辺化の推定1.1026 BPCでした。Twitterでは1.9610対1.9303。差はデータにより異なり、この条件で既定分割が良い近似だったことは、どの未知文字列でも他経路を無視できるという保証ではありません。

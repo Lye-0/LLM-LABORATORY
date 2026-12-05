@@ -1,0 +1,34 @@
+---
+uid: "paper:arch-mixture-of-experts"
+kind: "paper"
+title: "疎なMoE――各Tokenが使う専門家だけを呼び出す"
+description: "ゲートの上位選択と負荷分散から、保存する重みと実行する重みの違いを読む。"
+domains: ["moe","architectures"]
+aliases: ["mixture of experts"]
+year: 2017
+originalTitle: "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer"
+authors: "Noam Shazeer, Azalia Mirhoseini, Krzysztof Maziarz, Andy Davis, Quoc Le, Geoffrey Hinton, Jeff Dean"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1701.06538"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:transformer-block"]
+related: [{"id":"paper:switch","reason":"後に専門家を一つに絞った設計と比較する"}]
+sources: [{"title":"Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer","url":"https://arxiv.org/pdf/1701.06538v1","locator":"§2–5、noisy top-k gating、言語モデルと翻訳"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## モデルを大きくしても、全パラメータを毎回使う必要はあるか
+Shazeerらは多数の小さなネットワークを専門家として並べ、入力ごとに一部だけを呼ぶ層を提案した。原論文の言語モデルではLSTM層の間にこの層を置く。入力からゲートのスコアを求め、学習時にはノイズを加えて選ばれる機会を変える。
+
+## 上位2人を選んだ後の重み
+説明用に3専門家のスコアを0、1、2とし、上位2専門家だけにSoftmaxを掛ける。それぞれの出力を4、10とする。
+<Formula tex={String.raw`p_2=\frac{e}{e+e^2}\approx0.269,\quad p_3\approx0.731,\quad y=0.269(4)+0.731(10)\approx8.39`} />
+選ばれなかった専門家の計算を省ける一方、全Tokenが同じ専門家を選ぶと、そのGPUだけが混む。著者はゲート重みの合計と予測負荷のばらつきに補助損失を掛け、専門家を複数のデバイスに分けた。
+
+## 容量と計算を分けて比較する実験
+1-Billion-Wordの比較では、1 Tokenあたり4専門家を実行する条件をそろえ、保存する専門家の数を4から4096まで増やした。出力Softmaxを除くForwardの積和を約800万に抑えたまま、4096専門家のモデルは計算量を合わせたベースラインよりテストPerplexityが24%低かった。上の2人の数値例と実験の4専門家は区別して読む。
+
+## 規模を読むときの二つの数字
+著者は最大137Bのパラメータを持つ言語モデルへ拡張した。これは保存される総数であり、各Tokenで同時に使う専門家は少数である。専門家間のToken転送、小さすぎる専門家バッチ、ルーティングの偏りまで含めて初めて実際の速度を評価できる。

@@ -1,0 +1,48 @@
+---
+uid: "paper:fig33-multiblimp"
+kind: "paper"
+title: "MultiBLiMPは主語と動詞の一致を101言語でどう測るか"
+description: "主語の形態情報と活用辞書から一か所の屈折形を替え、正しい文と対照文の確率を比べる。"
+domains: ["evaluation","tokenization"]
+year: 2025
+originalTitle: "MultiBLiMP 1.0: A Massively Multilingual Benchmark of Linguistic Minimal Pairs"
+authors: "Jaap Jumelet, Leonie Weissweiler, Arianna Bisazza"
+version: "arXiv v1（2025年初稿）、TACL掲載は2026年"
+identifiers: ["arxiv:2504.02768"]
+status: "published"
+experiment: "not-run"
+aliases: ["MultiBLiMP 1.0: A Massively Multilingual Benchmark of Linguistic Minimal Pairs"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.tacl-1.10/"}
+sources: [{"title":"MultiBLiMP 1.0: A Massively Multilingual Benchmark of Linguistic Minimal Pairs","url":"https://arxiv.org/html/2504.02768v1","locator":"§4–6、形態の照合・活用、Fig. 1–2、言語と分割による成績差"}]
+prerequisites: ["lesson:tokenizer","lesson:logits"]
+related: [{"id":"paper:fig33-paws","reason":"語順を変える課題と活用だけを変える課題を比べる"}]
+---
+
+import AgreementArc from '../../components/articles/AgreementArc.astro';
+
+## 文をたくさん読めることと、一致する語形を選べることは同じ？
+
+テキスト全体のPerplexityが下がっても、頻出の定型表現を覚えた効果と、主語から離れた動詞の形を選べる能力は区別できません。MultiBLiMPは文の意味や話題をなるべく固定し、一つの文法現象を変えた二文に対するモデルの選好を測ります。ラベル名を回答させる操作と、モデルが自然な文に高い確率を与えるかを調べる操作も区別します。
+
+## 最も近い名詞を見ればよい？
+
+<AgreementArc />
+
+| 英語の教育例 | 主語 | 途中の名詞 | 動詞 |
+|---|---|---|---|
+| The keys to the cabinet **are** missing. | keys（複数） | cabinet（単数） | are（複数主語に整合） |
+| The keys to the cabinet **is** missing. | keys（複数） | cabinet（単数） | is（単数） |
+
+依存関係を矢印で追うと **keys → are** です。近くにある cabinet の数をコピーすれば、逆の文を好んでしまいます。同じ長さの教育例で、共通部分の対数確率をそろえ、続き全体に正しい文で−2.0、対照で−2.7を与えたなら、差は＋0.7で1ペア正解です。対数確率は大きい方が高確率です。確率差がいくら大きくても、このペアの正誤は1件として数えます。
+
+## 101言語で「一か所だけ」を作る
+
+著者はUniversal Dependenciesの依存構造から主語と対象の動詞を取り出し、語彙形と形態素性をUniMorphなどの語形表に結びます。元の文の動詞を、同じ見出し語の別の数・人称・性を表す実在形に変えれば、話題を保ったまま一致を変えられます。英語のwalkedのように、同じ綴りが単複両方に使われる場合は、文字列を見ただけでどちらの形か決められません。
+
+さらに、対象の一致がその言語・語順で実際に必要かを、資料内の共起と統計検定で事前に調べます。語順や助動詞で一致条件が変わる言語もあります。すべての言語に英語と同じ書き換えを適用して、生成した側を一律に不自然と扱うと、設問自体を誤ります。
+
+## 数字はモデルの何を反映する？
+
+初稿は101言語、6現象にまたがる125,000組超を収録しました。初稿のモデル比較ではLlama 3 70B baseとGemma 3 27B baseの平均がともに90.2%でしたが、言語や現象別の得点は一様ではありません。正しい形と誤った形でサブワード数がどれほど異なるかも成績に関係しました。文法判断、語形の頻度、Token化の影響を分離するには、分割が同数の部分でも比較します。
+
+この試験で正解しても、長い会話で自然な文章を生成できるかは別の問いです。また、木構造の付いた文章と語形辞書から作れたペアに測定範囲が限られます。初稿の数を後の査読版の全表にそのまま移さないよう、参照版も固定します。

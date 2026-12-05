@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-relative-token-fertility"
+kind: "technology"
+title: "同じ意味の文章でも入力枠を何倍使うか測る"
+description: "原文と訳文を同じTokenizerにかけ、単語数・文字数・Token数のどれを分母にしたかをそろえる。"
+domains: ["evaluation"]
+aliases: ["relative token fertility","言語別Token長比"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-deepsea","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"DeepSEA: A Multilingual Evaluation Benchmark for Southeast Asia","url":"https://aclanthology.org/2026.emnlp-main.1.pdf","locator":"§5.4、Fig. 5、英語を基準とする相対Token数"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ12問をプロンプトへ入れられるか
+
+二つの言語で内容をそろえた例文を用意し、同じTokenizerで英語例が8 Token、訳文が20 Tokenになるとします。訳文のToken数を英語基準で割ると20/8＝2.5倍です。「一語が平均何Tokenになるか」というよく使われる別定義と、分母を混同しないようにします。
+
+<EvaluationMarks axes={["指示等に使う枠","残り枠","例文1件あたり","置ける完全文"]} rows={[{"label":"英語","cells":["16","80","8",{"text":"10件","focus":true}]},{"label":"もう一方","cells":["16","80","20",{"text":"4件","focus":true}]}]} caption="全96 Tokenの教育例。他の区切りは各例文の個数に含めたものとする。" />
+
+これは同じモデルに入れるToken予算の差です。入力長が2.5倍でも処理時間が常に2.5倍とは言えません。Padding、入出力の長さ、Attentionの実装、バッチの作り方なども関係します。翻訳が冗長になった場合は言語の文字体系とTokenizerだけが原因でもありません。
+
+実験では対応する文ごとに言語・Tokenizer名と版、特殊Tokenの有無を保存します。文ごとの比を平均するのか、全Tokenの合計同士を割るのかも宣言します。後者では英語側で長い文ほど比較に大きく効きます。

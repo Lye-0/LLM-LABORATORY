@@ -1,0 +1,36 @@
+---
+uid: "paper:unitd-train-thinkprm"
+kind: "paper"
+title: "ThinkPRMは、解くための推論と検証するための推論をどう分けるか"
+description: "候補解の各ステップを、別のモデルが理由を生成して判定する経路を追い、検証用Tokenの予算を数える。"
+domains: ["reasoning","evaluation"]
+aliases: ["thinkprm","Process Reward Models That Think"]
+year: 2025
+originalTitle: "Process Reward Models That Think"
+authors: "Muhammad Khalifa, Rishabh Agarwal, Lajanugen Logeswaran, Jaekyeom Kim, Hao Peng, Moontae Lee, Honglak Lee, Lu Wang"
+version: "arXiv v5を参照し、TMLR 2026年3月掲載版と照合。初回投稿年で分類"
+identifiers: ["arxiv:2504.16828"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://openreview.net/attachment?id=FPVCb0WMuN&name=pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitd-train-processbench","reason":"最初の誤り位置の評価"},{"id":"paper:unitd-train-genverif","reason":"次Tokenとして判定を学ぶ考え方"}]
+sources: [{"title":"Process Reward Models That Think","url":"https://arxiv.org/pdf/2504.16828v5","locator":"§3–5、ThinkPRMのデータ、process verification、test-time compute comparison"}]
+---
+
+import Trail from '../../components/articles/FirstErrorTrail.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 答えを書くモデルと、途中の論理を調べるモデルに別の仕事を与える
+
+通常の識別型PRMは各ステップにすぐスカラーを返します。ThinkPRMは検証用モデル自身に、候補の各手順を調べる長い推論と判定を生成させます。問題を解く側が長く考えることと、すでにある解を採点する側が長く考えることを区別します。
+
+<Trail />
+
+図なら、検証理由で「丸いなら重い」とステップ2の「軽い」を突き合わせられます。検証器が実際には間違った理由をもっともらしく書く場合もあるので、長い説明を出したこと自体に点を与えるのではなく、正しい誤り位置を見つけたかを別に検査します。著者は少数のプロセスラベルを利用し、生成された検証推論とラベルの整合を使って長い推論のできるモデルを微調整しました。
+
+<Matrix corner="同じ総予算の例" rows={["候補を広げる","1解の検証を深める"]} columns={["候補数","1候補の検証Token","総数"]} cells={[["8","100","800"],["2","400","800"]]} caption="解答生成の予算を別にした模式例。候補に正答が入る機会と、一つの候補を見抜く機会の配分が違う。" />
+
+原稿はPRM800Kの約1%のプロセスラベルを利用する条件で、ProcessBenchの誤り判定、MATH-500・AIME '24の候補選択や探索を評価しました。比較する識別器の訓練データ量と、汎用LLM-as-a-Judgeの推論時予算を明示しています。「1%」は総事前学習コーパスや総モデル学習量が100分の1という意味ではありません。

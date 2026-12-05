@@ -1,0 +1,28 @@
+---
+const examples = [
+  { label:'入力A', values:[2,6] },
+  { label:'入力B', values:[6,2] },
+];
+---
+<figure>
+  <div class="scale"><span>加重和 0</span><span>上限目盛 6</span></div>
+  {examples.map(({label,values})=>{
+    const parts=[.75*values[0],.25*values[1]];
+    return <div class="sample">
+      <strong>{label}　V＝({values.join(', ')})</strong>
+      <div class="bar" role="img" aria-label={parts.join(' と ')+'の寄与、合計'+(parts[0]+parts[1])}>
+        {parts.map((v,i)=><span class:list={{second:i===1}} style={{width:(v/6*100)+'%'}}></span>)}
+      </div>
+      <div class="sum">0.75 × {values[0]} ＋ 0.25 × {values[1]} ＝ <b>{parts[0]+parts[1]}</b></div>
+    </div>
+  })}
+  <figcaption>左側が位置0、斜線部が位置1の寄与。同じ尺度で、長さはそれぞれ「割合×Value」です。位置を交換すると、同じ0.75・0.25が掛かっていても、合計は3から5に変わります。</figcaption>
+</figure>
+<style>
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem}
+  .sample{margin-top:.65rem}
+  .bar{display:flex;height:1.2rem;margin:.25rem 0;border:1px solid var(--line);background:var(--surface)}
+  .bar span{background:var(--accent)}
+  .bar .second{background:repeating-linear-gradient(45deg,var(--amber) 0 4px,var(--surface) 4px 6px);border-inline:1px solid var(--amber)}
+  .sum{font-variant-numeric:tabular-nums}
+</style>

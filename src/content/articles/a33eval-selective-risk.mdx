@@ -1,0 +1,38 @@
+---
+uid: "technology:a33eval-selective-risk"
+kind: "technology"
+title: "回答を保留するとき、正答率と回答率をどう読むか"
+description: "同じ五つの予測を確信度で並べ、採用した質問の割合と、その中の誤答率を別々に求める。"
+domains: ["evaluation","trust"]
+status: published
+aliases: ["selective-risk"]
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:eval-squad2","reason":"本文から答えられない場合に保留する読解器を調べる"}]
+sources: [{"title":"Selective Classification for Deep Neural Networks","url":"https://proceedings.neurips.cc/paper_files/paper/2017/hash/4a8423d5e91fda00bb7e46540e2b0cf1-Abstract.html","locator":"selective risk・coverageの定義と閾値選択"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 自信のある三問だけ答えたら、そのモデルは何割正しい？
+
+全て保留すれば誤答を書かずに済みますが、役に立つ回答も一つも渡せません。選択的予測では通常の予測器に「この入力には回答するか」という選択を加えます。分類器の最大確率、別の採点器、検索の根拠に基づくスコアなどを使えます。数字の高さと正しさの関係は、実データで確かめる必要があります。
+
+| 教育用の問 | スコア | 強制的に回答した場合 |
+|---|---:|---|
+| A | 0.98 | 正解 |
+| B | 0.90 | 誤答 |
+| C | 0.80 | 正解 |
+| D | 0.55 | 誤答 |
+| E | 0.30 | 誤答 |
+
+スコアが閾値以上なら答えることにし、Nを全質問数、gを回答時に1、保留時に0とします。
+
+<Formula tex={String.raw`C=\frac{\sum_i g_i}{N},\qquad R=\frac{\sum_i g_i\mathbf1[\hat y_i\ne y_i]}{\sum_i g_i}`} />
+
+## 閾値を上げると誤答率は必ず下がる？
+
+0.80以上ではA、B、Cを採用し、coverageは3/5、回答した中の誤り（selective risk）は1/3。0.90以上ならA、Bだけになり、coverageは2/5へ下がりますが、誤りは1/2に上がります。Bが高信頼の誤答だったからです。0.98まで上げればAしか残らず1/5と0/1になります。有限標本で得る点は階段状で、必ず滑らかに改善する曲線にはなりません。全件保留した点では分母が0なので、条件付きの誤答率は定義できません。
+
+## どの数字を別のモデルと比較する？
+
+同じcoverageを要求して、最も自信のある上位60%に含まれる誤答の割合を比較できます。逆に「誤答率を一定以下」としたときに何件回答できるかを比較することもできます。データを見ながら閾値を選ぶ場合は検証用と評価用の質問を分けます。五問中一問で見た誤答率0%を将来の無誤答の保証には使えません。さらに保留にも費用がある用途では、担当者への引継ぎや再検索の成功率を含め、システム全体の結果を別に測ります。

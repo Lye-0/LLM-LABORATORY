@@ -1,0 +1,43 @@
+---
+uid: "paper:nucleus"
+kind: "paper"
+title: "Top-pはなぜToken候補の個数を毎回変えるのか"
+description: "鋭い分布と平らな分布に同じ閾値を当て、切捨てと再正規化を追う。"
+domains: ["inference","evaluation"]
+aliases: ["nucleus"]
+year: 2019
+originalTitle: "The Curious Case of Neural Text Degeneration"
+authors: "Ari Holtzman, Jan Buys, Li Du, Maxwell Forbes, Yejin Choi"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1904.09751"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:sampling","lesson:logits"]
+related: [{"id":"paper:consistency","reason":"生成の多様性を回答の集約に使う"}]
+sources: [{"title":"The Curious Case of Neural Text Degeneration","url":"https://arxiv.org/pdf/1904.09751v2","locator":"§2–4、nucleus samplingとopen-ended generationの比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## もっともらしい次Tokenを選び続けたら自然な文章になる？
+
+長い自由生成では、高確率の語だけを選ぶ復号が短い反復に陥ることがあります。全語彙から直接引けば、個々の確率は小さくても大量にある尾部から不適切な語を拾う機会が増えます。著者らは確率質量の大半を含む最小の候補集合（nucleus）だけからサンプリングする方式を比較しました。
+
+## 閾値は各Tokenの確率に掛けるのか？
+
+降順に足した**累積**確率がp以上になった瞬間まで含めます。教育例はp=0.8、同率ならID順で並べます。
+
+| 予測状況 | もとの確率 | 残す候補 | 再正規化後 |
+|---|---|---|---|
+| 答えがほぼ決まる | .85, .10, .05 | 先頭1件 | 1 |
+| いくつか自然 | .40, .30, .20, .10 | 先頭3件 | 4/9, 3/9, 2/9 |
+
+2行目で2件だけでは0.7。次を含めて0.9となり、残った各確率を0.9で割ります。境界を初めて越えたTokenも含みます。p=0.8とは各Tokenに80%を要求する意味ではありません。
+
+<Formula tex={String.raw`P'(i)=\begin{cases}P(i)/\sum_{j\in S}P(j)&i\in S\\0&i\notin S\end{cases}`} />
+
+固定Top-kでk=2なら両状況とも2件です。温度は切る前の確率の尖り方を変えるので、同じpでも候補数と出力は変わります。パラメータも生成済みの列も同じ時点で、選び方だけを替えて確かめられます。
+
+## なぜPerplexity一つで選ばない？
+
+著者は同一モデルの複数の復号法で文章を生成し、人の文章との単語頻度、反復、多様性、人による評価などを比較しました。Beam Searchなど尤度最大化に寄った出力と、人間の文章の統計に差があり、nucleus samplingは流暢さと多様性を両立する条件を示しました。これは自由生成の評価で、正解のある翻訳や算術の最適な復号規則を一律に定める結果ではありません。

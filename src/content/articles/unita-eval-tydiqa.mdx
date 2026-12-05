@@ -1,0 +1,35 @@
+---
+uid: "paper:unita-eval-tydiqa"
+kind: "paper"
+title: "TyDi QAでは答えをまだ知らない人に質問を書いてもらう"
+description: "多言語の質問を直接集め、記事のどの段落が根拠か、そこから何を返すかを別々に調べる。"
+domains: ["evaluation","data"]
+aliases: ["tydiqa","TyDi QA: A Benchmark for Information-Seeking Question Answering in Typologically Diverse Languages"]
+year: 2020
+originalTitle: "TyDi QA: A Benchmark for Information-Seeking Question Answering in Typologically Diverse Languages"
+authors: "Jonathan H. Clark, Eunsol Choi, Michael Collins, Dan Garrette, Tom Kwiatkowski, Vitaly Nikolaev, Jennimaria Palomaki"
+version: "Transactions of the Association for Computational Linguistics 2020 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.tacl-1.30/"}
+identifiers: ["doi:10.1162/tacl_a_00317","acl:2020.tacl-1.30"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TyDi QA: A Benchmark for Information-Seeking Question Answering in Typologically Diverse Languages","url":"https://aclanthology.org/2020.tacl-1.30.pdf","locator":"§3–5、§8 Gold Passage、11言語のデータ収集とアノテーション"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-mlqa","reason":"対応をそろえた7言語のテストと比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 答えを見ながら書く質問は、答えの語彙を借りやすい
+
+記事の「樹齢は120年」を見た人なら「樹齢は何年？」と書けます。実際に知りたい人なら「この木はいつからあるの？」と聞くかもしれません。TyDi QAは各言語で答えをまだ知らない人から質問を集め、別段階でWikipediaの記事から根拠を探します。英語から訳す作業を挟まないので、各言語で自然に生じる問いを扱えます。
+
+<EvaluationMarks axes={["段落があるか","答えとして返せるもの"]} rows={[{"label":"木の種類しかない段落","cells":["根拠にならない","区間を選ばない"]},{"label":"植樹年を記した段落","cells":[{"text":"根拠の候補","focus":true},{"text":"「1906年」という短い区間","focus":true}]},{"label":"記事全体に根拠がない","cells":[{"text":"該当段落なし","focus":true},"短い区間も選ばない"]}]} caption="架空の記事で段落選択と最小回答を分けた。実データでは一部の問いにYes/Noの回答もある。" />
+
+## 段落を渡す位置を変えるとモデルの仕事も変わる
+
+元の課題は記事から段落を選ぶことと、最小回答を特定することを扱います。短い答えの文字列が記事中に複数回現れる場合は、根拠となる出現を特定する必要があります。著者は別にGold Passage設定を用意しました。最初から正しい段落を与え、そこに明示的な回答がある問題を中心に読み取りを測ります。検索や回答なしの失敗が減るので、元課題と数値を直接比べて「読解が改善した」とは判断できません。
+
+## 同じ言語の別の問いを集める代償
+
+データは11言語・約20.4万例です。英文由来の翻訳では拾いにくい形態や語順を個別に分析できる一方、異なる言語の得点差には問いの内容の違いも混ざります。ある言語の精度が低い場合は、適切な段落を選べなかったのか、選んだ段落の答えを切り出せなかったのか、そして回答自体が存在したかを分けて調べます。

@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-coat"
+kind: "paper"
+title: "COATで、Adamの履歴をFP8の使いやすい範囲へ写してから保存する"
+description: "符号付きべき変換で動的範囲を調整し、勾配計算用に残す活性は別の粒度で量子化する。"
+domains: ["systems","optimization"]
+aliases: ["coat","COAT: Compressing Optimizer states and Activation for Memory-Efficient FP8 Training"]
+year: 2024
+originalTitle: "COAT: Compressing Optimizer states and Activation for Memory-Efficient FP8 Training"
+authors: "Haocheng Xi, Han Cai, Ligeng Zhu, Yao Lu, Kurt Keutzer, Jianfei Chen, Song Han"
+version: "ICLR 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/file/6ac807c9b296964409b277369e55621a-Paper-Conference.pdf"}
+identifiers: ["arxiv:2410.19313"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"COAT: Compressing Optimizer states and Activation for Memory-Efficient FP8 Training","url":"https://arxiv.org/pdf/2410.19313","locator":"§4.2、optimizer stateとmixed-granularity activation、実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-actnn","reason":"活性をBackward用に圧縮する方法と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 範囲が狭い状態を、そのまま小数へ丸めるとどうなる？
+
+Adamが何ステップも保持するモーメントは、値の分布がFP8で使える範囲と合わないことがあります。COATは保存前に符号を保つべき変換を使い、量子化後には逆変換して更新に使います。演算そのものを全て同じ形式へ落とす仕組みではありません。
+
+<EvaluationMarks axes={["値の絶対値","元の比","二乗で拡張した例","逆変換"]} rows={[{"label":"小","cells":["2","—","4","√4＝2"]},{"label":"大","cells":["6",{"text":"6/2＝3","focus":true},"36","√36＝6"]},{"label":"範囲比","cells":["—","3倍",{"text":"36/4＝9倍","focus":true},"3倍へ戻る"]}]} caption="教育例はk=2、小さい値はゼロでないと仮定。実際は量子化が間に入るため逆変換しても端数は残る。" />
+
+活性の保存にはTensor単位と小グループ単位の量子化を組み合わせました。BF16と比べ、原報告で全訓練メモリ1.54分の1、end-to-end速度1.43倍。最終値に必要なFP8以外の部分もあるため、全モデルのメモリが必ず半分になるわけではありません。

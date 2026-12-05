@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-cage-generation-paths
+kind: paper
+title: 生成した途中の一文を経由して、最終回答へ届く寄与をたどる
+description: CAGEがpromptと既生成部分の有向グラフを作り、直接の関連と経路経由の関連を合わせる手順。
+domains: [interpretability, representations, evaluation]
+aliases: ["cage-generation-paths"]
+year: 2025
+originalTitle: "Explaining the Reasoning of Large Language Models Using Attribution Graphs"
+authors: "Chase Walker, Rickard Ewetz"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2512.15663v1"}
+identifiers: ['arxiv:2512.15663']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-probabilistic-token-marginal","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"Explaining the Reasoning of Large Language Models Using Attribution Graphs","url":"https://arxiv.org/pdf/2512.15663v1","locator":"§3–5、causal row-stochastic graph と attribution coverage"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import GeneratedCredit from '../../components/articles/GeneratedCredit.astro';
+
+## 最終回答が途中の答えを読んだなら、その途中の答えは何を読んだ？
+
+PromptのA,Bから中間記述Mを生成し、最終記述YがMを参照したとします。Yと冒頭promptだけを直接比較すれば、Mを経由した影響を分けて観察できません。CAGEは各生成単位からそれ以前の生成とpromptへ関連を割り当て、時間順に反する辺を作らず、各行の重みが1となるグラフでpromptへたどり直します。
+
+<GeneratedCredit />
+
+教育例でM→Aが.8、M→Bが.2。YはAを.1、Bを.3、Mを.6参照すると、Aに戻す最終の割合は.1＋.6×.8＝.58、Bは.3＋.6×.2＝.42。直接Bの方が大きくても、Mを経由した後はAの方が大きくなる例です。
+
+論文は複数の局所帰属法からグラフを構成し、推論の根拠となる箇所をどこまで覆うかなどを評価しました。row-stochasticな辺は寄与を伝播させるために整理されたもので、モデル内部に同じ数値のAttention Headが存在することまで立証しません。自己生成された説明が事実として正しいかも別の基準です。

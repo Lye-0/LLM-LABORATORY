@@ -1,0 +1,41 @@
+---
+uid: paper:norm-weighted-attention
+kind: paper
+title: Attention重みが大きいTokenから、実際に大きなベクトルを受け取るか
+description: Value変換と出力射影を経た寄与の長さを計算し、Attentionの割合、加算された量、最終予測への因果的影響を区別する。
+domains: [interpretability, attention, representations]
+year: 2020
+originalTitle: 'Attention is Not Only a Weight: Analyzing Transformers with Vector Norms'
+authors: Goro Kobayashi, Tatsuki Kuribayashi, Sho Yokoi, Kentaro Inui
+version: EMNLP 2020採録版
+identifiers: ['acl:2020.emnlp-main.574']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://aclanthology.org/2020.emnlp-main.574/'}
+aliases: [norm-based attention analysis, Value norm, Attention寄与]
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{id: 'paper:residual-norm-token-mixing', reason: '残差とLayerNormを含めると寄与がどう変わるかを読む'}]
+sources: [{title: 'Attention is Not Only a Weight', url: 'https://aclanthology.org/2020.emnlp-main.574.pdf', locator: '§3–5、変換後ベクトルのノルム、BERTと機械翻訳の観察'}]
+---
+import AttentionVectorSum from '../../components/articles/AttentionVectorSum.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「8割参照した」の8割は、出力の8割？
+
+Queryの位置を一つ選び、元の入力位置Aに0.8、Bに0.2のAttention重みが付いたとします。これは混合の係数です。実際に足すのは係数に**変換後のベクトル**を掛けた量です。著者は各寄与のノルムを調べ、重みだけで比較したときに見落とす成分を示しました。
+
+<AttentionVectorSum />
+
+教育例では、Valueを出力空間へ写した後のAは (0.25,0)、Bは (0,3)。Aから届く量は (0.2,0)、Bからは (0,0.6)。二つのノルムは0.2と0.6で、重みの順位が逆転します。最終ベクトルの長さは√0.4≒0.632で、ノルムの和0.8とも異なります。
+
+## Headをまたいで足す前に、どの空間にそろえる？
+
+HeadごとのValue幅がdでモデル幅がDなら、出力射影のうちそのHeadに対応するブロックは、d成分をD成分へ写します。各Headの変換をFと書き、Query i、元の位置jに対する全Headの寄与をまとめます。
+
+<Formula tex={String.raw`c_{ij}=\sum_h \alpha^h_{ij}F_h(x_j),\qquad y_i=\sum_j c_{ij}`} />
+
+出力側の共通バイアスはここでは0としました。ノルムを取る順序にも意味があります。同じ元位置から二つのHeadが反対向きの量を送れば、各ノルムを先に足す集計はその打ち消しを見落とします。
+
+## 重みの地図を読み替えると、何が違って見えた？
+
+原論文は学習済みBERTの特殊Tokenなどに大きなAttention重みが付く場合を調べ、変換後のノルムが小さく、重みだけで想像するほど大きな量を加えていない例を示しました。翻訳モデルでは原文と訳文の単語対応の抽出にもノルムを使い、重みだけからの読み出しと比べています。ただし、この値は**その入力で発生した一回の加算**の大きさです。あるTokenを実際に削除すれば、ほかの重みや隠れ状態も変わり得るため、削除後の回答変化をこのノルムだけから決めることはできません。

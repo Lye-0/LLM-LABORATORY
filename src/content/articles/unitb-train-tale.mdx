@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-tale"
+kind: "paper"
+title: "TALEは、問題に応じて思考のToken予算をどう伝えるか"
+description: "回答前に予算を見積もる費用、生成器に伝えた数、実際に使った数を分けて比較する。"
+domains: ["reasoning","systems"]
+aliases: ["tale","Token-Budget-Aware LLM Reasoning"]
+year: 2024
+originalTitle: "Token-Budget-Aware LLM Reasoning"
+authors: "Tingxu Han, Zhenting Wang, Chunrong Fang, Shiyu Zhao, Shiqing Ma, Zhenyu Chen"
+version: "arXiv v6を参照。Findings of ACL 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2412.18547"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-acl.1274/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:a33train-s1"]
+related: [{"id":"paper:unitb-train-budgetboundary","reason":"指示した上限と実コストの差を調べる"}]
+sources: [{"title":"Token-Budget-Aware LLM Reasoning","url":"https://arxiv.org/pdf/2412.18547v6","locator":"§3–5、Figure 2、token elasticity・budget estimator"},{"title":"Findings of ACL 2025 掲載記録","url":"https://aclanthology.org/2025.findings-acl.1274/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## すべての問題に「100 Token以内」と指示するのが最適か？
+
+必要な思考の長さは問題で違います。TALEは問題ごとに予算を推定し、その数を含む指示でCoTの長さを調整します。著者は予算を短くするほど単調に実際の応答が短くなるとは限らず、実行困難な制約では消費が反転して増える現象も調べました。
+
+<Matrix corner="同じ問いに異なる指示" columns={["伝えた予算","実際の長さ","最終答え"]} rows={["余裕あり","短縮","極端に短い"]} cells={[["100","80","正"],["55","48","正"],["10","60","誤"]]} emphasis={[[],[1,2],[1,2]]} caption="Token elasticityを説明する仮定値。モデルへの自然言語の予算指示と、生成APIが強制的に切る最大長は別。" />
+
+開発例の正誤を調べながら予算を探索すれば、短くても正しく解けた範囲を発見できます。未見問題では正解が分からないため、予算を直接見積もる方式や、見積もり用の訓練を行う方式を使います。最終回答を読んで「この長さで済んだ」と後から決めることと、入力だけで予算を予測することは区別します。
+
+原論文は複数の数学推論設定で生成Tokenと正解率を比較し、精度を大きく損なわず消費を削減できる条件を報告しました。実運用では見積もり自身のモデル呼び出しや、予算超過時に再生成する費用も足し、単に短く答えさせて必要な説明まで消していないかを確認します。

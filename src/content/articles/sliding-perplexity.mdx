@@ -1,0 +1,31 @@
+---
+uid: "technology:sliding-perplexity"
+kind: "technology"
+title: "長い文章を窓でずらしてPerplexityを測る"
+description: "重複した文脈を再利用し、重複する正解Tokenを二重に数えない集計を作る。"
+domains: ["evaluation","inference"]
+status: "published"
+aliases: ["sliding perplexity"]
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"recipe:heldout","reason":"有効Token数でNLLを集約する"}]
+sources: [{"title":"Transformers — Perplexity of fixed-length models","url":"https://huggingface.co/docs/transformers/perplexity","locator":"strided sliding window・評価対象"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import WindowTargets from "../../components/articles/WindowTargets.astro";
+
+## 最大入力長を超える文書はどう評価する？
+
+窓長4で a b c d e f を評価します。重ならない区間に切ると、2番目の区間の先頭では直前の文脈を失います。窓を重ねると文脈を取り戻せますが、同じ予測位置を2回採点する危険があります。
+
+<WindowTargets />
+
+2番目のdは入力に残してよい文脈です。もう一度dを予測した損失は集計から除きます。最初のaにはこの例では先行Tokenがないため採点しません。合計5個です。
+
+<Formula tex={String.raw`\operatorname{PPL}=\exp\left(\frac{\sum_w n_w L_w}{\sum_w n_w}\right)`} />
+
+1番目の有効3位置の平均Lossが1、2番目の2位置の平均が2なら平均NLLは7/5＝1.4、PPLは約4.06。窓平均だけを等しく平均すると1.5にずれます。
+
+## strideを小さくする意味
+
+新しく採点する位置数が少なくなり、各位置に長い左文脈を渡しやすくなります。その分同じ入力を再計算する量が増えます。評価では窓長・stride・Tokenizer・BOSの扱いを記録し、有効数を内部shiftの後に数えます。同じモデルでもこの条件次第で値は変わります。

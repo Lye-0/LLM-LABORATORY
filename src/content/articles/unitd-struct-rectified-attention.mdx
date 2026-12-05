@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-rectified-attention
+kind: paper
+title: 全てのKeyを読まない行を、ReLUの注意で作る
+description: Softmax、疎な確率分布、非正規化の整流重みがそれぞれ許す行を比較する。
+domains: [attention, interpretability, normalization]
+aliases: ["rectified-attention"]
+year: 2021
+originalTitle: "Sparse Attention with Linear Units"
+authors: "Biao Zhang, Ivan Titov, Rico Sennrich"
+version: "EMNLP 2021、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2104.07012v2"}
+identifiers: ['arxiv:2104.07012']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-differential-attention","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"Sparse Attention with Linear Units","url":"https://arxiv.org/pdf/2104.07012v2","locator":"ReLA architecture・stabilization・machine translation evaluation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つの候補がどちらも不要だったら？
+
+スコア(−2,−1)へSoftmaxを適用すると(.269,.731)で合計1。ReLUなら(0,0)となり、どのValueも読まないHeadを表現できます。一部の係数を厳密な0にできても必ず合計1となるsparsemax等とは、全ゼロ行の可否が違います。
+
+<Formula tex={String.raw`O=\mathrm{ReLU}(QK^\top/\sqrt d)V`} />
+
+教育例でスコア(2,−1,.5)、Value(1,100,4)なら、出力は2×1＋0×100＋.5×4＝4で、重み和は2.5。原論文のReLAには学習安定化の正規化・ゲートなどの変種があり、この式は整流してValueを読む部分です。未来マスクを必要とする場合は許可しない位置が寄与しないよう別途扱います。
+
+著者は五つの機械翻訳課題で、翻訳成績・計算速度・疎性・Headの多様性と原文訳文間の単語対応を比較しました。高い係数疎性は観察しやすくても、残した位置が必ず文法的因果関係を表すことまでは意味しません。

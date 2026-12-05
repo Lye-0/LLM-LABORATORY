@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-sequential-ig-token
+kind: paper
+title: 文の一語だけを基準に置き換え、ほかの単語を固定して積分する
+description: 全文同時補間とSIGの単語別基準を、二語の相互作用の反例で区別する。
+domains: [interpretability, representations, evaluation]
+aliases: ["sequential-ig-token"]
+year: 2023
+originalTitle: "Sequential Integrated Gradients: a simple but effective method for explaining language models"
+authors: "Joseph Enguehard"
+version: "ACL Findings 2023、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2305.15853v1"}
+identifiers: ['arxiv:2305.15853']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-integrated-gradients","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"Sequential Integrated Gradients: a simple but effective method for explaining language models","url":"https://arxiv.org/pdf/2305.15853v1","locator":"§2、token-specific baselines と<SIG>の評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「全く」と「悪くない」の組合せを、両方同時に薄める？
+
+標準IGでは全文を一つの基準から動かすことができます。一方SIGでは対象位置ごとの基準文を作り、その語だけをマスク等のEmbeddingから元の値へ動かし、他の実Tokenは固定します。ほかの語を含む文脈を保ったまま、その一語による差を測りやすくなります。
+
+<Formula tex={String.raw`b^{(i)}=(x_1,\ldots,b_i,\ldots,x_T),\qquad \Delta_i=F(x)-F(b^{(i)})`} />
+
+教育例でF(x₁,x₂)=x₁x₂、実入力(1,1)、マスク値0。一語目だけを戻せば0→1、二語目だけでも0→1。各語は**異なる基準文**を持つので二つを足した2は、全文(0,0)からの出力差1にはなりません。これは積分が失敗したのではなく、割り当てている比較対象が違うためです。
+
+原論文は言語モデルで学習に使われたmask Tokenを基準とする場合も調べ、複数モデル・データで既存の経路法と比較しました。maskが学習語彙にないモデルで何を基準にするか、各位置を別に評価する追加費用、相互作用が各語に重なり得る点を確認して使います。

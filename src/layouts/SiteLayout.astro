@@ -1,4 +1,7 @@
 ---
+import { sections, sectionFor, practiceLinks } from '../data/sections';
+import RelatedReading from '../components/RelatedReading.astro';
+import { registry } from '../lib/article-registry';
 import { withBase, withoutBase } from '../lib/paths';
 import { getCollection } from 'astro:content';
 import { stages, labs } from '../data/catalog';
@@ -29,30 +32,19 @@ const {
 } = Astro.props;
 const lessons = (await getCollection('lessons')).sort((a, b) => a.data.order - b.data.order);
 const path = withoutBase(Astro.url.pathname);
-const nav = [
-  { href: '/maps/', label: '地図', no: '01' },
-  { href: '/learn/', label: '学ぶ', no: '02' },
-  { href: '/motion/', label: '動きで学ぶ', no: '03' },
-  { href: '/labs/', label: '実験する', no: '04' },
-  { href: '/reference/', label: '調べる', no: '05' },
-  { href: '/recipes/', label: 'コードを探す', no: '06' },
-  { href: '/projects/', label: '改造する', no: '07' },
-];
-const activeSection = path.startsWith('/recipes/')
-  ? '/recipes/'
-  : path.startsWith('/maps/')
-    ? '/maps/'
-    : path.startsWith('/motion/')
-      ? '/motion/'
-      : path.startsWith('/labs/')
-        ? '/labs/'
-        : path.startsWith('/projects/')
-          ? '/projects/'
-          : path.startsWith('/reference/') || path.startsWith('/topics/')
-            ? '/reference/'
-            : path.startsWith('/learn/') || path.startsWith('/environment/')
-              ? '/learn/'
-              : '';
+const nav = sections;
+const activeSection = sectionFor(path)?.href;
+const localSection = path.startsWith('/maps/')
+  ? '/maps/'
+  : path.startsWith('/labs/')
+    ? '/labs/'
+    : path.startsWith('/recipes/')
+      ? '/recipes/'
+      : path.startsWith('/projects/')
+        ? '/projects/'
+        : activeSection;
+const catalog = await registry();
+const record = catalog.byUrl.get(path);
 const apiDetail = apiEntries.find((e) => path === `/reference/api/${e.slug}/`);
 const detailClass = apiDetail ? getApiClass(apiDetail.owner) : undefined;
 interface SideGroup {
@@ -62,7 +54,7 @@ interface SideGroup {
 }
 let sidebarHome = { href: '/', label: 'サイトの案内' };
 let sidebarGroups: SideGroup[] = [];
-if (activeSection === '/motion/') {
+if (localSection === '/motion/') {
   sidebarHome = { href: '/motion/', label: '動きで学ぶ：文章から生成まで' };
   sidebarGroups = [
     {
@@ -73,7 +65,7 @@ if (activeSection === '/motion/') {
       })),
     },
   ];
-} else if (activeSection === '/maps/') {
+} else if (localSection === '/maps/') {
   sidebarHome = { href: '/maps/', label: '全体地図' };
   sidebarGroups = [
     {
@@ -86,8 +78,9 @@ if (activeSection === '/motion/') {
       title: group.title,
       links: [
         { href: mapUrl(group.slug), label: `${group.title}・方法一覧` },
-        ...group.routes.filter(route => group.slug === 'training' || route.slug !== 'training-scale')
-          .map(route => ({ href: mapUrl(route.slug), label: route.title })),
+        ...group.routes
+          .filter((route) => group.slug === 'training' || route.slug !== 'training-scale')
+          .map((route) => ({ href: mapUrl(route.slug), label: route.title })),
       ],
     })),
     {
@@ -103,7 +96,7 @@ if (activeSection === '/motion/') {
         .map((m) => ({ href: mapUrl(m.slug), label: m.title })),
     },
   ];
-} else if (activeSection === '/learn/') {
+} else if (localSection === '/learn/') {
   sidebarHome = { href: '/learn/', label: '学ぶ：全体と教材一覧' };
   sidebarGroups = [
     {
@@ -123,7 +116,7 @@ if (activeSection === '/motion/') {
       ],
     })),
   ];
-} else if (activeSection === '/labs/') {
+} else if (localSection === '/labs/') {
   sidebarHome = { href: '/labs/', label: '実験一覧' };
   sidebarGroups = stages
     .filter((stage) => labs.some((l) => l.category === stage.id))
@@ -133,12 +126,14 @@ if (activeSection === '/motion/') {
         .filter((l) => l.category === stage.id)
         .map((l) => ({ href: `/labs/${l.slug}/`, label: l.ja })),
     }));
-} else if (activeSection === '/reference/') {
+} else if (localSection === '/reference/') {
   sidebarHome = { href: '/reference/', label: 'リファレンス' };
   sidebarGroups = [
     {
       title: '調べ方を選ぶ',
       links: [
+        { href: '/reference/technologies/', label: '技術事典' },
+        { href: '/recipes/', label: 'コードを探す' },
         { href: '/reference/api/', label: 'ライブラリ・クラス' },
         { href: '/reference/tokens/', label: '特殊・追加トークン' },
         { href: '/reference/glossary/', label: '用語集' },
@@ -159,7 +154,7 @@ if (activeSection === '/motion/') {
       links: topics.map((t) => ({ href: `/topics/${t.slug}/`, label: t.title })),
     },
   ];
-} else if (activeSection === '/recipes/') {
+} else if (localSection === '/recipes/') {
   sidebarHome = { href: '/recipes/', label: 'コードを探す' };
   sidebarGroups = [
     {
@@ -170,12 +165,29 @@ if (activeSection === '/motion/') {
       })),
     },
   ];
-} else if (activeSection === '/projects/') {
+} else if (localSection === '/projects/') {
   sidebarHome = { href: '/projects/', label: '改造課題の一覧' };
   sidebarGroups = [
     {
       title: '課題から選ぶ',
       links: projects.map((p) => ({ href: `/projects/${p.slug}/`, label: p.title })),
+    },
+  ];
+} else if (localSection === '/practice/') {
+  sidebarHome = { href: '/practice/', label: '実践する' };
+  sidebarGroups = [{ title: '目的から選ぶ', links: practiceLinks }];
+} else if (localSection === '/papers/' || localSection === '/research/') {
+  sidebarHome = {
+    href: localSection,
+    label: localSection === '/papers/' ? '論文一覧' : '研究一覧',
+  };
+  sidebarGroups = [
+    {
+      title: '関連する入口',
+      links: [
+        { href: '/reference/technologies/', label: '技術事典' },
+        { href: '/search/', label: 'サイト内検索' },
+      ],
     },
   ];
 } else {
@@ -239,7 +251,6 @@ function isCurrentLink(href: string) {
             class:list={{ active: activeSection === item.href }}
             aria-current={activeSection === item.href ? 'page' : undefined}
           >
-            <span>{item.no}</span>
             {item.label}
           </a>
         ))}
@@ -299,7 +310,7 @@ function isCurrentLink(href: string) {
             href={withBase(item.href)}
             aria-current={activeSection === item.href ? 'page' : undefined}
           >
-            {item.no} {item.label}
+            {item.label}
           </a>
         ))}
       </nav>
@@ -352,7 +363,13 @@ function isCurrentLink(href: string) {
     </aside>
     <div class:list={['site-body', { 'is-wide': wide }]}>
       <main id="main" data-pagefind-body>
+        {record?.domains?.map((d) => (
+          <span hidden data-pagefind-filter={'domain:' + d}></span>
+        ))}
+        {record && <span hidden data-pagefind-filter={'kind:' + record.kind}></span>}
+        {record?.alsoTechnology && <span hidden data-pagefind-filter="kind:技術事典"></span>}
         <slot />
+        {record && <RelatedReading record={record} catalog={catalog} />}
       </main>
       <footer class="site-footer" data-pagefind-ignore>
         <span>LLM LABORATORY</span>
@@ -457,3 +474,4 @@ function isCurrentLink(href: string) {
     </script>
   </body>
 </html>
+

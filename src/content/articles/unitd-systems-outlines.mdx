@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-outlines"
+kind: "paper"
+title: "Outlinesで、正規表現に合う次のTokenを状態別に引く"
+description: "語を作ってから違反を捨てる方法と、現在の文字状態で許されるIDを先に調べる方法を比べる。"
+domains: ["systems","inference","tokenization"]
+aliases: ["outlines","Efficient Guided Generation for Large Language Models"]
+year: 2023
+originalTitle: "Efficient Guided Generation for Large Language Models"
+authors: "Brandon T. Willard, Rémi Louf"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2307.09702"}
+identifiers: ["arxiv:2307.09702"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Efficient Guided Generation for Large Language Models","url":"https://arxiv.org/pdf/2307.09702","locator":"正規言語の状態遷移・語彙索引・Outlines"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-vocab-tokenfst","reason":"文字制約とToken列の対応を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 数字を2桁だけ返すとき、最後に検査するだけでは遅い？
+
+正規表現「数字がちょうど2個」を、読んだ桁数0・1・2と失敗状態で表せます。LLMは1文字ずつとは限らないので、候補Tokenの全文字を現在の状態から読んだ結果を前計算し、許されるToken IDの索引を作ります。
+
+<EvaluationMarks rowHeading="読んだ桁数" axes={["Token「7」","Token「42」","EOS"]} rows={[{"label":"0","cells":["1へ",{"text":"2へ","focus":true},"不可"]},{"label":"1","cells":["2へ","不可","不可"]},{"label":"2","cells":["不可","不可",{"text":"受理して終了","focus":true}]}]} caption="この教育例ではEOSで終わる整数2桁のみを許す。多桁Tokenを一文字と誤認すると不正な出力を通す。" />
+
+実行時は状態で索引を引き、許されないlogitを除いて通常の選択を行います。著者は既存手法と比較して生成オーバーヘッドを減らす条件を示しました。複雑な文脈自由文法は固定個の桁状態だけでは扱えず、parserの状態やstackまで関わります。形式に適合する数値と質問に対する正しい数値も別問題です。

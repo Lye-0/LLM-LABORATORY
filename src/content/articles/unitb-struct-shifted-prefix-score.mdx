@@ -1,0 +1,26 @@
+---
+uid: technology:unitb-struct-shifted-prefix-score
+kind: technology
+title: 反復列で「前の同じ語の次」を読む重みを測る
+description: 同じ語そのものへのAttentionと、一つ先の位置へのAttentionを行ごとに区別する。
+domains: [interpretability, attention]
+aliases: ["prefix matching score","induction stripe"]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-induction-heads","reason":"二層の仕組みと学習実験を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2209.11895","locator":"repeated random tokens と prefix matching"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## Attentionのどの対角線を読む？
+
+Token列「A B C A B C」は長さ3の列を二度並べたものです。2回目のA（位置3）に対し、同じAは位置0、そこに続いたBは位置1です。2回目のB（位置4）からは位置2が、次に欲しいCの手掛かりです。全系列を一括Forwardすれば各Query行の注目率を読み取れます。
+
+<Formula tex={String.raw`s=(A_{3,1}+A_{4,2})/2=(.8+.6)/2=.7`} />
+
+添字は0始まり。最後のCは一回目のCの直後が反復の境界に当たるため、この教育例では採点から外しました。シーケンスの境界、特別Token、重複語の曖昧さをどう扱ったかを固定してHead間で比較します。
+
+## 高いスコアで何が分かる？
+
+候補B/Cの位置を参照しているといえます。HeadのOVがその語を出力へ運ぶか、予測を下げるかはスコアに入りません。次語のlogitへの寄与やHeadを外したときの損失も測ると、同じ参照パターンで異なる働きを区別できます。

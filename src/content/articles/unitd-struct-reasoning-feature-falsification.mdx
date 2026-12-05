@@ -1,0 +1,34 @@
+---
+uid: paper:unitd-struct-reasoning-feature-falsification
+kind: paper
+title: 「推論の特徴」が、実は「したがって」という語の検出器ではないか
+description: 正例の上位発火だけを眺めず、語を保った反例と意味を保つ言い換えで定義を試す。
+domains: [interpretability, representations, mlp]
+aliases: ["reasoning-feature-falsification"]
+year: 2026
+originalTitle: "Do Sparse Autoencoders Identify Reasoning Features in Language Models?"
+authors: "George Ma, Zhongyuan Liang, Irene Y. Chen, Somayeh Sojoudi"
+version: "ICML 2026、参照版 arXiv v7"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2601.05679v7"}
+identifiers: ['arxiv:2601.05679']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-feature-absorption","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Do Sparse Autoencoders Identify Reasoning Features in Language Models?","url":"https://arxiv.org/pdf/2601.05679v7","locator":"22 configurations・token injection とparaphrase controls"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 推論文でよく光る特徴から、何を推論できるか
+
+あるlatentが証明や計算の途中で強く発火すると、推論そのものの機構に見えます。しかし「したがって」「まず」といった接続表現を拾っただけでも、同じ相関が出ます。著者は対照的な文章から選んだ候補に二種類の反例を作りました。
+
+|実験|保つもの|変えるもの|仮説に不利な観察|
+|---|---|---|---|
+|手掛かり語を挿入|問題を解かない内容|局所語だけを足す|推論がないのに発火|
+|言い換え|推論の意味|よく現れる表現を別の語にする|意味を保っても発火が消える|
+
+教育例で高発火の推論文10件のうち8件に同じ語が含まれても、推論の必要性は分かりません。非推論文へその語を入れた対照が発火するか、元の文の意味を保って言い換えたときも発火するかが、別の説明を識別します。
+
+著者は22構成を検査し、少数の関連Tokenを非推論文へ挿入したときに発火する候補の割合が条件により45〜90%であったと報告しました。残りの文脈依存候補にも対象を絞った反例を作り、小規模なsteeringでは対象ベンチへの影響が小さいことを調べました。これは全SAE特徴が無意味だという結果でも、発火した割合が推論課題正答率であるという意味でもありません。

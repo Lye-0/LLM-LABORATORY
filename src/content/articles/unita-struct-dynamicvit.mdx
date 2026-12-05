@@ -1,0 +1,49 @@
+---
+uid: paper:unita-struct-dynamicvit
+kind: paper
+title: DynamicViTはどのパッチを残し、離散的な選択をどう訓練するか
+description: 推論で短くなる系列と、学習時にAttentionを遮るマスクを対応させ、段階的に減るToken数を計算する。
+domains: [attention, architectures]
+aliases: ["DynamicViT"]
+year: 2021
+originalTitle: "DynamicViT: Efficient Vision Transformers with Dynamic Token Sparsification"
+authors: "Yongming Rao, Wenliang Zhao, Benlin Liu, Jiwen Lu, Jie Zhou, Cho-Jui Hsieh"
+version: "NeurIPS 2021、arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2106.02034v2"}
+identifiers: ['arxiv:2106.02034']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tome","reason":"同じ入力を短い系列へ変えるときの集約操作を比較する"}]
+sources: [{"title":"原論文","url":"https://arxiv.org/pdf/2106.02034v2","locator":"§3、式1–13、Table 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 画面のどこを最後まで持ち運ぶ？
+
+分類ラベルにほとんど影響しない背景の行を中間層で外せば、その後のFFNとAttentionの両方を節約できます。しかし画像によって必要な部分が違うので、「右上を毎回捨てる」という固定ルールは使えません。DynamicViTは現在の局所特徴と、残った他の行の全体特徴を合わせて、軽量な予測器で各Tokenを残す確率を出します。複数の層でこれを繰り返すと後段ほど列が短くなります。
+
+## 推論では行が消える。訓練ではどこを遮る？
+
+教育例で左からA、B、Cの3パッチがあり、Bを外したとします。訓練中は同じサイズを保ちながら、残った行からBを読めないようにします。対角線を残すマスクなら、次の表になります。
+
+| Query ↓ ／ Key → | A | B | C |
+|---|---|---|---|
+| A | 読む | 遮断 | 読む |
+| B | 読む | 自分を読む | 読む |
+| C | 読む | 遮断 | 読む |
+
+Bの行の出力は計算されても、残ったAとCにはKeyとして流れません。学習ではGumbel-Softmaxを利用して硬い選択を扱い、分類損失に加え、予測比率や元のモデルとの蒸留も用います。マスクを掛けるだけでは密な行列積の実行時間は減らないので、推論ではスコア上位の行を実際に取り出し、短いTensorを後続層へ渡します。
+
+## 保持率0.7なら最終段に何割残る？
+
+各段で直前に残った集合の70%を取るなら、100個から約70、49、34個へ進みます。前段で捨てた行は復活しません。
+
+<Formula tex={String.raw`N_t\simeq N_0\rho^t,\qquad 0.7^3=0.343`} />
+
+この0.343を全体の計算削減率にすることはできません。最初の間引き前は全行を処理し、途中にも異なる長さがあり、予測器の費用も加わります。入力依存で残る場所は違っても上位件数をそろえられるので、推論時のバッチ化にも意味があります。
+
+## 観測された費用は何か
+
+ImageNetのDeiT-Sについて原論文Table 1では保持率1.0→0.7でTop-1は79.8→79.3%、4.6→2.9 GFLOPs。RTX 3090を1枚、バッチ32に固定したスループットは1337.7→2062.1画像/秒でした。Attentionの計算量、実測時間、精度をそれぞれ別に挙げているので、予算に合わせてどの保持率を選ぶか判断できます。早い段階で小さな対象を落とした場合には、後から重要だと判明しても取り戻せません。

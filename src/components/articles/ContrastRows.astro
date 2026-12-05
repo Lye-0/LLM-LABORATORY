@@ -1,0 +1,7 @@
+---
+const settings=[{name:'モデルA',pairs:[[1,1],[1,1],[1,1],[0,0]]},{name:'モデルB',pairs:[[1,1],[1,1],[1,0],[0,1]]}];
+---
+<figure><div class="panels">{settings.map(s=><section><strong>{s.name}</strong>
+  {s.pairs.map((pair,i)=><div class="row"><small>組{i+1}</small>{pair.map(correct=><span class:list={{miss:!correct}}>{correct?'○':'×'}</span>)}<b>{pair.every(Boolean)?'組正解':'不一致'}</b></div>)}
+</section>)}</div><figcaption>図に省略した原問4件はどちらのモデルも全問正解。○はその変形で正解、×は不正解。いずれも8件中6件正解ですが、同じ行の両方で正解した組の数が違います。</figcaption></figure>
+<style>.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem}.row{display:grid;grid-template-columns:2.7rem 2.4rem 2.4rem 1fr;gap:.25rem;align-items:center;margin:.25rem 0}.row span{padding:.15rem;text-align:center;border:1px solid var(--accent);color:var(--accent)}.row .miss{border-style:dashed;border-color:var(--muted);color:var(--muted)}b{font-size:.85rem}</style>

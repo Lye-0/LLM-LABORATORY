@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-slora"
+kind: "paper"
+title: "S-LoRAで、異なるrankのアダプタと伸び続けるKVを同じGPUへ詰める"
+description: "共有する本体、要求ごとに変わる低ランク差分、動的なGPUメモリ割当を別々に追う。"
+domains: ["systems","inference"]
+aliases: ["slora","S-LoRA: Serving Thousands of Concurrent LoRA Adapters"]
+year: 2023
+originalTitle: "S-LoRA: Serving Thousands of Concurrent LoRA Adapters"
+authors: "Ying Sheng, Shiyi Cao, Dacheng Li, Coleman Hooper, Nicholas Lee, Shuo Yang, Christopher Chou, Banghua Zhu, Lianmin Zheng, Kurt Keutzer, Joseph E. Gonzalez, Ion Stoica"
+version: "MLSys 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlsys.org/paper_files/paper/2024/file/906419cd502575b617cc489a1a696a67-Paper-Conference.pdf"}
+identifiers: ["arxiv:2311.03285"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"S-LoRA: Serving Thousands of Concurrent LoRA Adapters","url":"https://arxiv.org/pdf/2311.03285","locator":"§3–5、Unified Paging・異種バッチ・tensor parallel"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:hu-lora","reason":"固定の本体と追加経路の計算へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## rankも履歴長も違う要求を一緒に載せる
+
+各利用者向けにLoRAを切り替える際、本体Wを全員ぶん複製する必要はありません。しかし全アダプタをGPUに常駐させれば、生成履歴に残せる容量が減ります。S-LoRAは大きな集合をホストメモリに持ち、使うものをGPUへ読み、異なるrankの行列とKVが同じページプールを利用できるようにしました。
+
+<EvaluationMarks axes={["追加AのShape","追加BのShape","保存する要素"]} rows={[{"label":"入力8・出力6、rank2","cells":["2×8","6×2","28"]},{"label":"同じ本体、rank4","cells":["4×8","6×4",{"text":"56","focus":true}]},{"label":"共通本体","cells":["—","Wは6×8","全要求で48を共有"]}]} caption="バイアス・スケールを省略した単一層の教育例。各要求のKVは履歴の長さに応じて別途増える。" />
+
+## 一台が提供できるアダプタ数をどう読むか
+
+一つのバッチに複数アダプタがあれば、共通本体の計算をまとめ、低ランク経路だけを対応する要求の行へ適用します。空きページがあるか、ロードが間に合うか、rankの異なる小行列を効率よく実行できるかがそれぞれ制約です。著者は多数のアダプタを一台または複数GPUで扱う条件を測りました。「数千を提供できる」は、全アダプタで同じ時刻に全層を演算した件数とは異なります。

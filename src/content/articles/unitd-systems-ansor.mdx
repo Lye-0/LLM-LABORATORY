@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-ansor"
+kind: "paper"
+title: "Ansorは、試せるGPUスケジュールが多すぎるとき何から測る？"
+description: "ループ構造の大枠と具体的なタイル幅を組み合わせ、実機計測の予算を複数の部分グラフへ割り振る。"
+domains: ["systems","optimization"]
+aliases: ["ansor","Ansor: Generating High-Performance Tensor Programs for Deep Learning"]
+year: 2020
+originalTitle: "Ansor: Generating High-Performance Tensor Programs for Deep Learning"
+authors: "Lianmin Zheng, Chengfan Jia, Minmin Sun, Zhao Wu, Cody Hao Yu, Ameer Haj-Ali, Yida Wang, Jun Yang, Danyang Zhuo, Koushik Sen, Joseph E. Gonzalez, Ion Stoica"
+version: "OSDI 2020掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi20/presentation/zheng"}
+identifiers: ["arxiv:2006.06762"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Ansor: Generating High-Performance Tensor Programs for Deep Learning","url":"https://arxiv.org/pdf/2006.06762","locator":"§3–6、sketch・evolutionary search・task scheduler"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tvm","reason":"スケジュールの意味を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一番早く見つかった候補が、一番速いとは限らない
+
+計算の分割順、タイルサイズ、並列化、メモリ配置をすべて列挙すると候補数が急増します。Ansorは高水準のプログラム構造を定めて具体化し、学習した費用モデルと進化的探索を使い、測定する候補を絞ります。一つのnetworkの中で複数の部分グラフをどれだけ最適化するかも決めます。
+
+<EvaluationMarks axes={["今の1回の時間","実行回数","候補の短縮","全体への効果"]} rows={[{"label":"部分A","cells":["10 ms","1","2 ms","2 ms"]},{"label":"部分B","cells":["2 ms","20","0.3 ms",{"text":"6 ms","focus":true}]}]} caption="教育例。最も遅い単発演算だけへ調整予算を配ると、反復されるBを見落とす。" />
+
+著者は既存の手法と比べ、Intel CPUで最大3.8倍、ARM CPUで2.6倍、NVIDIA GPUで1.7倍のネットワーク実行性能を報告しました。これらは調整終了後の実行時間の比較で、最適化に使った候補のコンパイル・計測時間は別です。

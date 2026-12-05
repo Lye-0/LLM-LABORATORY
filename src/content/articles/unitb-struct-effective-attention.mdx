@@ -1,0 +1,32 @@
+---
+uid: paper:unitb-struct-effective-attention
+kind: paper
+title: 同じValueの合成結果から、Attentionの重みを逆算できるか
+description: 異なる注意重みが同じ出力を与える例で、出力から同定できる成分と変えても見えない成分を区別する。
+domains: [attention, interpretability, representations]
+aliases: [effective attention, identifiability, null space]
+year: 2019
+originalTitle: On Identifiability in Transformers
+authors: "Gino Brunner, Yang Liu, Damián Pascual, Oliver Richter, Massimiliano Ciaramita, Roger Wattenhofer"
+version: arXiv v4（2020年改訂、初出2019年）
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://arxiv.org/abs/1908.04211v4'}
+identifiers: ['arxiv:1908.04211']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:linear']
+related: [{id: 'paper:eval-attentionexplanation', reason: '注意分布と予測の説明を比べる先行研究'}, {id: 'paper:norm-weighted-attention', reason: 'Valueの大きさも含めてAttentionを読む'}]
+sources: [{title: 'On Identifiability in Transformers', url: 'https://arxiv.org/pdf/1908.04211v4', locator: '§3、attention identifiability と effective attention、BERT分析'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+
+## 三つの入力から、一つの数しか出てこない
+
+Valueが0,1,2の三つで、Attentionの重みが(.2,.6,.2)なら合計は1。ところが(.4,.2,.4)でも合計は1です。両分布は正で和が1。出力だけを見て、真ん中を強く見ていたのか左右を強く見ていたのかは決まりません。
+
+<Formula tex={String.raw`d=(.2,-.4,.2),\quad d\mathbf1=0,\qquad d(0,1,2)^\top=0`} />
+
+差分dは総量を保ち、Valueの行列に掛けると消えます。実モデルでは、各位置のValueと出力投影を合わせた行列の左零空間にこのような方向が生じ得ます。原論文は系列の長さとHead次元に着目し、出力に作用しない成分を除くeffective attentionを提案しました。射影後の値は元のSoftmaxの単体制約を必ずしも満たさないので、そのまま確率として読むことはできません。
+
+## 実際に入力を変えたときも同じだろうか
+
+固定したValueで重みの違いが消えるという計算は、別の入力でも同一のQ・Kから二通りの重みを自由に生成できることまで意味しません。著者はBERTの中間表現も調べ、入力Tokenの識別情報が深さとともに変化しながら残ること、文脈情報が混ざることを勾配を使う尺度でも分析しました。可読なTokenの名残と、そのTokenだけが最終予測を決めることは別々に検査します。

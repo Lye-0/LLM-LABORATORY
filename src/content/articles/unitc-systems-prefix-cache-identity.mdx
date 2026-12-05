@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-prefix-cache-identity"
+kind: "technology"
+title: "末尾のTokenが一致しても、過去のKVを共有できないのはなぜ？"
+description: "因果Attentionの状態を簡単な和で模し、同じTokenと同じ位置だけでは文脈の一致を保証しないことを確かめる。"
+domains: ["systems","inference"]
+aliases: ["prefix cache key","adapter isolation"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-sglang","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"SGLang: Efficient Execution of Structured Language Model Programs","url":"https://arxiv.org/pdf/2312.07104","locator":"RadixAttention、prefix matching"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+教育用として深い層のKeyを、その位置までの埋め込みの和で作るモデルを考えます。a＝1、b＝3、x＝2なら、位置2のxという同じ語が違う値になります。
+
+<EvaluationMarks axes={["同じ位置のToken","手前のIDの列","その位置のKey"]} rows={[{"label":"a x","cells":["x","a","1＋2＝3"]},{"label":"b x","cells":["x","b",{"text":"3＋2＝5","focus":true}]},{"label":"a x（別の重み）","cells":["x","a","埋め込みや投影を再検査"]}]} caption="過去の情報をすでに混ぜた層のKeyを扱う。最初のAttentionに入る前は、同じToken・位置で一致する構成もある。和を使う例は履歴依存に焦点を当てたもの。" />
+
+先頭からID列が完全に同じなら、同じモデル、同じ位置処理、同じ推論設定の決定的な計算は再利用できます。アダプタがKeyに至る経路の重みを変えるなら、同じID列でも別の状態になります。接頭辞木の比較は「文字列として似ている」という曖昧さに頼らず、分割後のIDと状態を作った構成の整合を確認します。

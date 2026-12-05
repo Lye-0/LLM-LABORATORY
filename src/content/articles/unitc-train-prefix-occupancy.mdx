@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-prefix-occupancy"
+kind: "technology"
+title: "正しい次語を教える接頭辞は、どの頻度で生徒に現れるか"
+description: "接頭辞ごとの誤差に訪問確率を掛け、学習分布と生成分布で期待誤差が変わる理由を計算する。"
+domains: ["optimization","representations"]
+aliases: ["prefix occupancy","occupancy measure","exposure bias"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-gkd","reason":"生徒の履歴にも教師を問い合わせる実装"}]
+sources: [{"title":"On-Policy Distillation of Language Models","url":"https://arxiv.org/pdf/2306.13649","locator":"§3、固定応答と自己生成応答の混合"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 一語ごとの予測が同じでも、評価する文脈が変わるとどうなるか
+
+Aから始まる履歴での誤差を0.1、Bでの誤差を0.8に固定します。Aが頻出する教師文でだけ学習すると、この大きなB側の誤差が全体の平均にほとんど現れないかもしれません。配備した生徒がBをたびたび生成する場合には、同じ予測器のままでも別の誤差を経験します。
+
+<Matrix corner="接頭辞を集めた方法" rows={["固定データ","生徒の生成"]} columns={["Aを訪問","Bを訪問","平均誤差"]} cells={[["90%","10%","0.9×0.1+0.1×0.8=0.17"],["40%","60%","0.4×0.1+0.6×0.8=0.52"]]} emphasis={[[2],[2]]} caption="二つの文脈で局所誤差は共通。学習で使う基準重みだけを変えた教育例。" />
+
+さらに訓練時に二つの履歴集合を半々にすれば、Bの期待頻度は0.35、平均誤差は0.345になります。生徒が生成した文を教師に入力する方式で、Bの後の正しい次語を初めて予測する機会が増えます。固定データでBが確率ゼロなら、固定データの重みを増やすだけではBは出現しません。
+
+実験でこのずれを調べるなら、同じチェックポイントで履歴だけを差し替え、同一の誤差指標を測ります。更新した後は誤差だけでなく生徒自身の訪問確率も変わります。また複数の長さの文をまとめる場合、一文を一票にするか一位置を一票にするかで長文に掛かる重みが変わります。

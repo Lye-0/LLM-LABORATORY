@@ -1,0 +1,36 @@
+---
+uid: "technology:a33train-rescaling-symmetry"
+kind: "technology"
+title: "ReLUの両側の重みを変えても、同じ関数になるのはなぜか"
+description: "二層の重みを座標平面に並べ、同じ予測を返す点の集合から絶対摂動と相対摂動の違いを読む。"
+domains: ["foundations","optimization"]
+aliases: ["positive homogeneity","scale symmetry","rescaling symmetry"]
+status: "published"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:a33train-asam","reason":"重みの尺度に合わせて探索範囲を変える目的へ進む"}]
+sources: [{"title":"Sharp Minima Can Generalize For Deep Nets","url":"https://proceedings.mlr.press/v70/dinh17b.html","locator":"§3、ReLUの非負同次性と再スケーリング"}]
+---
+
+
+import Formula from '../../components/articles/Formula.astro';
+import ReluScaleCurve from '../../components/articles/ReluScaleCurve.astro';
+
+## 入力から見て区別できない二組の重み
+
+入力が一つ、隠れユニットが一つの層を考えます。入力に重みaを掛け、ReLUで負の値を0にした後、重みbを掛けます。入力x=1で(a,b)=(2,3)なら、途中値2、出力6。(4,1.5)なら途中値4、出力6です。途中値は違うのに、なぜ最後に戻るのでしょうか。
+
+<Formula tex={String.raw`h(x)=b\max(0,ax),\qquad (b/c)\max(0,cax)=b\max(0,ax)\quad(c>0)`} />
+
+正の数cをReLUの内側から外へ出せるため、次段でちょうど打ち消せます。正のxだけを試した結果の偶然ではなく、すべてのxで成り立つ等式です。一つの隠れユニットへ入るすべての重みをc倍し、そこから出る重みを1/c倍する場合も同じ理由です。バイアスがあれば同じ隠れユニットの入力側バイアスも一緒に変換する必要があります。
+
+<ReluScaleCurve />
+
+## 同じ幅だけ重みを動かして比べてよい？
+
+x=1でaだけを0.1増やします。元の(2,3)からなら出力は2.1×3＝6.3。等価な(4,1.5)からなら4.1×1.5＝6.15です。前者だけを見て「この関数は2倍壊れやすい」と結論するのは早計です。もともと予測が完全に同じ関数でした。
+
+両方でaを10%増やすなら、前者は2.2×3、後者は4.4×1.5で、いずれも6.6です。比較したい変化に同じ意味を持たせるには、取りうる摂動とパラメータ表示の関係を決める必要があります。
+
+## どの層でも使える対称性か
+
+ここで使った等式にはcが正であることと、活性化関数の同次性が必要です。GELUやSiLUでは一般に入力のc倍をそのまま出力のc倍へ移せません。また、関数の予測が等しくても、別々の尺度で書いた重みへ同じ学習率のSGDを適用すれば学習軌跡まで一致するとは限りません。論文のsharpnessや重みの比較を読むとき、出力を比較したのか、ある座標系での距離を比較したのかを確かめます。

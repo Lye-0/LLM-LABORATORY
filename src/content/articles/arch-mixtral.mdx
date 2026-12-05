@@ -1,0 +1,54 @@
+---
+uid: "paper:arch-mixtral"
+kind: "paper"
+title: "Mixtral――8個のFFNから各Tokenに2個を割り当てる"
+description: "層ごとに変わるTop-2経路と、総パラメータ・使用パラメータの差を理解する。"
+domains: ["moe","architectures"]
+aliases: ["mixtral"]
+year: 2024
+originalTitle: "Mixtral of Experts"
+authors: "Albert Q. Jiang, Alexandre Sablayrolles, Antoine Roux, Arthur Mensch, Blanche Savary, Chris Bamford, Devendra Singh Chaplot, Diego de las Casas, Emma Bou Hanna, Florian Bressand, Gianna Lengyel, Guillaume Bour, Guillaume Lample, Lélio Renard Lavaud, Lucile Saulnier, Marie-Anne Lachaux, Pierre Stock, Sandeep Subramanian, Sophia Yang, Szymon Antoniak, Teven Le Scao, Théophile Gervet, Thibaut Lavril, Thomas Wang, Timothée Lacroix, William El Sayed"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2401.04088"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:transformer-block","lesson:linear"]
+related: [{"id":"paper:arch-mixture-of-experts","reason":"疎なゲートの元の提案を読む"}]
+sources: [{"title":"Mixtral of Experts","url":"https://arxiv.org/pdf/2401.04088v1","locator":"§2–5、Mixtral 8×7B、ベース・指示調整モデル評価"}]
+---
+
+
+
+import MixtralRouter from "../../components/articles/MixtralRouter.astro";
+import Formula from "../../components/articles/Formula.astro";
+
+## 8台のモデルを走らせて多数決するのか
+Mixtralの各Decoder層には共有のAttentionがあり、その後のFFN位置に8個の専門家がある。ルータはその層に届いた各Tokenの隠れ状態を見て上位2専門家を選ぶ。次の層では更新後の隠れ状態で選び直す。
+
+<MixtralRouter />
+
+図の番号は1から8。教育例でRouterの8スコアのうちE2が ln 3、E6が0、残りがすべて負なら、選んだ2個の間でSoftmaxを取ると 3/(3+1)＝0.75 と 1/(3+1)＝0.25 になる。Routerが決めるのは「送る先と係数」で、専門家に入る値はどちらも同じ隠れベクトルxである。
+
+幅を2に縮め、E2の出力が (4, 0)、E6が (0, 8) なら、二つを元の隠れ幅のまま足し合わせる。
+
+<Formula tex={String.raw`m=0.75\binom40+0.25\binom08=\binom32,\qquad h_{\mathrm{out}}=u+m`} />
+
+残差側のuが (1, −1) なら、次の層へ渡る値は (4, 1)。実モデルではxとmはともに幅4,096、ゲート行列を右から掛ける表記でそのShapeは4,096×8である。
+
+## 総数と使用数を分けて数える
+共有部分を仮に3単位、各専門家系列を2単位とする。保存量は3＋8×2＝19、1 Tokenが触る重みは3＋2×2＝7になる。これは比率を読む教育例である。
+
+|実際のMixtral 8×7B|パラメータ数の目安|
+|---|---:|
+|全重みを保持|46.7B|
+|1 Tokenの処理で活性化|12.9B|
+
+同じバッチでもTokenごとに選ぶ専門家が違えば、全体でアクセスする重みは増える。各専門家の結果はルータの重みで合成され、残差経路に戻る。
+
+
+## 同じ言葉なら同じ専門家が動くか
+同じToken IDでも、それまでの文章が変わると隠れ状態が変わる。さらに各層には別のゲートと専門家がある。したがって特定の単語と一人の専門家を表で固定しているわけではない。原論文は分野ごとの割当てと連続したTokenの割当ても調べた。
+
+## 何を比較した報告か
+原論文Table 2のベースモデルの比較では、MMLU（5-shot）はMixtral 70.6%とLlama 2 70B 69.9%、HellaSwagは84.4%と85.4%だった。活性化数を抑えても近い水準を得る課題がある一方、すべての指標で優位という結果ではない。
+著者は32K Tokenの文脈長で学習したベースモデルをLlama 2 70Bなどと比べ、知識・数学・コード等の課題で評価した。指示調整版の対話評価は別の実験である。活性化数は計算の粗い目安であり、全専門家の保管やデバイス間の通信も実運用に残る。

@@ -1,0 +1,45 @@
+---
+uid: paper:warmup-changing-curvature
+kind: paper
+title: 小さい学習率で始めると、後から大きな一歩を使えるのはなぜか
+description: 一つの谷で往復する重みを計算し、ウォームアップ中にネットワーク自体の急な方向が変わるという説明を読む。
+domains: [optimization, foundations, normalization]
+aliases: [learning rate warmup, progressive sharpening, sharpness reduction, loss catapult]
+year: 2024
+originalTitle: 'Why Warmup the Learning Rate? Underlying Mechanisms and Improvements'
+authors: Dayal Singh Kalra, Maissam Barkeshli
+version: NeurIPS 2024掲載版
+identifiers: ['neurips:2024:ca98452d4e9ecbc18c40da2aa0da8b98']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://papers.nips.cc/paper_files/paper/2024/hash/ca98452d4e9ecbc18c40da2aa0da8b98-Abstract-Conference.html'}
+status: published
+experiment: not-run
+prerequisites: ['technology:unita-train-hessian-vector']
+related: [{id: 'paper:width-aware-transfer', reason: '初期化と幅の扱いが学習率の転用に効く理由を読む'}, {id: 'paper:scalenorm-radius', reason: '正規化の位置を変えた翻訳モデルで学習率を比較する'}]
+sources: [{title: 'Why Warmup the Learning Rate? Underlying Mechanisms and Improvements', url: 'https://papers.nips.cc/paper_files/paper/2024/file/ca98452d4e9ecbc18c40da2aa0da8b98-Paper-Conference.pdf', locator: '図1–2、付録Dの実験条件'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ学習率で、一方は止まり、もう一方は谷を飛び越す
+
+パラメータwを0へ近づけたいとします。まず、谷の急さλが一定の二次関数を考えます。損失の傾きはλwなので、学習率ηで一歩進むと、前の位置がちょうど (1−ηλ) 倍されます。
+
+<Formula tex={String.raw`L(w)=\tfrac12\lambda w^2,\qquad w_{t+1}=w_t-\eta\lambda w_t=(1-\eta\lambda)w_t`} />
+
+<EvaluationMarks axes={['一歩の倍率','開始 → 1歩目 → 2歩目','距離の変化']} rows={[
+  {label:'急な谷 λ=6・η=0.4',cells:['−1.4','1 → −1.4 → 1.96','往復して離れる']},
+  {label:'同じ谷・η=0.1',cells:['0.4','1 → 0.4 → 0.16','片側から近づく']},
+  {label:'緩い谷 λ=2・η=0.4',cells:['0.2','1 → 0.2 → 0.04',{text:'大きい学習率でも近づく',focus:true}]}
+]} caption="教育用の独立した3条件。各行でλとηは一定です。同じη=0.4で離れるか近づくかが谷の急さで変わります。" />
+
+安定して縮むには、一歩の倍率の絶対値が1より小さいことが必要です。正の学習率では、その上限は2/λです。λがずっと6なら、初期の小さな学習率で0に近づいても、後から0.4に切り替えると、残ったずれは毎回1.4倍に増えます。ウォームアップが済んだという時刻だけでは、この例を安定化できません。
+
+## ニューラルネットでは谷の形も変わる
+
+実際のネットワークでは、訓練で重みが移動するにつれ、その点で最も急な方向の曲率も変わります。著者は最大ヘッセ固有値などを追い、目標学習率への道中で何が変わるかを調べました。最初から曲率が小さく次第に大きくなる経過と、初期の高い曲率が下がる経過がありました。後者の経過なら、最初は使えなかった目標学習率が、後で到達した領域では使えるという説明が得られます。
+
+図1の例はCIFAR-10の5,000例、幅512の4層全結合ネット、平均二乗誤差、勾配降下です。著者はパラメータ化を変えて損失と曲率の推移を追い、初期学習率を選ぶことでウォームアップを短縮できる条件も示しました。損失が一時的に跳ねてからより平らな領域に入る経過を論文ではcatapultと呼びます。損失の急上昇だけを見ても、その後に回復するかは判断できません。
+
+## この目安を言語モデルへ持ち込むとき
+
+パラメータが多数ある場合、二次近似では方向ごとにλが異なります。さらにAdamは座標ごとの更新倍率と移動平均を持ちます。論文でも勾配降下とAdamの鋭さを分けて分析しています。上の1次元式から特定のLLMに必要なウォームアップ回数は決まりません。初期重み・Optimizer・目標学習率をそろえ、初期数ステップの損失と更新の大きさを追うと、スケジュールの何を比較したかが明確になります。

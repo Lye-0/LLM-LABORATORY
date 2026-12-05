@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-expectile-vs-quantile"
+kind: "technology"
+title: "expectileとquantileは、外れた値の距離をどう数えるか"
+description: "同じ二点分布について非対称な二乗損失と絶対損失の最適値を計算し、確率順位と上側平均の違いを読む。"
+domains: ["optimization","data"]
+aliases: ["expectile regression","quantile regression"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-iql","reason":"記録行動の高いQに重みを置く"}]
+sources: [{"title":"Offline Reinforcement Learning with Implicit Q-Learning","url":"https://arxiv.org/pdf/2110.06169","locator":"§3.1、expectile regression"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 75%という数字を指定したら、同じ場所を選ぶか
+
+値が0と4の二つで、どちらも確率1/2とします。分位点は「それ以下の確率が所定の割合へ最初に届く場所」。75%分位点は4です。expectileは候補より上と下で重みの違う**二乗距離**を足し、その最小点を選びます。τ=0.75なら高い側の残差が3倍強く効きます。
+
+<Matrix corner="二点分布" rows={["(0,4)","(0,8)"]} columns={["中央値でなく、通常の平均","75% quantile","75% expectile"]} cells={[["2","4","3"],["4","8","6"]]} emphasis={[[1,2],[1,2]]} caption="75% expectileは0.25(z−0)+0.75(z−4)=0の解3。データの観測値自体でなくてもよい。" />
+
+分位点回帰に対応する非対称絶対損失の傾きは、残差の正負と件数で決まります。expectile回帰に対応する非対称二乗損失では傾きが残差の大きさにも比例します。したがって同じ75%でも「上の25%の行動を切り出した閾値」と解釈できません。確率の質量が離散点に集まると分位点の定義やタイの扱いは実装に依存することがあるので、上では累積確率が初めて0.75に届く定義を使いました。

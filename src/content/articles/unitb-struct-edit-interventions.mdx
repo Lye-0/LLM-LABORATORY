@@ -1,0 +1,37 @@
+---
+uid: comparison:unitb-struct-edit-interventions
+kind: comparison
+title: 事実を一つ直すとき、重み・保護方向・外部メモリのどこが変わるか
+description: 同じ編集要求を使い、学習した更新器、等式制約、零空間への射影、編集対象を選ぶメモリを比べる。
+domains: [interpretability, mlp, evaluation]
+aliases: [model editing, MEND, SERAC, EMMET, AlphaEdit]
+status: published
+prerequisites: ['lesson:model-editing', 'lesson:linear']
+related: [{id: 'paper:unitb-struct-mend', reason: '勾配を受け取る編集用ネットワークを読む'}, {id: 'paper:unitb-struct-serac', reason: '編集の適用範囲を学ぶ振り分け器を読む'}, {id: 'paper:unitb-struct-emmet', reason: '複数キーの等式を同時に扱う'}, {id: 'paper:unitb-struct-alphaedit', reason: '保存方向に作用しない更新を作る'}]
+sources:
+  - {title: 'MEND', url: 'https://arxiv.org/abs/2110.11309', locator: '§3'}
+  - {title: 'SERAC', url: 'https://arxiv.org/abs/2206.06520', locator: '§3'}
+  - {title: 'EMMET', url: 'https://arxiv.org/abs/2403.14236', locator: 'preservation-memorization'}
+  - {title: 'AlphaEdit', url: 'https://arxiv.org/abs/2410.02355', locator: 'null-space projection'}
+---
+
+import EditProjectionPlane from '../../components/articles/EditProjectionPlane.astro';
+
+## 同じ訂正を、別の質問にも効かせたい
+
+架空の駅「青野」の所属路線を訂正します。「青野は何線の駅？」に答えられた後、言い換え「どの路線で青野に行ける？」にも訂正が届き、「青野は何年に開業？」には以前と同じ答えが必要です。四手法で違うのは、何を保存し、次の質問へどの仕組みで訂正が届くかです。
+
+| 手法 | 修正するとき | 次の質問が来たとき | 教材として追える失敗 |
+|---|---|---|---|
+| MEND | 修正例に対する勾配を学習済みの更新器で変換し、本体の対象重みへ適用 | 変更済みの重みでForward | 学習時に見た編集と異なる要求では更新が適合するか要検査 |
+| EMMET | 書き込みたい複数のキーで出力が指定値になる等式と、古いキーを保つ費用を扱う | 更新済みの層が全Tokenに作用 | 似たキーに両立しない値を書こうとする |
+| AlphaEdit | 保存キーの方向を保護しながら書き込みを解く | 学習した差分のうち許された成分が作用 | 新しい事実に必要な方向まで保護空間に入る |
+| SERAC | 訂正を外部メモリへ登録する | 質問を振り分け、必要な場合に訂正を条件とする予測器を使う | 路線の訂正を同名駅の開業年にも適用する |
+
+<EditProjectionPlane />
+
+## 編集できる強さと、元の応答を守る強さ
+
+図の候補更新(3,4)は保護対象への寄与3も持ちます。横成分を消すと、e₂方向の新しい質問では4の寄与を保てますが、e₁方向だけに沿う新しい質問には何も書けません。別の場所に訂正を保存するSERACなら、この二次元の制約からは離れます。代わりに、意味の近い言い換えを呼び出し側で正しく拾う必要が生じます。
+
+実験で比べるときは同じ本体・質問・編集件数を使い、入力した訂正、言い換え、関連する別事実、一般の質問を別集計します。重み編集では変更後のモデル保存量、メモリ方式では検索や別の予測器を呼ぶ推論時間にも費用がかかります。論文間で異なる質問集合の正答率だけを並べると、この違いを見落とします。

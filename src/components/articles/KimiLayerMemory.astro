@@ -1,0 +1,21 @@
+---
+const layers=['KDA','KDA','KDA','MLA'];
+---
+<figure>
+  <div class="memory-grid">
+    <strong>4層の例</strong><b>履歴2位置</b><b>履歴5位置</b>
+    {layers.map((kind,i)=><>
+      <span>層{i+1} · {kind}</span>
+      {[2,5].map(n=><div class:list={['state',kind==='KDA'?'matrix':'cache']} aria-label={kind==='KDA'?'固定サイズの再帰状態':'位置ごとの記録'+n+'件'}>
+        {Array.from({length:kind==='KDA'?4:n},(_,j)=><i>{kind==='KDA'?'':j+1}</i>)}
+      </div>)}
+    </>)}
+  </div>
+  <figcaption>教育用にKDAの状態を2×2の格子で表しています。格子の形を保ったまま各値が更新されます。MLAの数字は保存したTokenの位置を表し、履歴が3位置延びると3枠増えます。二種類の枠の1個あたりのバイト数は異なります。</figcaption>
+</figure>
+<style>
+  .memory-grid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:center;gap:.7rem .5rem;max-width:36rem}
+  .state{display:grid;gap:.15rem}
+  .matrix{grid-template-columns:repeat(2,.65rem)}.matrix i{background:var(--teal);height:.65rem}
+  .cache{grid-template-columns:repeat(5,minmax(0,1.5rem))}.cache i{border:1px solid var(--accent);text-align:center;color:var(--accent);font:inherit}
+</style>

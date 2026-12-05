@@ -1,0 +1,49 @@
+---
+uid: "paper:eval-contriever"
+kind: "paper"
+title: "Contrieverは正解文書のラベルなしで何を近づけるのか"
+description: "同じ文書から作った二つの範囲を正例とし、別文書との対比で検索表現を学ぶ。"
+domains: ["external", "representations"]
+aliases: ["contriever"]
+year: 2021
+originalTitle: "Unsupervised Dense Information Retrieval with Contrastive Learning"
+authors: "Gautier Izacard, Mathilde Caron, Lucas Hosseini, Sebastian Riedel, Piotr Bojanowski, Armand Joulin, Edouard Grave"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2112.09118"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding", "lesson:logits"]
+related: [{"id": "paper:eval-dpr", "reason": "質問と正解段落の教師がある検索と比べる"}]
+sources: [{"title": "Unsupervised Dense Information Retrieval with Contrastive Learning", "url": "https://arxiv.org/pdf/2112.09118v4", "locator": "contrastive training、augmentation、BEIR・多言語の比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import ContrieverQueue from '../../components/articles/ContrieverQueue.astro';
+
+## 問いと答えのペアを用意できないとき
+
+教師付きの密検索器は質問と正解段落を必要とします。Contrieverは一つの文書から切り出した異なる範囲を正例ペアとして使い、別の文書由来の範囲より近いベクトルになるよう事前学習します。題材が近ければ単語の完全一致がなくても似た位置へ写せるようにする狙いです。
+
+<Formula tex={String.raw`L=-\log\frac{\exp(s(q,k^+)/\tau)}{\exp(s(q,k^+)/\tau)+\sum_n\exp(s(q,k_n^-)/\tau)}`} />
+
+## 損失が見ているのはどの差か
+
+温度で割った正例スコアが2、負例二つが1と0なら、正例確率は約0.665、損失は約0.408です。全スコアに同じ定数を足しても変わりません。著者はクロップなどで学習対を作り、多数の比較先を得るためモメンタムEncoderとキューを使う方式を検討しました。二つの範囲が実際には別話題、あるいは負例が同じ話題なら疑似ラベルに誤差があります。
+
+## 過去バッチの文書をなぜ使える？
+
+<ContrieverQueue />
+
+一つの質問だけに多数の負例を入れて毎回Encoderを動かすと費用が膨らみます。モメンタム方式では、質問側を通常の勾配で更新し、キーを作る側は質問側の重みの移動平均でゆっくり更新します。以前のバッチで計算したキーは待ち行列に蓄え、新しい質問の比較先として再利用します。
+
+| 1回の更新で行うこと | 次の回に残るもの |
+|---|---|
+| 異なる切り出しから質問ベクトルと正例キーを作る | 正例キーは別の質問にとって比較候補にもなる |
+| 現在の質問を多数の保存キーと照合する | 各キーを作った当時の数値がキューに残る |
+| 新しいバッチを追加し、古いキーを押し出す | キューの長さまでの履歴を再利用できる |
+
+重みが激しく変わるEncoderで古いキーを使うと、同じ空間の内積を取っているという仮定が弱くなります。モメンタム係数とキューの大きさは負例の数だけでなく、この古さにも効きます。推論時には学習時の負例キューの代わりに、検索対象の文書を索引に収めます。
+
+## 未知分野で通用するか
+
+原論文はBEIRを含む複数分野で教師なしの検索性能を測り、クロップによる学習がInverse Cloze Taskより良い条件を報告しました。英語の教師データでFine-tuningした後の多言語転移も評価し、文字種の違う質問と文書の検索を示しています。教師なし段階の得点と教師あり調整後の得点を区別します。固有の型番や人名を一字ずつ照合する場面では語彙検索も有力で、密検索が一律に優れるという結論ではありません。

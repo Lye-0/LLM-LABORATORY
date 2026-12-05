@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-train-effectiven"
+kind: "paper"
+title: "クラスの件数をそのまま逆数にせず、有効サンプル数で重み付けする理由"
+description: "同じ特徴が重なって観測される単純モデルから、追加例の限界効果とクラス別の損失倍率を導く。"
+domains: ["optimization","data"]
+aliases: ["effectiven","Class-Balanced Loss Based on Effective Number of Samples"]
+year: 2019
+originalTitle: "Class-Balanced Loss Based on Effective Number of Samples"
+authors: "Yin Cui, Menglin Jia, Tsung-Yi Lin, Yang Song, Serge Belongie"
+version: "arXiv v1を参照。CVPR 2019掲載。初回投稿年で分類"
+identifiers: ["arxiv:1901.05555"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openaccess.thecvf.com/content_CVPR_2019/html/Cui_Class-Balanced_Loss_Based_on_Effective_Number_of_Samples_CVPR_2019_paper.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-focalloss","reason":"クラス件数と予測の難しさという二軸を分ける"}]
+sources: [{"title":"Class-Balanced Loss Based on Effective Number of Samples","url":"https://arxiv.org/pdf/1901.05555v1","locator":"§3–5、effective number、Table 2"},{"title":"CVPR 2019 掲載記録","url":"https://openaccess.thecvf.com/content_CVPR_2019/html/Cui_Class-Balanced_Loss_Based_on_Effective_Number_of_Samples_CVPR_2019_paper.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## クラスAの例がBの十倍あると、学習できる情報も十倍か
+
+写真の背景や撮影条件が似ていれば、新しい一枚が新しく覆う特徴領域は小さくなります。著者はサンプルを近傍の領域として表し、例の重なりによって追加の効果が減る抽象モデルを作りました。その近似に基づく「有効数」の逆数をクラス重みとし、一件あたりの損失に掛けます。
+
+<Formula tex={String.raw`E_n=\sum_{i=0}^{n-1}\beta^i=\frac{1-\beta^n}{1-\beta},\qquad w_n\propto\frac1{E_n}`} />
+
+<Matrix corner="β=0.5の教育例" rows={["1件","2件","3件","4件"]} columns={["その例で増える量","有効数","逆数"]} cells={[["1","1","1"],["0.5","1.5","0.667"],["0.25","1.75","0.571"],["0.125","1.875","0.533"]]} emphasis={[[],[],[],[1,2]]} caption="4件あるクラスにも、1件のクラスの約53%の重みが残る。生件数の逆数なら25%。全クラス共通の正規化定数を省いた。" />
+
+βが0に近づくとクラスの件数差をほぼ無視し、1へ近づくと有限のnに対しEₙがnに近づきます。重要度はラベルと件数で決まり、同じクラスの簡単な例と難しい例へは同じ倍率が付きます。Focal Lossに重ねれば難易度とクラス頻度を別々に調整できます。
+
+原論文Table 2では、訓練サンプル数に最大:最小100対1の偏りを作ったCIFAR-10、ResNet-32で通常のsoftmaxの分類誤り率29.64%、クラスバランス方式の列25.43%でした。後者の条件では基礎損失にFocalを選んでおり、重み係数だけを替えた純粋な比較ではありません。βは各クラスの実画像間の距離を直接測って求めた重複率ではないため、件数が同じでも多様性が大きく違う場合は近似が外れます。

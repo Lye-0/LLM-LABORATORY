@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-gated-sae-amplitude
+kind: paper
+title: 特徴を選ぶ判断と、その特徴の強さを推定する計算を分ける
+description: L1罰則で振幅が小さくなる一変数の例から、Gated SAEの二経路を説明する。
+domains: [interpretability, representations, mlp]
+aliases: ["gated-sae-amplitude"]
+year: 2024
+originalTitle: "Improving Dictionary Learning with Gated Sparse Autoencoders"
+authors: "Senthooran Rajamanoharan, Arthur Conmy, Lewis Smith, Tom Lieberum, Vikrant Varma, János Kramár, Rohin Shah, Neel Nanda"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2404.16014v2"}
+identifiers: ['arxiv:2404.16014']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-topk-sae-scaling","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Improving Dictionary Learning with Gated Sparse Autoencoders","url":"https://arxiv.org/pdf/2404.16014v2","locator":"Gated SAE architecture・shrinkage・LM SAE comparisons"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 本当に3の強さで発火した入力なのに、なぜ2.5と推定する？
+
+一つの辞書方向が正答と同じで、非負の強さaを復元する教育例を考えます。二乗誤差にL1罰則を入れると、入力に必要な振幅まで小さくなります。
+
+<Formula tex={String.raw`L(a)=\tfrac12(a-3)^2+.5a,\quad \partial_a L=a-3+.5,\quad a^*=2.5`} />
+
+Gated SAEは、どのlatentをオンにするかのgateと、オンのときにどれだけ強く出すかのmagnitudeを分けました。疎さを促す罰則を選択側へ掛け、振幅側が強さを過小推定する圧力を弱めます。gateだけを完全に離散で止めると学習信号が通りにくいため、原論文はゲートの学習へ追加の目的も使います。
+
+著者は最大7BのLMなどで訓練し、典型的設定では同程度の再構成に必要な発火特徴数をおよそ半分にでき、発火の解釈しやすさを保つ結果を報告しました。これは辞書候補数やモデルの全パラメータ数を半分にするという意味ではありません。後続のJumpReLUやTopKと比べるときは、同一のLM層・Token・平均発火数で測ります。

@@ -1,0 +1,20 @@
+---
+const docs = [
+  {name:'段落A · 作品X',sentences:[['A1','作品Xを描いたのは画家Yです。',true],['A2','作品Xは秋に公開されました。',false]]},
+  {name:'段落B · 画家Y',sentences:[['B1','画家YはZで生まれました。',true],['B2','画家Yは晩年に町Wへ移りました。',false]]},
+] as const;
+---
+<figure>
+  <p><strong>問</strong>　作品Xの作者が生まれた場所は？</p>
+  <div class="pages">{docs.map(d=><section><strong>{d.name}</strong>
+    {d.sentences.map(([id, sentence, support])=><p class:list={{support}}><small>{id}{support?' · 正解根拠':''}</small>{sentence}</p>)}
+  </section>)}</div>
+  <p class="bridge">作品X <span>― A1 →</span> 画家Y <span>― B1 →</span> 出生地Z</p>
+  <figcaption>架空の2段落。答えZを返しても、根拠としてA1とB2を選ぶと、B2は出生地を支持しません。正しい根拠の集合はA1とB1です。</figcaption>
+</figure>
+<style>
+  .pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}
+  section{border:1px solid var(--line);padding:.7rem;background:var(--surface)}
+  section p{margin:.6rem 0 0;padding:.4rem}.support{border-left:3px solid var(--accent)}
+  small{display:block;color:var(--muted)}.bridge{font-weight:600}.bridge span{color:var(--accent)}
+</style>

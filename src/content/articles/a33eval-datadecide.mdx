@@ -1,0 +1,51 @@
+---
+uid: "paper:a33eval-datadecide"
+kind: "paper"
+title: "DataDecideで小型モデルの実験が大規模学習の判断に使えるかを測る"
+description: "複数コーパスの勝敗をペアごとに採点し、絶対スコアの予測とデータ選定の成功率を切り分ける。"
+domains: ["data","evaluation"]
+status: published
+year: 2025
+aliases: ["DataDecide","decision accuracy","proxy metric"]
+originalTitle: "DataDecide: How to Predict Best Pretraining Data with Small Experiments"
+authors: "Ian Magnusson, Nguyen Tai, Ben Bogin, David Heineman, Jena D. Hwang, Luca Soldaini, Akshita Bhagia, Jiacheng Liu, Dirk Groeneveld, Oyvind Tafjord, Noah A. Smith, Pang Wei Koh, Jesse Dodge"
+version: "ICML 2025掲載版（PMLR 267）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v267/magnusson25a.html"}
+identifiers: ["arxiv:2504.11393"]
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"paper:eval-dclm","reason":"比較するデータ処理手順を統制して作る方法を調べる"},{"id":"paper:eval-mirage","reason":"小規模で得点差が見えない課題の採点を見直す"}]
+sources: [{"title":"DataDecide（PMLR）","url":"https://proceedings.mlr.press/v267/magnusson25a.html","locator":"本文§2–3、Fig. 1–6。decision accuracyと規模別の計算量比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 安く比較したいのはモデルの点数か、学習に使うデータか
+
+次の大規模学習にデータAとBのどちらを使うか迷ったとします。両方のデータで目的のモデルを最後まで学習するのは高価です。小型モデルを二つ学習し、得点が高い方のデータを採用する手があります。しかし小型モデルでうまくいったデータが、大きなモデルでも有利だと誰が確かめるのでしょう。
+
+DataDecideは、小型の結果を意思決定に使う**方法自体**を評価する実験基盤です。異なる出典・フィルタ・重複処理を持つ25コーパスで、複数のモデルサイズ・途中のチェックポイント・乱数種を横断して比較し、目標スケールで実際に出た勝敗に答え合わせします。
+
+## 三つのレシピから何回の意思決定を取り出せる？
+
+| 教育用のデータ | 小型の得点 | 目標サイズの得点 |
+|---|---:|---:|
+| A | 51 | 70 |
+| B | 50 | 72 |
+| C | 47 | 64 |
+
+小型での順位はA・B・C、目標ではB・A・Cです。A対Bだけ予測を外し、A対CとB対Cは当たるので、ペアのdecision accuracyは2/3。一番上のレシピを当てる課題なら、この例は失敗です。一方、小型の全得点に10を加えてもペアの勝敗は変わりません。絶対的な精度の外挿とは目的が違います。
+
+<Formula tex={String.raw`D=\frac{1}{|P|}\sum_{(i,j)\in P}\mathbf1\!\left[\operatorname{sgn}(s_i-s_j)=\operatorname{sgn}(t_i-t_j)\right]`} />
+
+ここでは同点のないペア集合Pを仮定しました。sは安い代理実験の点、tは目標規模の点です。二つのレシピの差が乱数種を替えたときの揺れより小さければ、観測した符号が再試行で逆になるかもしれません。レシピ間の散らばりと、同一レシピ内の揺れを分けて測ることが判断に役立ちます。
+
+## まだほとんど正解できない小型モデルをどう比べる？
+
+教育例で二つのモデルがどちらも同じ問題に誤答したとします。正解列への確率が0.02から0.08へ増えていても、正誤の0/1採点では違いが見えません。著者は正解に与える確率などの連続値を代理指標とし、大型モデルの離散的な課題得点の順位を当てやすくなるか調べました。Fig. 6ではHumanEvalやMBPPで予測に使える信号が改善する一方、数学課題には同じ利益が得られませんでした。基準を替える目的は小型モデルに甘い点を付けることではなく、最終的な意思決定の精度を上げることです。
+
+## 大きなモデルを一度も学習しなくてよくなる？
+
+150M規模での単純な順位付けが、著者の1B目標で約80%のペア比較を当てる強い基準になりました。対象は最大100B Token、3つの乱数種を含む実験群です。8種類のスケーリング則ベースラインは、全体として単一スケールの順位を使う方式が作る計算費用と判断精度のフロンティアを上回りませんでした。複数規模を学習して曲線を当てはめる方式では、予測のために消費した全モデルの学習費用を含めて比較します。
+
+25レシピで得た傾向が、未知の言語、別のモデル構造、さらに大きな目標規模まで保たれる保証はありません。特に小型で得点差がほとんど出ない課題や、候補間で学習曲線が交差する場合は、安い判断が大きな計算費を誤った候補に振り分ける可能性があります。

@@ -1,0 +1,30 @@
+---
+uid: technology:unita-struct-gram-centering
+kind: technology
+title: 表現の共通オフセットをGram行列から取り除く
+description: 例と特徴のどちらを基準に平均を引くかを確認し、行平均と列平均で内積表を直す手順を再計算する。
+domains: [interpretability, representations, foundations]
+aliases: ["double centering","Gram matrix","二重中心化"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:tensor']
+related: [{"id":"paper:unita-struct-cka","reason":"CKAで例間関係を比較する前処理を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v97/kornblith19a/kornblith19a.pdf","locator":"§2–4、中心化したカーネルとHSIC"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ並びが全体に右へ100ずれたら？
+
+一つの特徴が2例について(1,3)を返したとします。別の層が(101,103)を返しても、平均から見た変動はどちらも(−1,1)です。中心化前に内積を比べると、すべてのサンプルが同じ側にあるという共通成分に結果が引っ張られます。各特徴について例をまたぐ平均を引く操作を、内積表だけを持つ場合にも行えます。
+
+<Formula tex={String.raw`X=\begin{bmatrix}1\\3\end{bmatrix},\quad K=XX^\top=\begin{bmatrix}1&3\\3&9\end{bmatrix},\quad H=I-\tfrac12\mathbf1\mathbf1^\top`} />
+
+行平均は(2,6)、列平均も(2,6)、全体平均は4です。左上なら1−2−2＋4＝1、右上なら3−2−6＋4＝−1。両軸について同じ操作をすれば、最初にXを中心化してから内積を取ったものと一致します。
+
+<Formula tex={String.raw`K_c=HKH=\begin{bmatrix}1&-1\\-1&1\end{bmatrix}=(HX)(HX)^\top`} />
+
+## どの平均を使う？
+
+Tensorの行がサンプル、列が特徴なら、引くのは各**列**の平均です。各行からその行の特徴平均を引く操作はLayerNormなどの目的に対応し、例間の共通の位置を取り除く操作とは違います。語単位をサンプルにする場合には、対応する語、無効位置、繰り返しをそろえてから中心化します。
+
+バッチごとに別の平均を引くと、バッチ間の平均との差も消えます。大きなデータを分割処理するときは、全サンプルの特徴和と個数を保持して共通の平均を使うか、採用した推定量を明示します。中心化後に全行がゼロなら、二つのGram行列の正規化比較で分母が0になります。この場合は相似度を数値化できないことを別扱いにします。

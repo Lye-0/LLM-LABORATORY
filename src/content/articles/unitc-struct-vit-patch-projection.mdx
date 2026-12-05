@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-vit-patch-projection
+kind: paper
+title: 画像をTransformerの入力列にすると、1 Tokenには何が入る？
+description: 画像をパッチに分けて射影し、位置と分類用のTokenを足すまでをShapeでつなぐ。
+domains: [multimodal, architectures, representations]
+aliases: ["vit-patch-projection"]
+year: 2020
+originalTitle: "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale"
+authors: "Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn, Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg Heigold, Sylvain Gelly, Jakob Uszkoreit, Neil Houlsby"
+version: "ICLR 2021、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2010.11929v2"}
+identifiers: ['arxiv:2010.11929']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{id: 'paper:unitc-struct-native-resolution-vit', reason: '縦横比の違う二枚を一つの列に詰める'}, {id: 'paper:unita-struct-llava-mini', reason: 'パッチ列を言語側へ渡す前に縮める実例'}, {id: 'paper:a33eval-clip', reason: '画像の特徴を文の特徴と同じ空間で照合する'}]
+sources: [{"title":"An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale","url":"https://arxiv.org/pdf/2010.11929v2","locator":"Fig. 1、§3、Table 2・大規模事前学習と転移"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PatchTargets from '../../components/articles/PatchTargets.astro';
+
+## 四角い画像を、言語のTokenと同じ軸で扱える？
+
+224×224画素・RGBの画像を16×16で分けると14×14＝196枚。1枚は16×16×3＝768個の画素値です。これを学習する線形行列で幅Dのベクトルへ写し、学習済みの位置表現と画像分類用の先頭Tokenを加え、197行をTransformer Encoderに渡します。最初から画像が語彙IDになっているわけではありません。
+
+<Formula tex={String.raw`X_{\rm patch}\in\mathbb R^{196\times768},\qquad E\in\mathbb R^{768\times D},\qquad Z=X_{\rm patch}E\in\mathbb R^{196\times D}`} />
+
+<PatchTargets />
+
+パッチが2×2画素の白黒画像だとし、その値(0,1,2,3)に一列の重み(1,0,0,−1)をかければ−3。左上と右下の差を一つの出力成分として取り出す例です。全パッチで重みを共有するため、パッチの置かれた場所を後から区別する位置表現が働きます。
+
+原論文は大きなデータで事前学習し、ImageNetなどへ転移したときに畳み込みモデルと比較しました。ViT-H/14の大規模事前学習・微調整条件でImageNet top-1が88.55%と報告されています。小さなデータから同条件で常に勝るという結論ではありません。LLMへ画像を渡す応用では分類用の一行のほか、どの層のパッチ列を残して言語側へ射影するかが別の設計になります。

@@ -168,7 +168,7 @@ export default function RoPELab() {
                           type="button"
                           disabled={!future && !allowed(i, j)}
                           aria-pressed={p === i && t === j}
-                          aria-label={`Q${i} × K${j}、位置差${j - i}、${allowed(i, j) ? '参照可能' : '未来位置・mask対象'}`}
+                          aria-label={`${allowed(i,j) ? '○' : '×'} t−p=${j-i}、Q${i} × K${j}、位置差${j - i}、${allowed(i, j) ? '参照可能' : '未来位置・mask対象'}`}
                           onClick={() => select(i, j)}
                         >
                           <strong>{allowed(i, j) ? '○' : '×'}</strong>

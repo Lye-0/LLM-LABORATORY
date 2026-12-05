@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-mlp-fluctuation-pruning
+kind: paper
+title: MLPの成分を削るとき、平均的な出力をバイアスで補えるか
+description: FLAPの揺らぎ指標を、校正中にほぼ一定な成分と大きく変わる成分で比較する。
+domains: [compression, architectures, inference]
+aliases: ["mlp-fluctuation-pruning"]
+year: 2023
+originalTitle: "Fluctuation-based Adaptive Structured Pruning for Large Language Models"
+authors: "Yongqi An, Xu Zhao, Tao Yu, Ming Tang, Jinqiao Wang"
+version: "AAAI 2024、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2312.11983v1"}
+identifiers: ['arxiv:2312.11983']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-llm-pruner-dependency","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"Fluctuation-based Adaptive Structured Pruning for Large Language Models","url":"https://arxiv.org/pdf/2312.11983v1","locator":"§3、fluctuation metrics・adaptive pruning・bias compensation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 大きい活性でも、いつも同じ値ならどうなる？
+
+線形層のj列wⱼが成分xⱼを出力へ加えます。その成分を削って平均μⱼ×wⱼを代わりにバイアスへ足すと、残る誤差は入力ごとの揺れに比例します。FLAPは、成分を使わない場合の出力の変動を基に、構造単位の削除と補償を設計しました。
+
+<Formula tex={String.raw`y-\tilde y=w_j(x_j-\mu_j),\quad \mathbb E\|y-\tilde y\|^2=\|w_j\|^2\operatorname{Var}(x_j)`} />
+
+w=3、xが4と6なら平均5を吸収するため15を新しいバイアスへ加えます。元の寄与は12と18で、残る誤差は−3と＋3。平均誤差0でも各入力の二乗誤差は9で、完全復元ではありません。変動の小さい成分を優先する理由を示す一列の例です。
+
+原論文は多層での重要度の分布を考慮して層ごとの削減量を決め、LLMの複数の圧縮率で、追加訓練なしの補償とzero-shot課題を比較しました。校正データと異なるドメインでは平均と分散も動きます。また複数列を同時に削れば相関による交差項が入り、一列分の式を単純に加えた通りにはならないことがあります。

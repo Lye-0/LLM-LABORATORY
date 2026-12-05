@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-sru-cell
+kind: paper
+title: 隠れ状態の大きな行列積を外し、座標ごとにゲートを進める
+description: SRUの入力投影と再帰部分を分離し、何が時刻方向に残る依存かを読む。
+domains: [architectures, representations, inference]
+aliases: ["sru-cell"]
+year: 2017
+originalTitle: "Simple Recurrent Units for Highly Parallelizable Recurrence"
+authors: "Tao Lei, Yu Zhang, Sida I. Wang, Hui Dai, Yoav Artzi"
+version: "EMNLP 2018、参照版 arXiv v5"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1709.02755v5"}
+identifiers: ['arxiv:1709.02755']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-qrnn-pooling","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"Simple Recurrent Units for Highly Parallelizable Recurrence","url":"https://arxiv.org/pdf/1709.02755v5","locator":"§2、SRU recurrence、GPU並列性、分類・翻訳評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 行列積の時間依存と、各座標の時間依存を分ける
+
+SRUは重い入力行列積を全位置まとめて実行できるようにし、前状態を介する処理はベクトルの成分ごとに行います。前状態から別の全次元へ情報を混ぜる密な隠れ行列とは、待ち合わせが必要な計算の量が違います。
+
+<Formula tex={String.raw`f_t=\sigma(W_f x_t+v_f\odot c_{t-1}+b_f),\qquad c_t=f_t\odot c_{t-1}+(1-f_t)\odot W x_t`} />
+
+教育例で一つの座標の入力投影によりゲート部分の定数が0、v=1とすれば、前状態0ならf=.5、前状態2ならf≈.881です。入力だけが同じでも前状態によりゲート値は変わります。従ってQRNNのように全ゲートを入力だけから先に確定できるわけではありません。一方、別の座標からの値をここで待つ必要はありません。
+
+著者はcuDNNのLSTMと分類・質問応答で速度を比較し5〜9倍となった条件を報告しました。翻訳ではTransformerへの組み込みで平均0.7 BLEUの向上を報告しています。これは同一の数値指標ではなく、それぞれ計算速度と課題成績です。位置ごとの軽い再帰も長い列では逐次作業になるため、並列性の説明を実機の一律な速度倍率と考えないことが大切です。

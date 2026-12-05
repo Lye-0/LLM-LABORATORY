@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-hnet"
+kind: "paper"
+title: "H-Netで隣り合う表現の向きから境界を学び、必要な位置だけ深い層へ送る"
+description: "コサイン類似度を境界確率へ変換し、圧縮・復元・勾配をつなぐ大域経路を追う。"
+domains: ["tokenization","architectures"]
+aliases: ["hnet","Dynamic Chunking for End-to-End Hierarchical Sequence Modeling"]
+year: 2025
+originalTitle: "Dynamic Chunking for End-to-End Hierarchical Sequence Modeling"
+authors: "Sukjun Hwang, Brandon Wang, Albert Gu"
+version: "arXiv著者版 v2・2025-07-15（ICLR 2026掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2026/hash/f1aa53cac69ef6980ca4a911ffcf278b-Abstract-Conference.html"}
+identifiers: ["arxiv:2507.07955"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Dynamic Chunking for End-to-End Hierarchical Sequence Modeling","url":"https://arxiv.org/pdf/2507.07955v2","locator":"§2–4、Fig. 1・式4、router/downsampler/dechunking"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-blt","reason":"外部のByte予測器のエントロピーから境界を選ぶ方式と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 区切りに使う辞書や空白規則も、モデルと一緒に学びたい
+
+H-Netは前段のEncoderが作った各位置の表現から、深い処理へ渡す境界位置を選びます。現在位置から作るQueryと前位置から作るKeyの方向が似ていれば区切りにくく、方向が変わると区切りやすくなります。名前はQ/Kでも、ここで作るのは全ての位置間のAttentionではなく、隣接位置での判定です。
+
+<Formula tex={String.raw`p_t=\frac{1-\cos(q_t,k_{t-1})}{2},\qquad b_t=\mathbf{1}[p_t\geq0.5]`} />
+
+<EvaluationMarks axes={["位置1","位置2","位置3","位置4"]} rows={[{"label":"コサイン","cells":["最初","0.8","−0.6","0.4"]},{"label":"境界の確率","cells":["1","0.1",{"text":"0.8","focus":true},"0.3"]},{"label":"深い段へ送る","cells":[{"text":"送る","focus":true},"送らない",{"text":"送る","focus":true},"送らない"]}]} caption="最初の位置は規則で選ぶ。本文の教育例は4行→2行で、選んだ2行は既に前段で文脈化された表現。" />
+
+原典のdownsamplerは選んだ境界位置のベクトルをそのまま抜き出します。各区間を改めて単純平均するわけではありません。深い段を処理してから、境界の確信度を使って平滑化し、元の長さにアップサンプルします。近傍の値をつなぎ、残差経路で浅い段の細部を保ちます。境界を立て過ぎれば計算が減らず、少な過ぎれば情報が詰まるため、圧縮率も意識して学習します。
+
+著者は言語モデリングやコードを含む系列で、固定Tokenizerを前提としない階層処理の計算効率・データ効率を比較しました。境界確率が高い場所を人が認識する単語と同一視する必要はありません。また推論の時点では未生成Byteや未来の境界を使えないようにします。

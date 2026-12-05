@@ -1,0 +1,49 @@
+---
+uid: technology:cross-layer-transcoder
+kind: technology
+title: Cross-layer transcoderは、どの層で読み、どの層に書くのか
+description: MLP出力を特徴の足し算で近似する。三角形に並ぶ書き込み経路から、一つの入力で出力が一致しても、介入結果が異なり得る理由を追う。
+domains: [interpretability, representations, mlp]
+aliases: [CLT, cross-layer transcoder, circuit tracing, attribution graph]
+prerequisites: ['lesson:transformer-block']
+related: [{id: 'technology:activation-patching', reason: '予測した経路を実際のモデルへの介入で確かめる'}, {id: 'paper:unitd-struct-transcoder-mlp', reason: '一つのMLPを置き換える場合の入出力と特徴間の内積を読む'}]
+status: published
+sources:
+  - {title: 'Circuit Tracing — Revealing Computational Graphs in Language Models', url: 'https://transformer-circuits.pub/2025/attribution-graphs/methods.html', locator: 'Cross-Layer Transcoders、Local Replacement Models、§5.3 Mechanistic Faithfulness'}
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## MLPの中間ニューロンを一つずつ読めば、理由は分かる？
+
+ある単語で強く反応するニューロンを見つけても、そのニューロンが別の文脈でも同じ役割を担うとは限りません。さらに、ある層で読んだ情報が、後の層で再び使われることもあります。Cross-layer transcoder（CLT）は既存モデルを観察するために、MLP群の出力を、まばらに活性化する特徴の組み合わせで近似するモデルです。一つの特徴について「どの入力で反応したか」と「どこに何を書いたか」を別々に調べられます。
+
+## 一つの位置を追うと、書き込みは三角形になる
+
+次の表は3層の教育例です。行を横に読むと、ある層で得た特徴が、同じ層と後の層のMLP出力へ別々の方向で書けることが分かります。列を縦に読むと、一つのMLP出力を近似するために何を足すかが分かります。
+
+| 特徴を読む場所 | 層0のMLP出力へ | 層1のMLP出力へ | 層2のMLP出力へ |
+|---|---|---|---|
+| 層0のMLP入力 | 書く | 書く | 書く |
+| 層1のMLP入力 | — | 書く | 書く |
+| 層2のMLP入力 | — | — | 書く |
+
+位置を一つに固定し、各層の特徴数を F、残差ストリームの幅を d とします。層 i の入力から得た特徴強度を列ベクトル fᵢ に並べます。行列の各列が一つの特徴の書き込み方向です。バイアスを省くと、層2の出力は次の形になります。
+
+<Formula tex={String.raw`f_i\in\mathbb R^F,\quad D_{i,2}\in\mathbb R^{d\times F},\quad \widehat m_2=D_{0,2}f_0+D_{1,2}f_1+D_{2,2}f_2\in\mathbb R^d`} />
+
+教育用に残差幅を2とし、層0の特徴が強度2で方向(1,0)に、層1の特徴が強度0.5で方向(−1,2)に書くとします。層2では全特徴が不活性です。
+
+<Formula tex={String.raw`\widehat m_2=2\binom{1}{0}+0.5\binom{-1}{2}+\binom00=\binom{1.5}{1}`} />
+
+正の強度を持つ二つの特徴が、一つ目の成分では打ち消し合っています。活性の大きさだけで出力への影響は決まりません。書き込み先の方向と、その先で読み取られる方向にも依存します。
+
+## 元のモデルとどう照合する？
+
+CLTの学習では元モデルのMLP出力を近似しつつ、少数の特徴で説明できるようにします。置換モデルを実行すると、それまでの層で生じた近似誤差は後の層の入力にも伝わります。そこで特定のプロンプトを詳しく調べるときは、元のAttentionパターンと正規化の分母を固定し、各層・位置のMLP出力に再構成誤差を加えます。たとえば元の出力が(1.7,0.9)なら、上例の誤差ノードが担う値は(0.2,−0.1)です。誤差を可視化すれば、どの成分が解釈された特徴で説明できているかを検討できます。
+
+## 出力が合ったら、機構も分かったと言える？
+
+一点で同じ値を返す二つの関数でも、近くでの傾きは異なります。たとえば x＝1 では x と 2x−1 はともに1ですが、入力を0.1増やすと、それぞれ0.1と0.2だけ出力が変わります。元のプロンプトで誤差を足してLogitが一致することと、特徴を弱めたときの応答が一致することは別の検証です。
+
+帰属グラフの辺は、この入力での特徴の活性値と、固定した経路を通じて次の特徴をどれだけ押し上げるかという係数を掛けて読みます。強い辺を見つけたら、その特徴を弱めて元モデルの応答を測る、という仮説検証につなげられます。誤差ノードの上流で何が起きたかや、別の入力でAttentionの参照先が変わる仕組みまでは、その辺から読み取れません。

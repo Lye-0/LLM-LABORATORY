@@ -1,0 +1,31 @@
+---
+uid: "paper:unita-eval-chartbert"
+kind: "paper"
+title: "ChartBERTで図の文字と座標を組にして主張を検証する"
+description: "凡例・年・軸の値のうち、同じ数値でも位置と役割が異なる例から図表の事実検証を学ぶ。"
+domains: ["evaluation","multimodal"]
+aliases: ["chartbert","Reading and Reasoning over Chart Images for Evidence-based Automated Fact-Checking"]
+year: 2023
+originalTitle: "Reading and Reasoning over Chart Images for Evidence-based Automated Fact-Checking"
+authors: "Mubashara Akhtar, Oana Cocarascu, Elena Simperl"
+version: "Findings of the Association for Computational Linguistics: EACL 2023 2023 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.findings-eacl.30/"}
+identifiers: ["doi:10.18653/v1/2023.findings-eacl.30","acl:2023.findings-eacl.30","arxiv:2301.11843"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Reading and Reasoning over Chart Images for Evidence-based Automated Fact-Checking","url":"https://aclanthology.org/2023.findings-eacl.30.pdf","locator":"§3–5、Table 1–3、OCRテキスト・bounding box・系列順の比較"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-chartqa","reason":"数値を答える課題と文の支持判定を比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## OCRで「20」を読めたら、その棒の高さは20か？
+
+図の縦軸には目盛りとして20があり、別の棒にも20と表示されるかもしれません。文字だけを列挙すると、ラベルが目盛りか値か、どの年の棒に近いかが失われます。ChartBERTは画像中の文字と領域の座標を使い、与えられた文章が図に支持されるか反証されるかを分類します。
+
+<EvaluationMarks axes={["左端付近","中央の棒","右の棒"]} rows={[{"label":"上端","cells":["目盛り20","—",{"text":"値20","focus":true}]},{"label":"中段","cells":["目盛り10",{"text":"値10","focus":true},"—"]},{"label":"下端","cells":["原点0","春","夏"]}]} caption="教育用の紙面の略図。数値20は二度現れる。夏の棒に対応する20と目盛り20は役割が違う。" />
+
+「夏の値は春の2倍」は20/10＝2なので支持できます。棒の高さが読めるだけで、年・系列・単位と結び付かないなら、この判断の根拠はそろいません。著者は文字領域の位置情報を埋め込みに加え、図のテキストをどの順序でモデルへ渡すかも検討しました。位置は値の意味を判断する手掛かりになり、何を比較すべきかは主張文にも依存します。
+
+データの15,886件のうちテストは1,591件。原典の最良ChartBERTはテスト正解率63.8%でした。これは構築した図表と主張の支持・反証についての分類精度で、OCR文字正解率とは異なります。文字が欠ける場合や、色・形を読まないと区別できない図に、同じ成績を仮定できません。

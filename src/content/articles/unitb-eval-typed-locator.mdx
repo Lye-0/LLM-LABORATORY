@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-typed-locator"
+kind: "technology"
+title: "論文の根拠を「論文ID・図表番号・対象セル」で指定する"
+description: "番号が同じ図や表を取り違えないよう資料と種別を一緒に追跡し、答えの根拠を再発見できる形にする。"
+domains: ["evaluation"]
+aliases: ["typed evidence locator","根拠位置の識別子"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-littrace","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"LitTraceQA: A Benchmark for Multi-Stage Grounding and Verification in Scientific Question Answering","url":"https://aclanthology.org/2026.groundlm-1.81.pdf","locator":"§3–5、canonical paper IDs and typed evidence locations"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「表2にある」とだけ書いて、別の人が同じ値を取り出せるか
+
+架空の論文AとBに表2があり、どちらの表にも「速度」が出ます。Aは1 Tokenあたりの時間、Bは毎秒処理する件数です。「表2の8」は出典に戻る手掛かりとして足りません。
+
+<EvaluationMarks axes={["資料","位置の種類・番号","対象条件","値"]} rows={[{"label":"有効な指定","cells":[{"text":"論文A・参照版","focus":true},{"text":"表2","focus":true},{"text":"batch=1のdecode列","focus":true},"8 ms/Token"]},{"label":"別の位置","cells":["論文B・参照版","表2","batch=32","8件/秒"]},{"label":"同じ論文の別資料","cells":["論文A・参照版","図2","学習時間","8時間"]}]} caption="同じ数字と番号でも、資料ID・種別・行列を保つことで検証対象が一つになる。" />
+
+採点するときは論文を見つけたか、図表を特定できたか、値と条件を正しく報告したかを分けます。論文名だけ合い数値は別表から取った例と、同じ数値を記憶で答えた例は、最終回答一致だけでは区別できません。
+
+版が変わって図番号が動く場合は公開年月や版を指定し、図の見出しや行列ラベルも補います。再発見できる識別子を持つことと、その実験結果を別の機材やタスクに一般化してよいことは別です。

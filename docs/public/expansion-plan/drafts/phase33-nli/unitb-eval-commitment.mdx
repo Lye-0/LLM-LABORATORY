@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-commitment"
+kind: "paper"
+title: "CommitmentBankで「〜らしい」を事実として断言したかを読む"
+description: "条件・疑問・否定の下に埋め込まれた節について、話者がどこまで真とみなしているかを測る。"
+domains: ["evaluation","data"]
+aliases: ["commitment","Evaluating BERT for natural language inference: A case study on the CommitmentBank"]
+year: 2019
+originalTitle: "Evaluating BERT for natural language inference: A case study on the CommitmentBank"
+authors: "Nanjiang Jiang, Marie-Catherine de Marneffe"
+version: "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP) 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D19-1630/"}
+identifiers: ["doi:10.18653/v1/D19-1630","acl:D19-1630"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Evaluating BERT for natural language inference: A case study on the CommitmentBank","url":"https://aclanthology.org/D19-1630.pdf","locator":"§2–4、recast CommitmentBank、Table 2–4、BERTの評価"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-mnli","reason":"一般的な三択の前提と仮説を振り返る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ「会議は終わった」が文に含まれていても
+
+「会議は終わったと確認した」と「会議は終わったのだろうか」は同じ出来事を含みますが、話し手の確信は違います。CommitmentBankをNLIに使う研究では、前提の文中に埋め込まれた節を仮説として取り出し、文脈で話し手がその内容にどうコミットしているかを調べます。
+
+<EvaluationMarks axes={["外側の表現","内側の命題","読み手の着目点"]} rows={[{"label":"確認した","cells":["会議は終わった",{"text":"事実として受け入れているか","focus":true}]},{"label":"疑問に思う","cells":["会議は終わった",{"text":"問いにしているだけか","focus":true}]},{"label":"もし〜なら","cells":["会議は終わった",{"text":"条件を仮定しただけか","focus":true}]}]} caption="日本語の教育例。「終わった」の語を見つけただけでは、話者の確信度や元発話の力は決まらない。" />
+
+否定がある場合にも、「気づかなかった」と「信じなかった」では埋め込まれた内容がどう残るかが異なり得ます。原典は条件・否定・可能性・疑問などの環境を扱います。仮説をラベル別に人が作文するのと違い、元の文脈の節から仮説を作るので、作問時に特定クラスだけ否定語を増やすような癖との関係も分析できます。
+
+原典Table 2で三択の作業対象は556件、訓練250・開発56・テスト250です。全体で中立は37件と少ないため、全正解率だけでは中立に弱いモデルの特徴が見えにくくなります。原文の話者意図は曖昧になり得るので、人がどの程度一致してラベルを付けたかにも注意が要ります。

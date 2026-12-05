@@ -1,0 +1,34 @@
+---
+uid: "paper:eval-math"
+kind: "paper"
+title: "MATHは解答過程つき競技数学で何を測るのか"
+description: "最終数値の採点と、途中式を教師として利用することを区別して理解する。"
+domains: ["reasoning", "evaluation", "data"]
+aliases: ["math"]
+year: 2021
+originalTitle: "Measuring Mathematical Problem Solving With the MATH Dataset"
+authors: "Dan Hendrycks, Collin Burns, Saurav Kadavath, Akul Arora, Steven Basart, Eric Tang, Dawn Song, Jacob Steinhardt"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2103.03874"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:loss"]
+related: [{"id": "paper:eval-gsm8k", "reason": "算術文章題の検証と難度の違いを比べる"}]
+sources: [{"title": "Measuring Mathematical Problem Solving With the MATH Dataset", "url": "https://arxiv.org/pdf/2103.03874v2", "locator": "MATHのカテゴリと難度、補助事前学習、言語モデルの評価"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 計算問題より長い導出を扱いたい
+
+例えば「積が12で和が7の正の整数を求めよ」は、二つの条件に同時に合う組を選ぶ必要があります。答えだけなら3と4ですが、候補を列挙したのか、二次方程式を解いたのかは分かりません。MATHは12,500の競技数学問題に段階的な解答を付け、難度と分野を区別して評価できるようにしました。
+
+<CalculationPath steps={[{"label": "条件を式へ", "value": "xy=12、x+y=7"}, {"label": "片方を消去", "value": "x(7−x)=12"}, {"label": "解を照合", "value": "(x−3)(x−4)=0"}]} caption="教育例。二つの解を元の条件へ戻して、順序を除いた組を答えます。" />
+
+## どこに正解ラベルを置く？
+
+過程を含む訓練では、問題に続く解法と答えのToken列を予測させられます。一方、評価の正答率はモデルの最終答えを参照答えと照合します。式が同じ意味でも表記順が違えば単純な文字列一致は失敗するため、正規化や答え抽出規則が得点に効きます。途中式が流暢でも最終値がずれる例、逆に誤った推論が正しい値へ着く例を分ける必要があります。
+
+## 大きいモデルでも難しかった理由をどう調べた？
+
+著者は数学の補助事前学習データも用意し、言語モデルの訓練条件と問題難度別に比較しました。当時の評価では大規模モデルでも正答率は3.0〜6.9%程度で、易しい難度に限ると成績が上がりました。この実験範囲の拡大傾向を、将来の全モデルへの上限とは読めません。分野別正答率、生成Token予算、採点規則をそろえて比較します。

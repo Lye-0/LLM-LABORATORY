@@ -1,0 +1,28 @@
+---
+uid: technology:unitc-struct-matrix-cache-storage
+kind: technology
+title: 固定長の状態でも、ベクトル・行列・局所KVの容量はいくら違う？
+description: HeadごとのKey幅とValue幅をそろえて、窓・外積記憶・対角状態の要素数を計算する。
+domains: [inference, architectures, systems]
+aliases: ["matrix state memory","local KV storage"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-griffin-gated-recurrence","reason":"局所Attentionと再帰ブロックの保持情報を比較する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2402.19427","locator":"architecture and inference memory"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「固定メモリ」の固定とは何に対してか
+
+1系列・1層・2 Head、各HeadのKeyとValueの幅を4、1要素を2 byteとした教育用の見積もりです。位置数Tを伸ばす場合を念頭に、状態そのものだけを数えます。
+
+| 保存形式 | 要素数 | データ量 |
+|---|---:|---:|
+|各Headに幅4の状態ベクトル|2×4＝8|16 byte|
+|各HeadにValue×Keyの状態行列|2×4×4＝32|64 byte|
+|各Headに窓8位置のKeyとValue|2×8×(4＋4)＝128|256 byte|
+
+窓8は最初の8位置まで増え、それ以降は古い枠を再利用できます。行列状態はTに対して一定でも幅を倍にすると要素数は4倍です。ベクトルは2倍。バッチや層が増えれば各々の状態を持つ必要があります。
+
+実装には畳み込みの短い履歴、正規化に使う状態、KV共有、アラインメントなどもあります。パラメータの容量や訓練時に保存する活性を別に足し、実測のピークメモリとこの表の理想値を区別します。

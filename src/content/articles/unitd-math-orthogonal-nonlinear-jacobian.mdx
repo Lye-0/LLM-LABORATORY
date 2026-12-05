@@ -1,0 +1,20 @@
+---
+uid: technology:unitd-math-orthogonal-nonlinear-jacobian
+kind: technology
+title: 再帰重みが直交でも、勾配が消える例を作る
+description: 線形遷移と活性関数の導関数を分け、時間をさかのぼるときに失われる方向を探す。
+domains: [architectures, mlp]
+aliases: ["orthogonal-nonlinear-jacobian"]
+status: published
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-unitary-recurrent-factors","reason":"構造の計算と原論文の実験を照合する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/1511.06464","locator":"構造化写像・状態遷移の定式化"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+実数の教育例で、遷移Wが90度回転、入力加算なし、h=(2,1)とする。Wh=(−1,2)。ここにReLUを適用した出力は(0,2)である。入力長√5を保存したのは回転までで、ReLU後の長さは2に減った。
+
+<Formula tex={String.raw`J=\operatorname{diag}(0,1)\begin{pmatrix}0&-1\\1&0\end{pmatrix}=\begin{pmatrix}0&0\\1&0\end{pmatrix}`} />
+
+下流から(1,0)の勾配が来たならJᵀ(1,0)=(0,0)で、この方向は届かない。(0,1)が来ればJᵀ(0,1)=(1,0)は届く。長い系列では各時刻ごとに活性関数の傾きも掛かる。複素uRNNの原論文はmodReLUを使っており、上の実ReLUは両者に共通する「線形重みと局所ヤコビアンを分ける」ための簡単な反例である。

@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-rove-value-rotation
+kind: paper
+title: 照合の点数だけでなく、受け取るValueの向きにも距離を持たせる
+description: RoVEのKeyと同じ位置での回転・出力位置での逆回転をたどり、同じ注意重みで届く内容の変化を見る。
+domains: [position, attention, architectures]
+aliases: ["rove-value-rotation"]
+year: 2026
+originalTitle: "RoVE: Rotary Value Embeddings Attention for Relative Position-dependent Value Pathways"
+authors: "Alejandro García-Castellanos, Maurice Weiler, Erik J Bekkers"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2606.11275v2"}
+identifiers: ['arxiv:2606.11275']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{id: 'technology:rotary-position', reason: '承認済みの座標図でまずQ/Kの回転を確かめる'}, {id: 'paper:unitd-struct-headwise-rope', reason: 'Head別の回転周波数と注意スケールを比較する'}, {id: 'atlas:position-extrapolation', reason: '位置を変える他の方式へ'}]
+sources: [{"title":"RoVE: Rotary Value Embeddings Attention for Relative Position-dependent Value Pathways","url":"https://arxiv.org/pdf/2606.11275v2","locator":"§2–4、relative value kernel・124M/354M GPT-2実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import RelativeValueAxes from '../../components/articles/RelativeValueAxes.astro';
+
+## 同じ値を読むと、近い位置からでも遠い位置からでも同じ成分か
+
+通常のRoPEはQとKを回転し、「どこを何割読むか」に相対位置を入れます。同じValueを同じ注意重みで受け取る場合、そのValueに掛ける行列自体は距離で変わりません。RoVEは位置jの値をRⱼで回転して集め、Query位置iの逆回転Rᵢ⁻¹で出力を戻します。
+
+<Formula tex={String.raw`y_i=R_i^{-1}\sum_j a_{ij} R_jv_j=\sum_j a_{ij}R_{j-i}v_j`} />
+
+<RelativeValueAxes />
+
+教育例では1位置あたり90°、現在i=2、過去j=1。Value (1,0)は相対回転−90°で(0,−1)。重み.5なら寄与は(0,−.5)です。QueryとKeyの位置をともに1増やしても差j−iは変わらず、回転後の寄与は同じです。
+
+著者はこの構造を距離依存カーネルを持つattentive convolutionとして分析し、124M・354M規模のGPT-2系で少数例課題、分布外perplexity、長距離検索を比較しました。QK側に回転を用いればValue側まで自動的に同じ変換が入るという意味ではありません。

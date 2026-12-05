@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-flexmatch"
+kind: "paper"
+title: "FlexMatchは、学びやすいクラスだけが擬似ラベルを占めるのをどう防ぐか"
+description: "基準の確信度を通った件数をクラスで分け、難しいクラスに別の採用しきい値を与える。"
+domains: ["optimization","data"]
+aliases: ["flexmatch","FlexMatch: Boosting Semi-Supervised Learning with Curriculum Pseudo Labeling"]
+year: 2021
+originalTitle: "FlexMatch: Boosting Semi-Supervised Learning with Curriculum Pseudo Labeling"
+authors: "Bowen Zhang, Yidong Wang, Wenxin Hou, Hao Wu, Jindong Wang, Manabu Okumura, Takahiro Shinozaki"
+version: "arXiv v3を参照。NeurIPS 2021掲載。初回投稿年で分類"
+identifiers: ["arxiv:2110.08263"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://papers.neurips.cc/paper_files/paper/2021/hash/995693c15f439e3d189b06e89d145dd5-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitd-train-fixmatch","reason":"固定しきい値が作る疑似ラベルの流れ"}]
+sources: [{"title":"FlexMatch: Boosting Semi-Supervised Learning with Curriculum Pseudo Labeling","url":"https://arxiv.org/pdf/2110.08263v3","locator":"§3–4、Algorithm 1、nonlinear mapping、Table 1"},{"title":"NeurIPS 2021 掲載記録","url":"https://papers.neurips.cc/paper_files/paper/2021/hash/995693c15f439e3d189b06e89d145dd5-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 0.95を超えないクラスは、いつ訓練の順番が来るか
+
+一つのしきい値で全クラスをふるいにかけると、早く学べたクラスばかりが擬似ラベルを供給します。FlexMatchは一定以上の確信度で各クラスと予測された未ラベル例の件数を、分類器の学習状況の**代理値**にします。実際のラベルを見てクラス別正解率を計算しているわけではありません。
+
+<Matrix corner="基準を超えた件数" rows={["A 100件","B 50件","C 25件"]} columns={["最大件数で正規化 β","M(β)=β/(2−β)","基準0.95を掛けた閾値"]} cells={[["1","1","0.95"],["0.5","1/3","約0.317"],["0.25","1/7","約0.136"]]} emphasis={[[],[2],[2]]} caption="warm-up終了後を単純化した教育例。確信度0.8のBは、固定0.95では落ちるが、この例では採用される。" />
+
+過去の採用状況に従ってしきい値を動かし、十分に信頼された例が多いクラスでは厳しい設定に戻します。原論文には、開始時点で未採用の例が多いことを扱うthreshold warm-upがあります。すべてが0の初期状態で上の分母をそのまま計算する説明にはなりません。クラスの元の頻度が異なる場合、件数が少ない理由が必ずしも学習の遅れではないことにも注意します。
+
+原論文Table 1の40ラベルCIFAR-10では誤り率がFixMatch 7.47%、FlexMatch 4.97%。一方40ラベルSVHNでは3.81%と8.19%で同じ順になりませんでした。同一論文の比較条件内での値です。手法名が同じでも別の論文のFixMatchの成績をそのまま持ち込むと、訓練実装や条件の差も混ざります。

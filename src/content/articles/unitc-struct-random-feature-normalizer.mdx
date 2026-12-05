@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-random-feature-normalizer
+kind: technology
+title: 特徴近似で分子と分母がそれぞれずれると出力はどう変わる？
+description: 正規化付きAttentionで、分子の近さだけでは出力誤差を決められない理由を計算する。
+domains: [attention, architectures, evaluation]
+aliases: ["kernel normalization error","ratio error"]
+status: published
+prerequisites: ['lesson:attention', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-random-feature-attention","reason":"乱数特徴の分子と分母を調べる"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2103.02143","locator":"random feature attention"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 分子が完全に一致していても、答えが変わる場合
+
+ある成分への重み付き値の合計N＝6、重み合計D＝3なら、正規化後は2。近似が同じN＝6を返しても分母が2.5なら2.4となります。両方が同じ比でずれたN＝9、D＝4.5ならもとの2です。
+
+<Formula tex={String.raw`\frac{N+e_N}{D+e_D}-\frac ND=\frac{De_N-Ne_D}{D(D+e_D)}`} />
+
+近似の特徴数・乱数種が影響するのは分子と分母の双方です。分母が小さいと誤差が強く出ることがあります。数値安全のために分母へεを加える場合も、Dと同じ単位でどれくらいかを検査します。
+
+各Queryで分布の差を測ることと、Valueを掛けた後の出力を評価することも違います。一定のValueだけを使ったテストでは、正規化で同じ値が戻って誤差を見落とす場合があるため、異なるValueで試すのが有効です。

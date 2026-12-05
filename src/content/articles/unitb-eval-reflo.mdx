@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-reflo"
+kind: "paper"
+title: "Ref-Longで答えそのものと、その答えを指す資料の番号を分ける"
+description: "同じキーを指す複数の文書を全て探し、余分な参照・見落とし・位置の取り違えを確かめる。"
+domains: ["evaluation","external"]
+aliases: ["reflo","Ref-Long: Benchmarking the Long-context Referencing Capability of Long-context Language Models"]
+year: 2025
+originalTitle: "Ref-Long: Benchmarking the Long-context Referencing Capability of Long-context Language Models"
+authors: "Junjie Wu, Gefei Gu, Yanan Zheng, Dit-Yan Yeung, Arman Cohan"
+version: "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.acl-long.1162/"}
+identifiers: ["doi:10.18653/v1/2025.acl-long.1162","acl:2025.acl-long.1162","arxiv:2507.09506"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Ref-Long: Benchmarking the Long-context Referencing Capability of Long-context Language Models","url":"https://aclanthology.org/2025.acl-long.1162.pdf","locator":"§3–6、three subsets、exact accuracyと誤り分析"}]
+prerequisites: []
+related: [{"id":"technology:unitb-eval-evidence-set-completeness","reason":"証拠が必要な範囲をすべて満たしたかを確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文字列が一度見つかったら終わり？
+
+長い資料のどこかに「青館」があることと、「青館を指している全資料の番号」を答えることは違います。Ref-Longは複数の文書とキーの関係を読み、指定されたキーを参照する文書の索引を返させます。内容が複数箇所で再び現れるため、最初に見つけた番号だけでは答えが足りません。
+
+<EvaluationMarks axes={["文書1","文書2","文書3","文書4"]} rows={[{"label":"青館への参照","cells":[{"text":"有","focus":true},"無",{"text":"有","focus":true},"無"]},{"label":"赤館への参照","cells":["無","有","有","無"]},{"label":"モデルの青館回答","cells":["1","—","—","4"]}]} caption="教育例の正解集合は1と3。モデルの1と4は一つ回収し、一つ取り違え、一つを見落とした。" />
+
+この例で個別の正解一致は1件、適合率1/2、再現率1/2でも、集合の完全一致は0です。文書3は複数のキーに関係してよいので、一資料一ラベルの分類器へ問題を変えると参照を落とします。モデルがキーに関する知識を回答しても、番号を返す指示は満たしません。
+
+原典は人工的なキーの挿入からより自然な場面まで三つの部分集合を用意し、13の長文モデルを評価しました。Ref-Long-Aだけで1,800の異なる課題です。内容を見つける能力と、対応づけた番号を長い出力の中で正確に列挙する能力を分けるため、形式変更や人との比較、誤答分析も行っています。

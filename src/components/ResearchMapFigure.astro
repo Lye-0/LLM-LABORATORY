@@ -1,0 +1,96 @@
+---
+import { withBase } from '../lib/paths';
+import HistoryResolution from './articles/HistoryResolution.astro';
+import StateFamily from './articles/StateFamily.astro';
+import QueryPivot from './articles/QueryPivot.astro';
+import ProbeCoordinates from './articles/ProbeCoordinates.astro';
+import Eval33DualMatrix from './articles/Eval33DualMatrix.astro';
+import LanguageConfidenceDots from './articles/LanguageConfidenceDots.astro';
+import FusionMemory from './articles/FusionMemory.astro';
+import PreferenceOdds from './articles/PreferenceOdds.astro';
+import MixtralRouter from './articles/MixtralRouter.astro';
+import OutlierProduct from './articles/OutlierProduct.astro';
+import OnlineSoftmax from './articles/OnlineSoftmax.astro';
+import ResidualNormRoutes from './articles/ResidualNormRoutes.astro';
+import MlpDownColumns from './articles/MlpDownColumns.astro';
+import EditProjectionPlane from './articles/EditProjectionPlane.astro';
+import InductionShift from './articles/InductionShift.astro';
+import TwoLayerRoute from './articles/TwoLayerRoute.astro';
+import RecurrentGateStrip from './articles/RecurrentGateStrip.astro';
+import PatchGram from './articles/PatchGram.astro';
+import DuplexStreams from './articles/DuplexStreams.astro';
+import MixingTargets from './articles/MixingTargets.astro';
+import RegressionPromptGrid from './articles/RegressionPromptGrid.astro';
+import PathAttributionPlane from './articles/PathAttributionPlane.astro';
+import LoraPaths from './articles/LoraPaths.astro';
+import XposEnvelope from './articles/XposEnvelope.astro';
+import BigBirdMasks from './articles/BigBirdMasks.astro';
+import AcdcEdgeSelection from './articles/AcdcEdgeSelection.astro';
+import DistillationAxes from './articles/DistillationAxes.astro';
+import PolyakTangent from './articles/PolyakTangent.astro';
+import ResidualSurvivalRows from './articles/ResidualSurvivalRows.astro';
+import ContrastRows from './articles/ContrastRows.astro';
+import HellaSwagEndings from './articles/HellaSwagEndings.astro';
+import AbstentionGrid from './articles/AbstentionGrid.astro';
+
+import SignalScale from './articles/SignalScale.astro';
+
+import AttentionSupport from './articles/AttentionSupport.astro';
+
+import VocabHeadPaths from './articles/VocabHeadPaths.astro';
+
+import EquilibriumSteps from './articles/EquilibriumSteps.astro';
+
+const illustrations = {
+  'reference-path-attribution': [PathAttributionPlane,'同じ出力差を経路ごとに配分してみる','/reference/compare/methods/unitc-struct-gradient-reference-choices/'],
+  'in-context-algorithm-tests': [RegressionPromptGrid,'同じQueryを二つの異なる規則で予測する','/reference/compare/methods/unitc-struct-icl-evidence-levels/'],
+  'attention-transfer-targets': [MixingTargets,'同じ出力でも位置への重みは一致しない例','/reference/compare/methods/unitc-struct-attention-transfer-targets/'],
+  'audio-language-interfaces': [DuplexStreams,'同じ時刻に二人の声がある場合を記録する','/papers/unitc-struct-moshi-streams/'],
+  'visual-patch-teachers': [PatchGram,'同じ回転をかけたパッチの内積を読む','/papers/unitc-struct-dino-v3-gram/'],
+  'recurrent-gate-dependencies': [RecurrentGateStrip,'二つの時刻を通って残った記憶の大きさ','/reference/compare/methods/unitc-struct-recurrent-dependencies/'],
+  'input-token-attribution': [TwoLayerRoute,'入力へ戻る二経路の積と容量を分けて読む','/reference/compare/methods/unitb-struct-input-attribution/'],
+  'recurrent-depth-and-equilibrium': [EquilibriumSteps,'同じ更新を反復する場合と、その固定点を解く場合','/papers/deep-equilibrium-state/'],
+  'context-head-functions': [InductionShift,'以前の同じ語と、続きの語がある位置を分ける','/papers/unitb-struct-induction-heads/'],
+  'vocabulary-read-write': [VocabHeadPaths,'語の確率と、語群の中での条件付き確率','/papers/unitb-vocab-adaptivesoft/'],
+  'ffn-knowledge-editing': [EditProjectionPlane,'保存したいキーに沿った修正量だけを落とす','/papers/unitb-struct-alphaedit/'],
+  'score-to-probability': [AttentionSupport,'同じスコアで確率が正になる範囲を読む','/papers/adaptive-entmax-head/'],
+  'mlp-gates-and-sparse-execution': [MlpDownColumns,'中間活性が0のときに省けるdown投影の列','/reference/compare/methods/unitb-struct-mlp-gates-and-sparsity/'],
+  'residual-branch-control': [ResidualNormRoutes,'合流の前後で正規化の対象が変わる','/reference/compare/methods/unitb-struct-residual-controls/'],
+  'signal-scale': [SignalScale,'同じ重みを順方向と逆方向から読む','/papers/glorot-initialization/'],
+  'long-history': [HistoryResolution,'過去のどの位置を個別に読めるか','/reference/compare/methods/history-readout-resolution/'],
+  'retrieval-inputs': [QueryPivot,'HyDEで変わるのは質問側の検索キー','/papers/hypothetical-document-retrieval/'],
+  'sae-measurement': [ProbeCoordinates,'復元できても一つの特徴で読めるとは限らない','/papers/sae-benchmark/'],
+  'image-text-embeddings': [Eval33DualMatrix,'CLIPで画像から文、文から画像を選ぶ','/papers/a33eval-clip/'],
+  'data-selection': [LanguageConfidenceDots,'FineWeb2で言語ごとに残す文書を決める','/papers/a33eval-fineweb2/'],
+  'retrieval-generation': [FusionMemory,'FiDで段落をまたいで参照できる位置','/papers/eval-fid/'],
+  'preference-pairs': [PreferenceOdds,'DPOが比較する二つの回答の相対変化','/papers/dpo/'],
+  'expert-routing': [MixtralRouter,'TokenがExpertを選ぶ場合の入力と合成','/papers/arch-mixtral/'],
+  'outliers-in-quantization': [OutlierProduct,'大きな活性に対応する重みの次元を分ける','/papers/train-llm-int8/'],
+  'attention-kernels': [OnlineSoftmax,'次のブロックへ持ち越す和の尺度を変える','/papers/flash/'],
+  'quantized-adapters': [LoraPaths,'固定した重みと低ランク差分が合流する位置','/papers/lora-update/'],
+  'position-extrapolation': [XposEnvelope,'xPosで回転する成分に距離別の倍率が掛かる','/papers/xpos-length-extrapolation/'],
+  'sparse-attention-patterns': [BigBirdMasks,'BigBirdで一つのQueryが参照できるKey','/papers/arch-bigbird/'],
+  'circuit-discovery-testing': [AcdcEdgeSelection,'候補の辺を置き換えて保存する経路を決める','/papers/acdc-circuit-discovery/'],
+  'distillation-signals': [DistillationAxes,'同じ特徴を位置・チャネル・例の軸で読む','/reference/compare/methods/distillation-axes/'],
+  'sam-neighborhood-step': [PolyakTangent,'摂動点の情報から元の重みの歩幅を決める','/papers/a33train-polyak-sam/'],
+  'depth-training-deployment': [ResidualSurvivalRows,'LayerDropで学習時と配備時に通る層','/papers/figtrain-layerdrop/'],
+  'contrast-construction': [ContrastRows,'同じ正答数でも組を完答した割合が変わる','/reference/technologies/fig33-contrast-consistency/'],
+  'challenging-negatives': [HellaSwagEndings,'もっともらしい四つの続きから手順に合うものを選ぶ','/papers/eval-hellaswag/'],
+  'evidence-and-abstention': [AbstentionGrid,'保留判断と、答えた場合の正確さを分ける','/papers/fig33-abstentionbench/'],
+} as const;
+interface Props { slug: string }
+const { slug } = Astro.props;
+const illustration = illustrations[slug as keyof typeof illustrations];
+---
+{illustration && (() => {
+  const [Diagram,title,url] = illustration;
+  const options = slug==='sam-neighborhood-step' ? {perturbed:true} : slug==='depth-training-deployment' ? {transformer:true} : {};
+  return <section class="visual"><h2>{title}</h2><Diagram {...options} /><a class="text-link" href={withBase(url)}>この図の計算と前提を読む →</a></section>
+})()}
+{slug === 'long-history' && <section class="visual"><h2>固定幅の状態を使う研究をたどる</h2><StateFamily /></section>}
+<style>
+  .visual {max-width:65rem;padding-block:1.25rem;border-bottom:1px solid var(--line)}
+  .visual :global(figure){margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;min-width:0}
+  .visual :global(figcaption){margin-top:.7rem;color:var(--muted)}
+  .visual :global(svg){max-width:100%}
+</style>

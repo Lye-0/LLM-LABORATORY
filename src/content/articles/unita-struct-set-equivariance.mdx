@@ -1,0 +1,44 @@
+---
+uid: technology:unita-struct-set-equivariance
+kind: technology
+title: 順番を変えたとき、答えも並べ替わるか、答え自体が変わらないか
+description: Attentionの行・列・Valueに同じ置換を施し、Tokenごとの出力と集合全体の出力を実際に計算する。
+domains: [attention, architectures]
+aliases: [permutation equivariance, permutation invariance, 置換同変, 置換不変]
+status: published
+prerequisites: ['lesson:attention']
+related: [{id: 'paper:unita-struct-set-transformer', reason: '要素ごとの表現を保つ層と、全体の答えを出す層を組み合わせる'}, {id: 'paper:unita-struct-perceiver', reason: '座標を伴う画素の並べ替え実験を読む'}]
+sources: [{title: 'Set Transformer', url: 'https://proceedings.mlr.press/v97/lee19d/lee19d.pdf', locator: '§2–3、Proposition 1 と付録の証明'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ3人を別の順で名簿に載せたら？
+
+クラスの平均点は名簿の順に依存しません。一人ずつ「平均との差」を返すなら、並びを変えると答えの並びも対応して変わる必要があります。前者を置換不変、後者を置換同変と呼びます。並びを入れ替える行列Pを左から掛ける約束なら、テストすべき条件は次の二つです。
+
+<Formula tex={String.raw`g(PX)=g(X),\qquad f(PX)=P f(X)`} />
+
+## Attentionのどの軸が動く？
+
+位置情報、順序依存のマスク、Dropoutを外します。全要素へ同じ重みを使ってQ・K・Vを作ると、それらも同じPで並べ替わります。下の教育例は2行のSelf-Attentionです。色の代わりに名前を軸に付けて数値の行方を追います。
+
+| Query → Key | 花の重み | 空の重み | 加重和（花のV＝2、空のV＝10） |
+|---|---:|---:|---:|
+| 花 | ¾ | ¼ | 4 |
+| 空 | ½ | ½ | 6 |
+
+| 並べ替え後 | 空の重み | 花の重み | 加重和（空のV＝10、花のV＝2） |
+|---|---:|---:|---:|
+| 空 | ½ | ½ | 6 |
+| 花 | ¼ | ¾ | 4 |
+
+一人分に対応する行、一つの読取先に対応する列の両方が動きました。式では重み行列AがPAPᵀに、ValueがPVになります。積を取ると中央のPᵀPが消えます。
+
+<Formula tex={String.raw`(PAP^\top)(PV)=P(AV),\qquad \mathrm{mean}(6,4)=\mathrm{mean}(4,6)=5`} />
+
+## 実装で「並べ替える」の意味を決める
+
+要素同士の比較を検査するなら、入力を並べ替え、出力を逆置換して元の出力と比べます。集約後だけを比較すると、前段で要素との対応が崩れていても発見できないことがあります。画素値に座標が付く場合、画素と座標の行を一緒に動かす操作と、元の座標に他の画素値を移す操作では、モデルに与える画像が違います。
+
+因果マスクを固定した文章では、先頭から読む順番そのものが情報です。「犬が猫を追う」の単語を並べ替えて意味まで同じになることは期待できません。どの軸についてどの対称性が必要かを決めてから、位置とマスクを含めて検査します。

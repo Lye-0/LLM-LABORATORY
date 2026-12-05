@@ -1,0 +1,28 @@
+---
+uid: "technology:unita-eval-multiple-reference-clipping"
+kind: "technology"
+title: "複数の参照訳に現れる語を何回まで一致と数えるか"
+description: "参照を増やしたときの一致数の上限を、文ごとの候補・参照のカウント表から求める。"
+domains: ["evaluation"]
+aliases: ["multi-reference clipping","複数参照訳","クリップ付き一致数"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-bleu","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Bleu: a Method for Automatic Evaluation of Machine Translation","url":"https://aclanthology.org/P02-1040.pdf","locator":"§2.1、modified n-gram precision"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正しい言い回しを複数用意したとき
+
+人によって訳し方が違う場合、採点に参照訳を複数用意できます。ここで「どれかの参照が使った語」を認めることと、「全参照に登場した合計回数」まで認めることには違いがあります。入力一文につき候補訳は一つです。候補が同じ語を何回も使ってよいかを、参照訳一文の中での用例から判断します。
+
+<EvaluationMarks axes={["赤","青","鳥"]} rows={[{"label":"候補","cells":["3","1","1"]},{"label":"参照1","cells":["2","0","1"]},{"label":"参照2","cells":["1","1","2"]},{"label":"参照内の最大","cells":[{"text":"2","focus":true},{"text":"1","focus":true},{"text":"2","focus":true}]},{"label":"候補から認める","cells":[{"text":"2","focus":true},{"text":"1","focus":true},{"text":"1","focus":true}]}]} caption="参照の行を縦に足さず、各列で最大値を取る。最後に候補の出現数で上限をかける。" />
+
+候補5語のうち、認める一致は2＋1＋1＝4語です。もし参照中の「赤」2と1を合算すると、どの一文も3回は使っていないのに3回の繰り返しに全票が入ります。「鳥」はどれかの参照で2回使われましたが、候補には1回しかないので1票です。
+
+## 最大値を取れる単位に注意する
+
+最大を取るのは各n-gramごとです。最も似た参照**一文**をあらかじめ選ぶ方法とは異なり、「赤」の上限は参照1、「青」の上限は参照2に由来します。候補同士で単語を融通することもありません。複数文のテストでは、文ごとにクリップした数を後で合計します。
+
+これはBLEUのうち一致を数える操作です。隣り合う語の並び、候補の長さ補正まで含むスコア全体や、訳の意味の正しさをここだけで求めることはできません。

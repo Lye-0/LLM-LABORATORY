@@ -1,0 +1,26 @@
+---
+uid: "technology:unitd-train-policy-lag-factorization"
+kind: "technology"
+title: "同じTokenで、重みが古い影響とエンジンの影響をどう計り分けるか"
+description: "旧版と新版を同じバックエンドで再採点し、対数比の加法分解と必要な三つの確率を調べる。"
+domains: ["optimization","data"]
+aliases: ["policy staleness","training-inference mismatch"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-areal","reason":"非同期収集で生じる版のずれ"},{"id":"paper:unitd-train-twomismatch","reason":"再配布後に残る確率差の扱い"}]
+sources: [{"title":"Refresh or Reweight?","url":"https://arxiv.org/pdf/2612.02058","locator":"lag and engine discrepancyの区別"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 「同じプロンプトで確率が倍違う」だけで、古い重みが原因と分かるか
+
+質問、途中の履歴、採点するToken、温度・語彙制約を固定して三つの測定を行います。旧版の生成エンジンと新版の学習エンジンの二点だけを比較すると、重みの版とエンジンの変更が混ざります。新版の生成エンジンを追加して、同じ条件を一つずつ揃えます。
+
+<Matrix corner="同じTokenの確率" rows={["観測1","観測2"]} columns={["生成旧","生成新","学習新","全体の比"]} cells={[[".1",".2",".2","2"],[".1",".1",".2","2"]]} emphasis={[[1],[1]]} caption="全体の2倍は同じ。最初は重みを配り直すと一致し、二番目は配り直しても一致しない。" />
+
+<Formula tex={String.raw`\begin{aligned}d_{\rm engine}&=\log(q_{\rm new}/p_{\rm new})\\d_{\rm lag}&=\log(p_{\rm new}/p_{\rm old})\\\log(q_{\rm new}/p_{\rm old})&=d_{\rm engine}+d_{\rm lag}\end{aligned}`} />
+
+三つを同じモデル系列の同じ履歴で、指定した重みの版と処理系を使って採点したときの恒等式です。ここでのpは生成系、qは学習系。実運用で全履歴を別の版で再採点すれば余分なForwardがかかり、上位k語だけが返るAPIなら対象Tokenが省かれる場合もあります。古さを直接持つのはwall-clock時間ではなく行動を採った重みの版なので、学習停止中に長い時間が経っても新旧の版差は増えません。

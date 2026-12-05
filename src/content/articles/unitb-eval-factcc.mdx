@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-factcc"
+kind: "paper"
+title: "FactCCで事実を少しずらした教材から一致判定を学ぶ"
+description: "原文から合成した訓練例と実際の要約を分け、根拠区間・誤り区間・判定ラベルの役割を追う。"
+domains: ["evaluation","trust"]
+aliases: ["factcc","Evaluating the Factual Consistency of Abstractive Text Summarization"]
+year: 2019
+originalTitle: "Evaluating the Factual Consistency of Abstractive Text Summarization"
+authors: "Wojciech Kryściński, Bryan McCann, Caiming Xiong, Richard Socher"
+version: "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.750/"}
+identifiers: ["doi:10.18653/v1/2020.emnlp-main.750","acl:2020.emnlp-main.750"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Evaluating the Factual Consistency of Abstractive Text Summarization","url":"https://aclanthology.org/2020.emnlp-main.750.pdf","locator":"§3–5、Table 2–3、FactCC/FactCCXと原文変換"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-fever","reason":"主張と証拠を別に採点する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 誤った要約の教師を人手だけで集める負担
+
+元の記事に「シロ館は西町で開館した」とあれば、この文をもとに主張を作れます。地名・人名・数値の置換や否定など、どこを変えたか分かる操作で矛盾候補を作れば、正誤ラベルに加えて誤りの場所も学習材料になります。ただし変えた語が偶然正しい同義語ならラベルが壊れます。
+
+<EvaluationMarks axes={["原文の根拠","候補文の変更","判定に必要なもの"]} rows={[{"label":"保持","cells":["西町で開館","西町で開館",{"text":"整合","focus":true}]},{"label":"地名交換","cells":["西町で開館","東町で開館",{"text":"東町が誤り","focus":true}]},{"label":"否定追加","cells":["西町で開館","西町で開館しなかった",{"text":"出来事の否定","focus":true}]}]} caption="教育例。どの変換でも自動的に正例・負例を保証するわけではなく、生成規則の癖が実要約への転移を妨げる場合がある。" />
+
+FactCCは文書と要約文の整合性判定を学びます。拡張版FactCCXでは元記事の支持区間と、不整合な要約文側の変更区間を返す学習も行います。正しいラベルを返しても根拠が西町でなく別の文なら、人に見せる説明としては不十分です。
+
+著者のTable 3でFactCCのクラス均衡を考慮した正解率はCNN/DailyMailが72.65、XSumが54.11、FactCCXは72.88と53.05でした。抽出的な変換で作った例と、言い換えが多い実際の要約との距離はデータによって違います。補助の区間学習を加えれば全ての比較で分類精度も改善するとは限りません。

@@ -1,0 +1,31 @@
+---
+uid: technology:unita-struct-visual-retention-metric
+kind: technology
+title: 元モデルの性能を何%保ったかを読むときに、二つの分母を区別する
+description: Token保持率と評価値の保持率を同じ表に置き、平均の前後で比を取る違いも確かめる。
+domains: [multimodal, systems]
+aliases: ["relative accuracy","performance retention","token retention","相対性能"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-sparsevlm","reason":"絶対得点と元モデルに対する割合を併記する原論文の表を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/html/2410.04417v4","locator":"§4 Table 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「半分に減らして95%を維持」は何が半分になったのか
+
+画像パッチを100個から50個にした実験で、二つの課題の得点が次のように変わったとします。どちらも高いほど良い指標という教育例です。
+
+| 課題 | 元の得点 | 短縮後 | 元に対する比 |
+|---|---:|---:|---:|
+| A | 80 | 72 | .90 |
+| B | 20 | 20 | 1.00 |
+
+各課題を等しく重視して比を平均すれば保持率は(.90＋1)/2＝95%。一方、得点の合計を取ってから比を求めれば92/100＝92%です。後者では数値の大きい課題の影響が強くなります。Token保持率はいずれの算出方法とも関係なく50/100＝50%です。
+
+<Formula tex={String.raw`r_{\rm tokens}=N'/N,\qquad r_{\rm macro}=\frac1T\sum_t s'_t/s_t`} />
+
+## 1件ごとの回答は同じだった？
+
+元と短縮後が同じ得点でも、もともと正解した問を外す代わりに別の問を当てている可能性があります。同じ回答を維持した割合を知るには、同じ例に対する回答の一致を別に数えます。FLOPsや待ち時間にもそれぞれ別の分母が必要です。基準が0の課題では比が定義できず、誤差のように小さいほど良い値の比を正答率の比とそのまま平均することもできません。

@@ -1,0 +1,11 @@
+<figure>
+  <div class="shared"><small>仮説だけを見る分類器への入力</small><strong>誰も欠席しなかった。</strong></div>
+  <details><summary>隠した前提を戻して、二つのラベルを比べる</summary>
+    <div class="contrast">
+      <div><b>A · 担当者は全員出席した。</b><p>仮説が前提から導ける → 含意</p></div>
+      <div><b>B · 担当者の1人が欠席した。</b><p>仮説と前提が両立しない → 矛盾</p></div>
+    </div>
+  </details>
+  <figcaption>教育例。開閉しても仮説は同じです。前提を隠すと、決定的な分類器が使える入力は1種類なのに、必要な答えは2種類残ります。</figcaption>
+</figure>
+<style>.shared{border:2px solid var(--accent);padding:.6rem}.shared strong{display:block}.contrast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem}.contrast>div{border:1px solid var(--line);padding:.6rem}p{margin:0}summary{cursor:pointer;text-decoration:underline;margin:.7rem 0}</style>

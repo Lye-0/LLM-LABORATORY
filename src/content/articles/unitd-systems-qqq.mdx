@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-qqq"
+kind: "paper"
+title: "QQQで、活性をならしながら4bit重みの誤差を他の方向で補う"
+description: "W4A8をprefillとdecodeの双方に使うため、入力側の平滑化、重み側の補償、専用カーネルを組み合わせる。"
+domains: ["systems","inference","tokenization"]
+aliases: ["qqq","QQQ: Quality Quattuor-Bit Quantization for Large Language Models"]
+year: 2024
+originalTitle: "QQQ: Quality Quattuor-Bit Quantization for Large Language Models"
+authors: "Ying Zhang, Peng Zhang, Mincong Huang, Jingyang Xiang, Yujie Wang, Chao Wang, Yineng Zhang, Lei Yu, Chuan Liu, Wei Lin"
+version: "arXiv著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2406.09904"}
+identifiers: ["arxiv:2406.09904"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QQQ: Quality Quattuor-Bit Quantization for Large Language Models","url":"https://arxiv.org/pdf/2406.09904","locator":"adaptive smoothing・Hessian-based compensation・W4A8 GEMM"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:smoothquant","reason":"入力と重みの逆向きなscale変換に戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一つの積を保つ倍率でも、丸めた後の誤差が違うのはなぜ？
+
+入力8と重み0.25の積は2。入力を4分の1、重みを4倍にしても2です。量子化前は同じでも、入力と重みのどちらを粗い格子で丸めるかにより誤差が変わります。QQQは平滑化の強さを選び、重みを4bitにしたときの誤差をHessianに基づいて他の重みで補償します。
+
+<EvaluationMarks axes={["入力","重み","量子化前の出力"]} rows={[{"label":"変換前","cells":["8","0.25","2"]},{"label":"scaleを移動","cells":["2","1",{"text":"2","focus":true}]}]} caption="行列なら入力の対応チャネルと重みの対応行を同時に変換。片方だけを4倍すれば元のモデルを変える。" />
+
+W4A8に対応するchannel/group別のGEMMも設計し、著者はFP16 GEMMに対する速度比3.67倍・3.29倍を報告しました。これらはカーネル単体の比較です。長いpromptを一括処理するprefillと、1位置ずつ追加するdecodeでは演算密度が異なるため、実際の応答時間は別に測ります。

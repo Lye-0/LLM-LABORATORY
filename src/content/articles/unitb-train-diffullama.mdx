@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-diffullama"
+kind: "paper"
+title: "DiffuLLaMAは自己回帰のAttentionをどう双方向へ開くか"
+description: "入力内容をマスクする処理と、未来位置への参照を段階的に許す処理の違いを読む。"
+domains: ["architectures","data"]
+aliases: ["diffullama","Scaling Diffusion Language Models via Adaptation from Autoregressive Models"]
+year: 2024
+originalTitle: "Scaling Diffusion Language Models via Adaptation from Autoregressive Models"
+authors: "Shansan Gong, Shivam Agarwal, Yizhe Zhang, Jiacheng Ye, Lin Zheng, Mukai Li, Chenxin An, Peilin Zhao, Wei Bi, Jiawei Han, Hao Peng, Lingpeng Kong"
+version: "arXiv v3を参照。ICLR 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2410.17891"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/file/0fa81c3f0d57f95b8776de3a248ef0ed-Paper-Conference.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-llada"]
+related: [{"id":"paper:unita-train-dream","reason":"シフトを引き継いで大規模化した設計を読む"}]
+sources: [{"title":"Scaling Diffusion Language Models via Adaptation from Autoregressive Models","url":"https://arxiv.org/pdf/2410.17891v3","locator":"§3、Algorithm 1、Tables 1–2"},{"title":"ICLR 2025 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2025/file/0fa81c3f0d57f95b8776de3a248ef0ed-Paper-Conference.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 既存の自己回帰モデルを穴埋めモデルへ切り替える
+
+自己回帰モデルは左側だけを見るマスクと、一つ先の語を予測するHeadで訓練されました。離散拡散は右側の見えている語も手掛かりにします。DiffuLLaMAの著者は重みを受け継ぎ、Attention mask annealing、予測位置のshift、時間埋め込みを追加しない構成で二方式の差を埋めます。
+
+<Matrix corner="列 A・mask・C" columns={["Aに対応する表現","穴のB","右のC"]} rows={["もとの因果的参照","参照関係を緩める","最終的な幅"]} cells={[["h₁で次を予測","正体を隠す","h₁から不可"],["一つ先を予測","正体を隠す","段階的に参照を許す"],["h₁でBを採点","教師としてだけ使う","双方向に見える"]]} emphasis={[[2],[],[2]]} caption="教育例。アクセスを許すのは現在の壊れた列。正解Bの内容まで入力に置く操作ではない。" />
+
+参照マスクを外しただけでは、初期モデルが学んだ隠れ状態と語彙Headの関係も直ちに変わるとは限りません。従来どおりhᵢで次の位置を採点するため、例えばBの正体を持つh₂でBを当てる設計へ変更する必要がありません。ノイズの程度を予測器に明示的に埋め込む方式と、欠損列の状態から判断する方式も区別します。
+
+著者はGPT-2およびLLaMA系の既存重みから127M・355M・7B規模へ適用し、200B未満の追加Tokenで学習したモデルについて、ゼロショット理解や中間穴埋め・指示応答を調べています。追加Token数に初期自己回帰モデルの学習費用は入りません。特定の課題で同程度の性能になっても、全系列を再評価する推論費用は別に測定します。

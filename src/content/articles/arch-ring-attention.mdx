@@ -1,0 +1,61 @@
+---
+uid: "paper:arch-ring-attention"
+kind: "paper"
+title: "Ring Attentionは長い文脈を複数GPUへどう分けるのか"
+description: "Queryを担当位置に残し、K/Vブロックを巡回させて厳密なAttentionを完成させる。"
+domains: ["attention","systems"]
+aliases: ["ring attention"]
+year: 2023
+originalTitle: "Ring Attention with Blockwise Transformers for Near-Infinite Context"
+authors: "Hao Liu, Matei Zaharia, Pieter Abbeel"
+version: "arXiv v4（初出年で分類）"
+identifiers: ["arxiv:2310.01889"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:attention","lesson:inference-memory"]
+related: [{"id":"paper:flash","reason":"ブロック間のSoftmax集計に戻る"}]
+sources: [{"title":"Ring Attention with Blockwise Transformers for Near-Infinite Context","url":"https://arxiv.org/pdf/2310.01889v4","locator":"§2–4、ring通信と計算の重ね合わせ、長系列の容量比較"}]
+---
+
+
+
+import Formula from "../../components/articles/Formula.astro";
+import Arch33Matrix from "../../components/articles/Arch33Matrix.astro";
+import Arch33Ring from "../../components/articles/Arch33Ring.astro";
+
+## 一つの長い文書を複数の装置で読む
+
+データ並列では、通常は装置ごとに別の文書を置きます。文書を前後に二つに切って独立に学習すると、後半のTokenが前半を参照できません。Ring Attentionでは**同じ文書の位置**を装置に配ります。Attentionで位置をまたいで読む時だけ、読むための材料を他の装置から取り寄せる設計です。出力投影とFFNは各位置に独立にかけられるので、完成したQuery側の出力を担当装置に置いたまま処理できます。
+
+## 1枚のGPUに系列全体が入らない
+FlashAttentionでT×Tの表を保存しなくても、Q/K/VやFFNの途中状態は長さに応じて増えます。Ring Attentionでは長い系列を位置で分割し、各装置が自分のQueryに対応する出力を担当します。K/Vブロックを隣の装置へ送りながら、受け取った部分との積を計算します。
+
+## 2枚で4位置を扱う
+| 段階 | GPU 0のQuery 0–1 | GPU 1のQuery 2–3 |
+|---|---|---|
+| 手元で計算 | K/V 0–1と照合 | K/V 2–3と照合 |
+| K/Vを交換 | K/V 2–3と照合 | K/V 0–1と照合 |
+| 完成 | 出力0–1 | 出力2–3 |
+
+表は双方向の例。因果Attentionでは未来ブロックを除外します。各ブロックで独立に正規化して平均すると本来のAttentionになりません。行ごとの最大値・指数和・Value加重和を更新し、全ブロックで共通の分母に合わせます。ブロックを送っている時間に別ブロックの計算を進め、FFNも分割処理します。
+
+<Arch33Ring />
+
+<Arch33Matrix corner="自分のQuery" columns={["時刻0","時刻1","時刻2"]} rows={["GPU A · Q₀","GPU B · Q₁","GPU C · Q₂"]} cells={[["KV₀","KV₂","KV₁"],["KV₁","KV₀","KV₂"],["KV₂","KV₁","KV₀"]]} emphasis={[[0],[1],[2]]} caption="3台で自己Attentionを計算する通信時刻表。太枠のKV₀は A→B→C と動く。各行のQueryと部分結果は同じGPUに留まる。" />
+
+この図を訓練時の因果マスクで読むと、Q₀の行は未来のKV₁・KV₂を出力に加えません。Q₂は三つとも利用でき、Q₂とKV₂の同一ブロックの中ではさらに位置ごとの三角マスクが必要です。各局所ブロックの大きさをbとすると、スコア計算の単位はb行b列で、系列全体のスコア行列をどの装置にも集める必要はありません。
+
+## 部分出力を単純平均すると何が変わる？
+あるQueryから見て、GPU 0の1位置のスコアが0、Valueが2、GPU 1の1位置のスコアがln 3、Valueが6とします。それぞれを単独で正規化すると2と6で、平均は4。しかし全体では指数重みが1対3なので、正しい出力は (1×2＋3×6)/(1＋3)＝5です。リングの通信途中でも、部分出力がどの分母で作られたかを保持すればこの5を復元できます。
+
+数値が大きいと指数関数があふれるので、各部分の最大スコアmを引きます。部分Aで指数和をl、Valueとの積の総和をuとすると、最後の出力はu/lです。部分A、Bを合わせる際にはmを両部分の最大値に取り直します。
+
+<Formula tex={String.raw`m=\max(m_A,m_B),\quad l=e^{m_A-m}l_A+e^{m_B-m}l_B`} />
+<Formula tex={String.raw`u=e^{m_A-m}u_A+e^{m_B-m}u_B,\qquad y=u/l`} />
+
+上の例ではm＝ln 3、A側の補正係数が1/3、B側が1。分母は4/3、分子は2/3＋6＝20/3となって出力5を復元します。GPUの受信順を変えても同じ位置を重複なく数えれば実数算術では同じです。実装では丸め誤差を許容して照合します。
+
+原論文Table 3の**7B・32枚のA100・InfiniBand**では、最大コンテキスト長（千Token単位）が通常4、Attentionのみのメモリ効率化64、AttentionとFFNのブロック化128、Ring Attention 4,096です。表が比べたのは学習できる長さです。長文の質問応答能力や、一定長での学習時間とは別の指標として読みます。
+
+## 長さと速度を別に読む
+著者の7Bモデル・32枚のA100の容量比較では100万Tokenを超える文脈を扱えました。装置を増やすと保持できる位置は増えますが、密なAttentionの全位置対の総数は依然として二乗です。通信が完全に隠れるかはブロック寸法、装置の演算速度、装置間帯域で決まります。「処理できる最大長」と「その長さにある答えを正しく使えること」も別々に検証します。

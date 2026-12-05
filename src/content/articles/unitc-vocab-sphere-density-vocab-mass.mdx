@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-vocab-sphere-density-vocab-mass"
+kind: "technology"
+title: "球面の方向密度から、どの語が選ばれるかまでの距離"
+description: "二次元の単位円で同じ方向を異なる語彙へ復号し、領域の幅と単語に割り当てられる確率を計算する。"
+domains: ["tokenization"]
+aliases: ["directional density","最近傍復号","voronoi region"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-vmfout","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Von Mises-Fisher Loss for Training Sequence to Sequence Models with Continuous Outputs","url":"https://arxiv.org/pdf/1812.04616","locator":"§2–3、方向密度と最近傍復号"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 埋め込み点を一つずつ数えれば語確率になる？
+
+連続出力のモデルは、文脈から埋め込み空間の方向を予測できます。まず最も単純な条件として、二次元の単位円で角度が一様に出る場合を考えます。出た方向に最も近い語を返すと決めると、単語に対応するのは一点だけでなく、その語が一番近い角度の範囲です。
+
+<EvaluationMarks axes={["語の位置","担当する角度幅","抽選して最近傍を選ぶ確率"]} rows={[{"label":"A","cells":["0°","90° + 45°",{"text":"135/360 = 3/8","focus":true}]},{"label":"B","cells":["90°","45° + 45°",{"text":"90/360 = 1/4","focus":true}]},{"label":"C","cells":["180°","45° + 90°",{"text":"135/360 = 3/8","focus":true}]}]} caption="A→B→C→Aの三つの間隔は90°、90°、180°。各境界は隣の語との中点です。" />
+
+<Formula tex={String.raw`P(v)=\int_{\mathcal R_v} f(\theta\mid h)\,d\theta,\qquad f=\frac{1}{2\pi}`} />
+
+全ての語の中心で密度は同じなのに、選ばれる確率は異なります。この式は方向をサンプリングして最近傍へ丸めると決めた場合の離散分布です。中心方向だけを決定的に最近傍検索する推論なら一つの語がそのまま返ります。学習論文の方向密度、推論の復号規則、単語単位で計算する尤度の三つを区別できます。

@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-eval-iirc"
+kind: "paper"
+title: "IIRCで手元の段落から不足している情報を探しに行く"
+description: "記事のリンク先を選び、そこで得た事実を元段落の情報と組み合わせる不完全情報の読解を追う。"
+domains: ["evaluation","data"]
+aliases: ["iirc","IIRC: A Dataset of Incomplete Information Reading Comprehension Questions"]
+year: 2020
+originalTitle: "IIRC: A Dataset of Incomplete Information Reading Comprehension Questions"
+authors: "James Ferguson, Matt Gardner, Hannaneh Hajishirzi, Tushar Khot, Pradeep Dasigi"
+version: "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.86/"}
+identifiers: ["doi:10.18653/v1/2020.emnlp-main.86","acl:2020.emnlp-main.86"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"IIRC: A Dataset of Incomplete Information Reading Comprehension Questions","url":"https://aclanthology.org/2020.emnlp-main.86.pdf","locator":"§2–5、link selection・retrieval・readerの分解、oracle条件"}]
+prerequisites: []
+related: [{"id":"technology:unita-eval-passage-span-factorization","reason":"正しい根拠に到達した割合を分けて調べる"}]
+---
+
+
+import LinkedAnswerPath from '../../components/articles/LinkedAnswerPath.astro';
+
+## リンク先に何を取りに行くのかを、先に決める
+
+教育例の段落「ミナは青劇団を1988年に設立した」を読み、「創設者は設立時に何歳？」と問われたとします。段落に設立年はあっても生年はありません。文中のリンクから創設者の記事を選び、年の差を取る必要があります。以下は設立日が誕生日の後だと資料で分かっている架空例です。
+
+<LinkedAnswerPath start="1988年設立／創設者はミナ" relation="人物に張られたリンクを選ぶ" bridge="ミナ" question="設立時の年齢に必要な生年月日を調べる" target="28歳" evidence="人物記事の生年は1960年。設立日までに誕生日を迎えたため1988−1960＝28。" caption="次の検索キーは問いの中に直接書かれていない。日付が分からず誕生日前の可能性がある場合、年の差だけでは満年齢は確定しない。" />
+
+IIRCでは元の段落を読んだ作問者が、リンク先にある不足情報と組み合わせる問いを作ります。モデルには、どのリンク先が必要か、その中のどの文が必要か、手元の段落と何を計算するかという異なる失敗箇所があります。検索した別人の生年で正しい式を計算しても回答は誤ります。
+
+原典の13,000問超には複数の証拠が必要な問い、記載が足りず回答できない問いもあります。報告された基準システムはF1 31.1%、推定人手性能は88.4%。一部工程に正しい入力を与えるoracle条件でも70.3%でした。検索を全て解決すれば残りが自動的に解けるわけではないことを、別条件として検証できます。

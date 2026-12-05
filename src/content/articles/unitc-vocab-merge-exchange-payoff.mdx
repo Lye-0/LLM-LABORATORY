@@ -1,0 +1,22 @@
+---
+uid: "technology:unitc-vocab-merge-exchange-payoff"
+kind: "technology"
+title: "結合一つの入れ替えで、何Token減るかを実測する"
+description: "候補の出現頻度から交換の利益を見積もり、重なる出現の過大評価を見抜く。"
+domains: ["tokenization"]
+aliases: ["merge utility","重なるペア"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-adaptbpe","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"AdaptBPE: From General Purpose to Specialized Tokenizers","url":"https://aclanthology.org/2026.eacl-long.119.pdf","locator":"Algorithm 1、固定結合予算"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 「aaが2回ある」は「2個節約できる」か
+
+文字列 aaa の隣接対は、1–2文字目にも2–3文字目にも aa があります。左から順に2文字をまとめると、真ん中のaを両方の結合に使うことはできません。
+
+<EvaluationMarks axes={["候補位置","同時に実行できる結合","処理後の長さ"]} rows={[{"label":"aaa","cells":["1–2、2–3","1回",{"text":"2 Token","focus":true}]},{"label":"aaaa","cells":["1–2、2–3、3–4","2回",{"text":"2 Token","focus":true}]},{"label":"aaba","cells":["1–2","1回",{"text":"3 Token","focus":true}]}]} caption="初期状態はすべて1文字1 Token。重なって数えた隣接対の数と、実行できた結合回数を区別する。" />
+
+交換の効果を調べるなら、同じ開発文書で旧規則を取り除いて増えたToken数を測り、候補を実際に適用して減った数を引きます。依存する子規則がある場合にはそれもたどります。たとえば旧規則解除で3個増え、新規則が5回実行できれば差し引き2個の減少です。開発時の短縮をそのまま未知文書の短縮として扱わず、別の文書で数え直します。

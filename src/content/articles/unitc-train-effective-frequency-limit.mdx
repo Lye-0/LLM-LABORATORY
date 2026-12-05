@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-effective-frequency-limit"
+kind: "technology"
+title: "クラス頻度の「逆数」と「有効数の逆数」はどこで差が開くか"
+description: "等比級数の飽和値と半分に達する件数を求め、重みの比と全体の寄与を分ける。"
+domains: ["optimization","representations"]
+aliases: ["class mass","effective sample count","frequency reweighting"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-effectiven","reason":"有効数で重みを設計した原論文"}]
+sources: [{"title":"Class-Balanced Loss Based on Effective Number of Samples","url":"https://arxiv.org/pdf/1901.05555","locator":"§3、effective number and loss"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 一件あたりの損失を半分にすれば、クラス全体の寄与も半分か
+
+各クラスで同じ損失を仮定すると、総寄与は出現件数×一件の重みです。逆頻度1/nなら総寄与が1にそろいます。これに対し有効数の逆重みは、件数が十分大きいと一定値に近づくので、頻出クラスの総寄与は増え続けます。
+
+<Matrix corner="β=.9" rows={["1件","10件","100件"]} columns={["有効数","1件の重み","クラスの総寄与"]} cells={[["1","1","1"],["6.51","0.154","1.54"],["ほぼ10","ほぼ0.1","ほぼ10"]]} emphasis={[[],[],[2]]} caption="全例の元損失は1。クラス共通の正規化前。件数の増加で一件の重みは下がるが、総寄与は一定にはならない。" />
+
+<Formula tex={String.raw`\frac{E_n}{E_\infty}=1-\beta^n,\qquad n_{1/2}=\frac{\log(1/2)}{\log\beta}`} />
+
+β=.9なら半分に達するのは約6.58件で、整数では7件です。β=.99にすると約69件まで飽和が遅くなります。大きいβが長い範囲にわたって生の件数差を反映する、と訓練前に見積もれます。重みをクラスで正規化する場合、共通の倍率は変わってもクラス間の比率は変わりません。

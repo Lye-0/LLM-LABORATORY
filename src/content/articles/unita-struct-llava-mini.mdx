@@ -1,0 +1,40 @@
+---
+uid: paper:unita-struct-llava-mini
+kind: paper
+title: LLaVA-Miniの「画像1 Token」で消えずに残る画像情報はどこにあるか
+description: 画像からテキストに先に渡す経路と、圧縮Queryで画像を直接読む経路を分けてモデルの入力を数える。
+domains: [multimodal, systems]
+aliases: ["llava-mini"]
+year: 2025
+originalTitle: "LLaVA-Mini: Efficient Image and Video Large Multimodal Models with One Vision Token"
+authors: "Shaolei Zhang, Qingkai Fang, Zhe Yang, Yang Feng"
+version: "ICLR 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2501.03895v2"}
+identifiers: ['arxiv:2501.03895']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tokenpacker","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"LLaVA-Mini: Efficient Image and Video Large Multimodal Models with One Vision Token","url":"https://arxiv.org/pdf/2501.03895v2","locator":"§3–4 Fig. 6、§5–6、Table 7のpre-fusion比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 576パッチを一個にして、どうして画像の質問に答えられる？
+
+「看板に何と書いてあるか」と「人物は何人か」では、拾いたい手掛かりが違います。画像を一個のベクトルへ先に平均すると、質問を読む前に手掛かりが失われる可能性があります。LLaVA-Miniの工夫は、LLM本体へ渡すまでに**質問の各テキスト状態にも画像情報を移す**点です。
+
+| 前段の二経路 | 読むもの | LLMの入口に残るもの |
+|---|---|---|
+| Modality pre-fusion | 全解像度の視覚特徴と質問 | 画像に条件付けられた各テキスト位置 |
+| Query-based compression | 学習するQueryで視覚特徴を集約 | 圧縮視覚Token |
+
+教育例で元の画像位置が4個、質問位置が2個、圧縮Queryが1個なら、LLM本体の入力は6行から3行になります。ただし前段では4個の画像位置を計算し、pre-fusionに使っています。残る3行のうち**画像の影響を受ける行は1行に限定されません**。圧縮前に質問を見てどの証拠をテキストへ取り込めるかが鍵です。
+
+<Formula tex={String.raw`N_{\rm backbone}=N_{\rm compressed\ vision}+N_{\rm fused\ text}=1+2`} />
+
+推論ではこの短い列でLLMの深い層を繰り返し使います。一方、視覚Encoderとpre-fusionの費用は残り、画像の種類、タイル数、動画の長さで必要な視覚処理は変わります。画像1枚の標準条件での「1」と、多数フレーム全体を通じて1個であることは同義ではありません。
+
+## どの経路が効いたかを比べる
+
+著者は11の画像・7つの動画ベンチマークで検証し、標準画像の576視覚Tokenを1個にした構成をLLaVA-v1.5と比較しました。さらにTable 7ではpre-fusionを外した圧縮モデルは144個残しても比較元に及ばない結果を示します。学習された前段を含むシステムの結果なので、任意の既存LLMの入力画像をそのまま平均しても同等という実験ではありません。

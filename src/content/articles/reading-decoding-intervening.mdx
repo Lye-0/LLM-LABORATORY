@@ -1,0 +1,43 @@
+---
+uid: comparison:reading-decoding-intervening
+kind: comparison
+title: Logit Lens・Tuned Lens・SAE・Activation Patchingは何を確かめるのか
+description: 同じ中間状態を、語彙へ読む、特徴へ分解する、別の実行へ戻すという三つの実験で追う。
+domains: [interpretability, representations]
+status: published
+prerequisites: ['lesson:logits']
+related: [{id: 'paper:lens', reason: '層ごとの翻訳器の学習を読む'}, {id: 'paper:sae', reason: '疎な辞書の学習を読む'}, {id: 'technology:activation-patching', reason: '介入の対照条件を確認する'}]
+sources:
+  - {title: 'Eliciting Latent Predictions from Transformers with the Tuned Lens', url: 'https://arxiv.org/pdf/2303.08112v6', locator: '§2–3、Logit Lensと学習する翻訳器'}
+  - {title: 'Sparse Autoencoders Find Highly Interpretable Features in Language Models', url: 'https://arxiv.org/pdf/2309.08600v3', locator: '辞書の学習とIOI課題への介入'}
+  - {title: 'Locating and Editing Factual Associations in GPT', url: 'https://arxiv.org/pdf/2202.05262', locator: '§2、Causal Tracing'}
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 文末の人名を当てる前に、ある層で人名の情報を見つけたい
+
+ここで「情報を見つける」には複数の意味があります。いまの状態から読める候補語を知りたいのか、内部のどの特徴が反応するかを知りたいのか、その位置を動かすと最終回答が変わるかを知りたいのか。測るものが変われば、同じTensorに対しても適した操作は変わります。
+
+| 手法 | 追加で学習するもの | 1位置から得る値 | 見た結果から次に確かめること |
+|---|---|---|---|
+| Logit Lens | なし | 語彙幅VのLogits | 最終層向けの読み出しが途中層にも合うか |
+| Tuned Lens | 中間層からの翻訳器 | 語彙幅Vの予測分布 | 未使用データで最終予測にどの程度近いか |
+| SAE | 活性用のEncoderとDecoder | 辞書の特徴強度と再構成誤差 | 活性例や介入が特徴の説明に合うか |
+| Activation Patching | 通常なし | 置換後に再計算した最終スコア | 位置・成分・入力ペアを変えて結果が再現するか |
+
+## 同じベクトルを読んで、候補語と特徴を比べる
+
+教育用に語彙をAとBの2語に絞り、最終正規化を恒等写像とします。途中層の状態を列ベクトル(2,1)、出力行列を単位行列とすると、Logit LensでAの確率は約0.73です。ある層の翻訳器が成分を入れ替えると仮定すると、同じ状態からBの確率が約0.73になります。
+
+<Formula tex={String.raw`h=\binom21,\quad U=I,\quad T=\begin{pmatrix}0&1\\1&0\end{pmatrix},\quad Uh=\binom21,\quad UTh=\binom12`} />
+
+実際のTuned Lensでは翻訳器をデータで学び、層ごとの座標のずれを補います。上の仮定でBになったことは、次の層が実際に二つの成分を交換している証拠にはなりません。
+
+今度は同じ(2,1)を辞書の単位方向(1,0)と(1,1)/√2に分けると、係数は1と√2です。それぞれを掛けて足すと(1,0)＋(1,1)＝(2,1)に戻ります。係数は特徴強度で、語AやBの確率ではありません。SAEでは辞書を多くの活性から学び、限られた数の特徴で残差を説明します。一つの入力を正確に再構成できても、それだけで特徴名が決まるわけではありません。
+
+## 実際に答えを支えたかは、何を動かせば分かる？
+
+対応する二つの文を用意し、モデル全体で計った最終Logit差を、元文で3、比較文で−1とします。比較文のある位置・層の活性だけを元文のものに戻し、それ以降を再計算して差が1になれば、回復幅は2、基準間の差4に対する回復率は50%です。この検査は途中の語彙読み出しを使いません。基準間の差が小さいと比率は不安定になるため、生の差も併記します。
+
+手法は組み合わせられます。Lensで候補が入れ替わる層を探し、SAEでその層の特徴を候補にし、介入で最終Logit差を検査する、という順です。SAEの特徴を戻すなら、再構成だけを通した対照も作ります。これで、対象特徴への介入効果と、元の活性を再構成した時点で加わった誤差を切り分けられます。

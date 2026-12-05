@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-audiolm-hierarchy
+kind: paper
+title: 音の続きを作るとき、長い流れと声の細部を別の列で予測する
+description: AudioLMが意味寄りの離散系列と音響コードを分け、粗いものから細かいものへ生成する仕組み。
+domains: [multimodal, architectures, representations]
+aliases: ["audiolm-hierarchy"]
+year: 2022
+originalTitle: "AudioLM: a Language Modeling Approach to Audio Generation"
+authors: "Zalán Borsos, Raphaël Marinier, Damien Vincent, Eugene Kharitonov, Olivier Pietquin, Matt Sharifi, Dominik Roblek, Olivier Teboul, David Grangier, Marco Tagliasacchi, Neil Zeghidour"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2209.03143v2"}
+identifiers: ['arxiv:2209.03143']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-moshi-streams","reason":"音声から作る条件と、Decoderが予測する対象を比較する"}]
+sources: [{"title":"AudioLM: a Language Modeling Approach to Audio Generation","url":"https://arxiv.org/pdf/2209.03143v2","locator":"§2–3、semantic/coarse/fine acoustic tokens、継続生成の評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一語の意味が続いても、途中で声が別人になったら？
+
+発話の長い流れを予測するには内容が重要ですが、音声を再生するには声質や抑揚も必要です。AudioLMは音声の自己教師ありモデルから離散化した系列で大まかな時間構造を扱い、音響Codecの残差量子化コードで音を復元します。文字起こしは学習目標に必須ではありません。
+
+<Formula tex={String.raw`p(s,c,f)=p(s)\,p(c\mid s)\,p(f\mid s,c)`} />
+
+sを意味寄り、cを粗い音響、fを細かい音響の概念上の記号とすると、前段が決めた構造に後段が条件付くことを表す分解です。実装の細段では主に音響コードを条件に用います。各段は時間順のプロンプトや既生成コードも読みます。教育例で1フレームにつき粗いIDが2個、細かいIDが4個なら、10フレームは粗20 ID・細40 ID。同じ波形をすべて1本の長い平坦な列として扱う場合と、どの段階がどの過去を参照できるかが違います。
+
+原論文は短い録音を条件に、発話の持続、話者の一貫性、ピアノ音楽の継続などを評価しました。意味寄りのコードは単語IDと一対一ではなく、細い音響コードだけから文の整合まで得られると結論した研究でもありません。出力を再生するときには音響コードをCodec Decoderで波形へ戻します。

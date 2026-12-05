@@ -1,0 +1,37 @@
+---
+uid: paper:unitd-struct-tracr-compiler
+kind: paper
+title: 正解の内部回路が分かるTransformerをプログラムから組む
+description: Tokenごとの選択と集約を小さなプログラムとして記述し、既知の重みを持つTransformerに変換する。
+domains: [interpretability, representations]
+aliases: ["tracr-compiler"]
+year: 2023
+originalTitle: "Tracr: Compiled Transformers as a Laboratory for Interpretability"
+authors: "David Lindner, János Kramár, Sebastian Farquhar, Matthew Rahtz, Thomas McGrath, Vladimir Mikulik"
+version: "NeurIPS 2023、参照版 arXiv v5"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2301.05062v5"}
+identifiers: ['arxiv:2301.05062']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-interpbench-strict","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"Tracr: Compiled Transformers as a Laboratory for Interpretability","url":"https://arxiv.org/pdf/2301.05062v5","locator":"RASP compilation、token frequencies、sorting、superposition"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 解釈手法の答え合わせをどこでするか
+
+学習したモデルがどんな手順を覚えたかは普通は未知である。Tracrは手順を先に書き、手順を実行するTransformerの重みを作る。入力と答えに加え、設計時にどの中間変数をどこへ書いたかを参照できる。
+
+|入力位置|Token|先頭からこの位置までのAの割合|
+|---|---|---|
+|0|A|1|
+|1|B|1/2|
+|2|A|2/3|
+
+教育例なら各TokenをAのとき1、それ以外0に写し、各Queryより前と同じ位置を選んで平均する。3行目の選択は (1,1,1)、その上の値は (1,0,1)。この二段階を、位置ごとの写像とAttentionによる集約に対応づけられる。どこに基底方向を割り当てるかもコンパイル時に分かる。
+
+## 人工回路で検査できる範囲
+
+原論文はToken頻度、ソート、括弧検査などを実装し、複数段のアルゴリズムの表現を圧縮する例にも用いた。コンパイラが扱えるRASPプログラムと指定した語彙・系列長の範囲が前提になる。学習で生まれた自然な重みには重なった表現や冗長な経路があり、人工回路で正解した解釈手法を自然言語モデルでも確認する必要がある。

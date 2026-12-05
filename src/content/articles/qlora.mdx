@@ -1,0 +1,46 @@
+---
+uid: "paper:qlora"
+kind: "paper"
+title: "QLoRAで4ビットの重みを固定したまま、どこへ勾配を流すのか"
+description: "保存形式、演算時の精度、更新するParameterを分離し、NF4と二重量子化を読む。"
+domains: ["compression","posttraining"]
+aliases: ["qlora"]
+year: 2023
+originalTitle: "QLoRA: Efficient Finetuning of Quantized LLMs"
+authors: "Tim Dettmers, Artidoro Pagnoni, Ari Holtzman, Luke Zettlemoyer"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2305.14314"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:lora","lesson:quantization"]
+related: [{"id":"paper:hu-lora","reason":"追加する低ランク経路の勾配を計算する"}]
+sources: [{"title":"QLoRA: Efficient Finetuning of Quantized LLMs","url":"https://arxiv.org/pdf/2305.14314v1","locator":"§3–4、NF4・Double Quantization・Paged Optimizers、Guanacoの評価"}]
+---
+
+import CalculationPath from '../../components/articles/CalculationPath.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## LoRAだけでは何がまだ大きい？
+
+LoRAは更新する行列を小さくしますが、固定した基盤モデルを読み込むだけでもメモリが必要です。QLoRAは基盤重みの保存を4ビット化し、高い精度で計算するLoRAの経路を追加します。4ビットのインデックスをOptimizerに渡して更新する手法ではありません。
+
+<Formula tex={String.raw`y=\operatorname{dequant}(W_4)x+s\,B(Ax)`} />
+
+| 値 | 保持するもの | 演算・更新 |
+|---|---|---|
+| 基盤重み | 4ビットコードと量子化用定数 | 必要なブロックを演算精度に戻して利用、凍結 |
+| Adapter | AとB | Forward、Backward、Optimizerで更新 |
+| 中間値 | 入力、活性化など | 学習時に必要。重みの圧縮率と別に見積もる |
+
+## コードを復元すると元の重みになる？
+
+教育用に、あるコードが正規化値0.5、ブロックの尺度が0.6を表すとします。復元値は0.3です。元の値0.31とはずれます。入力2なら固定経路は0.60で、元の0.62との差は0.02。低ランク経路はタスク損失に合う差分を学べますが、全重みの丸め誤差を個別に復元する目的ではありません。このコード値は説明用で、NF4の実際の表の抜粋ではありません。
+
+NF4は正規分布を仮定した重みの分布に合わせて代表値を配置します。均等な幅の16区間とは異なります。さらに各ブロックの尺度も数が多いので、その定数自体を量子化するのがDouble Quantizationです。仮に64重みごとに32ビットの尺度を持つなら、その分だけで重み1個あたり0.5ビット増えると計算できます。
+
+<CalculationPath steps={[{"label":"保存","value":"4ビットコード＋尺度"},{"label":"固定経路","value":"復元した0.3 × 入力2＝0.6"},{"label":"出力と更新","value":"差分を加算 → Backwardで勾配 → stepでA・Bを更新"}]} caption="固定重みの保存精度と、演算中の精度、Optimizerに渡すParameterは別々です。" />
+
+## メモリが一時的に足りないときは？
+
+Paged Optimizersは学習時のメモリピークに備え、統合メモリのページ移動を利用します。これは生成サーバーでのTokenのKV配置とは目的が異なります。著者は単一48 GB GPUで65BモデルのFine-tuningを可能にし、Guanacoをチャット評価で比較しました。「ChatGPTの99.3%」はVicunaベンチマークでの相対的な評価で、質問への正答率ではありません。評価者の選好やデータの質にも依存するため、量子化による影響は同じデータ・Adapter条件で切り分けます。

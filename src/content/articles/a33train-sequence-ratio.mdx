@@ -1,0 +1,39 @@
+---
+uid: "technology:a33train-sequence-ratio"
+kind: "technology"
+title: "応答単位の確率比を、Paddingが混ざるバッチからどう取り出すか"
+description: "2列の実データとPaddingの例で、対数確率差・マスク・長さ正規化の順序を確かめます。"
+domains: ["posttraining","optimization"]
+aliases: ["sequence likelihood ratio","geometric mean ratio","response mask"]
+prerequisites: ["paper:a33train-deepseekmath"]
+related: [{"id":"paper:a33train-gspo","reason":"同じ操作を用いる論文の仮定・実験条件を読む"}]
+status: "published"
+sources: [{"title":"Group Sequence Policy Optimization","url":"https://arxiv.org/html/2507.18071v1","locator":"§4、式7–15、系列比の正規化"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ回答を古いモデルと新しいモデルで採点する
+
+質問と候補回答を固定し、各位置の正解として、その候補で実際に選んだTokenを使います。両モデルに同じToken列をTeacher Forcingすれば、同じ履歴に対する二つの対数確率を比較できます。語彙全体のLogitsをそのまま割ると確率比にはなりません。
+
+| 軸 | 操作 | 結果のShape |
+|---|---|---|
+| 語彙 | 各位置でlog-softmaxし、選択Tokenの列を取り出す | [B,T] |
+| 同一Tokenの新旧 | 新の対数確率から旧の対数確率を引く | [B,T] |
+| 回答位置 | 応答マスクで有効な差だけを足し、その応答のToken数で割る | [B] |
+| 応答 | 指数を取る | 応答ごとの長さ正規化比 [B] |
+
+## 最後の一列がPaddingなら？
+
+三列までバッチ化し、応答Aは2 Tokenで新旧比が2と2、応答Bは3 Tokenで2、2、2とします。Aの3列目はPadding。Aの長さ正規化比はexp[(log 2＋log 2)/2]＝2、Bも2。生の系列確率比はそれぞれ4と8なので、求めたい値が生の比か、Tokenあたりの平均的な変化かを先に決めます。
+
+<Formula tex={String.raw`s_i=\exp\left(\frac{\sum_t m_{i,t}\big(\log p^{\rm new}_{i,t}-\log p^{\rm old}_{i,t}\big)}{\sum_t m_{i,t}}\right)`} />
+
+Aで分子だけにマスクし、分母に固定長3を使うとexp[(2 log 2)/3]≈1.59に縮みます。これはモデルの変化ではなくPaddingの量に由来します。またPromptのTokenも分母に入れると、同じ応答の値が質問の長さに引きずられます。
+
+## 分岐する履歴をそろえられているか
+
+同じ応答ID列でも、採点するLogitsを一列ずらし忘れると、現在のTokenを見た後の予測をそのTokenに対応させてしまいます。モデルの最後の質問位置のLogitsで、回答の最初のTokenを採点します。EOSを応答と数えるか、長さ上限で切れたときにどこを含めるかも旧・新でそろえます。
+
+応答マスクの和が0の例には平均が定義できません。空応答を明示的に扱い、未定義の比を正常値1に置き換えて黙って学習へ混ぜないことが必要です。最後に各位置の比が0.5と2というように反対方向へ動く列を試すと、幾何平均が1になることと「各位置の新旧方策が同一」は別だと確かめられます。

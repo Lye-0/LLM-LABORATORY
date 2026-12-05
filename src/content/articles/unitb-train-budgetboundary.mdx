@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-train-budgetboundary"
+kind: "paper"
+title: "予算の途中で切れた解答を採点に使うかで、結果がどう変わるか"
+description: "同じ候補バンクで停止規則だけを変え、名目上限・実際に消費した量・選択可能な解答を追う。"
+domains: ["reasoning","evaluation"]
+aliases: ["budgetboundary","Budget Boundary Effects in Test-Time Mathematical Reasoning"]
+year: 2026
+originalTitle: "Budget Boundary Effects in Test-Time Mathematical Reasoning"
+authors: "Guilin Zhang, Ziqi Tan, Wulan Guo, Kai Zhao, Hongyun Yang, Mei Luo, Qi Ning, Feng Yang"
+version: "arXiv v1を参照。初回投稿年で分類"
+identifiers: ["arxiv:2609.38699"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2609.38699v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-deepconf"]
+related: [{"id":"paper:unitb-train-ration","reason":"試験全体の配分という別の制約を見る"}]
+sources: [{"title":"Budget Boundary Effects in Test-Time Mathematical Reasoning","url":"https://arxiv.org/pdf/2609.38699v1","locator":"§2–5、Figure 1、strict/advisory boundaryとcompleted-only selector"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import BudgetCut from '../../components/articles/BudgetCut.astro';
+
+## 上限4,000と記録されていれば、同じ費用で同じ候補を比べたのか？
+
+一つの質問に候補解法を順番に生成します。厳密停止なら上限で文章が途切れても費用は支払っています。区切りを助言として扱い最後の候補だけ完走させれば、候補は増えますが予算も超過します。論文は候補の順序と内容を固定したオフライン評価を使ってこの混同を検査しました。
+
+<BudgetCut />
+
+図で厳密停止はAとBの完成回答から選び、Cの未完の先頭3単位にも費用を使っています。助言停止はA・B・Cから選べます。Cが正答なら候補カバレッジは上がり得ますが、採点時に正解を知らない選択器がCを選ぶ保証はありません。正解を知るoracleで選んだ結果と、投票・対数確率で選んだ結果を分けます。
+
+2026年の原典では4k上限での差の多くが、未回答から正解への変化として現れました。一方、候補カバレッジが増えても対数確率の基準で選ぶと精度が落ちる場合があり、32kでの同上限の多数決正解率差は1.3ポイント未満になりました。平均実費が似ることは各問題で計算量が一致したことを意味しません。比較には上限・実費・完成の定義・選択器に見せた情報を明記します。

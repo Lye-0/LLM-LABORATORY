@@ -1,0 +1,52 @@
+---
+uid: paper:longt5-transient-global
+kind: paper
+title: LongT5は遠くの手掛かりをどんな単位でEncoderから読めるようにするか
+description: 局所窓の外をブロックの集約で読み、元のTokenの解像度と計算量を数える。長文QAでの入力長と得点を照合する。
+domains: [position, attention, architectures]
+year: 2021
+originalTitle: 'LongT5: Efficient Text-To-Text Transformer for Long Sequences'
+authors: 'Mandy Guo, Joshua Ainslie, David Uthus, Santiago Ontanon, Jianmo Ni, Yun-Hsuan Sung, Yinfei Yang'
+version: 'Findings of NAACL 2022 掲載版。arXiv初投稿は2021年12月。'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://aclanthology.org/2022.findings-naacl.55/'}
+identifiers: ['arxiv:2112.07916', 'doi:10.18653/v1/2022.findings-naacl.55']
+aliases: [LongT5, TGlobal, transient global, local attention]
+prerequisites: ['paper:train-t5', 'lesson:attention']
+related: [{id: 'paper:arch-bigbird', reason: '全体と通信する位置を入力に残す設計と比べる'}]
+status: published
+experiment: not-run
+sources: [{title: 'LongT5 掲載版', url: 'https://aclanthology.org/2022.findings-naacl.55.pdf', locator: '§3.1–3.2、Fig. 2、Table 4、Natural Questionsの評価条件'}]
+---
+
+import LongT5Field from '../../components/articles/LongT5Field.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 一文を生成する前に、どの文書部分を読めるか
+
+長い記事を質問とともに入力し、短い答えを生成したいとします。元のT5のEncoderは各位置をすべての入力位置と照合するため、入力を2倍にするとスコアの個数は4倍になります。途中で切れば遠くの根拠が失われます。LongT5はEncoderの自己Attentionに二つの選択肢を与え、DecoderがEncoderの結果から答えを生成する構成を保ちます。
+
+局所版では各Tokenが左右半径rの範囲を読みます。Transient Global版では、各層で新たに作るブロック代表も読めます。別途どの単語をGlobal役にするか指定する手間を省き、遠いブロックの情報を一度の自己Attentionで利用する狙いです。
+
+## 一つのQueryが読む二種類のKey
+
+<LongT5Field />
+
+各ブロック内の状態を足し、T5式のLayerNormを掛けて代表を作ります。入力長8、幅d、ブロック長2なら、8×dの入力のほかに4×dの代表ができます。位置6・7の情報はG3の1枠に一緒に入ります。位置2のQueryがG3に大きな重みを与えても、この層のスコアから6と7のどちらが根拠だったかを個別に読めません。次の層では、更新された入力から代表を作り直します。
+
+教育用に正規化前の一成分だけを見ると、位置6・7が 2, 4 のときも 1, 5 のときも、G3を作る和は6です。他の成分や他の層で区別できる可能性はありますが、一つの集約成分の値だけから二つを復元することはできません。
+
+<Formula tex={String.raw`G_b=\mathrm{Norm}\!\left(\sum_{i\in b}h_i\right),\qquad \text{候補対の上限}=L\bigl(2r+1+\lceil L/k\rceil\bigr)`} />
+
+ここでLは系列長、kはブロック長です。窓だけならrが固定のとき候補対はLに比例します。TGlobalには各位置が全ブロック代表を読む項が加わります。kを固定した場合にはL²/kの費用が残ります。原論文の実用設定の一つはk＝16です。
+
+## 学習課題とQAの評価条件
+
+著者は事前学習にも手を加えました。文書全体との語の重なりに基づいて重要な文を選び、その抜けた文を生成させます。長い入力から情報を統合して出力を作る訓練です。長文を使える理由を比較するときは、Attentionだけを変えた条件と、事前学習目標まで変えたモデルを区別します。
+
+| Natural Questions短答、Table 4 | 入力長 | EM | F1 |
+|---|---:|---:|---:|
+| LongT5 base・Local | 512 | 54.39 | 58.24 |
+| LongT5 base・TGlobal | 512 | 55.73 | 59.06 |
+| LongT5 base・TGlobal | 12k | 58.12 | 62.44 |
+
+1・2行目は同じ規模・入力長で方式が異なり、2・3行目はTGlobalで入力長が異なります。EMは回答の完全一致、F1は予測と正解の語の重なりを評価します。著者は回答を文章として生成し、公式devをテストに使いました。公開ランキングにあるスパン抽出の値とは評価手順が異なります。長い入力で得点が上がったことから、その中のどのTokenが答えを決めたかまでは判定できません。

@@ -1,0 +1,34 @@
+---
+uid: comparison:derivative-targets
+kind: comparison
+title: 入力・重み・損失のどれを微分すると、知りたい変化が分かるか
+description: 一つのモデルを固定し、入力方向の感度、学習時の出力変化、損失の曲率を軸と単位から区別する。
+domains: [foundations, optimization, interpretability]
+aliases: [input Jacobian, parameter Jacobian, Hessian-vector product, 曲率]
+status: published
+prerequisites: ['technology:input-direction-derivative']
+related: [{id: 'paper:neural-tangent-kernel', reason: '重みに関する微分の内積から例どうしの予測の連動へ'}, {id: 'technology:unita-train-hessian-vector', reason: '全ヘッセ行列を作らずに勾配の変化を調べる'}]
+sources: [{title: 'Neural Tangent Kernel', url: 'https://arxiv.org/pdf/1806.07572', locator: 'パラメータ微分から作る接線カーネル'}, {title: 'Resurrecting the sigmoid in deep learning through dynamical isometry', url: 'https://arxiv.org/pdf/1711.04735', locator: '入力から出力へのヤコビアン'}, {title: 'AdaHessian', url: 'https://arxiv.org/abs/2006.00719', locator: 'Hessian-vector積による曲率の推定'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じForwardでも、何を動かすかで答えが違う
+
+スカラー入力xが重みaとbを順に通るモデル f＝abx を使います。x＝3、a＝1、b＝2のとき、出力は6。教師も6として、損失を (f−6)²/2 とします。
+
+<EvaluationMarks axes={['固定するもの','動かすもの','観察する変化']} rows={[
+  {label:'入力の感度',cells:['両方の重み','xだけ＋0.1',{text:'出力＋0.2',focus:true}]},
+  {label:'重みの感度',cells:['同じ入力3','(a,b)に(0.1,0.2)',{text:'出力の一次近似＋1.2',focus:true}]},
+  {label:'損失の曲率',cells:['同じ入力・教師','同じ重み方向',{text:'勾配の一次近似＋(7.2,3.6)',focus:true}]}
+]} caption="最初の2行はモデル出力を読む。3行目は出力に損失を適用し、その損失の勾配がどう動くかを読む。値を比較する前に、出力の次元を確認します。" />
+
+入力方向では ∂f/∂x＝ab＝2 なので0.1を掛ければ0.2。重み方向では ∂f/∂(a,b)＝(bx,ax)＝(6,3)。したがって一次近似は6×0.1＋3×0.2＝1.2です。実際の出力は1.1×2.2×3＝7.26。元の6との差1.26には、二つの重みを同時に変えた交差項0.06が含まれます。
+
+## 損失が0なのに曲率は0ではない
+
+この点では教師に一致するので損失勾配は0ですが、重みをずらせば再び誤差が生じます。残差が0の点で、二乗損失のヘッセ行列は出力の微分の外積になります。
+
+<Formula tex={String.raw`H=\begin{pmatrix}6\\3\end{pmatrix}\begin{pmatrix}6&3\end{pmatrix}=\begin{pmatrix}36&18\\18&9\end{pmatrix}`} />
+
+この行列に列ベクトル (0.1,0.2) を掛けると (7.2,3.6)。これは移動後の損失の値でも、学習率でもなく、元の点の曲率で見積もった勾配の変化です。残差が0でない点では、出力そのものの二階微分から来る項も残ります。LLMで同じ問いを立てるときは、出力に特定のLogitを使ったか、全Tokenで平均したLossを使ったかも記録します。

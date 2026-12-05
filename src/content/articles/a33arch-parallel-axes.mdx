@@ -1,0 +1,37 @@
+---
+uid: "comparison:a33arch-parallel-axes"
+kind: "comparison"
+title: "GPipe・PipeDream・Tensor並列・ZeROは、何を分けるのか"
+description: "同じ4層のモデルを2台に置く例から、層、行列、永続状態の分け方と通信を区別する。"
+domains: ["systems","optimization"]
+status: "published"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:arch-gpipe","reason":"同期パイプラインの空き時間を読む"},{"id":"paper:arch-pipedream","reason":"古い重みの版を保持する理由を確認する"},{"id":"paper:arch-megatron-lm","reason":"Linearの列と行を分ける例を追う"},{"id":"paper:arch-zero","reason":"パラメータ・勾配・Optimizer状態の分割を読む"}]
+sources: [{"title":"GPipe","url":"https://arxiv.org/abs/1811.06965","locator":"micro-batches and synchronous training"},{"title":"PipeDream","url":"https://arxiv.org/abs/1806.03377","locator":"1F1B and weight stashing"},{"title":"Megatron-LM","url":"https://arxiv.org/abs/1909.08053","locator":"model parallelism in the Transformer"},{"title":"ZeRO","url":"https://arxiv.org/abs/1910.02054","locator":"stages of optimizer state partitioning"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 4層のうち「何が」一台に載らない？
+
+4個のブロックを2台で訓練するとします。装置を増やす前に、最大メモリを占めるのが重み、Optimizer状態、勾配、中間活性のどれかを調べます。二つの装置を足しても、同じ巨大なものを両方へ完全に複製していれば、一台当たりのボトルネックは解消しません。
+
+| 方法 | 装置AとBが分担するもの | 主にやり取りするもの |
+|---|---|---|
+| パイプライン並列 | Aは層1–2、Bは層3–4 | 段境界の活性と、その勾配 |
+| Tensor並列 | 同じ層の重み行列の別々の列・行 | 部分積やその和、必要な活性 |
+| ZeROを用いたデータ並列 | パラメータ、勾配、Optimizer状態のうち、段階に応じた範囲 | 勾配の集約、必要な版の重みの取得 |
+
+## GPipeとPipeDreamは、層の切り方よりも時刻表が違う
+
+GPipeで2段・4マイクロバッチのForwardを考えると、均等な単位時間と転送無視の場合、先頭段の開始から最終段の完了までは4＋2−1＝5刻み。二台で10装置時刻のうち、実行は8です。ミニバッチの勾配をまとめて同期更新するため、同一更新内の重みの版を説明しやすくなります。Backward用の活性は保持または再計算が必要です。
+
+PipeDreamはForwardとBackwardを交差させて装置の待ちを減らします。AのForwardの後、同じ層がBを扱って更新し、AのBackwardが遅れて来れば、Aを計算した当時の重みを使う必要があります。高い利用率と引き換えに、複数版の保存や更新時刻のずれが発生します。1 stepが速くても同じ精度へ到達する時間まで等しいとは限りません。
+
+## Tensor並列とZeROは同じ「半分」か？
+
+重み行列Wの列を半分ずつ計算するTensor並列では、両装置が**同じ入力**の一部の出力を作ります。一方、ZeROでOptimizer状態を半分ずつ所有するとき、データ並列の各装置は通常**別の入力サンプル**から勾配を作り、担当するパラメータの更新に必要な勾配を集めます。両者は所有するものも、二台の計算が協力する単位も違います。
+
+教育例でFP32のAdamの二つのモーメントだけを数え、重み要素が1億個なら全体は約800 MB。二台へ均等に分割すれば一台400 MBです。これはOptimizer状態の一部分で、重み、勾配、活性、通信の一時バッファは含んでいません。ZeROの段階を上げれば永続的に複製する項をさらに減らせますが、必要な層の重みを実行時に集めるコストも増えます。
+
+大きな一層をTensor並列で割り、割った層のグループをパイプラインの段に置き、その複製間でZeROを使うこともできます。どの通信が同じ机上の「2台」を占めるかを図にし、機器間帯域が遅い区間を頻繁な集団通信が通らないよう配置を評価します。

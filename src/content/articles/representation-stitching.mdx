@@ -1,0 +1,46 @@
+---
+uid: paper:representation-stitching
+kind: paper
+title: モデルの前半を交換して、後半が使える情報を調べる
+description: 変換層だけを学習して二つのモデルを接続し、座標が違う場合と情報が失われた場合を区別する。
+domains: [interpretability, foundations]
+aliases: [model stitching, stitching penalty, 表現の互換性]
+year: 2021
+originalTitle: Revisiting Model Stitching to Compare Neural Representations
+authors: Yamini Bansal, Preetum Nakkiran, Boaz Barak
+version: NeurIPS 2021採録版
+identifiers: ['arxiv:2106.07682']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://papers.neurips.cc/paper/2021/hash/01ded4259d101feb739b06c399e9cd9c-Abstract.html'}
+status: published
+experiment: not-run
+prerequisites: ['paper:unita-struct-cka']
+sources: [{title: 'Revisiting Model Stitching to Compare Neural Representations', url: 'https://proceedings.neurips.cc/paper_files/paper/2021/file/01ded4259d101feb739b06c399e9cd9c-Paper.pdf', locator: '図2、§3–6の接続方法・対照条件・実験'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 座標が入れ替わると、同じ知識も使えなくなる？
+
+二つのモデルに同じ入力を与えます。モデルAの途中の状態が順に「丸さ、明るさ」を表し、モデルBでは順番が逆だとします。Bの後半は最初の成分を明るさとして使います。Aの出力をそのまま渡すと予測が崩れても、丸さと明るさの情報は両方とも残っています。この場合は二つの成分を入れ替えれば接続できます。
+
+<EvaluationMarks axes={['Aの前半が出す値','Bに渡す値','Bの後半が読む明るさ']} rows={[
+  {label:'直接接続',cells:['(丸さ2, 明るさ5)','(2, 5)','2']},
+  {label:'座標を交換',cells:['(丸さ2, 明るさ5)','(5, 2)',{text:'5',focus:true}]},
+  {label:'明るさを失った前半',cells:['(丸さ2, 0)','同じ丸さなら常に同じ','明るさ5と8を区別できない']}
+]} caption="架空の特徴で表した例。最後の行では、明るさだけが違う二つの入力を用意して初めて、変換だけでは補えないことを確かめられます。" />
+
+## どこを学習し、何を測るのか
+
+Aの前半をf、Bの後半をgとし、その間に小さな変換Sを入れます。各位置で列ベクトルを扱うならSの重みは出力幅×入力幅です。画像の縦横の位置を保ちながら特徴を混ぜる1×1畳み込みもこの役割を果たします。前後のネットワークを固定し、訓練例のタスク損失を使って接続部を学習します。上の例を直す行列は次の通りです。
+
+<Formula tex={String.raw`S f(x)=\begin{pmatrix}0&1\\1&0\end{pmatrix}\begin{pmatrix}2\\5\end{pmatrix}=\begin{pmatrix}5\\2\end{pmatrix}`} />
+
+未使用の例を使い、接続したモデルの誤り率から、元のBの誤り率を引きます。例えば12%と10%なら差は2ポイント。この差が小さいなら、Aの表現は、この接続とBの後半を使ってタスクを解くのに十分だったと読めます。前半と後半を逆にした実験の値は別に測ります。強力すぎる接続部はそれ自身がタスクを学べるため、比較には接続部の容量と訓練条件も含めます。
+
+## 著者の実験で交換できたもの
+
+著者はCIFAR-10で、初期値を変えて個別に学習した画像ネットワークを複数の深さで接続しました。対応する層での性能低下は小さく、未学習の前半と接続する対照実験では深い位置ほど同じようには交換できませんでした。ImageNetでは教師あり学習と自己教師あり学習で得た表現も比較しています。図2の各点は異なる接続位置を表し、端から端まで一度に混ぜた結果ではありません。
+
+さらに図2Cでは、多くの訓練例で学んだ前半を、少ない例で学んだモデルの後半につなぐと、元のモデルより誤り率が下がる条件がありました。接続後の誤り率が元のBを下回るため、先ほどの差は負になります。後半を固定したままでも、その後半が利用できる情報を前半から新たに渡せたと解釈できます。
+
+CKAでは同じ入力群に対する表現同士の幾何を測れます。Stitchingが問うのは、指定した後半がその情報を利用できるかです。例えば明るさだけで正解するタスクなら、丸さを失った前半でも小さな誤差で接続できます。全情報の保存まで主張するには、丸さも必要な別タスクなどの対照条件が要ります。論文の画像分類での結果を個々のLLMの層に適用するには、語彙・位置・隠れ幅と評価タスクをそろえた検証が必要です。

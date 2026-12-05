@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-fluxoverlap"
+kind: "paper"
+title: "FLUXで、GPUの行列積と集団通信をタイル単位で重ねる"
+description: "全行列の受信を待つ場合と、届いた部分から積を開始する場合を時間順に比較する。"
+domains: ["systems","optimization"]
+aliases: ["fluxoverlap","FLUX: Fast Software-based Communication Overlap On GPUs Through Kernel Fusion"]
+year: 2024
+originalTitle: "FLUX: Fast Software-based Communication Overlap On GPUs Through Kernel Fusion"
+authors: "Li-Wen Chang, Wenlei Bao, Qi Hou, Chengquan Jiang, Ningxin Zheng, Yinmin Zhong, Xuanrun Zhang, Zuquan Song, Chengji Yao, Ziheng Jiang, Haibin Lin, Xin Jin, Xin Liu"
+version: "arXiv 2024年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2406.06858"}
+identifiers: ["arxiv:2406.06858"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"FLUX: Fast Software-based Communication Overlap On GPUs Through Kernel Fusion","url":"https://arxiv.org/pdf/2406.06858","locator":"通信とGEMMのkernel fusion、128 GPU訓練と8 GPU推論"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tilelang","reason":"一つのGPU内で転送を計算へ重ねた例へ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 全GPUから値が届くまで、最初の積を計算できない？
+
+一つの積の入力を複数GPUから集める場合、出力タイルに必要な入力がすでに届いていれば、そのタイルは先に始められます。FLUXは通信に関する処理とGEMMを融合し、通信と計算の境界を細かくして待ちを短縮します。
+
+<EvaluationMarks axes={["時間1","時間2","時間3","時間4"]} rows={[{"label":"転送","cells":["A到着","B到着","C到着","—"]},{"label":"計算","cells":["—","Aを処理","Bを処理",{"text":"Cを処理","focus":true}]}]} caption="独立な出力タイルを仮定。ある出力が複数chunkの足し算でできる場合は、必要な部分和が揃ってから完成する。" />
+
+計算と通信がSMやメモリ帯域を取り合う場合は理想通りには重なりません。著者は128 GPUのMegatron-LM訓練で最大1.24倍、8 GPUのvLLMとの比較でprefill最大1.66倍・decode最大1.30倍を報告。訓練・prefill・decodeは対象も演算密度も別です。

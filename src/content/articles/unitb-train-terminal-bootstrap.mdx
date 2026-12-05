@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-terminal-bootstrap"
+kind: "technology"
+title: "本当の終了と、記録の打ち切りで価値の教師が変わる"
+description: "同じ最後の報酬でも、続きが存在するかで次状態の価値を使うべき条件を整理する。"
+domains: ["optimization","posttraining"]
+aliases: ["bootstrapping","truncation vs termination","value target"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitb-train-gae","reason":"複数ステップのTD残差へ進む"}]
+sources: [{"title":"High-Dimensional Continuous Control Using Generalized Advantage Estimation","url":"https://arxiv.org/abs/1506.02438","locator":"§2–3、TD residualと有限軌道の扱い"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 配列の最後を、いつも報酬の最後とみなしてよいか？
+
+状態sで報酬1を受け取ったとします。次状態の推定価値3、割引率0.9。学ぶ対象が「タスクが終わるまでの割引報酬」なら、本当の終了か、観測窓がここまでだっただけかで教師が変わります。
+
+<Matrix corner="記録末尾に来た理由" columns={["報酬","将来の寄与","一歩の価値教師"]} rows={["タスクの真の終了","記録だけ打ち切り、タスクは続く"]} cells={[["1","0","1"],["1","0.9×3=2.7","3.7"]]} emphasis={[[2],[2]]} caption="価値3は観測された報酬ではなく推定。実際に続きがある打ち切りで、正しい次状態に対して評価できると仮定する。" />
+
+現在のV(s)=2なら、TD残差は前者−1、後者+1.7。同じ保存配列に見えても符号すら変わります。バッチ境界の次に別エピソードの初期状態を並べた場合、その初期価値を前のサンプルへうっかり足してはいけません。
+
+LMでもEOS、ユーザー設定の最大長、単なる学習チャンク境界を区別します。最大長で終わること自体がデザインしたタスクの終了なら価値を打ち切る設定が妥当なこともあります。何を報酬の範囲と定め、どこから先の価値を近似しているのかを記録します。

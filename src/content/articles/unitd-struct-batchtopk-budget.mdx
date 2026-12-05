@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-batchtopk-budget
+kind: paper
+title: 入力ごとに2個ではなく、バッチ全体で平均2個の特徴を使う
+description: 易しい入力と複雑な入力に対し、TopKとBatchTopKで残す成分の違いを計算する。
+domains: [interpretability, representations, mlp]
+aliases: ["batchtopk-budget"]
+year: 2024
+originalTitle: "BatchTopK Sparse Autoencoders"
+authors: "Bart Bussmann, Patrick Leask, Neel Nanda"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2412.06410v1"}
+identifiers: ['arxiv:2412.06410']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-gated-sae-amplitude","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"BatchTopK Sparse Autoencoders","url":"https://arxiv.org/pdf/2412.06410v1","locator":"BatchTopK training・threshold at inference、GPT-2/Gemma comparisons"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import BatchFeatureBudget from '../../components/articles/BatchFeatureBudget.astro';
+
+## すべてのTokenを同じ個数の方向で説明する必要はある？
+
+例Aの候補活性は(9,8,7)、例Bは(2,1,0)。入力ごとに上位2個ならAの7を落としBの1を採ります。BatchTopKは2入力×2＝4個の枠をバッチ全体で選び、9,8,7,2を残します。Aは3個、Bは1個、平均は同じ2です。
+
+<BatchFeatureBudget />
+
+辞書の方向が直交し単位長なら上の落とした成分による二乗誤差は個別TopKで49、BatchTopKで1（ゼロ成分を除く）。実SAEの辞書は一般に直交しないため、この単純な誤差は訓練の実測ではありません。一つの入力の採否が別入力に依存するので、原論文は評価で訓練時の境界から個別入力に適用できるしきい値も扱います。
+
+著者はGPT-2 smallとGemma 2 2Bで活性の再構成を比較し、同程度の平均疎性でTopKよりよい条件とJumpReLUに競合する結果を示しました。バッチ内の各入力が必ず平均通りの特徴数になる保証はなく、まれな文脈で特徴を取り逃がさないかは別の検査です。

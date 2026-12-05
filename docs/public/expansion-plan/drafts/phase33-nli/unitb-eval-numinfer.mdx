@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-numinfer"
+kind: "paper"
+title: "数値のNLIで「計算できる」と「同じ量だと読める」を分ける"
+description: "表記の正規化・大小の比較・算術を別の課題として扱い、数を含む文脈が必要な理由を確かめる。"
+domains: ["evaluation","data"]
+aliases: ["numinfer","Evaluating Numeracy of Language Models as a Natural Language Inference Task"]
+year: 2025
+originalTitle: "Evaluating Numeracy of Language Models as a Natural Language Inference Task"
+authors: "Rahmad Mahendra, Damiano Spina, Lawrence Cavedon, Karin Verspoor"
+version: "Findings of the Association for Computational Linguistics: NAACL 2025 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.findings-naacl.467/"}
+identifiers: ["doi:10.18653/v1/2025.findings-naacl.467","acl:2025.findings-naacl.467"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Evaluating Numeracy of Language Models as a Natural Language Inference Task","url":"https://aclanthology.org/2025.findings-naacl.467.pdf","locator":"§3–5、Basic Arithmetic・Comparison・Normalization、49モデル評価"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-equate","reason":"比較できる量だけをそろえた推論を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 足し算ができれば「0.5千人」と「500人」も読めるか
+
+教育例の前提は「来場者は0.5千人」です。「来場者は500人」は正規化すれば同じ。「600人未満」は値の比較。「昨日より100人増え、昨年も同じだった」のように、別の事実を加えると前提だけでは分かりません。数を含む文章の扱いには、計算問題を一問解く以上の技能が要ります。
+
+<EvaluationMarks axes={["操作","途中で行うこと","教育例の帰結"]} rows={[{"label":"正規化","cells":["0.5×1000","単位を人にそろえる",{"text":"500人","focus":true}]},{"label":"比較","cells":["500と600の順序","未満の境界を確認",{"text":"600人未満は真","focus":true}]},{"label":"算術","cells":["500−前日の400","同じ来場者数を引く",{"text":"増分100人","focus":true}]}]} caption="最後の行には前日の値という追加条件が必要。最初の一文だけでは増分は確定しない。" />
+
+著者は基本算術・数値比較・正規化を前提と仮説の関係判定に組み込み、数値の大小だけでは済まない言語表現を含めて評価しました。数式に変換する段階で「超」と「以上」を同じ記号に落とすと、ちょうど境界の例だけ誤ります。このような例を含めれば、小数計算の誤りと条件の解釈の誤りを分けられます。
+
+49のモデルを比較し、大きな指示調整モデルの優位が特にはっきり見られたのは算術であり、比較・正規化へ一様に波及しないと報告しました。含意を当てやすくても矛盾・中立を見分けるのが難しい場合があるため、タスクとラベルごとに得点を読みます。

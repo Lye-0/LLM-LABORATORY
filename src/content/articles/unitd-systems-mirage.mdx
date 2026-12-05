@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-mirage"
+kind: "paper"
+title: "Mirageで、数式の書き換えとGPUの実行計画を一緒に探す"
+description: "複数階層のµGraphから同じ出力を返す候補を探し、正しさの検査と速さの計測を分ける。"
+domains: ["systems","optimization"]
+aliases: ["mirage","Mirage: A Multi-Level Superoptimizer for Tensor Programs"]
+year: 2024
+originalTitle: "Mirage: A Multi-Level Superoptimizer for Tensor Programs"
+authors: "Mengdi Wu, Xinhao Cheng, Shengyu Liu, Chunan Shi, Jianan Ji, Kit Ao, Praveen Velliengiri, Xupeng Miao, Oded Padon, Zhihao Jia"
+version: "OSDI 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi25/presentation/wu-mengdi"}
+identifiers: ["arxiv:2405.05751"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Mirage: A Multi-Level Superoptimizer for Tensor Programs","url":"https://arxiv.org/pdf/2405.05751","locator":"µGraphs・search pruning・probabilistic equivalence verification"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tensorir","reason":"タイルと演算の対応を表す別の中間表現を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 積の括弧を替えると、速いライブラリを選ぶ以上の差が出る？
+
+A[2,100] B[100,2] C[2,100]で、(AB)CとA(BC)は実数上同じ積です。ただし途中の形と演算数は大きく違います。Mirageは演算・thread block・より細かい実行階層を一つのµGraph表現にし、既製カーネルの組合せに限らない候補を検討します。
+
+<EvaluationMarks rowHeading="順番" axes={["途中のShape","積和のおよその回数"]} rows={[{"label":"先にAB","cells":["2×2","400＋400＝800"]},{"label":"先にBC","cells":["100×100","20,000＋20,000＝40,000"]}]} caption="算術回数の教育例。丸め順が変わるので、浮動小数点でビットごとに同じになるとは限らない。" />
+
+探索が大きくなるため候補を枝刈りし、出力が元プログラムと対応するかを確率的に検査する手続きを導入しました。最終的には実機のthroughputも測ります。有限個の一般入力で一致したこと、数学的な等価性、浮動小数点の許容誤差は別の検査条件です。

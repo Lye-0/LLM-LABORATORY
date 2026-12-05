@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-llumnix"
+kind: "paper"
+title: "Llumnixで、生成途中の要求を別GPUへ引っ越す"
+description: "動いている要求のKVと進捗を移し、最初に選んだGPUの混雑が変わったときに再配置する。"
+domains: ["systems","inference"]
+aliases: ["llumnix","Llumnix: Dynamic Scheduling for Large Language Model Serving"]
+year: 2024
+originalTitle: "Llumnix: Dynamic Scheduling for Large Language Model Serving"
+authors: "Biao Sun, Ziming Huang, Hanyu Zhao, Wencong Xiao, Xinyi Zhang, Yong Li, Wei Lin"
+version: "OSDI 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi24/presentation/sun-biao"}
+identifiers: ["arxiv:2406.03243"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Llumnix: Dynamic Scheduling for Large Language Model Serving","url":"https://arxiv.org/pdf/2406.03243","locator":"§3–5、live migrationと実負荷比較"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-distserve","reason":"フェーズの分離と個別要求の移動を区別する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 生成が長引く要求を、あとから別の台へ渡せるか
+
+初回だけ負荷を見て要求を割り当てても、その後何Token出すかは通常分かりません。長く続く生成が一台へ偏れば、もう一台が空いても待ち時間が大きくなります。Llumnixはモデルを既に持つインスタンスの間で、進行中の**要求状態**を移して次のステップを別の台で実行します。
+
+<EvaluationMarks axes={["コピーする状態","移動元の動作","移動先の動作"]} rows={[{"label":"最初の大部分","cells":["既存KVを先に転送","生成を継続できる","受信する"]},{"label":"切り替え時","cells":["その後に増えた分と進捗","境界で停止",{"text":"次のステップを引き継ぐ","focus":true}]}]} caption="教育例。先に800 MBを送れれば、停止中に運ぶのはその後増えた差分等で済む。ただし総通信量が差分だけになるわけではない。" />
+
+## 移動して得する時間と、移動にかかる時間
+
+移動に毎回費用を払うより同じ台で終える方が速い短い要求もあります。著者は実稼働トレースに基づく比較を含め、負荷分散、優先度の扱い、メモリ断片化の影響を調べ、条件により最大36%のコスト削減を報告しました。同一要求を初めからprefillし直す場合とは異なり、移動前後のToken列とKVの整合性を保つ必要があります。

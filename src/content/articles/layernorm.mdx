@@ -1,0 +1,51 @@
+---
+uid: "paper:layernorm"
+kind: "paper"
+title: "LayerNormはどの値を集めて平均するのか"
+description: "バッチを増やさず、1個の入力の特徴間で平均と分散を求める理由を検証する。"
+domains: ["normalization","architectures"]
+aliases: ["layernorm"]
+year: 2016
+originalTitle: "Layer Normalization"
+authors: "Jimmy Lei Ba, Jamie Ryan Kiros, Geoffrey E. Hinton"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1607.06450"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tensor","lesson:transformer-block"]
+related: [{"id":"paper:rmsnorm","reason":"中心化を省くと何が変わるか確かめる"}]
+sources: [{"title":"Layer Normalization","url":"https://arxiv.org/pdf/1607.06450v1","locator":"§3–5、RNNの時刻別正規化と実験"}]
+---
+
+import NormAxes from '../../components/articles/NormAxes.astro';
+import Formula from "../../components/articles/Formula.astro";
+
+## 次の文を同じバッチに入れると結果が変わる？
+
+BatchNormはある特徴について複数サンプルから統計を推定します。再帰モデルでは時刻によって状態の分布も系列長も変わります。LayerNormの提案は、各サンプルのその層にある複数の特徴から統計を計算することです。バッチが1でもその入力の中に比較する複数の成分があります。
+
+## 2人の入力のうち、どこまでを一緒に計算する？
+
+教育例として2行を別々のサンプル、各列を特徴とします。ゲイン1、バイアス0、手計算で分散が正なのでεは省略します。
+
+| 入力 | 平均 | 平均を引いた値 | 分散 | 出力 |
+|---|---:|---|---:|---|
+| (2, 4) | 3 | (−1, 1) | 1 | (−1, 1) |
+| (10, 14) | 12 | (−2, 2) | 4 | (−1, 1) |
+
+<Formula tex={String.raw`\mu=\tfrac1d\sum_jx_j,\quad v=\tfrac1d\sum_j(x_j-\mu)^2`} />
+<Formula tex={String.raw`y_i=g_i(x_i-\mu)/\sqrt{v+\epsilon}+b_i`} />
+
+分散は特徴数dで割ります。正規化後、各特徴で学習するゲインとバイアスを掛け足すので、層は必要な尺度とオフセットを選び直せます。2行目を入れ替えても1行目の統計は変わりません。実装で形が [B,T,D] の隠れ状態なら、末尾Dを正規化すると平均の形は [B,T,1] です。誤ってTも平均すると別の位置の値が混ざります。
+
+## 同じ文章の別の位置を書き換えたら？
+
+<NormAxes mode="layer" />
+
+この違いは自己回帰生成でも重要です。未来のTokenを変えると手前の位置の正規化結果まで動く計算を入れれば、Attentionのマスクだけではその経路を閉じられません。
+
+## なぜ再帰モデルで役に立つ？
+
+原論文では各時刻の入力からその時刻の統計を計算します。小さなバッチでも次の時刻へ極端なスケールを渡しにくく、推論時にバッチの移動平均を用意する必要もありません。著者は再帰ネットワークを含む複数の課題で、学習曲線や収束までの時間を従来法と比較し、隠れ状態の安定化と学習の高速化を観察しました。
+
+異なる入力が同じ出力になる例は、中心と尺度が消えることも示します。残したい情報まで消える場合があり、層を置く位置や残差経路も含めて評価します。後年のTransformerでNormをブロックの前後どちらに置くかという設計は、この正規化の軸とは別の問いです。

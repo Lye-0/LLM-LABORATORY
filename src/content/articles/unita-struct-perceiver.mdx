@@ -1,0 +1,46 @@
+---
+uid: paper:unita-struct-perceiver
+kind: paper
+title: Perceiverは5万画素をどう読んで、短い列の中で推論するか
+description: 4画素から2つの潜在を作るAttention行列を読み、入力の読み直しと潜在内部の計算を区別する。
+domains: [attention, architectures]
+aliases: [Perceiver, latent bottleneck, iterative attention]
+year: 2021
+originalTitle: 'Perceiver: General Perception with Iterative Attention'
+authors: 'Andrew Jaegle, Felix Gimeno, Andy Brock, Oriol Vinyals, Andrew Zisserman, Joao Carreira'
+version: 'ICML 2021掲載版'
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://proceedings.mlr.press/v139/jaegle21a.html'}
+identifiers: ['arxiv:2103.03206']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{id: 'paper:unita-struct-perceiver-io', reason: '圧縮した状態から位置ごとの出力を取り出す'}]
+sources: [{title: 'ICML掲載版', url: 'https://proceedings.mlr.press/v139/jaegle21a/jaegle21a.pdf', locator: '§2–4、Fig. 1、Table 1–2、画像の座標と並べ替え実験'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import LatentReadWrite from '../../components/articles/LatentReadWrite.astro';
+
+## 各画素がすべての画素を見る必要はある？
+
+画像全体を分類するために、赤い物体がどこにあり、その隣に何があるかを読み取りたいとします。全画素をTokenとするTransformerなら、それぞれの画素が画像全体を読めます。224×224画素では1 Headのスコアだけで50,176行×50,176列です。パッチ化すれば行数は減りますが、読み取り前にどの画素をまとめるか決めることになります。
+
+Perceiverが入力の前に置くのは、学習可能な少数のベクトルを並べた**潜在配列**です。この配列がQueryになって画素を読むので、一度に作る行数を潜在の数にできます。各行はどの画素も参照できます。行ごとに役割があらかじめ決まっているわけではなく、何を集約すれば分類損失が下がるかを訓練で学びます。
+
+## 4列を読んでも、出てくるのは2行
+
+<LatentReadWrite />
+
+図の上段は 0.6×0＋0.3×4＋0.1×8＝2、下段は 0.2×4＋0.6×8＋0.2×12＝8 です。左寄りと右寄りに重心がある二つの要約が得られます。実モデルでは各Valueがベクトルなので、同じ重みで全成分を加重和します。
+
+<Formula tex={String.raw`A=\mathrm{softmax}_{\rm row}(Q_ZK_X^\top/\sqrt d)\in\mathbb R^{N\times M},\qquad AV_X\in\mathbb R^{N\times d_v}`} />
+
+入力数がM、潜在数がNです。次のSelf-Attentionでは入力に戻らず、今のN行からQ・K・Vを作ります。潜在同士が情報を交換したあと再び入力へCross-Attentionすると、更新されたQueryで画素を読み直せます。例えば最初に物体の位置を要約し、次はその位置の周辺へ重みを寄せる余地があります。これが繰り返し読み取りを入れる理由です。
+
+## 計算量と、失われるかもしれない情報
+
+1回の入力読み取りにNM個、潜在のSelf-Attention 1回にN²個の点数が要ります。固定したNで入力解像度を2倍ずつにすると画素数は4倍、入力読み取りの点数も4倍です。画素同士の総当たりなら16倍です。一方、出力が常にN行にまとまるので、後で必要な細部が読み取られていなければ潜在内部を深くしても元の値は復元できません。再読み取りの回数、N、潜在側の深さは異なる設計変数です。
+
+## 画素を並べ替えて同じ精度だった理由
+
+著者のImageNet検証ではFourier位置特徴を使うPerceiverがTop-1 **78.0%**。Table 2では画素と既に付けた座標を一緒に並べ替えても78.0%でした。KeyとValueを同じ順に並べ替えると、上の行列では重みの並びも同時に入れ替わり、加重和が保たれます。座標を画像から消しても分類できるという実験ではありません。分類は潜在を集約すれば済みますが、各画素へ別々の答えを返すには読み出し側にも位置が必要です。

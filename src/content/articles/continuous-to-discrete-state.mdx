@@ -1,0 +1,39 @@
+---
+uid: technology:continuous-to-discrete-state
+kind: technology
+title: 状態空間モデルは、観測の間に入力をどれだけ記憶するか
+description: 一定の入力に近づく状態を使って、時間刻み・減衰・書き込みの関係を操作し、離散化した係数を導く。
+domains: [architectures, foundations]
+aliases: [SSM, 状態空間モデル, 離散化, zero-order hold, ZOH]
+prerequisites: ['lesson:linear']
+related: [{id: 'atlas:long-history', reason: '過去を状態へ混ぜる場合と、個別位置を保持する場合を比べる'},{id: 'paper:arch-s4', reason: '離散化後の係数を時間方向に展開して畳み込みを作る'}, {id: 'paper:mamba', reason: '時間刻みと書き込み・読み出しを入力から決める方法へ進む'}]
+status: published
+sources: [{title: 'Mamba', url: 'https://arxiv.org/html/2312.00752v2', locator: '§2、Discretization、式4'}, {title: 'S4', url: 'https://arxiv.org/pdf/2111.00396v3', locator: '§2、双一次変換による離散化'}]
+---
+import HeldInput from '../../components/articles/HeldInput.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 前回の状態と、今の入力から、次の観測値を作る
+
+温度計の表示が周囲の温度へゆっくり近づく様子を考えます。いま表示は2、周囲は6で一定です。「温度差が1単位時間で半分になる」とすれば、1単位時間後には差が4から2になり、表示は4。さらに1単位時間後には差が1になり、表示は5です。SSMではこの表示に当たる量を状態として次の時刻へ渡します。
+
+<HeldInput />
+
+## なぜ過去と入力に掛かる係数が一緒に変わる？
+
+入力を u、状態を h、応答の速さを正の定数 λ とします。状態の変化率を次のように定めると、入力との距離が大きいほど速く変わります。
+
+<Formula tex={String.raw`\frac{dh}{dt}=-\lambda(h-u)`} />
+
+観測間で入力を一定に保つと、差 h−u は時間 Δ の間に指数的に縮みます。前の状態を左辺から分け直すと、入力に掛ける係数も決まります。
+
+<Formula tex={String.raw`h_{t+1}-u=e^{-\lambda\Delta}(h_t-u)`} />
+<Formula tex={String.raw`h_{t+1}=a h_t+(1-a)u,\quad a=e^{-\lambda\Delta}`} />
+
+図では λ＝ln 2。Δ＝2なら保持率は1/4なので、2×1/4＋6×3/4＝5です。Δを半分ずつ進めても入力が一定なら同じ時点の状態が得られます。入力が途中で変化した場合は、各区間をその入力で順に更新します。
+
+## この例から系列モデルへ
+
+多次元では、状態の変化率を行列Aで混ぜ、入力をBで状態へ書き込み、Cで出力へ読み出します。状態数N・入力幅I・出力幅Oなら、AはN×N、BはN×I、CはO×Nです。入力から出力へ直接足す項Dも使えます。上の例はA＝−λ、B＝λ、C＝1、D＝0。一般のAとBでは、保持と書き込みの係数の和が1になるとは限りません。
+
+S4では双一次変換を使って得た固定係数から、系列全体に適用できるフィルタを構成します。Mambaでは入力ごとに有効な時間刻みが変わり、以前の状態が残る割合も変わります。上の操作は時間刻みの役割だけを取り出したものです。学習された多次元状態の意味や推論精度を、この一次元の温度例からは決められません。

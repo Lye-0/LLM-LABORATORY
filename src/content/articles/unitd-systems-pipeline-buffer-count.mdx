@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-pipeline-buffer-count"
+kind: "technology"
+title: "入力を先読みするなら、なぜバッファを二つ使うのか"
+description: "メモリからの転送とGPU上の計算が重なるとき、読み込み先を交互に使う条件を時間順に追う。"
+domains: ["systems","optimization"]
+aliases: ["double buffering","producer consumer tiles"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-tilelang","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TileLang: A Composable Tiled Programming Model for AI Systems","url":"https://arxiv.org/pdf/2504.17577","locator":"パイプラインとmemory layout"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+タイルAを演算中に次のBを読み込むとします。両方が同じ共有メモリ領域を使うと、演算中のAがBで上書きされる可能性があります。二つの領域を交互に使い、生産側と消費側の完了を同期します。
+
+<EvaluationMarks axes={["枠1","枠2","枠3","枠4"]} rows={[{"label":"バッファ0","cells":["転送A","演算A","転送C","演算C"]},{"label":"バッファ1","cells":["—","転送B","演算B","—"]}]} caption="教育例。1タイル8 KiBなら2領域で16 KiB。枠3でCを置く前にAの消費が終わっている必要がある。" />
+
+転送4 ms、計算6 msなら、理想的な定常部はタイル当たり10 msからmax(4,6)＝6 msへ近づきます。最初の転送や最後の演算は別で、有限個のタイルで必ず1.67倍になるわけではありません。共有メモリの消費が増え、同時に載るブロック数を下げる場合もあります。

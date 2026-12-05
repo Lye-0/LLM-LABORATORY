@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-rloo"
+kind: "paper"
+title: "RLOOで自分を除いた回答だけを基準にするのはなぜか"
+description: "同じプロンプトへの複数回答から期待報酬を見積もり、各回答の対数確率へ返す重みを計算する。"
+domains: ["posttraining","optimization"]
+aliases: ["rloo","Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs"]
+year: 2024
+originalTitle: "Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs"
+authors: "Arash Ahmadian, Chris Cremer, Matthias Gallé, Marzieh Fadaee, Julia Kreutzer, Olivier Pietquin, Ahmet Üstün, Sara Hooker"
+version: "arXiv v2を参照。ACL 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2402.14740"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2024.acl-long.662/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-remax","reason":"greedy出力を基準にする手法と比べる"}]
+sources: [{"title":"Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs","url":"https://arxiv.org/pdf/2402.14740v2","locator":"§3–5、Table 1、simulated win-rates"},{"title":"ACL 2024 掲載記録","url":"https://aclanthology.org/2024.acl-long.662/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 質問による報酬の高低を、そのまま良い回答の証拠にしない
+
+同じ文章でも、質問が簡単なだけで高く採点されることがあります。REINFORCEで方策を更新するとき、その質問に対する基準報酬を引きます。RLOOは同じ質問でK本の回答を独立にサンプルし、ある回答の基準を**残りK−1本**の報酬平均で作ります。学習する価値関数を別に持たず、回答列全体を一つの行動として扱います。
+
+<Matrix corner="回答" columns={["報酬","他2本の平均","advantage"]} rows={["A","B","C"]} cells={[["3","(1+2)/2=1.5","+1.5"],["1","(3+2)/2=2.5","−1.5"],["2","(3+1)/2=2","0"]]} emphasis={[[2],[2],[2]]} caption="同じ質問の独立な3サンプルを使う教育例。違う質問の回答はこの基準に混ぜない。K=1では他の回答の平均を作れない。" />
+
+正のadvantageでは、その回答列の対数確率を押し上げる方策勾配が得られます。回答列の対数確率は各Tokenの条件付き対数確率の和。途中の各Tokenの正しさを個別採点しているわけではありません。基準を自分の回答から独立にすると、基準項の期待勾配が0になる性質を保てます。実際のRLHFでは報酬モデルのスコアと参照方策から離れるKLの調整も区別します。
+
+## PPOとの比較では何を測った？
+
+Table 1のTL;DRで参照応答との模擬勝率はRLOO（K=4）77.9、PPO 67.6。人が全例に独立投票した割合ではなく、同表が指定する評価器・チェックポイントを使った比較です。Kを増やすと同じプロンプトへの生成コストがかかるので、プロンプト数・サンプル数・モデルサイズを揃えずに速度を一般化できません。

@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-telescoping-error-buffer"
+kind: "technology"
+title: "圧縮の残差を足し戻す式は、累積で何を保証する？"
+description: "時間方向に残差が打ち消し合う恒等式を使い、累計の保存とパラメータ軌跡の一致を分ける。"
+domains: ["systems","optimization"]
+aliases: ["error feedback telescoping","residual buffer"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-errorfeedback","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Error Feedback Fixes SignSGD and other Gradient Compression Schemes","url":"https://arxiv.org/pdf/1901.09847","locator":"error feedback recursion"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+元の提案更新u、送った更新c、残差eの間に e次＝e前＋u−c が成り立つ設計を考えます。初期残差0、二回の提案を(0.4,0.4)、送信を(0,1)とすれば、残差は0.4→−0.2です。
+
+<EvaluationMarks axes={["提案の累計","送信の累計","残差","検算"]} rows={[{"label":"1回目","cells":["0.4","0","0.4","0＋0.4＝0.4"]},{"label":"2回目","cells":["0.8","1","−0.2",{"text":"1−0.2＝0.8","focus":true}]}]} caption="負の残差は送信し過ぎた分を次に差し引く。残差を必ず正にクリップすればこの関係を壊す。" />
+
+T回後にΣc＝Σu＋e初−e終です。これは実際に発生した提案uの累計と送信履歴の関係です。密な学習器なら前回の重みが異なるため、次に提案するuも違います。同じ勾配入力を再生する圧縮器単体の試験と、異なるモデル軌跡をたどる訓練全体の比較を区別します。

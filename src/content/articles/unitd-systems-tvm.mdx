@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-tvm"
+kind: "paper"
+title: "TVMで、モデルの計算グラフと一つの演算の実行順を別々に最適化する"
+description: "演算融合とloop tilingの関係を見て、同じ計算を異なるGPU・CPUへ配置する仕組みを読む。"
+domains: ["systems","optimization"]
+aliases: ["tvm","TVM: An Automated End-to-End Optimizing Compiler for Deep Learning"]
+year: 2018
+originalTitle: "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning"
+authors: "Tianqi Chen, Thierry Moreau, Ziheng Jiang, Lianmin Zheng, Eddie Yan, Meghan Cowan, Haichen Shen, Leyuan Wang, Yuwei Hu, Luis Ceze, Carlos Guestrin, Arvind Krishnamurthy"
+version: "OSDI 2018掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/conference/osdi18/presentation/chen"}
+identifiers: ["arxiv:1802.04799"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"TVM: An Automated End-to-End Optimizing Compiler for Deep Learning","url":"https://arxiv.org/pdf/1802.04799","locator":"§3–6、graph-level optimization・tensor schedule・hardware targets"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-ligerkernel","reason":"手で融合したLLMカーネルと比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二つの演算を一つにするのと、一つの積の順を変えるのは同じ？
+
+モデル全体ではあるTensorがどの演算へ渡るかを見て、融合や配置を選べます。単一の行列積の内部ではループの切り方・順序・保存場所を選べます。TVMはこの二層の最適化を結び、演算定義を保ちながら複数の機材向けにコードを生成します。
+
+<EvaluationMarks rowHeading="変更する範囲" axes={["教育例","確認するもの"]} rows={[{"label":"グラフ","cells":["Y=XWの直後にbiasとReLU","一時Yを書き戻す必要があるか"]},{"label":"演算内部","cells":["XWのK方向を二つに分割",{"text":"部分積を同じYへ加算するか","focus":true}]},{"label":"対象機材","cells":["同じ演算でCPUとGPU","並列単位とメモリ階層"]}]} caption="例えば中間Yが4 MBなら、一回の書込みと読出しをなくして最大8 MBの往復を省く見積り。ただしキャッシュや別の消費者を確認する。" />
+
+原論文はCPU・GPU・組込み機器などを対象に、学習した費用モデルを使う探索と手調整ライブラリを比較しました。あるGPUで速いタイルをそのまま別のCPUで再利用することと、同じ演算定義から対象別にスケジュールを生成することは違います。

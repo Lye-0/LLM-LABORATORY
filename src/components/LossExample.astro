@@ -1,0 +1,66 @@
+---
+import { Code } from 'astro:components';
+import Formula from './articles/Formula.astro';
+import CalculationPath from './articles/CalculationPath.astro';
+---
+
+<h2>同じ正解でも、なぜ損失が違う？</h2>
+<p>
+  次の候補が「雨・雪」の2個で、正解は「雪」（ID
+  1）とします。1位置の交差エントロピーは、正解に割り当てた確率の自然対数にマイナスを付けた値です。
+</p>
+<Formula tex={String.raw`p_y=\frac{e^{z_y}}{\sum_j e^{z_j}},\qquad L=-\ln p_y`} />
+<CalculationPath
+  steps={[
+    { label: '予測スコア（Logits）', value: '雨 0、雪 ln 3' },
+    { label: 'Softmaxで確率へ', value: '指数は1と3 → 雪は3/4' },
+    { label: '正解IDの損失', value: '−ln(0.75) ≈ 0.288' },
+  ]}
+  caption="教育用の1位置。正解IDで選ぶのは語彙の列で、損失はその予測を評価する1個の数値です。"
+/>
+<table>
+  <thead>
+    <tr>
+      <th>正解「雪」の確率</th>
+      <th>最大確率の候補</th>
+      <th>損失</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0.60</td>
+      <td>雪</td>
+      <td>約0.511</td>
+    </tr>
+    <tr>
+      <td>0.75</td>
+      <td>雪</td>
+      <td>約0.288</td>
+    </tr>
+    <tr>
+      <td>0.10</td>
+      <td>雨</td>
+      <td>約2.303</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  最初の2行はどちらも正答ですが、正解への確信が強い2行目の損失が小さくなります。複数位置を学ぶときは、評価対象の位置について損失を集約します。
+</p>
+<Code
+  lang="python"
+  code={`import math
+import torch
+import torch.nn.functional as F
+
+logits = torch.tensor([[0., math.log(3.)]])  # [1位置, 2候補]
+target = torch.tensor([1])                   # [1位置]
+loss = F.cross_entropy(logits, target)
+print(round(loss.item(), 3))                 # 0.288`}
+/>
+<p>
+  PyTorchには元のLogitsを渡します。関数の内部で対数確率を計算するためです。学習ではこのLossからbackwardで勾配を計算し、Optimizerのstepで対象の重みを更新します。
+</p>
+<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">
+  PyTorchのCrossEntropyLossの仕様 ↗
+</a>

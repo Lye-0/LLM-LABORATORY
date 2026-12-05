@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-summac"
+kind: "paper"
+title: "SummaCで原文の文と要約の文を全組み合わせにして読む"
+description: "含意モデルが扱う一文組から文書全体の整合性へ集約する行列を作り、最大値と分布の違いを見る。"
+domains: ["evaluation","trust"]
+aliases: ["summac","SummaC: Re-Visiting NLI-based Models for Inconsistency Detection in Summarization"]
+year: 2021
+originalTitle: "SummaC: Re-Visiting NLI-based Models for Inconsistency Detection in Summarization"
+authors: "Philippe Laban, Tobias Schnabel, Paul Bennett, Marti A. Hearst"
+version: "Transactions of the Association for Computational Linguistics 2022 掲載版"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.tacl-1.10/"}
+identifiers: ["doi:10.1162/tacl_a_00453","acl:2022.tacl-1.10"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SummaC: Re-Visiting NLI-based Models for Inconsistency Detection in Summarization","url":"https://aclanthology.org/2022.tacl-1.10.pdf","locator":"§3–4、NLI score matrix、SummaCZS・ConvとTable 2"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-xnli","reason":"二文の含意を判定する課題に戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一文同士の含意モデルに長い記事を丸ごと入れると？
+
+要約の一文を支持する箇所が元記事の終盤にある場合、全文をひとかたまりの前提にすると入力が長くなり、関係のない情報も混ざります。SummaCは原文と要約を文に分け、原文の各文が要約の各文をどの程度支持するかをNLIモデルで測ります。
+
+<EvaluationMarks axes={["要約文1：開館した","要約文2：無料だった"]} rows={[{"label":"原文1：開館日","cells":[{"text":"0.9","focus":true},"0.1"]},{"label":"原文2：施設名","cells":["0.2","0.1"]},{"label":"原文3：有料との記述","cells":["0.1",{"text":"0.2","focus":true}]}]} caption="教育用の含意確率。各列の最大は0.9と0.2で、第二文はどの一文にも強く支持されていない。" />
+
+列の最大を取って平均すれば(0.9＋0.2)/2＝0.55。これは原典の単純なzero-shot集約の考えを示す例です。最大値だけだと他の文の得点分布が捨てられます。著者の学習版では各要約文について原文文とのNLI得点をビンに仕分けたヒストグラムを使い、どんな分布が一貫性に結び付くかを学びます。三つの値が同じビンに入ればそのビンの個数が増えます。
+
+原典は6評価データセットを整え、SummaCConvで平均balanced accuracy 74.4%を報告しました。これは各クラスを均等に扱う分類評価で、上の0.55のような単一要約の得点とは違います。二つの原文文を合わせなければ支持できない要約は、個々のセルを見る方法では難しいままです。

@@ -1,0 +1,43 @@
+---
+uid: paper:stabilizing-equilibria
+kind: paper
+title: 同じ固定点を表せても、そこにたどり着く時間が違う理由
+description: 誤差を持ち越す倍率と逆伝播の線形方程式を比べ、平衡モデルの局所ヤコビアンを正則化する狙いを理解する。
+domains: [foundations, architectures, optimization]
+year: 2021
+originalTitle: Stabilizing Equilibrium Models by Jacobian Regularization
+authors: Shaojie Bai, Vladlen Koltun, J. Zico Kolter
+version: ICML 2021採録版
+identifiers: ['arxiv:2106.14342']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.mlr.press/v139/bai21b.html'}
+aliases: [DEQ regularization, Jacobian regularization, 固定点反復, Hutchinson]
+status: published
+experiment: not-run
+prerequisites: ['paper:deep-equilibrium-state']
+sources: [{title: 'Stabilizing Equilibrium Models by Jacobian Regularization', url: 'https://proceedings.mlr.press/v139/bai21b/bai21b.pdf', locator: '§3–4、JacobianのFrobeniusノルム推定、平衡点の安定化と反復数'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 反復回数が増えたら、どこを観察する？
+
+更新を F(z)＝az＋2(1−a) とすると、a＝0.5でも0.9でも固定点は2です。今の誤差を e＝z−2 と置けば、次の誤差はae。初期誤差の大きさ2から、単純反復でどれだけ残るかを比較します。
+
+<EvaluationMarks axes={['1回後','3回後','10回後']} rows={[
+  {label:'a＝0.5',cells:['1','0.25',{text:'約0.002',focus:true}]},
+  {label:'a＝0.9',cells:['1.8','1.458',{text:'約0.697',focus:true}]}
+]} caption="同じ値を解に持つ二つの教育用関数で、誤差の絶対値2aᵏを比較。実装が高速な根探索を用いる場合、この表の回数は実測反復数には対応しません。" />
+
+逆向きに (1−a)u＝g を解くときも、係数が1に近いとuが大きくなります。順伝播で解を見つける問題と、逆伝播で勾配を求める問題に、同じ局所的な傾きが現れます。
+
+## 巨大なヤコビアンを全部保存せず、大きさを見積もる
+
+著者は固定点近くでFの状態方向ヤコビアンJのFrobeniusノルムを抑える項を訓練に加えました。平均0、共分散が単位行列の乱数vを使うと、次の期待値が成り立ちます。
+
+<Formula tex={String.raw`\mathbb E_v\!\left[\|J^\top v\|_2^2\right]=\operatorname{tr}(JJ^\top)=\|J\|_F^2`} />
+
+例えば対角(0.5,0.9)のJと、各成分が±1のvなら、二乗した積の長さは毎回0.25＋0.81＝1.06です。一般の行列では1回の推定にばらつきがあります。VJPを使えば、行列そのものをメモリに並べずにこの量を推定できます。正則化強度と次元による正規化が実際の損失への影響を決めます。
+
+## 局所的な罰則で全入力の収束が保証される？
+
+上の量は行列全体の平均的な尺度を扱う代理目的で、全状態・全入力にわたってFが縮小写像になることの証明ではありません。原論文はWikiText-103やImageNetで、精度とともに順・逆方向の解法の安定性や計算費を測りました。精度だけが同じでも反復回数が異なるという問題に対応した研究です。

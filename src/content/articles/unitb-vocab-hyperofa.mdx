@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-hyperofa"
+kind: "paper"
+title: "HYPEROFAで新Tokenの行を予測する小さなネットワークを学ぶ"
+description: "既存行を低次元座標へ分け、外部の語ベクトルからその座標を予測して元のモデル幅へ戻す。"
+domains: ["tokenization"]
+aliases: ["hyperofa","HYPEROFA: Expanding LLM Vocabulary to New Languages via Hypernetwork-Based Embedding Initialization"]
+year: 2025
+originalTitle: "HYPEROFA: Expanding LLM Vocabulary to New Languages via Hypernetwork-Based Embedding Initialization"
+authors: "Enes Özeren, Yihong Liu, Hinrich Schütze"
+version: "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 4: Student Research Workshop) 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.acl-srw.6/"}
+identifiers: ["doi:10.18653/v1/2025.acl-srw.6", "acl:2025.acl-srw.6", "arxiv:2504.21018"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"HYPEROFA: Expanding LLM Vocabulary to New Languages via Hypernetwork-Based Embedding Initialization","url":"https://aclanthology.org/2025.acl-srw.6.pdf","locator":"§3.2–3.4、Tables 1–4、factorization・contrastive/normalized L1 loss"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-focus","reason":"既存の行の凸結合による初期化と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 既存行の加重平均では届かない場所
+
+2行の値が(0,0)と(2,0)なら、非負で和1の混合では結果は常に横軸の線分にあります。元の候補を何度混ぜても(1,1)には届きません。HYPEROFAはOFAによる埋め込み移行を出発点に、外部の多言語語ベクトルから、モデルの行を表す座標を予測するネットワークを学びます。
+
+<Formula tex={String.raw`E_s\approx F_sB,\quad [V_s,d]\approx[V_s,r][r,d],\qquad e_t=H_\theta(w_t)\,B`} />
+
+教育例として基底の行を(1,0,1)と(0,2,1)にし、対象Tokenへ予測した座標を(2,−1)とします。元の幅へ戻すと2(1,0,1)−(0,2,1)＝(2,−2,1)。座標係数を確率と解釈する必要はありません。ただしどんな方向にも自由に出力できるわけではなく、固定した基底の張る範囲に残ります。
+
+<EvaluationMarks axes={["用意できる入力","教師または出力","使用時点"]} rows={[{"label":"既存Token","cells":["外部の語ベクトル",{"text":"分解で得た既存行の座標を教師にする","focus":true},"小ネットを学習"]},{"label":"未登録のToken","cells":["同じ種類の外部情報",{"text":"座標を推定し基底でモデル幅へ戻す","focus":true},"語彙拡張時"]}]} caption="外部空間と元のモデル空間の対応を、既知Tokenの組で学習してから新Tokenに適用する。" />
+
+著者は同じTokenの座標に近く他Tokenから区別されるようなバッチ内対照損失と、正規化したL1損失を組み合わせました。Table 1–4では分解幅を変えたパラメータ数、継続事前学習前後の性能を調べています。近い初期値を作ることと、未知の言語の語法をTransformerが完全に習得することは別です。外部語ベクトルの被覆、基底幅、追加学習の条件をそろえて判断します。

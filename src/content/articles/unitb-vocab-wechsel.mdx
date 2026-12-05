@@ -1,0 +1,41 @@
+---
+uid: "paper:unitb-vocab-wechsel"
+kind: "paper"
+title: "WECHSELで学習済みモデルの埋め込みを新しい言語へ移す"
+description: "翻訳に近い語を探す補助空間と、Transformerに渡す実際の行を区別し、初期値の加重平均を計算する。"
+domains: ["tokenization"]
+aliases: ["wechsel","WECHSEL: Effective initialization of subword embeddings for cross-lingual transfer of monolingual language models"]
+year: 2021
+originalTitle: "WECHSEL: Effective initialization of subword embeddings for cross-lingual transfer of monolingual language models"
+authors: "Benjamin Minixhofer, Fabian Paischer, Navid Rekabsaz"
+version: "Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies 2022 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.naacl-main.293/"}
+identifiers: ["doi:10.18653/v1/2022.naacl-main.293", "acl:2022.naacl-main.293", "arxiv:2112.06598"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"WECHSEL: Effective initialization of subword embeddings for cross-lingual transfer of monolingual language models","url":"https://aclanthology.org/2022.naacl-main.293.pdf","locator":"§3.1–3.2、Tables 2・9、補助分散表現と近傍Tokenの移植"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"lesson:vocab-extension","reason":"語彙追加時に必要な行と出力側の対応を確認する"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TransferRows from '../../components/articles/TransferRows.astro';
+
+## 新しいIDを振ると、元のモデルはどの行を読む？
+
+英語のモデルがID 17で橋を表していたとして、新しい語彙でID 17が走ることを表せば、同じ番号の行をコピーするだけでは意味が合いません。WECHSELはTransformerの内部の重みを引き継ぎ、対象言語のTokenizerに合う入力の行を作り直します。手掛かりは、二言語で意味の近さを比べられる**補助の静的埋め込み**です。
+
+## 距離を測る行列と、混ぜて持ってくる行列は別
+
+著者は整列させた単語ベクトルの文字n-gram情報から、元と対象のサブワードにも補助ベクトルを用意します。対象Tokenの補助ベクトルと元Tokenの補助ベクトルのコサイン類似度を計算して上位k件を選び、温度τで重みを作ります。最後に混ぜるのは元の**言語モデルが学習済みの行**です。
+
+<Formula tex={String.raw`w_i=\frac{\exp(s_i/\tau)}{\sum_{j\in N_k}\exp(s_j/\tau)},\qquad e_{\rm new}=\sum_{i\in N_k}w_iE_{\rm old}[i,:]`} />
+
+<TransferRows anchors={['旧ID 7','旧ID 12']} rows={[[2,0],[0,4]]} weights={[0.75,0.25]} outline="教育例。近傍の類似度差をτ ln 3とすれば係数比は3対1。元の2行を足し合わせ、新しい一行が(1.5,1)になる。" />
+
+元埋め込みがVₛ×dなら、この積は(1×k)・(k×d)で結果は1×dです。補助空間の幅とモデル本体のdが同じである必要はありません。新しいIDを入力すると、Embeddingがこの行を取り出し、以前と同じ幅dでAttention以下へ渡せます。
+
+## 継続学習はなぜ残る？
+
+意味の近いTokenが見つかっても、活用の仕方、文法や語順、分割境界までは完全に一致しません。著者は英語のRoBERTa・GPT-2をフランス語、ドイツ語、中国語、スワヒリ語へ移し、初期化後と追加学習後を比較しました。掲載版Table 9のフランス語WECHSEL-GPT2のPPLは25k stepで23.47、250kで19.71です。これは対象の語彙を固定した学習経過で、別Tokenizer同士のTokenあたりPPLを単純に比べられるという結果ではありません。

@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-doremi"
+kind: "paper"
+title: "DoReMiは、損失の大きい分野と追加学習が有用な分野をどう区別するか"
+description: "基準モデルとの差から分野の重みを更新し、小型の代理モデルで学んだ配合を本モデルの訓練へ移す。"
+domains: ["data","optimization"]
+aliases: ["doremi","DoReMi: Optimizing Data Mixtures Speeds Up Language Model Pretraining"]
+year: 2023
+originalTitle: "DoReMi: Optimizing Data Mixtures Speeds Up Language Model Pretraining"
+authors: "Sang Michael Xie, Hieu Pham, Xuanyi Dong, Nan Du, Hanxiao Liu, Yifeng Lu, Percy Liang, Quoc V. Le, Tengyu Ma, Adams Wei Yu"
+version: "arXiv v4を参照。NeurIPS 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2305.10429"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2023/hash/dcba6be91359358c2355cd920da3fcbd-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-rhoone","reason":"Token単位の超過損失で選ぶ方式と比較"}]
+sources: [{"title":"DoReMi: Optimizing Data Mixtures Speeds Up Language Model Pretraining","url":"https://arxiv.org/pdf/2305.10429v4","locator":"§2–4、Algorithm 1、The PileとGLaMでの比較"},{"title":"NeurIPS 2023 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2023/hash/dcba6be91359358c2355cd920da3fcbd-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## コード、数学、ニュースを何割ずつ読ませるか
+
+分野ごとの平均損失は言語や予測できなさの違いでも変わります。予測不可能な文字列の多い分野を単に大きな損失だからと優先しても、学習が改善するとは限りません。DoReMiは比較の土台となる参照モデルを用意し、小型の代理モデルの分野別損失から参照の損失を引いた余分な部分を使って、重点分野を推定します。
+
+<Matrix corner="仮の3分野" rows={["数学","ニュース","不規則な列"]} columns={["代理モデルの損失","参照の損失","超過分"]} cells={[["3.0","2.0","1.0"],["2.0","1.9","0.1"],["5.0","4.9","0.1"]]} emphasis={[[2],[],[]]} caption="一番損失が高いのは不規則な列、参照との差が大きいのは数学。同じ単位・同じTokenを両者に採点させた教育例。" />
+
+代理学習は、余分な損失が大きい分野の重みを強くし、その重みで代理モデルを改善する反復です。一度の表で全データを数学に切り替える操作ではありません。非負の重みを正規化し、更新中の配合の平均を最終レシピとして、より大きいモデルを別に事前学習します。ドメインの配合が変わることと、個別文書の有害性・品質・適性を特定することは別です。
+
+著者は280Mの代理モデルから8Bモデル用の配合を決めました。The Pileの既定配合に対する平均few-shot下流精度は+6.5ポイント、既定配合と同じ精度までの訓練stepは約2.6分の1と報告しました。代理モデルと参照モデルの準備費用が消えたわけではなく、小型で学んだ配合が同じ目的の大モデルに通用するかを別途確かめています。

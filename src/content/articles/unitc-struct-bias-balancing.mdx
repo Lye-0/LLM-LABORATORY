@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-bias-balancing
+kind: paper
+title: 混んだExpertの次回の選ばれやすさだけを調整する
+description: top-kを決めるスコアに履歴ベースのバイアスを足すことと、Expert出力の混合係数を変えることを分ける。
+domains: [moe, mlp, systems]
+aliases: ["bias-balancing"]
+year: 2024
+originalTitle: "Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts"
+authors: "Lean Wang, Huazuo Gao, Chenggang Zhao, Xu Sun, Damai Dai"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2408.15664v1"}
+identifiers: ['arxiv:2408.15664']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-base-balanced","reason":"同じFFNを使う場合の振り分けと計算経路を比較する"}]
+sources: [{"title":"Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts","url":"https://arxiv.org/pdf/2408.15664v1","locator":"§3、expert-wise bias と更新規則、3B/200B Tokenまでの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 損失に均衡の項を足さずに、同じExpertへの集中を緩める
+
+よく使われたExpertには次の選択で不利になるバイアスを、空いていたものには有利になるバイアスをつけます。履歴の利用で次回の割り当てが変わるので、主課題の損失に均衡用の勾配を別途加える必要がなくなります。
+
+<Formula tex={String.raw`S=\operatorname{TopK}_e(s_e+b_e),\qquad y=\sum_{e\in S}g_e(x)f_e(x)`} />
+
+2 expertの素の適合度が(.62,.59)で、過去の混雑を反映した補正が(−.04,+.02)とします。選択用の値は(.58,.61)となり、top-1は第2へ移ります。第2の元の.59と選択に使う.61を区別します。実際の混合の正規化規則を保ち、バイアスは基本となる重み付けへ直接足しません。
+
+選択は各Tokenに適用し、負荷の観測は複数Tokenで集計します。当該Tokenより未来の入力を集計して同じTokenの選択を決めると自己回帰で情報が漏れるため、何をいつ観測したかが重要です。著者は最大3Bパラメータ・200B学習Tokenの範囲で補助損失方式と比較し、負荷と性能の改善を報告しました。バッチごとの完全な均等を制約として解くBASEと違い、履歴に基づく制御は単発の偏りを許します。

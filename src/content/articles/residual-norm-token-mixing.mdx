@@ -1,0 +1,42 @@
+---
+uid: paper:residual-norm-token-mixing
+kind: paper
+title: Attentionで足した情報は、残差とLayerNormを通った後も残るか
+description: 足し合わせる前の各Tokenの寄与を中心化し、全体で共有する分母を使って一回のブロック出力を分解する。
+domains: [interpretability, normalization, attention]
+aliases: [token mixing, norm analysis, Post-LN attribution, 残差の寄与]
+year: 2021
+originalTitle: Incorporating Residual and Normalization Layers into Analysis of Masked Language Models
+authors: Goro Kobayashi, Tatsuki Kuribayashi, Sho Yokoi, Kentaro Inui
+version: EMNLP 2021採録版
+identifiers: ['acl:2021.emnlp-main.373']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://aclanthology.org/2021.emnlp-main.373/'}
+status: published
+experiment: not-run
+prerequisites: ['paper:norm-weighted-attention', 'paper:layernorm']
+sources: [{title: 'Incorporating Residual and Normalization Layers into Analysis of Masked Language Models', url: 'https://aclanthology.org/2021.emnlp-main.373.pdf', locator: '§2–4、注意ブロックの分解とtoken-to-token interaction'}]
+---
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 隣から値を受け取っても、ブロック出力に差が出ない例
+
+Post-LNのAttentionブロックで一つの位置に注目します。その位置自身から残差を含め (3,1)、隣の位置から (1,1) が届いたとします。和は (4,2)。平均3を引き標準偏差1で割ると (1,−1) です。ところが隣から何も届かなかった場合も、(3,1) の平均2を引けば同じ (1,−1) になります。全成分を同じだけ持ち上げた情報は中心化で消えました。
+
+<EvaluationMarks axes={['足す前','各寄与の平均','中心化後']} rows={[
+  {label:'自身と残差',cells:['(3,1)','2',{text:'(1,−1)',focus:true}]},
+  {label:'隣の位置',cells:['(1,1)','1',{text:'(0,0)',focus:true}]},
+  {label:'合計',cells:['(4,2)','3','(1,−1)']}
+]} caption="平均を引く操作は加算に分配できるため、一つのForwardの内訳を追えます。分母は合計から求めた値を全ての行で共有します。" />
+
+## 各行に独立にLayerNormを掛けて足してよい？
+
+中心化をC、元位置jの寄与をvⱼとします。LayerNormの分母sは、各行の標準偏差でなく、全寄与の和から求めます。学習倍率γを各成分に掛け、バイアスβを最後に一度足します。
+
+<Formula tex={String.raw`s=\sqrt{\operatorname{Var}(\sum_j v_j)+\epsilon},\qquad y=\beta+\sum_j\gamma\odot C(v_j)/s`} />
+
+表はγ＝1、β＝0、ε＝0の非定数入力に限った例です。隣から (−0.5,0.5) が来た場合は、和が (2.5,1.5)、s＝0.5。自身からの中心化後の寄与は共通分母で (2,−2)、隣は (−1,1)。二つを足すと同じ (1,−1) でも、途中では互いに打ち消しています。
+
+## 原論文が広げた観測範囲
+
+著者はAttention出力だけを見る分析に、同じ位置を素通しする残差と、加算後のLayerNormを組み込みました。調べたMasked Language Modelでは、ほかの位置からどれだけ表現が混ざったかをこの範囲で測ると、Attention重みだけから推測した量より限定的でした。分母やAttention重みを元のForwardの値に固定した分解と、入力を変えてやり直す介入実験は異なります。Normが枝の入力側にあるPre-LNや、平均を引かないRMSNormには、そのモデルの演算順序で式を組み直す必要があります。

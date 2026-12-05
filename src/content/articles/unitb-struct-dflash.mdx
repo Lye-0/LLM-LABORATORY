@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-dflash
+kind: paper
+title: DFlashは拡散モデルをどこへ置くと自己回帰LLMの回答を速くできるか
+description: 本体の文脈特徴と確定済みの1語を条件に、複数の下書き位置を一回で予測し、本体で順に検証する。
+domains: [inference, systems]
+aliases: ["dflash"]
+year: 2026
+originalTitle: "DFlash: Block Diffusion for Flash Speculative Decoding"
+authors: "Jian Chen, Yesheng Liang, Zhijian Liu"
+version: "ICML 2026、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2602.06036v2"}
+identifiers: ['arxiv:2602.06036']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-eagle3","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"DFlash: Block Diffusion for Flash Speculative Decoding","url":"https://arxiv.org/pdf/2602.06036v2","locator":"§3、anchor-based block construction、target features、評価タスク別速度"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 確定に使うモデルはそのままで、下書きだけを並列にする
+
+小さい自己回帰draftは軽量でも、4語の候補を作るのに4回の逐次処理が必要です。DFlashは本体LLMから取り出した文脈特徴を条件に、軽量なブロック拡散モデルが複数の候補を一度のForwardで予測します。元のLLMを拡散モデルへ全面的に置き換える研究とは、改造の位置が違います。
+
+| 教育例・4位置のブロック | 位置0 | 位置1 | 位置2 | 位置3 |
+|---|---|---|---|---|
+| Draftへ入れる | 確定語A | mask | mask | mask |
+| 一回の提案 | 既知 | B | C | D |
+| Target検証の条件 | 既知のprefix | prefix＋A | prefix＋A,B | prefix＋A,B,C |
+
+例で本体がBを認め、Cの位置で別の語を選ぶなら、Dは誤ったprefixの後にあるため採用できません。下書きの位置を同時に埋めることと、採用の条件を各位置で守ることを分ければ、速い近似提案を使いながら本体の分布を保持する検証ができます。
+
+<Formula tex={String.raw`q(\hat y_{1:b}\mid x,\mathrm{features}_{\rm target}(x)),\qquad p(y_j\mid x,\hat y_{<j})`} />
+
+訓練では応答中からanchorとなる語を選び、その語から始まるブロックを作ります。推論時に検証から得た語を次のanchorにする状況へ合わせ、全く未知のブロック先頭を予測させるずれを減らします。著者は複数モデル・タスクで6倍超のlossless高速化、EAGLE-3との比較で最大2.5倍高いspeedupを報告しました。カーネル内の並列性、対象ハードウェア、平均受理長が揃わない場合、同じ倍率にはなりません。

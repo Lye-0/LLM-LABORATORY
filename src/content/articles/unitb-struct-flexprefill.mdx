@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-flexprefill
+kind: paper
+title: FlexPrefillはHeadごとに参照形と計算予算をどう変えるか
+description: 分布のずれを測る判断と、推定注意質量を一定以上残す選択を二つの例で区別する。
+domains: [attention, systems]
+aliases: ["flexprefill"]
+year: 2025
+originalTitle: "FlexPrefill: A Context-Aware Sparse Attention Mechanism for Efficient Long-Sequence Inference"
+authors: "Xunhao Lai, Jianqiao Lu, Yao Luo, Yiyuan Ma, Xun Zhou"
+version: "ICLR 2025、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2502.20766v1"}
+identifiers: ['arxiv:2502.20766']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-seerattention","reason":"Attentionのどの演算・転送を変更したかを比較する"}]
+sources: [{"title":"FlexPrefill: A Context-Aware Sparse Attention Mechanism for Efficient Long-Sequence Inference","url":"https://arxiv.org/pdf/2502.20766v1","locator":"§3、Jensen–Shannon divergence、cumulative attention、prefill benchmark"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## どのHeadにも上位2個という予算でよい？
+
+あるHeadの重みは1列に集中し、別のHeadは文全体に広がるかもしれません。同じ個数を取り計算時間をそろえても、落ちる注意質量は違います。FlexPrefillは各入力・Headについて、サンプルから見積もる注意パターンがどの型に合うかを判定し、そのうえで必要な質量を残すだけの候補を集めます。
+
+| ブロックの推定重み | 上位1 | 上位2 | 質量.8に必要な個数 |
+|---|---:|---:|---:|
+| (.85,.08,.05,.02) | .85 | .93 | 1 |
+| (.35,.30,.20,.15) | .35 | .65 | 3 |
+
+後者では上位3つで.85です。これは固定top-kと累積質量の違いを表す教育例で、未計算の真の密な全注意を知って選ぶわけではありません。原論文ではサンプル・集約から得る分布を使うので、推定質量と実際に残せた質量も区別します。
+
+<Formula tex={String.raw`k^*=\min\{k:\sum_{i=1}^k\hat p_{(i)}\ge\gamma\},\qquad \hat p_{(1)}\ge\hat p_{(2)}\ge\cdots`} />
+
+もう一つの判断は、Queryごとの個別構造が必要か、共通する列や斜線のパターンで十分かです。著者は二つの近似分布のずれをJensen–Shannon divergenceで測ってパターンを切り替えます。これは同じ分布なら0になる対称な尺度で、上表の質量閾値そのものではありません。
+
+著者は長いプロンプトのprefillで疎パターン固定・データ依存の既存法と比較し、入力長と許容する近似に応じて速度とタスク性能を評価しました。高いγは原分布を多く保つ方向ですが、広い分布では必要なブロックが多くなります。推定や並べ替えが密計算より割高な短い文脈、少数の誤った選択だけで回答が変わる検索課題では、別々に検証する必要があります。

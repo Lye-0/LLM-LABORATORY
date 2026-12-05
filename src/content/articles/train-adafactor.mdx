@@ -1,0 +1,49 @@
+---
+uid: "paper:train-adafactor"
+kind: "paper"
+title: "Adafactorは大きな重み行列の履歴を何個保存するか"
+description: "行・列の二つの統計で二次モーメントを近似し、更新量クリップまで追う。"
+domains: ["optimization","systems"]
+aliases: ["adafactor"]
+year: 2018
+originalTitle: "Adafactor: Adaptive Learning Rates with Sublinear Memory Cost"
+authors: "Noam Shazeer, Mitchell Stern"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1804.04235"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:autograd"]
+related: [{"id":"paper:adam","reason":"要素ごとに履歴を保持する場合と比べる"}]
+sources: [{"title":"Adafactor: Adaptive Learning Rates with Sublinear Memory Cost","url":"https://arxiv.org/pdf/1804.04235v1","locator":"Algorithm 2、update clippingとTable 2"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import AdafactorMarginals from "../../components/articles/AdafactorMarginals.astro";
+
+## 語彙表と同じ大きさの履歴を減らす
+
+重みを半精度にしても、Adamが各要素に持つ一次・二次モーメントは残ります。Adafactorは行列状の二次モーメントを、行の統計と列の統計の積で復元します。一次モーメントを省く設定と組み合わせると、補助メモリの増え方が変わります。
+
+## 6個の二乗勾配から行と列だけを残す
+
+教育例の行列を第1行 (1,2,3)、第2行 (3,6,9) とします。これは勾配そのものでなく、二乗して平均した非負の値です。
+
+<Formula tex={String.raw`r=(2,6),\quad c=(2,4,6),\quad \widehat V_{ij}=r_i c_j/\operatorname{mean}(r)`} />
+
+第2行・第3列は6×6÷4＝9です。この例では2行が比例するので全6成分を正確に復元できます。対角だけが大きい履歴など、行・列の傾向で表せない細部は失われます。4,096×4,096の行列なら保存数は16,777,216から8,192へ減ります。重み本体は依然すべて必要です。
+
+## 行と列の平均だけで区別できない履歴を作る
+
+<AdafactorMarginals />
+
+対角にだけ大きな勾配が来る場合で試します。以下の二行列は別々の訓練履歴です。どちらも各行平均と各列平均は (5,5) なので、残した統計は完全に一致します。
+
+<Formula tex={String.raw`V_1=\begin{pmatrix}9&1\\1&9\end{pmatrix},\quad V_2=\begin{pmatrix}1&9\\9&1\end{pmatrix},\quad \widehat V=\begin{pmatrix}5&5\\5&5\end{pmatrix}`} />
+
+現在の勾配の左上成分を3とすると、正確な第1履歴では3/√9＝1、近似では3/√5≈1.34になります。行全体・列全体に共通する強弱は保てても、その交点だけに起きた強弱は消えるためです。重みを低rankに制約しているのはどこかという疑問に対しては、この例で行と列に分けたのは更新に使う履歴であり、モデルが出力に使う重み自体は自由に動く、と確認できます。
+
+## 近似した分母が小さすぎたら？
+
+勾配を推定したRMSで割った後、更新ベクトル全体のRMSを測ります。教育例でRMSが3、閾値1なら全更新を3で割ります。これは逆伝播直後の生の勾配を切る操作と位置が違います。論文はさらに時間依存の減衰率、重みのRMSに合わせる相対的な歩幅を検討しました。
+
+WMT14英独翻訳のTransformerで、履歴を削減しながら公開Adam設定と同程度の結果を得ています。Table 2ではモメンタムの有無や因子化、スケジュールを分けて比較します。既存Optimizerを交換する際は、学習率が相対値か絶対値かも記録する必要があります。

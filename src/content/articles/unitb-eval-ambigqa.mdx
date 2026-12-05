@@ -1,0 +1,33 @@
+---
+uid: "paper:unitb-eval-ambigqa"
+kind: "paper"
+title: "AmbigQAで曖昧な質問を複数の明確な問いへ分ける"
+description: "同じ表記の問いが持つ指示対象・時点・役割の違いを明示し、それぞれの回答を照合する。"
+domains: ["evaluation","data"]
+aliases: ["ambigqa","AmbigQA: Answering Ambiguous Open-domain Questions"]
+year: 2020
+originalTitle: "AmbigQA: Answering Ambiguous Open-domain Questions"
+authors: "Sewon Min, Julian Michael, Hannaneh Hajishirzi, Luke Zettlemoyer"
+version: "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) 2020 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.466/"}
+identifiers: ["doi:10.18653/v1/2020.emnlp-main.466","acl:2020.emnlp-main.466"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"AmbigQA: Answering Ambiguous Open-domain Questions","url":"https://aclanthology.org/2020.emnlp-main.466.pdf","locator":"§2–5、AmbigNQ、answer prediction・question disambiguation"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-naturalquestions","reason":"自然な検索クエリから作った問いの背景を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 証拠があっても、質問の意味が一つに決まらない
+
+架空の「青橋はいつできた？」には、初代の橋の完成年と、架け替え後の橋の完成年という二つの妥当な解釈があります。資料に初代1950年、二代目2005年と書かれているとします。一方だけを唯一の正解として機械採点すると、もう一方の利用者の意図を取り逃がします。
+
+<EvaluationMarks axes={["区別する条件","書き直した問い","回答"]} rows={[{"label":"解釈1","cells":["最初の橋","初代の青橋はいつ完成？",{"text":"1950年","focus":true}]},{"label":"解釈2","cells":["架け替え後","現在の青橋はいつ完成？",{"text":"2005年","focus":true}]}]} caption="答えを二つ並べるだけでなく、どの問いに対する答えかを対にする。二つの年が同じ出来事の別表記という意味ではない。" />
+
+「1950年・2005年」を列挙しても、両方に同じ書き直しを付ければ利用者は選べません。逆に「1950」「1950年」のような別表記を別解釈として数えると数だけを増やせます。解釈の条件、対応する事実、答えの同義表現を別に保持します。
+
+## データが示したどの程度の曖昧さか
+
+著者はNQ-Open由来の14,042の問いに対して、可能な回答群と明確化した問いを人が整えたAmbigNQを作りました。半数超に複数のもっともらしい解釈が認められ、答え候補を挙げる課題と質問を書き直す課題を検討しました。ある注釈者が見つけられなかった解釈や検索資料にない事実も存在し得るので、すべてのユーザーの意図の完全な列挙と捉えないことが重要です。

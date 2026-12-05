@@ -1,0 +1,51 @@
+---
+uid: "paper:paged"
+kind: "paper"
+title: "PagedAttentionは別々の要求をどのように同じGPUへ載せるのか"
+description: "論理位置を物理ブロックへ変換し、共有した接頭辞から分岐する例をたどる。"
+domains: ["inference","systems"]
+aliases: ["paged"]
+year: 2023
+originalTitle: "Efficient Memory Management for Large Language Model Serving with PagedAttention"
+authors: "Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody Hao Yu, Joseph E. Gonzalez, Hao Zhang, Ion Stoica"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2309.06180"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:kv-cache","lesson:batch"]
+related: [{"id":"paper:flash","reason":"同じAttentionでも異なるメモリ問題を扱う"}]
+sources: [{"title":"Efficient Memory Management for Large Language Model Serving with PagedAttention","url":"https://arxiv.org/pdf/2309.06180v1","locator":"§2–5、block table・copy-on-write・serving評価"}]
+---
+
+import PagedBlocks from '../../components/articles/PagedBlocks.astro';
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 終了位置が未知の列へ、何個ぶん予約する？
+
+サーバーでは長さが違う要求が同時に生成を続けます。最大長の連続領域を先に割り当てると短く終わった要求の予約が余り、空きが点在すると新しい長い要求を入れにくくなります。vLLMはKV Cacheを一定サイズのブロックに分け、論理的な順序を表で管理します。
+
+## Token位置5のKeyは物理メモリのどこにある？
+
+教育用に1ブロック4位置、要求Aのブロック表を [7,2] とします。
+
+| 論理位置 | 論理ブロック | 物理ブロック | ブロック内位置 |
+|---|---:|---:|---:|
+| 0 | 0 | 7 | 0 |
+| 3 | 0 | 7 | 3 |
+| 4 | 1 | 2 | 0 |
+| 5 | 1 | 2 | 1 |
+
+<Formula tex={String.raw`b=\lfloor t/4\rfloor,\quad o=t\bmod 4,\quad \text{physical block}=\text{table}[b]`} />
+
+位置5はブロック7のすぐ後に物理的に並ぶ必要がありません。Attentionのカーネルが表を通してK/Vを読み、論理順序でスコアと加重和を計算します。6位置を保持するため8枠を確保し、最後の2枠は未使用です。ブロックを小さくすれば末尾の余りは減りますが、表参照や細かい処理の負担が増えます。
+
+<PagedBlocks />
+
+## 同じPromptから二つの回答を生成するなら？
+
+最初は両要求の表を同じ物理ブロックに向けます。途中まで埋まった末尾ブロックへ異なるTokenを書き足すときだけコピーし、片方の表を新しい物理番号に差し替えます。読み取りだけの先頭ブロックは共有を続けられます。参照する要求が消えた後で物理枠を再利用します。
+
+## なぜ速度より収容数を見る？
+
+著者は同じPromptから複数回答を出す並列サンプリング、Beam Searchなどの共有機会も含めてシステムを評価し、同程度のレイテンシでFasterTransformerやOrcaに対して2〜4倍のスループットを報告しました。空きを活用して一度に多くの要求を進められる効果です。単独の短い要求が同じ倍率で速くなる測定ではありません。共有する際は同じモデル・同じ位置・同じ文脈から計算されたKVであることが前提です。

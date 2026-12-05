@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-tensorcomp"
+kind: "paper"
+title: "Tensor Comprehensionsで、添字と縮約から専用GPUカーネルを組み立てる"
+description: "出力に残る添字と和で消える添字を手で追い、数式に近い定義から合法なループ構造を作る。"
+domains: ["systems","optimization"]
+aliases: ["tensorcomp","Tensor Comprehensions: Framework-Agnostic High-Performance Machine Learning Abstractions"]
+year: 2018
+originalTitle: "Tensor Comprehensions: Framework-Agnostic High-Performance Machine Learning Abstractions"
+authors: "Nicolas Vasilache, Oleksandr Zinenko, Theodoros Theodoridis, Priya Goyal, Zachary DeVito, William S. Moses, Sven Verdoolaege, Andrew Adams, Albert Cohen"
+version: "arXiv 2018年著者本文"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1802.04730"}
+identifiers: ["arxiv:1802.04730"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Tensor Comprehensions: Framework-Agnostic High-Performance Machine Learning Abstractions","url":"https://arxiv.org/pdf/1802.04730","locator":"Tensor Comprehensionsの言語・polyhedral compilation・GPU評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-tvm","reason":"グラフと演算スケジュールの違いへ戻る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 数式が等しくても、すべてのループを同時に動かせる？
+
+例えば C(i,j) += A(i,k) B(k,j) ならi,jごとに別の出力があり、同じi,jに対するkの寄与を足す必要があります。Tensor Comprehensionsはこうした添字を持つ計算を記述し、範囲と依存を扱うコンパイラでGPUコードを作ります。既知演算をベンダーライブラリでつなぐだけでは表しづらい組合せにも適用できます。
+
+<EvaluationMarks rowHeading="出力添字" axes={["計算する寄与","共有する先"]} rows={[{"label":"i=0,j=0","cells":["k=0 と k=1",{"text":"同じC[0,0]に加算","focus":true}]},{"label":"i=0,j=1","cells":["k=0 と k=1","別のC[0,1]"]}]} caption="kを並列に分担する場合はpartial sumの集約が必要。異なるjの和を混ぜてはならない。" />
+
+原論文はポリヘドラル変換、融合、タイル化、自動チューニングを用い、既成GPUライブラリでは組みにくい数値計算を比較しました。正しい添字式だけで良いGPU利用率が自動的に決まるわけではなく、形状・メモリ配置・利用できる探索予算が結果を左右します。

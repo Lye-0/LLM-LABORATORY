@@ -32,6 +32,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Validate and build
         run: pnpm validate
+      - name: Verify existing URLs, anchors and protected materials
+        run: python3 docs/public/expansion-plan/check_preservation.py --phase2
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Upload static site only

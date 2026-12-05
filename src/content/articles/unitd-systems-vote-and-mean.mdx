@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-vote-and-mean"
+kind: "technology"
+title: "符号の多数決と勾配の平均は、どんな分布で同じ向きになる？"
+description: "workerごとの符号と大きさを変え、目的関数を改善する方向が逆転する例を再現する。"
+domains: ["systems","optimization"]
+aliases: ["gradient vote","mean sign mismatch"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-signvote","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"signSGD with Majority Vote is Communication Efficient And Fault Tolerant","url":"https://arxiv.org/pdf/1810.05291","locator":"majority voting、勾配ノイズの条件"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+三workerの勾配が(1,1,−x)でx>0とします。多数決は2票対1票で常に正です。密な平均は(2−x)/3なので、x＝2が分岐点になります。
+
+<EvaluationMarks axes={["x","密な平均","多数決"]} rows={[{"label":"小さい負の観測","cells":["1","+1/3","+"]},{"label":"つり合う","cells":["2","0","+"]},{"label":"強い負の観測","cells":["5",{"text":"−1","focus":true},"+"]}]} caption="ゼロの扱いを避け、送信する三つの個別値は全て非ゼロとした。更新は採用した勾配方向の逆向き。" />
+
+workerのデータ数が異なる場合、全サンプル平均ではworkerごとの寄与も違います。一人一票の多数決とデータ数で重み付けした平均はその点でも異なります。実験では「更新が何回同じ符号だったか」と「最終損失や通信時間」を別々に記録します。

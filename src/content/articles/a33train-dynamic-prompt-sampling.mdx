@@ -1,0 +1,38 @@
+---
+uid: "technology:a33train-dynamic-prompt-sampling"
+kind: "technology"
+title: "正誤が混ざる問題を集めると、学ぶ問題の分布はどう変わるか"
+description: "一問あたりの生成数を変えて、更新に残る確率・捨てた生成費・全問で測る評価を分けます。"
+domains: ["posttraining","optimization"]
+aliases: ["dynamic sampling","group filtering","effective prompts"]
+prerequisites: ["paper:a33train-deepseekmath"]
+related: [{"id":"paper:a33train-dapo","reason":"同じ操作を用いる論文の仮定・実験条件を読む"}]
+status: "published"
+sources: [{"title":"DAPO: An Open-Source LLM Reinforcement Learning System at Scale","url":"https://arxiv.org/html/2503.14476v1","locator":"§3、Algorithm 1、Dynamic Sampling・Token-Level Loss・Overlong Reward Shaping"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 計算した回答がすべて学習に使われるとは限らない
+
+同じ問題からG本を生成して正誤を0/1で採点する訓練では、全正解も全誤答もグループ内での優劣を示しません。点差がある問題だけで一定サイズの学習バッチを満たす操作を考えます。フィルタを回答単位で掛けて誤答をすべて消すと、比較相手まで失われるため、判定単位は問題とその回答群です。
+
+## 難しい問題と簡単な問題は何割残る？
+
+計算のため、各問の成功率をpとし、同一問題内でG回独立に生成すると仮定します。全正解になる確率はpᴳ、全誤答は(1−p)ᴳ。両者を除いた部分が「正否混在」です。
+
+<Formula tex={String.raw`P(\mathrm{mixed}\mid p,G)=1-p^G-(1-p)^G`} />
+
+| 問題のp | 2回答で混在 | 4回答で混在 | 4回答での主な捨て方 |
+|---:|---:|---:|---|
+| 0.1 | 0.18 | 0.3438 | 全誤答が多い |
+| 0.5 | 0.50 | 0.8750 | 両端が少ない |
+| 0.9 | 0.18 | 0.3438 | 全正解が多い |
+
+元コーパスでこの3タイプが等数なら、4回答で残った集合に占める中程度の問題の割合は0.875/(0.3438＋0.875＋0.3438)≈56%。元の1/3より高くなります。「学習データを増やす」と「採用例の分布を変える」は同時に起こります。似た文ばかりを生成し試行が強く相関する場合、この独立試行の数値は目安にすぎません。
+
+## 残る割合と、実際に節約できる時間
+
+Gを増やすと混在する確率は高まりますが、候補生成数そのものも増えます。p=0.5の問題だけで混在グループを一つ集めるなら、期待生成数は2/0.5＝4本、G=4なら4/0.875≈4.57本。採用率だけが高い方式を最速とは決められません。各回答の長さと、GPUで同時に何本生成できたかでも時間は変わります。
+
+学習器に渡すバッチと別に、全問の生成件数・全正解件数・全誤答件数・総Token数を記録します。評価まで混在問題だけに絞ると、解けるようになって全正解側へ移った問題が測定から消えます。固定した評価問題はフィルタの前に確保する必要があります。

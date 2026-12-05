@@ -1,0 +1,32 @@
+---
+uid: technology:unita-struct-token-multiplicity
+kind: technology
+title: まとめたTokenが何個分かをAttentionに反映する
+description: 等しいKeyをまとめる前後で出力を計算し、サイズの対数を足せば重みの総量が戻る条件を特定する。
+domains: [attention, architectures]
+aliases: ["proportional attention","token size","multiplicity correction"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tome","reason":"似たKeyを統合するToMeがサイズを持ち越す理由を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2210.09461v3","locator":"§3、Proportional Attention"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じKeyを二本から一本にしたら？
+
+同じQueryが3個のKeyを読み、スコアがすべて0だとします。値はA₁＝1、A₂＝5、B＝9です。最初の二つを同じKeyの代表Aにまとめる場合、代表のValueは3。特徴の平均を保てても、Softmaxの候補が2個に減ると、Attentionの出力が変わります。
+
+| 状態 | 指数重みの列 | 分子 | 分母 | 出力 |
+|---|---|---:|---:|---:|
+| A₁、A₂、B | 1、1、1 | 1＋5＋9 | 3 | 5 |
+| 合成A、B | 1、1 | 3＋9 | 2 | 6 |
+| サイズ反映後のA、B | 2、1 | 2×3＋9 | 3 | 5 |
+
+配分がA全体へ2/3だったのに、単純な合成後は1/2になったのが原因です。Aを2回複製する代わりにスコアにln 2を足せば、指数を取った値が2倍になります。
+
+<Formula tex={String.raw`\frac{\sum_{i\in G}e^{s}v_i}{\sum_{i\in G}e^{s}}=\bar v_G,\qquad \sum_{i\in G}e^{s}=e^{s+\ln |G|}`} />
+
+## 何が一致の条件か
+
+一つのQueryについてグループ内のスコアが等しければ、分子と分母の両方を保てます。合成を重ねるときは元行数を足し、Valueも行数で重み付けします。相対位置バイアスや因果マスクにより一部の行だけ有効な場合、全行共通のサイズではQueryごとの有効個数やスコアの差を表せません。似たKeyを近似的にまとめる実装では、元の出力を照合して近似誤差を測ります。

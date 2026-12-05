@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-dejavu
+kind: paper
+title: Deja Vuで「使わないニューロン」を計算する前に予測する理由
+description: 文脈で変わる疎な集合、予測器の費用、重みの読出しを4成分の例で分ける。
+domains: [systems, mlp, inference]
+aliases: ["dejavu"]
+year: 2023
+originalTitle: "Deja Vu: Contextual Sparsity for Efficient LLMs at Inference Time"
+authors: "Zichang Liu, Jue Wang, Tri Dao, Tianyi Zhou, Binhang Yuan, Zhao Song, Anshumali Shrivastava, Ce Zhang, Yuandong Tian, Christopher Re, Beidi Chen"
+version: "ICML 2023、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2310.17157v1"}
+identifiers: ['arxiv:2310.17157']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:inference-memory']
+related: [{"id":"paper:unitb-struct-powerinfer","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Deja Vu: Contextual Sparsity for Efficient LLMs at Inference Time","url":"https://arxiv.org/pdf/2310.17157v1","locator":"§3–5、contextual sparsity、asynchronous lookahead、OPT-175B評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## すべての候補の値を計算してから小さいものを捨てたら？
+
+それでは元々省きたかった上流の行列積の多くを支払います。Deja Vuの著者は、入力ごとに重要なAttention HeadやMLPの中間ニューロンが限られる可能性を検査し、軽い予測器で必要な部分を前もって選ぶ実装を作りました。重みを一度永久に削除するのではなく、同じモデルの別のTokenには別の集合を開けます。
+
+| 教育例4成分 | 実際に必要な集合 | 予測された集合 |
+|---|---|---|
+| Token A | 1,3 | 1,3 |
+| Token B | 2,4 | 2,3 |
+
+Bでは本来の4を逃し、不要な3を計算します。偽陽性は余計な重み転送を増やし、偽陰性は予測品質に影響し得ます。重み行列を予測集合で切り出し、その行・列だけの演算を効率よくGPUで実行する必要があります。
+
+<Formula tex={String.raw`y\simeq W_{\rm down}[:,S(x)]\,h_{S(x)}`} />
+
+モデルが残差を通して隣接層に似た情報を持つことも利用し、後の層で必要な集合を先読みして予測器の費用を重ねる工夫を行いました。予測器・不規則なメモリアクセス・範囲を元へ戻す処理が大きければ、高い疎率でも実機上は遅くなり得ます。
+
+著者はOPT-175Bで既存FasterTransformer比2倍超、Hugging Face実装比6倍超の推論遅延改善を報告しました。この差は比較先を変えた二つの値であり、稼働ニューロン数が単純に1/6という意味ではありません。別モデルへ移す際には入力依存の疎性、予測可能性、対応する実装の速度を順に検査します。

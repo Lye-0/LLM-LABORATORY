@@ -1,0 +1,30 @@
+---
+uid: technology:unitb-struct-sparse-profile-output
+kind: technology
+title: 疎Attentionの候補を少数のQueryで試すとき、何を誤差と数えるか
+description: 同じ注意重みの差でもValueによって出力差が変わる例を用い、サンプル選択の偏りを検査する。
+domains: [attention, systems]
+aliases: ["online profiling","sparse head selection","attention output error"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-sparse-videogen","reason":"空間・時間のHead候補をサンプルしたQueryで比較する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/pdf/2502.01776v2","locator":"§4.1、Algorithm 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 参照先が違えば、必ず出力も大きく違う？
+
+密な参照と二つの疎パターンに同じQueryを入力し、どちらの出力が密な結果に近いかを比べます。候補に含まれる位置が一致した数だけではなく、値を集めた後のベクトルまで測るのが目的です。
+
+| 重みの教育例 | 位置1 | 位置2 | 位置3 | V＝(1,1,9)での出力 |
+|---|---:|---:|---:|---:|
+| 密 | .4 | .4 | .2 | 2.6 |
+| 疎候補A | .8 | 0 | .2 | 2.6 |
+| 疎候補B | .5 | .5 | 0 | 1 |
+
+Aは位置2を完全に消しても、同じValueの位置1へ質量を移したため出力差は0。Bは小さい重み.2を削っただけに見えても、Value 9が失われて差1.6です。ここでは数値関係を見るため注意重みを直接与えた教育例です。
+
+<Formula tex={String.raw`\widehat E_m=\frac{1}{|Q_p|}\sum_{i\in Q_p}\lVert y_i^{\rm dense}-y_i^{(m)}\rVert^2`} />
+
+すべてのQueryで比較すると密計算の費用を払うので、オンラインの試験ではQの一部だけを使います。サンプルが一つの時刻や画面中央に偏れば、他の位置で良い方式を誤って落とす可能性があります。検査時には使ったQueryと未使用Queryを分け、前者で選んだ方式の誤差を後者で再測定します。稀な大誤差を平均だけに隠さないことも大切です。

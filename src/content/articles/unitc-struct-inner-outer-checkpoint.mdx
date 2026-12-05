@@ -1,0 +1,30 @@
+---
+uid: technology:unitc-struct-inner-outer-checkpoint
+kind: technology
+title: 文中の係数が変わったとき、モデルの重みが変わったことになる？
+description: 同一のモデルに二つのpromptを順に与えて、再推論時に失われる量と保存される量を見分ける。
+domains: [foundations, interpretability]
+aliases: ["inner versus outer learning","mesa learner"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:loss']
+related: [{"id":"paper:unitc-struct-forward-gradient-step","reason":"forwardで回帰更新を表す例へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2212.07677","locator":"linear attention as gradient descent"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import RegressionPromptGrid from '../../components/articles/RegressionPromptGrid.astro';
+
+## 2倍のルールを学んだ直後、別の列を渡す
+
+<RegressionPromptGrid />
+
+prompt Aでは(1,2),(2,4)が傾き2を示し、Bでは(1,−1),(2,−2)が−1を示します。Transformerの同じパラメータθで順にForwardするだけなら、各promptの活性や出力は変わってもθは保持されます。途中の推定値に「更新」という語を使うだけでは、どの変数が変わったかは決まりません。
+
+|変わった場所|次の独立したpromptで残るか|確認方法|
+|---|---|---|
+|現在の隠れ状態・文脈内推定値|新しい入力だけのForwardでは作り直す|元のpromptを同条件で再計算|
+|その会話用のKV Cache|Cacheを引き継いだ場合だけ影響|同じ入力でCacheを空にした対照|
+|モデルパラメータ|同じモデルを使い続ければ残る|対象重みの更新前後を直接比較|
+
+確率的な復号では再生成の文字列が違っても重み更新の証拠にはなりません。推論条件をそろえLogitや重みを測ったうえで、機構を区別します。

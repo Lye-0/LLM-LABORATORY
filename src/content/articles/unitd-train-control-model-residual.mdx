@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-control-model-residual"
+kind: "technology"
+title: "報酬モデルのずれだけを重要度で補正すると、いつ分散が減るのか"
+description: "同じログの生報酬と残差の重み付き推定を並べ、補助モデルの品質が揺らぎに与える影響を手計算する。"
+domains: ["optimization","data"]
+aliases: ["doubly robust estimation","model residual"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-dreval","reason":"逐次的な価値推定への拡張"}]
+sources: [{"title":"Doubly Robust Off-policy Value Evaluation","url":"https://proceedings.mlr.press/v48/jiang16.html","locator":"§2–3、基準モデルと補正の組合せ"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## ログを一件引くたび、値が0か4に跳ねる
+
+記録方策はA/Bを半々に選び、目標方策はAだけを選ぶとします。Aの報酬は必ず2。Bの重要度は0です。単純な重要度推定はAを引けば4、Bなら0で、平均2は正しいもののばらつきます。
+
+<Matrix corner="A報酬のモデル値" rows={["0（補助なし）","1.5","2（完全）","5（外れた推定）"]} columns={["Aを引いた時","Bを引いた時","推定の分散"]} cells={[["4","0","4"],["2.5","1.5","0.25"],["2","2","0"],["−1","5","9"]]} emphasis={[[],[],[2],[2]]} caption="目標側のモデル平均mに重み付き残差を足す。一件ごとの推定が真の報酬範囲を外れる場合もある。" />
+
+式は Aのとき m+2(2−m)=4−m、Bのときm。両方の平均はmによらず2で、分散は (m−2)²です。目標分布の確率が既知でも、悪い補助モデルを使えば補正付き推定のほうがばらつく場合があります。補助モデルを同じ有限個のログへ過適合させる場合は評価例との依存も別途扱います。

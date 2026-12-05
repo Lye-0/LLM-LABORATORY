@@ -1,0 +1,44 @@
+---
+uid: "paper:train-wanda"
+kind: "paper"
+title: "Wandaは重みと入力の積で何を枝刈りするか"
+description: "絶対値だけで順位を付けた場合と、入力ノルムを使う場合を比べる。"
+domains: ["compression","inference"]
+aliases: ["wanda"]
+year: 2023
+originalTitle: "A Simple and Effective Pruning Approach for Large Language Models"
+authors: "Mingjie Sun, Zhuang Liu, Anna Bair, J. Zico Kolter"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:2306.11695"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:quantization"]
+related: [{"id":"paper:train-sparsegpt","reason":"残った重みを補償更新する方式との違いを見る"}]
+sources: [{"title":"A Simple and Effective Pruning Approach for Large Language Models","url":"https://arxiv.org/pdf/2306.11695v3","locator":"§3 指標、§4 LLaMA・LLaMA-2の比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 小さい重みが、いつも小さい働きをするとは限らない
+
+ある出力ニューロンに入る二つの重みを (0.1,0.5) とします。単純な絶対値による枝刈りでは0.1が先に消えます。しかし第1入力が何倍も大きければ、その接続を消す方が出力を大きく変えるかもしれません。Wandaは少量の較正入力を流し、入力特徴ごとの大きさを測ります。
+
+<Formula tex={String.raw`S_{ij}=|W_{ij}|\,\|X_{:,j}\|_2`} />
+
+Xの行は較正Token、列は入力特徴です。教育例で二列のノルムが10、1なら重要度は1、0.5。1個残すときは重み0.1の接続を残します。実は一つの接続だけ消したとき、較正集合のその出力行の変化のノルムはこの指標と一致します。複数個を同時に消すと各寄与は足し合わされるので、それぞれの順位だけで全体最適とは限りません。
+
+## どこを更新するか
+
+各出力行の中でスコアが小さい接続を選び、マスクをかけます。残った重みはそのままで、勾配による再訓練も再構成更新も行いません。同じ入力ノルムは同じ層の複数の出力行に使えます。
+
+## 削除候補は行ごとか、行列全体か？
+
+上の入力ノルム (10,1) を使ったまま、二つ目の出力行に重み (0.02,0.4) を加えます。マスクは1を残す接続、0を消す接続とします。
+
+<Formula tex={String.raw`W=\begin{pmatrix}0.1&0.5\\0.02&0.4\end{pmatrix},\quad S=\begin{pmatrix}1&0.5\\0.2&0.4\end{pmatrix},\quad M=\begin{pmatrix}1&0\\0&1\end{pmatrix}`} />
+
+各出力行で半分ずつ残せば、上段は第1特徴、下段は第2特徴を読みます。もし行列全体の上位二つを選ぶと、どちらも上段に集まり、下段は入力から何も受け取れません。較正時のノルムを求める単位（列）と、残す接続を競わせる単位（行）の違いが、出力の機能を左右します。
+
+## 原論文の比較
+
+LLaMA・LLaMA-2の言語評価で、著者らは重みの絶対値だけの方法を上回り、再構成による更新を行う方式とも競合する条件を示しました。較正文に現れない重要特徴には低いスコアが付く可能性があり、疎な重みを使う速度はハードウェアの実装にも依存します。

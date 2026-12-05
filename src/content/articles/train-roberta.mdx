@@ -1,0 +1,34 @@
+---
+uid: "paper:train-roberta"
+kind: "paper"
+title: "RoBERTaは新しい層を足さずにBERTの何を変えたか"
+description: "マスクの再抽選・文書境界・バッチ・訓練量の条件を分解し、再現研究の読み方を学ぶ。"
+domains: ["data","optimization"]
+aliases: ["roberta"]
+year: 2019
+originalTitle: "RoBERTa: A Robustly Optimized BERT Pretraining Approach"
+authors: "Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du, Mandar Joshi, Danqi Chen, Omer Levy, Mike Lewis, Luke Zettlemoyer, Veselin Stoyanov"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1907.11692"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:batch","lesson:data-evaluation"]
+related: [{"id":"paper:bert","reason":"元の2種類の事前学習目的を読み直す"}]
+sources: [{"title":"RoBERTa: A Robustly Optimized BERT Pretraining Approach","url":"https://arxiv.org/pdf/1907.11692v1","locator":"§4、Tables 1–3、GLUE・RACE・SQuAD"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 構造の差と訓練条件の差を分けたい
+
+新モデルがBERTを上回ったとき、原因が新しい層なのか、学習が長かったためなのかは成績だけでは分かりません。RoBERTaはBERT型EncoderとMLMを維持しながら、学習条件の複数の軸を再検討しました。NSPの除去、長い系列、大きなバッチ、データと更新量の追加、byte-level BPEも最終構成の要素です。
+
+## 同じ文章を再度読む意味は同じか
+
+教育用に全5位置から毎回1個だけ一様に隠します。一度決めたマスクを使い続ければ、2回読んでも正解を直接予測する位置は1個です。独立に再抽選すれば、2回目に別の位置が選ばれる確率は4/5。予測対象になった異なる位置数の期待値は1.8です。文書を増やさなくても訓練課題の組合せは変わります。原論文の静的ベースラインには複数コピーがあり、この小例と実験条件は同一ではありません。
+
+<CalculationPath steps={[{"label":"Token化した列","value":"並びは同じ"},{"label":"データ作成","value":"提示時にマスクを選び直す"},{"label":"MLM損失","value":"選ばれた位置で元IDを予測"}]} caption="変更場所はEncoderのAttention層ではなく、主に入力作成と学習手順です。" />
+
+## NSPを外すだけでよいという結論か？
+
+Table 2はBooksCorpus/Wikipedia、1M step、バッチ256の設定で、二文ペアの作り方と長い連続系列を比べました。NSPの有無だけでなく、どんな文脈を入力するかが変わります。大規模設定の最終モデルはGLUE、RACE、SQuADで高い結果を出しましたが、最終値から一項目だけの効果を逆算できません。モデル名だけを記録せず、Token予算・データ・バッチ・検証セットで選んだ条件まで残すのがこの研究の実装上の教訓です。

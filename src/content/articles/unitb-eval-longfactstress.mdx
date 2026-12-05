@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-longfactstress"
+kind: "paper"
+title: "長文の要約を言い換えると、事実性の採点器は同じ判断を保てるか"
+description: "根拠を含む範囲と言い換えの強さを変え、意味が保たれた場合の得点変動を調べる。"
+domains: ["evaluation","trust"]
+aliases: ["longfactstress","Stress Testing Factual Consistency Metrics for Long-Document Summarization"]
+year: 2025
+originalTitle: "Stress Testing Factual Consistency Metrics for Long-Document Summarization"
+authors: "Zain Muhammad Mujahid, Dustin Wright, Isabelle Augenstein"
+version: "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.acl-long.1472/"}
+identifiers: ["doi:10.18653/v1/2026.acl-long.1472", "acl:2026.acl-long.1472", "arxiv:2511.07689"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Stress Testing Factual Consistency Metrics for Long-Document Summarization","url":"https://aclanthology.org/2026.acl-long.1472.pdf","locator":"§3–5、Tables 1–3、7摂動・6指標・3長文コーパス"}]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-summac","reason":"文と文を比べる整合性評価から長文へ進む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正しく言い換えたのに、採点だけが変わる
+
+長い物語の第2章が「ミナは鍵をソラに渡した」、最終章が「ソラは鍵を戻した」とします。「ソラが受け取り、のちに返した」と「鍵はミナから渡り、最後に元へ戻った」は、対象の対応が保たれれば同じ経緯を表します。元の文と同じ単語を多く含む前者だけが高く評価されるなら、意味の忠実さ以外に敏感な可能性があります。
+
+<EvaluationMarks axes={["第2章を取得","最終章を取得","評価器に渡る証拠"]} rows={[{"label":"検索範囲A","cells":["有","無","受け取ったことだけ"]},{"label":"検索範囲B","cells":["無","有","返したことだけ"]},{"label":"必要な証拠を両方取得","cells":[{"text":"有","focus":true},{"text":"有","focus":true},"二つの出来事と順序"]}]} caption="架空の原文。要約が正しくても、採点器が読む範囲に根拠が見つからないと誤って減点し得る。" />
+
+著者は言い換え、単純化、同義語置換、論理的に同等な否定、語彙削減、圧縮、原文の挿入という七つの変更を設計し、事実を保つ変更に対する六つの既存の参照要約不要指標の頑健性を調べました。言い換え自体が意味を変えていれば、採点の変化に別の説明があるため、摂動の品質も確認します。
+
+Table 2で使ったのはSQuALITY 260例、LexAbSumm 351例、ScholarQABench 100例で、科学・法律・物語を含みます。長い文書中で離れている証拠と、情報が一文に集中した要約の両方が考慮されました。短いニュースで得た指標の相関をそのまま長文へ持ち込まず、入力窓・検索した文脈と要約自体の変化を切り分けます。

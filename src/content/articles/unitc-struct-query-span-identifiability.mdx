@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-query-span-identifiability
+kind: technology
+title: 係数全体が決まらなくても、この質問の答えだけは決まるか
+description: 文脈の入力が張る範囲と、未知入力がその範囲に入るかを平面で区別する。
+domains: [foundations, interpretability]
+aliases: ["query span","underdetermined regression"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:loss']
+related: [{"id":"paper:unitc-struct-icl-function-classes","reason":"新しい関数での文脈内回帰へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2208.01066","locator":"linear functions と least squares comparison"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 例が一つ、係数が二つある
+
+w=(w₁,w₂)でy=wᵀxとします。文脈にx=(1,0),y=2が一つあれば、w₁=2と分かりますがw₂は決まりません。入力(3,0)での答えは6、一方(0,1)なら未特定のw₂を直接尋ねています。
+
+<Formula tex={String.raw`X(w+v)=Xw\quad\text{if }Xv=0,\qquad (w+v)^\top x_*-w^\top x_*=v^\top x_*`} />
+
+例の行が張る空間にx*が入ると、観測を変えない差分vは質問と直交するので予測が一意になります。例ではv=(0,5)を足しても入力(3,0)の答えは変わりません。
+
+最小ノルム推定ならw=(2,0)を一つの解として選べますが、これは未観測成分の真の値が0だとデータだけから確認できたことを意味しません。学習分布の事前知識があるモデルは異なる補い方を選び得るため、評価のQueryの向きを報告します。

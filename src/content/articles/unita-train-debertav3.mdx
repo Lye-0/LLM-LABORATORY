@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-debertav3"
+kind: "paper"
+title: "DeBERTaV3でEmbeddingの値は共有し、勾配の経路を分ける"
+description: "生成器が単語を似せる目的と、識別器が置換を区別する目的が同じ表に作用する問題を読む。"
+domains: ["architectures","data"]
+aliases: ["debertav3","DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing"]
+year: 2021
+originalTitle: "DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing"
+authors: "Pengcheng He, Jianfeng Gao, Weizhu Chen"
+version: "arXiv v4を参照。ICLR 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2111.09543"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf/553181e6a53d384858f9fdfabb4dc41b0c245d8e.pdf"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-electra"]
+related: [{"id":"technology:unita-train-gradient-lifetime","reason":"Parameterが持つ勾配の役割を確認する"}]
+sources: [{"title":"DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing","url":"https://arxiv.org/pdf/2111.09543v4","locator":"§3、Figure 1(c)、多言語のXNLI実験"},{"title":"ICLR 2023 掲載記録","url":"https://openreview.net/pdf/553181e6a53d384858f9fdfabb4dc41b0c245d8e.pdf","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ単語表に二つの異なる仕事をさせてよい？
+
+ELECTRA型の事前学習ではGeneratorがマスクされた語を予測し、一部をサンプル語に置き換えます。Discriminatorは各位置について元の語か置換語かを学びます。妥当な類義語を予測したいGeneratorと、似た語でも置換を識別したいDiscriminatorが一つのEmbedding表を更新すると、どちらのLossもその表を別方向へ動かし得ます。
+
+<Matrix corner="どの値がどの表へ届く？" columns={["Generator表 E_G","差分表 Δ","識別器が読む値"]} rows={["順伝播","MLMの勾配","識別Lossの勾配"]} cells={[["読み出す","読み出す","E_G＋Δ"],["更新する","対象外","—"],["この経路を停止","更新する","—"]]} emphasis={[[2],[0],[1]]} caption="GDES。stop-gradientはforwardで値を0にせず、その枝を通る微分だけを止める。GeneratorとDiscriminatorの本体も各目的で学習する。" />
+
+たとえばE_Gのある成分が0.6、Δが0.1なら識別器が読む埋め込みは0.7。識別タスクの勾配でΔだけが0.05減れば次は0.65。Generatorがその後E_Gを0.02増やせば0.67になります。値の共有を保ったまま、識別器から直接E_Gを戻る経路を切るため、独立な二つの語彙表を最初から育てる方式とも異なります。学習後は足した表を保存します。
+
+## どの比較から何が分かる？
+
+著者は共有、独立の二表、GDESでの収束と下流課題を比べました。多言語mDeBERTa BaseのXNLI zero-shot正解率は79.8%で、比較したXLM-R Baseより3.6ポイント高いと報告しています。これは事前学習目的やモデルも含む結果。差全体をstop-gradient一箇所だけの効果と解釈するには、同じモデルで共有方式だけを変えた比較が必要です。

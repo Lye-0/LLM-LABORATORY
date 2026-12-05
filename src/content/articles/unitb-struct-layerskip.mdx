@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-layerskip
+kind: paper
+title: LayerSkipは一つのLLMを途中で抜け、残りの層で自分の候補をどう検証するか
+description: 浅い区間のキャッシュと深い区間の検証を分け、早期終了だけで答える場合との違いを読む。
+domains: [inference, systems]
+aliases: ["layerskip"]
+year: 2024
+originalTitle: "LayerSkip: Enabling Early Exit Inference and Self-Speculative Decoding"
+authors: "Mostafa Elhoushi, Akshat Shrivastava, Diana Liskovich, Basil Hosmer, Bram Wasti, Liangzhen Lai, Anas Mahmoud, Bilge Acun, Saurabh Agarwal, Ahmed Roman, Ahmed A Aly, Beidi Chen, Carole-Jean Wu"
+version: "ACL 2024、参照版 arXiv v4"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2404.16710v4"}
+identifiers: ['arxiv:2404.16710']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-blockwise-decoding","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"LayerSkip: Enabling Early Exit Inference and Self-Speculative Decoding","url":"https://arxiv.org/pdf/2404.16710v4","locator":"§3、early exit trainingとself-speculative decoding、CNN/DM・code・TOPv2"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 別の小モデルを用意せず、同じモデルの途中を下書きに使う
+
+通常は全層を通った状態を語彙Headへ渡します。LayerSkipでは中間層でも同じ出力Headが良い提案を出せるように学習し、浅い層で先に数語を生成します。その後、残りの深い層を使った本体側の出力で候補を検証します。早い層だけで最終回答を確定する単なる早期終了とは異なります。
+
+| 8層、4層目で退出する教育例 | 1〜4層 | 5〜8層 |
+|---|---|---|
+| 下書き時 | 候補を順番に作り途中状態を記録 | 実行を待つ |
+| 検証時 | 同じprefixで得た途中状態を使う | 候補列をまとめて確認 |
+| 候補が外れた場合 | 確定したprefixに沿う状態だけを保持 | 同じく採用枝だけを保持 |
+
+<Formula tex={String.raw`h^{(4)}=F_{1:4}(x),\quad q=\mathrm{softmax}(Wh^{(4)}),\quad p=\mathrm{softmax}(W F_{5:8}(h^{(4)}))`} />
+
+式は正規化を省いた模式式。出口の表現が語彙Headの入力として使えるよう、著者は早期出口の損失に加え、深い層ほど高い層dropoutを使う訓練を行いました。既存の任意モデルに中間Headをつなぐだけでは、提案の精度や共有による速度は保証されません。
+
+原論文の最大速度はCNN/DM要約2.16倍、コード1.82倍、TOPv2意味解析2.0倍でした。一つのチェックポイントを共有できる保存上の利点、浅い計算を再利用できる利点、長く提案するほど外れた部分を捨てる費用を分けて読みます。

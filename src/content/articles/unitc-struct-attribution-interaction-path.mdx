@@ -1,0 +1,24 @@
+---
+uid: technology:unitc-struct-attribution-interaction-path
+kind: technology
+title: 二語がそろったときだけ生じる効果を、どちらへ割り振る？
+description: 同じ基準と出力差で、直線経路・座標順の経路・各語個別の基準を比較する。
+domains: [interpretability, foundations, evaluation]
+aliases: ["path dependence","attribution interaction"]
+status: published
+prerequisites: ['lesson:autograd', 'lesson:embedding']
+related: [{"id":"paper:unitc-struct-sequential-ig-token","reason":"他語を固定した基準の取り方へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2305.15853","locator":"token-wise baseline comparison"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PathAttributionPlane from '../../components/articles/PathAttributionPlane.astro';
+
+<PathAttributionPlane />
+
+二つの語の代わりに二つの数を入れ、F(x,y)=xyとします。(0,0)から(1,1)へ同時に直線で動かすと、各座標に対する勾配は途中tでt、移動幅は1。従ってそれぞれ∫₀¹t dt＝.5で合計1です。
+
+xを先に1にしたあとyを上げると、最初の移動はy=0なので寄与0、後はx=1なので寄与1。逆の順なら(1,0)になります。三つの経路はすべて同じ出力差1を説明しますが、相互作用の割当が異なります。
+
+一方、他方を**最終の1に固定**して各語だけを0→1へ動かすと、それぞれの単独比較は1。両方を足すと2になります。これは一つの経路の各部分を足しているのではなく、(0,1)と(1,0)という異なる二つの基準を比較しているからです。

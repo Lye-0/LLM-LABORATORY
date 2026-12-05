@@ -1,0 +1,32 @@
+---
+uid: comparison:norm-shift-scale
+kind: comparison
+title: LayerNormとRMSNormは、入力のどんな変化を消すか
+description: 二つの入力に同じ値を足した場合と倍にした場合を座標平面で追い、正規化する軸や配置との違いを整理する。
+domains: [normalization, representations]
+prerequisites: ['lesson:tensor']
+related: [{id: 'paper:layernorm', reason: 'バッチから独立した統計の意味を読む'}, {id: 'paper:rmsnorm', reason: '二乗平均平方根を使う設計を読む'}]
+aliases: [LayerNorm, RMSNorm, shift invariance, scaling]
+status: published
+sources: [{title: 'Layer Normalization', url: 'https://arxiv.org/abs/1607.06450', locator: 'Layer normalizationの平均と分散'}, {title: 'Root Mean Square Layer Normalization', url: 'https://arxiv.org/abs/1910.07467', locator: '再スケーリングと再中心化の区別'}]
+---
+import NormDirections from '../../components/articles/NormDirections.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じTokenの2成分に、いっせいに1を足す
+
+教育用の入力を(1,3)、もう一つを(2,4)とします。学習可能な倍率は1、加算バイアスは0、ゼロ除算を避けるεは計算例に限り0です。どちらの手法も、この1位置の特徴方向へ統計を取ります。バッチや別のTokenとは混ぜません。
+
+<NormDirections />
+
+LayerNormでは最初の平均は2、次は3。各々から平均を引くと両方とも(−1,1)、分散はどちらも1なので最終結果も同じです。RMSNormでは原点からの方向を保持します。最初は√5で割り約(0.447,1.342)、次は√10で割り約(0.632,1.265)。共通の加算が出力に残ります。
+
+<Formula tex={String.raw`\mathrm{LN}(x)_i=\frac{x_i-\mu}{\sqrt{\frac1d\sum_j(x_j-\mu)^2+\epsilon}},\qquad\mathrm{RMS}(x)_i=\frac{x_i}{\sqrt{\frac1d\sum_jx_j^2+\epsilon}}`} />
+
+## 2倍する場合も違う？
+
+今度は(1,3)を(2,6)へ拡大します。中心化後の成分と標準偏差はともに2倍、RMS側でも各成分と二乗平均平方根はともに2倍になります。εを省いたこの条件では、両方とも倍率2を打ち消します。実装のεが効くほど小さい入力や、すべての成分が同じ場合には、そのままこの割り算を使えません。
+
+## どこに置くかは別の軸
+
+入力が[B,T,d]なら平均・分散・二乗平均は通常[B,T,1]。正規化した値をAttentionやMLPへ渡すのか、残差を足した後に正規化するのかは、Pre-NormとPost-Normという配置の違いです。RMSNormでは平均を引く処理を省けますが、実時間の差は実装・融合カーネル・幅にも依存します。学習済みモデルで置換すると共通シフトへの応答が変わるので、同じ重みを使っても出力を保存する変形にはなりません。

@@ -1,0 +1,37 @@
+---
+uid: paper:unitb-struct-blockwise-decoding
+kind: paper
+title: 何語先まで並列に提案しても、どこから先を採用できないのか
+description: greedy検証の三位置を並べ、最初の不一致より後の候補が偶然合っても使えない理由を追う。
+domains: [inference, systems]
+aliases: ["blockwise-decoding"]
+year: 2018
+originalTitle: "Blockwise Parallel Decoding for Deep Autoregressive Models"
+authors: "Mitchell Stern, Noam Shazeer, Jakob Uszkoreit"
+version: "NeurIPS 2018、参照版 arXiv v1"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/1811.03115v1"}
+identifiers: ['arxiv:1811.03115']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-specinfer","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"Blockwise Parallel Decoding for Deep Autoregressive Models","url":"https://arxiv.org/pdf/1811.03115v1","locator":"§2–5、blockwise parallel decoding、exact/approximate matching"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 正解の最初の語を知らずに、その次を予測する
+
+自己回帰生成では前の答えが決まってから次を計算します。翻訳や定型的な句なら、まだ未確定でも何語か先が予想できそうです。原論文は同じ既知のprefixから複数距離の候補を同時に作り、その後に通常のモデルで候補列を一度に検証します。速い提案が間違うことを許し、正しい接頭部分だけを確定します。
+
+| 位置 | 速い提案 | その候補接頭辞での本体greedy | 確定できるか |
+|---|---|---|---|
+| 1 | 青い | 青い | できる |
+| 2 | 車 | 空 | 不一致 |
+| 3 | 。 | 。 | 「車」を前提に計算している |
+
+第3行は一致に見えても、実際に確定する第2語が「空」なら別の条件です。検証は各行で正しいprefixから続いた**最長の連続一致**までしか通せません。複数語を提案できることと、複数語を毎回確定できることが違うのはこのためです。
+
+<Formula tex={String.raw`k=\max\{j:\hat y_t=\arg\max_y p(y\mid x,\hat y_{<t})\ \ \forall t\le j\}`} />
+
+原論文は完全一致だけでなく許容範囲を広げた近似判定も比較しました。翻訳と画像超解像の実験で、品質を落とさない条件では最大約2倍の反復回数削減、近似を許すと最大約7倍、計測した最速構成では最大約4倍の実時間高速化を報告しています。二つの「倍」は別の尺度です。語彙から確率的にサンプルする場合に分布を保存するには、単なるgreedyの一致とは異なる受理規則が要ります。

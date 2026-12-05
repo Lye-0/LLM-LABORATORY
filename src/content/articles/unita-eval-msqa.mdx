@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-msqa"
+kind: "paper"
+title: "MSQAで現地の事実を流暢な返答と区別して確かめる"
+description: "現地語の資料から作った問いを繰り返し、たまたま正解することと安定して答えることを分ける。"
+domains: ["evaluation","data"]
+aliases: ["msqa","MSQA: A Natively Sourced Multilingual and Multicultural SimpleQA Benchmark"]
+year: 2026
+originalTitle: "MSQA: A Natively Sourced Multilingual and Multicultural SimpleQA Benchmark"
+authors: "Yukai Huang, Xianru Chen, Mingxiang Chen, Xinping Lei, Fangbing Deng, Jin Chen (陈瑾), Jiaheng Liu, Ge Zhang, Wenhao Huang"
+version: "Findings of the Association for Computational Linguistics: EMNLP 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-emnlp.1217/"}
+identifiers: ["doi:10.18653/2026.findings-emnlp.1217","acl:2026.findings-emnlp.1217","arxiv:2607.00724"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MSQA: A Natively Sourced Multilingual and Multicultural SimpleQA Benchmark","url":"https://aclanthology.org/2026.findings-emnlp.1217.pdf","locator":"会議掲載版 §3–5、Table 1以降、native sourcing・5回の試行と地域性"}]
+prerequisites: []
+related: [{"id":"paper:fig33-simpleqa-verified","reason":"参照できる事実を点検して採点する方法を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 文章が流暢でも地域の知識が正しいとは限らない
+
+広く知られた英語の問いを現地語に訳すテストでは、英語圏の資料によく現れる知識を別の表現から取り出す能力が測れます。MSQAは、現地文化に根差した資料や問いから出発し、一つの事実について有効な答えと根拠を定めます。繰り返し答えさせたときの結果も別に観察します。
+
+<EvaluationMarks axes={["試行1","試行2","試行3","試行4","試行5"]} rows={[{"label":"問いA","cells":[{"text":"正","focus":true},"誤","誤","誤","誤"]},{"label":"問いB","cells":[{"text":"正","focus":true},{"text":"正","focus":true},{"text":"正","focus":true},{"text":"正","focus":true},{"text":"正","focus":true}]}]} caption="教育例。少なくとも一度正解は両方の問いだが、一度ずつ使う利用者の期待正解率は同じにならない。" />
+
+この表なら全試行の正解は6/10、少なくとも一度正解は2/2、全試行正解は1/2。さらに5つの出力がすべて同じであっても、同じ誤答を繰り返した可能性があります。多数決を使う場合も、同じ事実への独立した証拠が5つそろったわけではありません。
+
+## 参照した版をそろえる理由
+
+ここではEMNLP 2026 Findingsの**掲載PDF本文**を使用しました。1,064件、11言語群、5つの文化的な観点、3段階の難易度で、21モデルをそれぞれ5試行評価した版です。著者は地域と訓練データへの露出の偏りに整合する差、確信の過大さ、検索を加えた際の不均一な利得を調べました。観察された関連だけではモデルのどの訓練文書が差を生んだかは特定できません。プレプリントや索引の抄録と照合するときは版による件数の違いにも注意します。

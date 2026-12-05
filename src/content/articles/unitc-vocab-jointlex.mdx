@@ -1,0 +1,36 @@
+---
+uid: "paper:unitc-vocab-jointlex"
+kind: "paper"
+title: "言語モデルと分割を一緒に学習すると、形態素の境界は現れる？"
+description: "連続するByteをモデル内部でまとめる二方式を読み、途中の境界を追跡して言語単位と計算効率を区別する。"
+domains: ["tokenization","architectures"]
+aliases: ["jointlex","What Tokens are Learned when Tokenization is Optimized Jointly with Language Modeling?"]
+year: 2026
+originalTitle: "What Tokens are Learned when Tokenization is Optimized Jointly with Language Modeling?"
+authors: "Saketh Reddy Vemula, Parameswari Krishnamurthy"
+version: "Findings of the Association for Computational Linguistics: EMNLP 2026 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.findings-emnlp.2465/"}
+identifiers: ["doi:10.18653/2026.findings-emnlp.2465","acl:2026.findings-emnlp.2465","arxiv:2608.17325"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"What Tokens are Learned when Tokenization is Optimized Jointly with Language Modeling?","url":"https://aclanthology.org/2026.findings-emnlp.2465.pdf","locator":"§3–4、Figure 1–2、Table 2"}]
+prerequisites: ["lesson:bpe"]
+related: [{"id":"paper:unitb-vocab-hnet","reason":"階層モデル内で境界を学ぶ仕組みを見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 分割器を先に決めないとき、何を「学んだ語」と呼ぶ？
+
+固定Tokenizerを持つモデルには語彙表があります。分割と予測を合わせて学ぶモデルでは、ある語の内部で**どこに境界を置いたか**を入力ごとに観察できます。著者らはセグメントを潜在変数として扱うSSLMと、入力を動的にまとめて深い層へ送るH-Netを調べ、教師の形態素境界と突き合わせました。H-Netでは同じ単語の表記でも文脈から境界が変わり得ます。
+
+<EvaluationMarks axes={["語内部の分割位置","正解に当たる境界","precision / recall"]} rows={[{"label":"教育例の正解","cells":["walk｜ing","1","—"]},{"label":"分割案1","cells":["wa｜lk｜ing","1 / 2予測",{"text":"0.5 / 1","focus":true}]},{"label":"分割案2","cells":["walk｜ing","1 / 1予測",{"text":"1 / 1","focus":true}]},{"label":"分割案3","cells":["wal｜king","0 / 1予測",{"text":"0 / 0","focus":true}]}]} caption="行頭・行末は数えない。同じ2 Tokenでも、2番目と3番目の案では学習した境界が異なる。" />
+
+<Formula tex={String.raw`P=\frac{|B_{\rm pred}\cap B_{\rm ref}|}{|B_{\rm pred}|},\quad R=\frac{|B_{\rm pred}\cap B_{\rm ref}|}{|B_{\rm ref}|},\quad F_1=\frac{2PR}{P+R}`} />
+
+precisionとrecallがともに0なら、評価上F1を0と定めます。これが図の最後の行です。
+
+## 学習途中の切れ目から何が言える？
+
+原論文Table 2では英語のreapingで、SSLMが初期に置いた境界ではF1が0、中間の分割では0.67、後には1になった例を示しています。全体の研究では18言語を検討し、SSLMで形態境界との整合が高い一方、H-Netには計算を効率化する長い単位も現れました。語彙圧縮、学習目的、計算予算が違うモデル間で、形態素一致の順位だけから次語予測性能の順位は決まりません。ひとつの単語の軌跡は全言語共通の発達順序も保証しません。

@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-rest"
+kind: "paper"
+title: "ReSTのGrowとImproveで、同じ翻訳候補は何度使えるか"
+description: "候補を生成する高価な段階と、作成済みの集合を閾値で選び直す段階を見分ける。"
+domains: ["posttraining","optimization"]
+aliases: ["ReST","Reinforced Self-Training (ReST) for Language Modeling"]
+year: 2023
+originalTitle: "Reinforced Self-Training (ReST) for Language Modeling"
+authors: "Caglar Gulcehre, Tom Le Paine, Srivatsan Srinivasan, Ksenia Konyushkova, Lotte Weerts, Abhishek Sharma, Aditya Siddhant, Alex Ahern, Miaosen Wang, Chenjie Gu, Wolfgang Macherey, Arnaud Doucet, Orhan Firat, Nando de Freitas"
+version: "arXiv v2を参照"
+identifiers: ["arxiv:2308.08998"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2308.08998v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning"]
+related: [{"id":"paper:unita-train-restem","reason":"正誤の判定器を使う場合と比較する"}]
+sources: [{"title":"Reinforced Self-Training (ReST) for Language Modeling","url":"https://arxiv.org/pdf/2308.08998v2","locator":"§2–4、Grow / Improve、Figures 3・7"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 1回学習するたびに、全問をもう一度生成する必要がある？
+
+オンライン学習では、方策が更新されるたびに新しいサンプルを集める費用がかかります。ReSTのGrowは現在の方策から候補を作り、訓練集合を広げます。Improveでは、その集合を採点・選別し、更新に利用します。一度のGrowで得たものを何回かのImproveに再利用できます。
+
+<Matrix corner="教育用の同じ訳候補" columns={["報酬0.35","報酬0.62","報酬0.90","新しい候補の数"]} rows={["Grow","Improve 閾値0.5","Improve 閾値0.8"]} cells={[["生成","生成","生成","3"],["除く","採用","採用","0"],["除く","除く","採用","0"]]} emphasis={[[],[1,2],[2]]} caption="閾値を上げると、高く評価した応答がより多く更新に寄与する。2回のImproveだけでは、集合外に新しい言い回しは加わらない。" />
+
+最も単純なImproveは残った訳を教師列にして対数尤度を上げます。原論文は他のオフライン強化学習目的も比較しました。学習後の方策から次のGrowを改めて行うと、過去に生成できなかった候補が集合に加わります。閾値が高すぎれば難しい原文は採用候補を一つも持てず、報酬モデルに系統的な好みがあれば、望ましくない特徴まで学ぶ可能性があります。
+
+## 翻訳でどう検証したか
+
+IWSLT 2014独英とWMT 2020中英などで、検証集合の候補の報酬と、人手評価を含む品質を調べました。Figure 3は複数Improveでの平均報酬の変化、Figure 7は人手評価との関係を扱います。人の評価での向上と、学習に使った評価器のスコア向上の大きさは同じではありません。実運用で有用かは、評価器から独立した読み手と、候補を生成し直すコストの両方から判断できます。

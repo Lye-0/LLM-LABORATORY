@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-moshi-streams
+kind: paper
+title: 相手が話し終わる前の相づちを、音声モデルはどこに出力する？
+description: Moshiで話者別の時間列と同じフレーム内の複数コードを分け、二つのTransformerの役割を追う。
+domains: [multimodal, architectures, representations]
+aliases: ["moshi-streams"]
+year: 2024
+originalTitle: "Moshi: a speech-text foundation model for real-time dialogue"
+authors: "Alexandre Défossez, Laurent Mazaré, Manu Orsini, Amélie Royer, Patrick Pérez, Hervé Jégou, Edouard Grave, Neil Zeghidour"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2410.00037v2"}
+identifiers: ['arxiv:2410.00037']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-audiolm-hierarchy","reason":"音声から作る条件と、Decoderが予測する対象を比較する"}]
+sources: [{"title":"Moshi: a speech-text foundation model for real-time dialogue","url":"https://arxiv.org/pdf/2410.00037v2","locator":"Fig. 1–2、Mimi・Temporal/Depth Transformer、streaming latency"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DuplexStreams from '../../components/articles/DuplexStreams.astro';
+
+## 音声認識→文の応答→読み上げでは何が抜ける？
+
+発話の終わりを待って文字へ変換する構成では、話者のためらい、重なった声、発話途中の相づちをテキストだけで表しにくくなります。Moshiは利用者とモデル自身の音声を、同じ時間刻みに乗った**別々のストリーム**に置きます。音声はMimi Codecの残差量子化コードとして表し、テキストの流れも伴わせます。
+
+<DuplexStreams />
+
+時間方向のTransformerは過去のフレームを使って今のフレームを条件付け、より小さいDepth Transformerは同じフレームの複数量子化レベルを順に扱います。時間を4刻み進むことと同じ刻みで4種類のコードを出すことは別です。仮に12.5フレーム/秒なら1フレームは80 msで、8段のコードを持つと1秒に100個の音響ID。8段を追加するたび話者の時計を80 ms進めるわけではありません。
+
+著者は理論上160 ms、実装では約200 msの遅延を報告し、実時間でやり取りを行えるシステムを示しました。遅延は1発話の文字数でも、1秒あたりの生成ID数の逆数だけで決まる値でもありません。同時に話せる時間表現があることと、相づちを適切に出せる品質も別に測ります。

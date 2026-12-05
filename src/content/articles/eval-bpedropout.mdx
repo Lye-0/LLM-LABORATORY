@@ -1,0 +1,48 @@
+---
+uid: "paper:eval-bpedropout"
+kind: "paper"
+title: "BPE-Dropoutで捨てるのはTokenか結合操作か"
+description: "同じ語彙・同じ文字列でも結合の見送りで異なるID列が得られることを確かめる。"
+domains: ["tokenization", "data"]
+aliases: ["bpedropout"]
+year: 2019
+originalTitle: "BPE-Dropout: Simple and Effective Subword Regularization"
+authors: "Ivan Provilkov, Dmitrii Emelianenko, Elena Voita"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1910.13267"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:bpe", "lesson:tokenizer"]
+related: [{"id": "paper:eval-subwordreg", "reason": "確率付き分割を明示するUnigram方式と比べる"}]
+sources: [{"title": "BPE-Dropout: Simple and Effective Subword Regularization", "url": "https://arxiv.org/pdf/1910.13267v2", "locator": "BPE-dropout algorithm、翻訳データセットでの比較"}]
+---
+
+import BpeDropoutBranches from '../../components/articles/BpeDropoutBranches.astro';
+
+## 決め打ちの分割では部品を組み合わせ直す機会が少ない
+
+通常のBPEでは同じ規則を同じ優先順で適用するので、頻出語は決まった長い部品になりやすくなります。BPE-Dropoutは学習済みの規則と語彙を維持しつつ、訓練時に結合候補を確率的に見送ります。語を壊したりTokenを文から削除したりする方式ではありません。
+
+| 教育例の規則 | 通常 | 最初の結合を見送った経路例 |
+|---|---|---|
+| 入力 | a b c | a b c |
+| 優先1 a＋b→ab | ab c | a b c |
+| 残る候補 b＋c→bc | なし | a bc |
+
+この二経路は復元すれば同じabcですが、どちらも2 Tokenで、参照するEmbedding行が異なります。すべての結合を見送った場合は3 Tokenです。実装では各反復で利用可能な結合を確率的に選別し、残った中から優先度の高いものを適用します。あらゆる分割を等確率で選ぶ操作とは異なります。
+
+## 取り除くのは何の確率か
+
+<BpeDropoutBranches />
+
+左右二つの結合は文字 b を取り合います。両候補が残る場合、優先1の ab を作ると、次の反復では b が独立した部品でなくなるため b＋c は候補から消えます。中央の枝は、b が独立したまま bc を作れる場合です。
+
+教育例で最初の反復の候補はabとbc、優先順位はabが上とします。それぞれ独立に確率0.2で見送るなら、最初にabを選ぶ確率は0.8です。abが見送られてbcが残る確率は0.2×0.8＝0.16。両方を見送って、この反復に結合候補がなくなる確率は0.2²＝0.04です。0.8＋0.16＋0.04＝1。これらは**この反復の最初の選択**の確率です。より長い語では、最初の結合で隣接関係が変わり、次の候補集合も変わります。
+
+同じ語を何度か読み込むと、Embedding層に入るID列が変わります。長い部品の出現は減り、短い部品を周辺の文脈と一緒に学習する機会が増えます。通常のニューラルネットのdropoutが隠れユニットの出力を落とすのに対し、こちらが変えるのはEmbeddingより手前の分割です。
+
+## どのタイミングで揺らす？
+
+訓練例を読むときに違う分割が現れれば、モデルは長い部品だけを覚えず、短い部品にも文脈を割り当てられます。一般的な評価時には通常の決定的BPEを使い、条件を固定します。分割後の系列が長くなると、同じ文数でも学習Token数や計算費が変わります。
+
+著者の翻訳実験では通常BPEより最大2.3 BLEU、比較した既存サブワード正則化より最大0.9 BLEUの改善が報告されました。いずれも複数設定の最大値です。既存LLMの推論時だけランダム分割に変えると同じ改善が出る、という測定ではありません。

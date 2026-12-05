@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-odds-product"
+kind: "technology"
+title: "複数の語彙分布を積で組み合わせたとき、なぜ再正規化が要るか"
+description: "二つの二択分布の積と平均に同じ値を入れ、支持の重なる候補をどう扱うか比較する。"
+domains: ["optimization","representations"]
+aliases: ["product of experts","logit addition","mixture vs product"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-dexperts","reason":"expertと比較モデルの差を加える場合へ進む"}]
+sources: [{"title":"DExperts","url":"https://aclanthology.org/2021.acl-long.522/","locator":"§2、product of experts とlogit結合"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 両方のモデルが支持する語を強めたい
+
+モデルP=(0.8,0.2)、Q=(0.6,0.4)の二択を考えます。二つから回答を半々で抽選するなら平均。一つの候補に対する両方の支持を合わせるなら、確率の積を正規化する方法があります。
+
+<Matrix corner="合成方法" columns={["A","B","和"]} rows={["平均","積のまま","積を正規化"]} cells={[["0.7","0.3","1"],["0.48","0.08","0.56"],["6/7≈0.857","1/7≈0.143","1"]]} emphasis={[[2],[2],[0,1]]} caption="出力確率として積をそのまま使うと和が1にならない。積のオッズ6は、Pのオッズ4とQのオッズ1.5の積。" />
+
+log空間ではlog P＋log QをSoftmaxすれば最後の行になります。平均分布を作る場合はlogits平均ではなく、確率を混ぜる必要があります。どちらかが厳密な確率0を出した場合、積は他方が強く支持しても0になります。数値安定性だけでなく、対象語を本当に排除する仕様かを確認します。
+
+この計算だけで二つの情報源が統計的に独立とは言えません。同じデータで学んだ近いモデルを何本も掛けると、共有した偏りを過度に強めることがあります。

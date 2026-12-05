@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-qserve"
+kind: "paper"
+title: "QServeで、4bitの重み・8bitの活性・4bitのKVをどうつなぐ？"
+description: "W4A8KV4表記に含まれる三つのTensorを区別し、復号・並べ替え・Attentionの費用まで追う。"
+domains: ["systems","inference","tokenization"]
+aliases: ["qserve","QServe: W4A8KV4 Quantization and System Co-design for Efficient LLM Serving"]
+year: 2024
+originalTitle: "QServe: W4A8KV4 Quantization and System Co-design for Efficient LLM Serving"
+authors: "Yujun Lin, Haotian Tang, Shang Yang, Zhekai Zhang, Guangxuan Xiao, Chuang Gan, Song Han"
+version: "MLSys 2025掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://mlsys.org/media/mlsys-2025/Slides/3288.pdf"}
+identifiers: ["arxiv:2405.04532"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"QServe: W4A8KV4 Quantization and System Co-design for Efficient LLM Serving","url":"https://arxiv.org/pdf/2405.04532","locator":"QoQ・progressive quantization・SmoothAttention・system implementation"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-vattention","reason":"KVを置く物理ページとは独立な形式選択を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 最も小さいbit幅をすべての場所に使えば速い？
+
+QServeは4bitの重みを保存し、8bit活性を使う行列積へ効率よく接続し、履歴のKVも4bitにするシステムです。二段階の量子化で広く使えるINT8計算へ接続しやすくし、重みの並び替えとレジスタ内の復号で変換費を抑えます。KVには別にSmoothAttentionを使って品質低下を緩和しました。
+
+<EvaluationMarks axes={["どこにある？","この方式の幅","大きさを決める軸"]} rows={[{"label":"重みW","cells":["線形層","4 bit","入力幅×出力幅"]},{"label":"活性A","cells":["現在の入力","8 bit",{"text":"処理中のToken×幅","focus":true}]},{"label":"KV","cells":["過去の状態","4 bit","層×履歴長×KV頭など"]}]} caption="3種類は量子化対象も利用する時刻も違う。全て4bitにする方式を指す略号ではない。" />
+
+著者は既存INT4系では重みや部分和の復号が20–90%の実行オーバーヘッドを生じ得ることを調べ、複数のGPU・LLMでQServeを評価しました。保存量、カーネル単体の時間、クラウドでのthroughputを混同せず、同時要求数と許容遅延を添えて読みます。

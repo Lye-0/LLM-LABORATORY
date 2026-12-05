@@ -1,0 +1,36 @@
+---
+uid: "paper:unita-train-qgalore"
+kind: "paper"
+title: "Q-GaLoreは重みと勾配の座標軸に何ビットを割くか"
+description: "投影後の履歴、基底の再計算、低精度重みの丸めを別々に追う。"
+domains: ["compression","optimization"]
+aliases: ["qgalore","Q-GaLore: Quantized GaLore with INT4 Projection and Layer-Adaptive Low-Rank Gradients"]
+year: 2024
+originalTitle: "Q-GaLore: Quantized GaLore with INT4 Projection and Layer-Adaptive Low-Rank Gradients"
+authors: "Zhenyu Zhang, Ajay Jaiswal, Lu Yin, Shiwei Liu, Jiawei Zhao, Yuandong Tian, Zhangyang Wang"
+version: "arXiv v1を参照。Conference on Parsimony and Learning 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2407.08296"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v280/zhang25a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-galore"]
+related: [{"id":"technology:affine-zero-point","reason":"量子化された数の表し方を復習する"}]
+sources: [{"title":"Q-GaLore: Quantized GaLore with INT4 Projection and Layer-Adaptive Low-Rank Gradients","url":"https://arxiv.org/pdf/2407.08296v1","locator":"§3、Fig. 2、Tables 1–2、C4事前学習"},{"title":"Conference on Parsimony and Learning 2025 掲載記録","url":"https://proceedings.mlr.press/v280/zhang25a.html","locator":"正式書誌・掲載形態"}]
+---
+
+
+import Arch33Matrix from '../../components/articles/Arch33Matrix.astro';
+
+## 勾配を低rankにした後、まだ何が大きい？
+
+GaLoreでは重み全体を更新しながら、勾配を小さな部分空間へ投影し、モーメントをそこで保持します。ただしモデルの重みと、元の形へ戻すための基底も保持します。Q-GaLoreは勾配の部分空間が層ごとに異なる速度で変わることを調べ、更新間隔の適応と量子化を組み合わせます。
+
+<Arch33Matrix corner="教育例" columns={['Shape','個数','保存例']} rows={['重み W','左基底 P','縮約勾配 R','Adamの履歴']} cells={[['4×3','12','8 bit'],['4×1','4','4 bit'],['1×3','3','更新中に使う'],['1×3 が2枚','6','8 bit Adam']]} emphasis={[[],[2],[],[]]} caption="左からrank 1へ投影する模式図。量子化係数などの付随状態と、実際の演算時の一時領域は省略しています。" />
+
+例えば基底が単位ベクトル(1,0,0,0)なら、PᵀGは勾配の第1行。次の時刻も同じ方向なら高価なSVDを毎回やり直す利点は乏しいでしょう。一方、重要方向が第2行へ回れば、古い基底だけでは変化を取り逃がします。著者は近接した時刻の基底の類似性を使い、層ごとに再計算頻度を変えます。低ビット化した基底は新しい圧縮誤差も生むので、適応間隔と量子化精度は別々に検査します。
+
+## 小さい更新が、丸めのたびに消えないか
+
+元の重みを1.00、次に表せる値を1.10とする教育例で、更新後の理想値が1.02なら最近傍丸めは1.00へ戻ります。確率0.2で1.10、0.8で1.00を選べば期待値は1.02。Q-GaLoreは重み更新に確率的丸めを使います。これは一回のForwardの値が高精度の理想値に等しいという意味ではありません。
+
+C4で7Bモデルを40kステップ、5.2B Token学習したTable 2では、Q-GaLoreは15G・PPL 18.83、比較に載せた8-bit GaLoreは18G・17.94。保存容量を節約した配置で学習が成立したことと、同じ予算で予測品質が上回ったことを切り分けて読む必要があります。

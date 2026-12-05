@@ -1,0 +1,34 @@
+---
+uid: "paper:train-albert"
+kind: "paper"
+title: "ALBERTは隠れ幅を維持してどの重みを節約したか"
+description: "語彙Embeddingの因子化と層間共有を別々に数え、SOPが何を判別するかを見る。"
+domains: ["architectures","compression"]
+aliases: ["albert"]
+year: 2019
+originalTitle: "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+authors: "Zhenzhong Lan, Mingda Chen, Sebastian Goodman, Kevin Gimpel, Piyush Sharma, Radu Soricut"
+version: "arXiv v6（初出年で分類）"
+identifiers: ["arxiv:1909.11942"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding","lesson:transformer-block"]
+related: [{"id":"paper:bert","reason":"BERTの次文判定と比較する"}]
+sources: [{"title":"ALBERT: A Lite BERT for Self-supervised Learning of Language Representations","url":"https://arxiv.org/pdf/1909.11942v6","locator":"§3、Tables 1・3、SOPと層共有のアブレーション"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 隠れ幅を縮めず、保存するParameterを減らしたい
+
+語彙数V、隠れ幅HのEmbeddingを一枚持つとVH個の値が必要です。ALBERTは語彙表の幅Eを文脈表現の幅Hから独立させ、まず小さい表を引き、次に隠れ空間へ射影します。Transformer層間でParameterを共有する工夫はこれとは別です。
+
+<Formula tex={String.raw`N_{\rm embed}=VE+EH,\qquad e_t=W_{\rm proj}E[\mathrm{id}_t]`} />
+
+教育例はV=1,000、H=100、E=20。通常は100,000個、因子化後は20,000＋2,000＝22,000個です。一方、同じTransformerブロックを12回呼ぶ共有設定では、重みは一組でも中間状態は12段階変化します。計算回数や逆伝播用の活性まで12分の1にはなりません。
+
+## 文が同じ話題か、順番が自然か？
+
+Sentence Order Prediction（SOP）は同じ文書から連続部分A・Bを取り、正しい順と逆順を区別します。別文書の無関係な文を負例にするだけなら、話題の違いで正解できることがあります。同じ内容を逆順にすることで、文章のつながりに注目させます。SOPはモデル圧縮率を上げる方法ではなく、事前学習の教師信号です。
+
+著者はEmbedding幅や共有の程度を変え、パラメータ数と下流成績を比較しました。最良のALBERT-xxlargeはTable 1で235Mパラメータ（BERT-largeは334M）で、GLUEや読解課題の強い成績を得ました。保存サイズ、小バッチでの推論時間、同じ訓練予算での成績は異なる比較です。共有された層へLoRA等を挿すなら、同じModuleが複数回呼ばれることにも注意します。

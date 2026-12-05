@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-mambabyte"
+kind: "paper"
+title: "MambaByteで次Byteを予測しながら固定幅の状態を更新する"
+description: "長いByte履歴を全位置のK/Vとして保持する方式と、入力に応じて書き込み・読み出しを変える状態空間モデルを比較する。"
+domains: ["tokenization","architectures"]
+aliases: ["mambabyte","MambaByte: Token-free Selective State Space Model"]
+year: 2024
+originalTitle: "MambaByte: Token-free Selective State Space Model"
+authors: "Junxiong Wang, Tushaar Gangavarapu, Jing Nathan Yan, Alexander M. Rush"
+version: "arXiv著者版 v3・2024-08-09（COLM 2024掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://2024.colmweb.org/AcceptedPapers.html"}
+identifiers: ["arxiv:2401.13660"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MambaByte: Token-free Selective State Space Model","url":"https://arxiv.org/pdf/2401.13660v3","locator":"§2–4、MambaByte、byte-level comparison・speculative decoding"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"階層TransformerでByte列を扱う別経路を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 1語が何Byteもあると過去の位置数が増える
+
+Transformerの自己Attentionは次の位置を出すとき、通常は過去位置ごとのKeyとValueを保持します。MambaByteは生Byteを順番に受け取り、Mambaの選択的な状態空間モデルで固定形状の状態を更新します。「以前の全Byteの表」を持ち続けるのでなく、どの情報を状態に残すかを学びます。
+
+<Formula tex={String.raw`s_t=\bar A_t s_{t-1}+\bar B_t x_t,\qquad y_t=C_t s_t`} />
+
+教育用に状態を1成分とし、最初は0。あるByteで残す係数0.5・書く値2なら状態2、次のByteで残す係数0.25・書く値1なら1.5です。実モデルでは各チャネルに複数状態があり、一部の係数は現在の入力から生成され、離散化も含みます。読み取った特徴を出力へ渡して次Byteの確率にします。
+
+<EvaluationMarks axes={["Byteをさらに読むと","履歴の情報を探す操作"]} rows={[{"label":"過去位置を持つ自己Attention","cells":["位置ごとのK/Vが増える","Queryで過去位置に直接照合"]},{"label":"選択的状態空間","cells":[{"text":"固定形状の状態を書き換える","focus":true},"状態に残った成分を読み出す"]}]} caption="固定幅は計算グラフ全体の訓練メモリが入力長に無関係という意味ではない。" />
+
+著者はByteレベルの長文コーパスで等しい計算量の基準系と比べ、サブワード系とByte系の速度差を埋めるための投機的復号も検討しました。状態更新だけで過去の全位置を無損失に復元できる保証はありません。比較は分割の異なるPPLだけを並べず、原文量に基づく指標と処理時間で読みます。

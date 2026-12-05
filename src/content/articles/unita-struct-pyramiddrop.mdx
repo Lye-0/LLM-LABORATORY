@@ -1,0 +1,43 @@
+---
+uid: paper:unita-struct-pyramiddrop
+kind: paper
+title: PyramidDropは視覚Tokenをどの層から段階的に減らすか
+description: 各段の最後で質問末尾と画像を照合し、訓練と推論で同じ選択を使う理由を調べる。
+domains: [multimodal, systems]
+aliases: ["pyramiddrop"]
+year: 2024
+originalTitle: "PyramidDrop: Accelerating Your Large Vision-Language Models via Pyramid Visual Redundancy Reduction"
+authors: "Long Xing, Qidong Huang, Xiaoyi Dong, Jiajie Lu, Pan Zhang, Yuhang Zang, Yuhang Cao, Conghui He, Jiaqi Wang, Feng Wu, Dahua Lin"
+version: "CVPR 2025、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2410.17247v2"}
+identifiers: ['arxiv:2410.17247']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-fastv","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"PyramidDrop: Accelerating Your Large Vision-Language Models via Pyramid Visual Redundancy Reduction","url":"https://arxiv.org/pdf/2410.17247v2","locator":"§3、Fig. 2–4、段の境界と最後のinstruction Query、LLaVA-NeXT比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 初めから小さくしてはだめ？
+
+画像を読む言語モデルの浅い層では細かい視覚情報と質問がまだ十分に混ざっていません。PyramidDropの出発点は、著者の調べたモデルで浅い層のTokenを強く削ると悪化が大きく、深い層ほど削りやすかった観察です。LLMの層をいくつかの段に分け、各段の終わりに画像Tokenを減らし、後半ほど系列を短くします。
+
+## 質問の末尾を選ぶ理由
+
+原論文は各段の末尾で、最後のinstruction位置のQueryと画像位置のKeyを照合します。質問の最後の状態なら、それ以前にある質問の語を因果Attentionで読めます。また教師あり訓練でも未来の回答を順位付けに混入させず、推論時と同じ位置を使えます。
+
+| 教育例の3段 | 第1段 | 第2段 | 第3段 |
+|---|---:|---:|---:|
+| 残る画像位置 | 8 | 4 | 2 |
+| 常に残す質問位置 | 2 | 2 | 2 |
+| 全体の長さ | 10 | 6 | 4 |
+
+<Formula tex={String.raw`r_j=q_{\rm last\ instruction}^\top k_j/\sqrt{d},\qquad j\in\text{現在残る視覚位置}`} />
+
+表の8→4→2は各境界で半数を残す仮定です。例えば最初に背景の行を消すと、続く段ではその行は候補になりません。一方、前の段で情報を読んだテキスト行や他の視覚行にはその影響が残り得ます。削除と「その画像領域についての知識が全層から消えること」は別です。
+
+## 訓練時間と推論FLOPsを読み分ける
+
+著者はLLaVA-NeXTなどで学習時にも段階削減を導入し、40%を超える訓練時間削減と約55%の推論FLOPs節約を報告しています。後者は理論演算量なので、同じ比率で実機の待ち時間が減るとは限りません。既存モデルへ学習せず推論時だけ装着する条件も別に比較しています。段を増やせば判定を細かくできる一方、選択とTensorの並べ替えにも費用がかかります。

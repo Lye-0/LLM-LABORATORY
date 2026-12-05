@@ -1,0 +1,19 @@
+---
+const p=[.4,.3,.2,.1];
+const info=p.map(v=>-Math.log(v));
+const H=p.reduce((sum,v,i)=>sum+v*info[i],0);
+const x=(s:number)=>20+s*112;
+---
+<figure>
+  <svg viewBox="0 0 330 137" role="img" aria-label="候補の情報量とエントロピーの位置。最も確率が高いAより、Bの情報量が平均に近い。">
+    <path d="M18 83H302" stroke="var(--muted)"/>
+    <path d={`M${x(H)} 31V101`} stroke="var(--accent)" stroke-dasharray="4 3"/>
+    <text x={x(H)} y="21" text-anchor="middle">平均 H ≈ 1.28</text>
+    {info.map((v,i)=><g><circle cx={x(v)} cy="83" r="4" fill="var(--text)"/>
+      <text x={x(v)} y={i===1?49:67} text-anchor="middle">{'ABCD'[i]}</text></g>)}
+    {[0,.5,1,1.5,2,2.5].map(v=><g><path d={`M${x(v)} 84v5`} stroke="var(--muted)"/><text x={x(v)} y="105" text-anchor="middle">{v}</text></g>)}
+    <text x="68" y="129">情報量 −ln p（nat）→</text>
+  </svg>
+  <figcaption>教育例。横位置は確率そのものではなく、次にそのTokenが出たときの情報量です。破線に近い順はB、C、A、Dになります。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:37rem;margin:auto}text{fill:var(--text);font:12px system-ui,sans-serif}</style>

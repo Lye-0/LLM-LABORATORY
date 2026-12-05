@@ -1,0 +1,26 @@
+---
+uid: technology:unitb-struct-logit-direction-readout
+kind: technology
+title: 残差へ加えた一方向が二語の競争をどれだけ動かす？
+description: 語彙投影の二行の差を使い、一方向の加算から予測しやすい量を計算する。
+domains: [interpretability, mlp, evaluation]
+aliases: ["vocabulary direction","logit difference shift"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitb-struct-ffn-logit-promotion","reason":"FFNが候補語のスコアへ与える寄与へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2203.14680","locator":"value vectors の語彙投影"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ加算を受けても、各Tokenはどう変わる？
+
+出力の語彙投影をU、二つの候補の行をu₁=(2,1)、u₂=(1,3)とします。すべての処理を終えて語彙投影に入る直前の隠れ状態にd=(1,−1)を足すと、二語のLogitはそれぞれ＋1と−2だけ動きます。
+
+<Formula tex={String.raw`\Delta(z_1-z_2)=(u_1-u_2)^\top d=(1,-2)^\top (1,-1)=3`} />
+
+元の差が−2なら後は＋1で順位が逆転します。Softmax後の二語の確率比は以前の比のexp(3)≒20.1倍。確率そのものは他の全候補の分母にも依存します。
+
+## 中間層のMLPに同じ計算を使うと？
+
+ニューロンのdown列に活性値を掛けたベクトルを語彙へ投影すると、どの語を相対的に後押しする向きか観察できます。途中の残差から最終の語彙投影までには別のAttention・MLPや最終正規化があります。中間層を実際に置換して最終Logit差を測る実験と、投影だけの読み取りでは、観測している演算が違います。

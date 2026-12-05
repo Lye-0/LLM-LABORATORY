@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-entanglecodec-conditioning
+kind: paper
+title: 発話内容と同時に声色や環境音も、同じ離散列へ入れるには？
+description: EntangleCodecで文字起こし以外の音の説明を使い、再構成と音声理解を両方測る。
+domains: [multimodal, architectures, representations]
+aliases: ["entanglecodec-conditioning"]
+year: 2026
+originalTitle: "EntangleCodec: A Unified Discrete Audio Tokenizer via Semantic-Acoustic Entanglement"
+authors: "Hui Li, Yangfan Gao, Junlin Shang, Changhao Jiang, Tao Gui, Qi Zhang, Xuanjing Huang"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2606.02739v2"}
+identifiers: ['arxiv:2606.02739']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-audiolm-hierarchy","reason":"音声から作る条件と、Decoderが予測する対象を比較する"}]
+sources: [{"title":"EntangleCodec: A Unified Discrete Audio Tokenizer via Semantic-Acoustic Entanglement","url":"https://arxiv.org/pdf/2606.02739v2","locator":"§3–4、caption alignment・量子化、理解・再構成・生成評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ「はい」でも、声を震わせた返事は別の情報を含む
+
+文字起こしの教師だけなら二つの録音は同じ目標です。一方、音響再構成だけでは、質問に答えるための意味が少数の離散IDに読みやすく保たれるとは限りません。EntangleCodecは量子化前の表現を、発話内容に加え話者・感情・音環境を記述したcaptionと整合させ、Codec Decoderにはflow matchingを使って音を復元します。
+
+| 同じ入力音 | 必要な正解の例 | 何が失われると困るか |
+|---|---|---|
+|「はい」という発話を文字にする|はい|音素・語の区別|
+|録音について質問する|背後で拍手、声が小さい|非言語情報|
+|音を再生する|時間波形に近い音|韻律・音色・時間構造|
+
+一つの時刻の埋め込みを離散IDに写すと、次のLLMはそのIDに残った手掛かりを条件にできます。二つの音が完全に同じ符号列になれば、その符号列しか見ない決定的なDecoderは元のどちらかを特定できません。生成Decoderが自然な音を補えることと、元録音の区別を保ったことは異なります。
+
+著者は音声・音楽・一般音にまたがる再構成と、離散列を入力するモデルの理解・生成を評価しました。0.6Bと13B超の比較やMMARの結果は、異なる入力表現・訓練・モデルを含む条件の報告です。パラメータ数の比だけでCodec単独の因果的効果を切り出すことはできません。

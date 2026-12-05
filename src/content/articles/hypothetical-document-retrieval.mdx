@@ -1,0 +1,43 @@
+---
+uid: paper:hypothetical-document-retrieval
+kind: paper
+title: HyDEは、なぜ架空の文書を作ってから実在の文書を探すのか
+description: 質問から作る検索ベクトルだけを動かし、同じ文書索引で順位が逆転する例を計算する。
+domains: [external, representations]
+aliases: [HyDE, hypothetical document embeddings, zero-shot retrieval]
+year: 2022
+originalTitle: Precise Zero-Shot Dense Retrieval without Relevance Labels
+authors: Luyu Gao, Xueguang Ma, Jimmy Lin, Jamie Callan
+version: ACL 2023掲載版（arXiv初投稿は2022年12月）
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://aclanthology.org/2023.acl-long.99/'}
+identifiers: ['arxiv:2212.10496','doi:10.18653/v1/2023.acl-long.99']
+experiment: not-run
+status: published
+prerequisites: ['paper:eval-contriever']
+related: [{id: 'paper:rag', reason: '検索した実文書を次の生成に使う段階を読む'}]
+sources: [{title: 'Precise Zero-Shot Dense Retrieval without Relevance Labels', url: 'https://aclanthology.org/2023.acl-long.99.pdf', locator: '§3、Fig. 1、Tables 1–4の検索評価'}]
+---
+import QueryPivot from '../../components/articles/QueryPivot.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 質問文と、答えが載っている文書は書き方が違う
+
+「なぜ葉は秋に色づく？」という短い疑問文と、色素や季節について書かれた説明文は、関連していても似た文章ではありません。質問と正解文書のペアで検索器を訓練できない状況では、この形式差が難しくなります。HyDEは検索時に言語モデルへ「この質問に答える文書を書いて」と依頼します。そこで得た仮文書を、文書同士の類似性を学んだEncoderに通し、**実在する索引に対する検索キー**として使います。
+
+## どの値を保存し、どの値を作り直す？
+
+実文書は事前に同じ幅dのベクトルとして保存できます。質問時に生成した仮文書が複数あれば、それぞれを埋め込んで平均します。原論文は質問自身の表現も平均に加える構成を扱っています。以下では順位が変わる仕組みを見るため、仮文書2件だけを平均します。
+
+<QueryPivot />
+
+実文書AとBを行に並べた索引を、教育用に単位行列とします。元の質問が(0.9,0.1)ならAの内積0.9が上位です。仮文書1が(0.2,0.8)、仮文書2が(0.4,0.6)なら、平均は(0.3,0.7)。今度はBの内積0.7が上位です。軸は架空であり、実モデルでこの意味の成分が存在するという仮定は要りません。
+
+<Formula tex={String.raw`z=\frac{E(h_1)+E(h_2)}2,\qquad s_i=E(d_i)^\top z,\qquad (s_A,s_B)=(0.3,0.7)`} />
+
+## 仮文書に誤りがあったら？
+
+仮文書に架空の人名が入っていても、その文そのものを根拠として返す手順ではありません。実文書を取り出した後に、回答を支持する箇所があるかを検査できます。ただし、誤った固有名詞が埋め込みの方向を大きく動かせば、もっともらしい別の文書群へ検索を誘導します。仮文書の生成が事実検証を代替するわけではありません。
+
+## どんな改善を測った？
+
+ACL掲載版Table 4では、TREC DL19でContriever単体のnDCG@10は44.5、InstructGPTを使ったHyDEは61.3（著者の100倍表記）でした。生成器をFlan-T5に変えた条件では48.9です。改善は生成器や指示にも依存します。この指標は上位10件の検索順位を採点します。最終回答の正確性や初回応答時間は、検索時の生成費用も含めて別に測る必要があります。

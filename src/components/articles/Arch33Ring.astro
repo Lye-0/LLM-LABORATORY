@@ -1,0 +1,36 @@
+---
+const devices = [
+  { name: 'GPU A', x: 180, y: 48, q: 'Q₀', incoming: 'KV₂' },
+  { name: 'GPU B', x: 290, y: 190, q: 'Q₁', incoming: 'KV₀' },
+  { name: 'GPU C', x: 70, y: 190, q: 'Q₂', incoming: 'KV₁' },
+];
+---
+<figure>
+  <svg viewBox="0 0 360 245" role="img" aria-label="三つのGPUを回るK/V。AのKV₀はBへ、BのKV₁はCへ、CのKV₂はAへ進む。Queryは各装置に留まる。">
+    <defs>
+      <marker id="arch33-ring-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    <g fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arch33-ring-arrow)">
+      <path d="M211 77 L271 149" />
+      <path d="M231 197 L133 197" />
+      <path d="M86 151 L147 78" />
+    </g>
+    <g class="labels">
+      <text x="264" y="108">KV₀</text><text x="179" y="220">KV₁</text><text x="93" y="108">KV₂</text>
+    </g>
+    {devices.map(d => <g transform={`translate(${d.x} ${d.y})`}>
+      <rect x="-51" y="-31" width="102" height="64" rx="8" />
+      <text y="-5">{d.name} · {d.q}</text>
+      <text class="labels" y="18">{d.incoming} を受信</text>
+    </g>)}
+  </svg>
+  <figcaption>1回目の転送。矢印はKVの送信先、箱のQは出力行の担当を表す。次の転送では受け取ったKVをさらに隣へ送る。</figcaption>
+</figure>
+<style>
+  svg { display: block; width: 100%; max-width: 31rem; margin-inline: auto; }
+  text { fill: currentColor; text-anchor: middle; font: 15px system-ui, sans-serif; }
+  rect { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
+  .labels text, text.labels { fill: var(--accent); font-size: 14px; }
+</style>

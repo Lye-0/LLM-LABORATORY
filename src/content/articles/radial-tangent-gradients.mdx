@@ -1,0 +1,47 @@
+---
+uid: technology:radial-tangent-gradients
+kind: technology
+title: ベクトルを正規化すると、どの方向の勾配が残るか
+description: 長さを増やす方向、向きを変える方向、出力倍率を動かす方向の三つを同じ点で比較する。
+domains: [normalization, foundations, optimization]
+aliases: [L2 normalization Jacobian, radial gradient, tangent space, 単位球の接平面]
+status: published
+prerequisites: ['technology:input-direction-derivative']
+related: [{id: 'paper:scalenorm-radius', reason: 'この式が翻訳モデルのどこで使われたかを読む'}, {id: 'paper:query-key-normalization', reason: 'QueryとKeyを単位方向にしてからAttentionを計算する例を読む'}, {id: 'lesson:scale-training', reason: 'MLPの出力に追加した倍率だけを更新し、実モデルで勾配を読む'}]
+sources: [{title: 'Transformers without Tears', url: 'https://aclanthology.org/2019.iwslt-1.17.pdf', locator: '§2.3のScaleNormに対する方向微分を以下で導出'}]
+---
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 長さを消す演算で、勾配は全部消える？
+
+入力を長さで割り、学習可能な倍率gを掛ける層を考えます。入力を正の数倍しても、出力は同じです。一方、矢印を横へ押して向きを変えれば、同じ長さの円周上で出力が移動します。学習では、入力と倍率のどちらへ微分するかでも結果が変わります。
+
+入力列xの長さをr、単位方向をu、入力を少し押す方向をvとします。rが正なら長さの一次変化は内積uᵀvです。割り算を微分すると、vから「今の矢印と平行な部分」だけが引かれます。
+
+<Formula tex={String.raw`r=\|x\|_2,\quad u=x/r,\quad D_v r=u^\top v`} />
+<Formula tex={String.raw`D_v(gu)=\frac{g}{r}\left(v-u(u^\top v)\right)`} />
+
+<EvaluationMarks axes={['操作','平行な成分を引く','出力の一次変化']} rows={[
+  {label:'入力を右に押す',cells:['v=(1,0)','(1,0)−(1,0)',{text:'(0,0)',focus:true}]},
+  {label:'入力を上に押す',cells:['v=(0,1)','(0,1)−(0,0)',{text:'(0,0.5)',focus:true}]},
+  {label:'倍率を増やす',cells:['gを微分','入力の向きは固定',{text:'(1,0)',focus:true}]}
+]} caption="x=(4,0)、g=2での局所的な変化率です。入力を上に押すときの倍率はg/r=1/2。gを動かすときは出力が円周の外側へ動けます。" />
+
+## PyTorchで入力の勾配と倍率の勾配を別々に読む
+
+損失を出力の1成分目と2成分目の3倍の和にすると、出力側から届く勾配は (1,3)。xに向かう逆伝播では平行な1が消え、垂直な3に1/2が掛かります。gへ返るのは (1,3) と単位方向 (1,0) の内積です。
+
+```python
+import torch
+
+x = torch.tensor([4., 0.], requires_grad=True)
+g = torch.nn.Parameter(torch.tensor(2.))
+unit = x / torch.linalg.vector_norm(x)
+y = g * unit
+loss = y[0] + 3 * y[1]
+loss.backward()
+print(x.grad.tolist(), g.grad.item())  # [0.0, 1.5], 1.0
+```
+
+d成分の入力に対するヤコビアンはd×dですが、このコードでその行列を作る必要はありません。実際の層で分母にεを加えると、正確な倍率不変性は変わります。特にrが小さい場合は、自分が使う分母の式に合わせて確認します。

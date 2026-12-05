@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-hop-dependency-deletion"
+kind: "technology"
+title: "二段読解の最初の根拠を外すと、後半だけで答えが出るか"
+description: "橋渡しする名前を隠し、間引いても推論が残る場合と問題が不定になる場合を分ける。"
+domains: ["evaluation"]
+aliases: ["disconnected reasoning","hop dependency","推論の連結性"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-musique","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"♫ MuSiQue: Multihop Questions via Single-hop Question Composition","url":"https://aclanthology.org/2022.tacl-1.31.pdf","locator":"§3–4、情報が欠けた課題と単問への分解"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二枚のカードを見たモデルは両方を使ったか
+
+カード1に「青館を作ったのはサラ」、カード2に「サラは北町育ち。リオは南町育ち」とあります。元の問い「青館を作った人が育った町は？」には二枚がそろうと北町と答えられます。
+
+<EvaluationMarks axes={["カード1","カード2","一意に求まる答え"]} rows={[{"label":"通常","cells":["サラと判明","サラ北、リオ南",{"text":"北町","focus":true}]},{"label":"前半を消す","cells":["空欄","サラ北、リオ南","二つから決まらない"]},{"label":"前半を交換","cells":["リオと判明","サラ北、リオ南",{"text":"南町","focus":true}]}]} caption="後半に登場する町が一つだけなら、前半を読まずに通過できてしまう。" />
+
+削除しても毎回北町と答えるモデルがあれば近道の可能性を検討します。ただし母集団で北町が非常に多ければ、削除後の一問で当たることは証明になりません。最終答案の入れ替わる複数の対と、根拠が足りない例を揃えます。
+
+削除の操作が文法を壊したり、「空欄」という記号だけで無回答ラベルが分かったりすると別の能力を測ります。自然な文章を保ち、モデルにとって正しい答えが特定できる条件を人が読み直します。

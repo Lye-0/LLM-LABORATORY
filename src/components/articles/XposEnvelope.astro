@@ -1,0 +1,14 @@
+---
+const delays=Array.from({length:9},(_,i)=>i);
+const x=(d:number)=>34+29*d;
+const y=(v:number)=>84-49*v;
+const raw=(d:number)=>Math.cos(Math.PI*d/3);
+const curves=[delays.map(raw),delays.map(d=>Math.pow(.8,d)*raw(d))];
+---
+<figure><svg viewBox="0 0 302 176" role="img" aria-label="教育例。距離3で回転成分−1に対して減衰後−0.512。距離6の1は約0.262。">
+  <text x="4" y="15">内積への寄与</text>
+  {[1,0,-1].map(v=><g><path d={`M29 ${y(v)}H272`} stroke="var(--line)"/><text x="8" y={y(v)+4}>{v}</text></g>)}
+  {curves.map((c,i)=><g><polyline points={c.map((v,d)=>x(d)+','+y(v)).join(' ')} fill="none" stroke={i?'var(--teal)':'var(--muted)'} stroke-dasharray={i?'none':'4 3'}/>{c.map((v,d)=><circle cx={x(d)} cy={y(v)} r={i?3:2} fill={i?'var(--teal)':'var(--muted)'}/>)}</g>)}
+  {delays.map(d=><text x={x(d)} y="150" text-anchor="middle">{d}</text>)}<text x="47" y="169">距離 Δ　　破線＝回転　実線＝回転×減衰</text>
+  </svg><figcaption>同一向きの単位Q・Kの成分対を、1位置あたりπ/3ずつ回す例。点は整数の位置差。負の内積も符号を保ったままゼロに近づきます。</figcaption></figure>
+<style>svg{display:block;width:100%;max-width:32rem;margin:auto}text{font-size:11px;fill:var(--text)}</style>

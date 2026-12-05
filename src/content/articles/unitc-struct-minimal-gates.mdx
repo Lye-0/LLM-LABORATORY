@@ -1,0 +1,35 @@
+---
+uid: paper:unitc-struct-minimal-gates
+kind: paper
+title: GRUのどの依存を外すと、全時刻の状態を並列に求められる？
+description: 入力から決めたゲートを一次変換の係数として扱い、二回の更新を一つに合成する。
+domains: [architectures, representations, inference]
+aliases: ["minimal-gates"]
+year: 2024
+originalTitle: "Were RNNs All We Needed?"
+authors: "Leo Feng, Frederick Tung, Mohamed Osama Ahmed, Yoshua Bengio, Hossein Hajimirsadeghi"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2410.01201v3"}
+identifiers: ['arxiv:2410.01201']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-gru-lstm-study","reason":"前の状態を残す成分と新しく書く成分を比較する"}]
+sources: [{"title":"Were RNNs All We Needed?","url":"https://arxiv.org/pdf/2410.01201v3","locator":"§2–3、minGRU/minLSTM、parallel scan・比較実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import RecurrentGateStrip from '../../components/articles/RecurrentGateStrip.astro';
+
+## 時刻ごとの更新をまとめて計算できる条件
+
+minGRU・minLSTMは従来セルのうち、前の状態がなくても入力だけからゲートと候補を準備できる形へ簡略化しました。各座標ではhₜ＝aₜhₜ₋₁＋bₜとなり、二つの時刻を合成して一つの一次変換にできます。
+
+<Formula tex={String.raw`(a_2,b_2)\circ(a_1,b_1)=(a_2a_1,\ a_2b_1+b_2)`} />
+
+<RecurrentGateStrip />
+
+h₀＝4、更新を(.75,0)と(.5,4)にすると合成は(.375,4)。直接.375×4＋4＝5.5で、逐次の4→3→5.5と同じ。三つ以上でも結合順を変えられるので、訓練中はprefix scanにより多数の区間を同時にまとめられます。前の状態によってaₜが変わるなら、その数値を先に全時刻へ並べられません。
+
+原論文はpositivityを使って対数空間のscanを構成する実装と、複数系列課題での正確性・効率を比較しました。全時刻の入力が既知な学習と、一語ずつしか新入力が分からない生成では並列化できる方向が異なります。簡略化は単なる実装の置き換えではなく、従来のGRUが持っていた状態依存のゲートも変更します。

@@ -1,0 +1,35 @@
+---
+uid: "paper:unitd-train-dueling"
+kind: "paper"
+title: "Dueling Networkは、状態全体の良さと行動ごとの差をどう足し合わせるか"
+description: "二つの出力ヘッドのShapeと平均を引く式から、同じQ値を無数に表せる問題を読む。"
+domains: ["architectures","optimization"]
+aliases: ["dueling","Dueling Network Architectures for Deep Reinforcement Learning"]
+year: 2015
+originalTitle: "Dueling Network Architectures for Deep Reinforcement Learning"
+authors: "Ziyu Wang, Tom Schaul, Matteo Hessel, Hado van Hasselt, Marc Lanctot, Nando de Freitas"
+version: "arXiv v3を参照。ICML 2016掲載。初回投稿年で分類"
+identifiers: ["arxiv:1511.06581"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v48/wangf16.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear"]
+related: [{"id":"paper:unitd-train-doubleq","reason":"Qの予測構造と目標の作り方を分ける"}]
+sources: [{"title":"Dueling Network Architectures for Deep Reinforcement Learning","url":"https://arxiv.org/pdf/1511.06581v3","locator":"§3–4、式9、Atari実験Table 1"},{"title":"ICML 2016 掲載記録","url":"https://proceedings.mlr.press/v48/wangf16.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## どの行動でもほとんど同じ状態に、行動ごとの予測を全部学び直すか
+
+ある状態ではどの行動をしても直後の差は小さく、別の状態では一手の違いが重要かもしれません。Dueling Networkは同じ特徴抽出器の後ろを二つに分け、状態につき一つのスカラーVと、候補行動数ぶんのAを出し、一つの行動価値Qベクトルを組み立てます。二人のエージェントが対戦する構造ではありません。
+
+<Formula tex={String.raw`Q(s,a)=V(s)+A(s,a)-\tfrac1{|\mathcal A|}\sum_b A(s,b)`} />
+
+<Matrix corner="V=5" rows={["左","中央","右"]} columns={["Aの生出力","平均との差","Q"]} cells={[["1","−1","4"],["2","0","5"],["3","+1","6"]]} emphasis={[[],[],[2]]} caption="Aの平均2を引く。Aの全成分を10ずつ増やしても平均との差とQは不変。" />
+
+単にV+Aを足すだけなら、Vに定数を足し、Aの全成分から同じ定数を引いて同じQが作れます。平均を引く式ならVはこのモデルでの行動Qの算術平均になり、各状態に共通の基準を担当します。これは実際の方策で重み付けした数学上の状態価値と常に一致するという主張ではありません。
+
+著者は同じ学習アルゴリズムに対し、単一ヘッドと二枝構造を比較しました。Atari57ゲームで勾配クリップをそろえたDuel ClipはSingle Clipより43ゲームで高得点。これは行動を選ぶためのQの表現を変える手法で、経験の再生順やDouble DQNの教師値の作り方とは併用できます。

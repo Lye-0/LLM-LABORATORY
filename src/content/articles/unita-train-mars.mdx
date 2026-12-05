@@ -1,0 +1,38 @@
+---
+uid: "paper:unita-train-mars"
+kind: "paper"
+title: "MARSで、バッチの揺らぎと重みの変化を分ける"
+description: "同じデータで新旧の重みを評価する勾配差と、直前の勾配を再利用する近似を比較する。"
+domains: ["optimization"]
+aliases: ["mars","MARS: Unleashing the Power of Variance Reduction for Training Large Models"]
+year: 2024
+originalTitle: "MARS: Unleashing the Power of Variance Reduction for Training Large Models"
+authors: "Huizhuo Yuan, Yifeng Liu, Shuang Wu, Xun Zhou, Quanquan Gu"
+version: "arXiv v4を参照。ICML 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2411.10438"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v267/yuan25f.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"technology:unita-train-paired-randomness","reason":"二つの測定でバッチを揃える理由を確認する"}]
+sources: [{"title":"MARS: Unleashing the Power of Variance Reduction for Training Large Models","url":"https://arxiv.org/pdf/2411.10438v4","locator":"Algorithms 1–2、§4の近似、GPT-2 large実験"},{"title":"ICML 2025 掲載記録","url":"https://proceedings.mlr.press/v267/yuan25f.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 前回より勾配が大きい。モデルのせいか、データのせいか？
+
+あるミニバッチで勾配0.3だったものが、次に0.8となったとします。重みもデータも変わったため、この差だけでは分かりません。MARSは勾配差による補正と、AdamWなどの座標ごとの歩幅調整を組み合わせた枠組みです。まず同じバッチで現在と直前のWeightを比べる正確版を考えます。
+
+<Matrix corner="教育例" columns={["前の重み","今の重み","同じバッチ内の差"]} rows={["バッチA","バッチB"]} cells={[["0.3","0.4","0.1"],["0.7","0.8","0.1"]]} emphasis={[[2],[2]]} caption="正確版で現在Bなら0.8−0.7＝0.1。以前のAで得た0.3を使うと0.8−0.3＝0.5。違うバッチ同士を引くと、重みの変化にバッチの違いまで混じる。" />
+
+<Formula tex={String.raw`e_t=g(x_t,\xi_t)-g(x_{t-1},\xi_t)`} />
+
+<Formula tex={String.raw`c_t=g(x_t,\xi_t)+\frac{\gamma_t\beta_1}{1-\beta_1}e_t`} />
+
+β₁=0.5、γ=0.5とすれば差の係数は0.5。Bで得る補正後は0.85。原論文は補正ベクトルのノルムを制限し、これをモメンタムへ加え、選んだOptimizerで重みに適用します。同じバッチに対する二つの勾配は余分な逆伝播を必要とします。MARS-approxでは前バッチで既に計算した勾配を利用します。教育例では補正直後が1.05になり、その後のクリップも変わり得ます。これが近似の代償です。
+
+## 標準AdamWより、何が改善した？
+
+著者はOpenWebTextとGPT-2 largeで、検証Loss 2.58に達するToken数をAdamW約50B、MARS約28Bと報告しました。主たる訓練で計算効率のため使ったのは近似版です。同じLossに達するToken数、GPU時間、最終評価時の正解率はそれぞれ別の尺度であり、二重計算する正確版の速度をこのToken数だけから読み取れません。

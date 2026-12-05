@@ -1,0 +1,40 @@
+---
+uid: "paper:unita-train-muon"
+kind: "paper"
+title: "Muonを大きな言語モデルへ拡張するには、何を揃えるか"
+description: "更新行列の特異値を揃えた後、縦横比が異なる層にも更新量を揃える必要を計算する。"
+domains: ["optimization","architectures"]
+aliases: ["Muon","Muon is Scalable for LLM Training"]
+year: 2025
+originalTitle: "Muon is Scalable for LLM Training"
+authors: "Jingyuan Liu, Jianlin Su, Xingcheng Yao, Zhejun Jiang, Guokun Lai, Yulun Du, Yidao Qin, Weixin Xu, Enzhe Lu, Junjie Yan, Yanru Chen, Huabin Zheng, Yibo Liu, Shaowei Liu, Bohong Yin, Weiran He, Han Zhu, Yuzhi Wang, Jianzhou Wang, Mengnan Dong, Zheng Zhang, Yongsheng Kang, Hao Zhang, Xinran Xu, Yutao Zhang, Yuxin Wu, Xinyu Zhou, Zhilin Yang"
+version: "arXiv v1の技術報告を参照"
+identifiers: ["arxiv:2502.16982"]
+publication: {"type":"技術報告","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2502.16982v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unita-train-shampoo","reason":"過去の勾配共分散から軸の尺度を求める方法と比べる"}]
+sources: [{"title":"Muon is Scalable for LLM Training","url":"https://arxiv.org/pdf/2502.16982v1","locator":"§2.1–3.2、Table 1、Moonlightのモデル条件"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## ある方向だけ大きい更新行列をどう扱う？
+
+Linearのモメンタム行列が対角(4,1)だとします。入力方向1へ単位ベクトルを入れると長さ4の更新、入力方向2なら長さ1の更新です。Muonはモメンタム行列の特異方向を利用し、各方向を近い大きさで更新するため直交化に近い演算を行います。原論文が新しく検討したのは、大規模化したときのweight decayと層ごとの更新量です。
+
+<Matrix corner="教育用の行列" columns={["2×2","4×2"]} rows={["直交化の理想形","要素二乗の総和","1要素あたりのRMS"]} cells={[["対角(1,1)","上2行が単位行列、下2行が0"],["2","2"],["√(2/4)≈0.707","√(2/8)=0.5"]]} emphasis={[[],[],[0,1]]} caption="ランク2の例。どちらも二つの特異値が1なのに、全要素あたりのRMSは異なる。元の重みはこの行列に置き換えず、尺度調整後の更新を足し引きする。" />
+
+## 行列の形だけで尺度差が出る理由
+
+理想化してm×n行列のすべての非零特異値を1、ランクをmin(m,n)とすれば、要素二乗和はmin(m,n)。要素数mnで割って平方根を取るとRMSは 1/√max(m,n) になります。そこで形に応じた倍率を掛ければ、一歩で動く要素の典型的な大きさを揃えられます。
+
+<Formula tex={String.raw`\mathrm{RMS}(O)=\frac{\lVert O\rVert_F}{\sqrt{mn}},\qquad s=0.2\sqrt{\max(m,n)}`} />
+
+実装では厳密な特異値分解の代わりに数回のNewton–Schulz型反復を使います。上の理想形からの差もあるため、論文は更新をRMSで直接正規化する方法とShapeから倍率を与える方法の両方を試しています。すべてのParameterが行列ではないので、対象外のEmbeddingや出力などには別のOptimizerを組み合わせます。
+
+## 比較したのはどの設定？
+
+Table 1は縦横比の差を強調した800M規模の条件で、基準設定の検証Lossが2.812、直接のRMS調整とShapeによる調整がともに2.789。著者らはweight decayも加えて、全16B・有効約3BのMoEモデルMoonlightを5.7T Tokenで訓練しました。直交化単独の効果と、これらを組み合わせたモデル全体の成績は切り分けて読みます。

@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-id-permutation-invariance"
+kind: "technology"
+title: "IDだけを振り直しても同じモデルにするには、どの行を一緒に動かすか"
+description: "語彙の順列と文字列の変化を区別し、入力の埋め込みと出力の語彙列で同じ予測が保たれる条件を追う。"
+domains: ["tokenization"]
+aliases: ["vocabulary permutation","語彙IDの置換"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-tokalign","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TokAlign: Efficient Vocabulary Adaptation via Token Alignment","url":"https://aclanthology.org/2025.acl-long.207.pdf","locator":"§3、語彙対応とパラメータの再配置"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ文字列を同じTokenに分け、番号だけ替えたら
+
+教育用語彙「雨、雪、風」の順を「風、雨、雪」にします。Tokenizerの新IDと元IDが示す文字列を対応付けます。もし数字だけ置き換えて表を保持すると、新ID 0の風は古い雨の行を誤って読みます。
+
+<EvaluationMarks axes={["雨","雪","風"]} rows={[{"label":"元ID","cells":["0","1","2"]},{"label":"新ID","cells":["1","2","0"]},{"label":"入力行の移し先","cells":["E′[1]＝E[0]","E′[2]＝E[1]",{"text":"E′[0]＝E[2]","focus":true}]},{"label":"語彙スコアの移し先","cells":["元の雨→新1","元の雪→新2",{"text":"元の風→新0","focus":true}]}]} caption="元logitsが[2,0,1]なら新順のlogitsは[1,2,0]。argmaxの番号は0→1へ変わるが、文字列はともに雨。" />
+
+各位置で同じ埋め込みを得て位置情報やモデルの内部が同じなら、Transformerが返す隠れ状態も同じになります。出力線形層とバイアスも対応する行を移せば、語としての予測は保持されます。入力・出力が重み共有なら同じ実体に一度だけ置換を適用し、共有されていないなら両方を扱います。
+
+これは全単射の**改番だけ**の性質です。新しい分割が「雨雲」を以前の2位置から1位置へ変える場合は位置と文脈が変わります。モデルの特殊Token IDや既存の保存済みID列も合わせて移さなければ、表だけを置換しても既存入力の動作は再現できません。

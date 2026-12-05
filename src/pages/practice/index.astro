@@ -1,0 +1,20 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { practiceLinks } from '../../data/sections';
+import { withBase } from '../../lib/paths';
+---
+
+<SiteLayout title="実践する">
+  <header class="page-header">
+    <h1>実践する</h1>
+    <p>試したいことに合わせて、操作実験や改造課題を選びます。</p>
+  </header>
+  <div class="info-grid">
+    {practiceLinks.map((link) => (
+      <a class="info-card" href={withBase(link.href)}>
+        <h2>{link.label} →</h2>
+        <p>{link.description}</p>
+      </a>
+    ))}
+  </div>
+</SiteLayout>

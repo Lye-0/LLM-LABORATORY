@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-score-function-baseline"
+kind: "technology"
+title: "行動に依存しない基準を引いても、期待方策勾配が変わらない理由"
+description: "二択のlog確率微分を確率で平均し、ゼロになる項を手計算する。"
+domains: ["optimization","posttraining"]
+aliases: ["score function identity","baseline invariance","policy gradient"]
+status: "published"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unita-train-rloo","reason":"他の回答から独立な基準を作る具体例を見る"}]
+sources: [{"title":"Back to Basics: Revisiting REINFORCE-Style Optimization","url":"https://aclanthology.org/2024.acl-long.662/","locator":"§3、score-function estimatorとbaseline"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 平均点を引くと元の目的を変えないのか？
+
+二択方策でθがAのlogit、Bのlogitを0とします。Aの確率p=0.75なら、Aを選んだときの∂logπ/∂θは1−p=0.25、Bなら−p=−0.75。それぞれを方策の確率で重み付けして足すと0になります。
+
+<Matrix corner="行動" columns={["確率","対数確率の微分","重み付き寄与"]} rows={["A","B","合計"]} cells={[["0.75","+0.25","+0.1875"],["0.25","−0.75","−0.1875"],["1","—","0"]]} emphasis={[[2],[2],[2]]} caption="基準bがどちらにも同じなら、最後の0をb倍しても0。実際の1サンプルの勾配は変化するため、分散の調整には使える。" />
+
+報酬をA=2、B=0として、元の期待勾配は0.75×2×0.25＝0.375。基準1を引くと、A側0.1875、B側は0.25×(−1)×(−0.75)=0.1875、合計は0.375。状態によってbを変えても、その状態で選んだ行動には依存しなければ同じ恒等式が使えます。
+
+他方、Aに2、Bに0という報酬そのものを行動別基準にすれば両方のadvantageが0になり、元の勾配は消えます。値の依存先を確認し、基準の数値を定数扱いすることと、そこへ訓練信号を流す価値関数の目的を分けます。

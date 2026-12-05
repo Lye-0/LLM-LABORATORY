@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-winogrande"
+kind: "paper"
+title: "WinoGrandeで代名詞の参照先を変える一語を見つける"
+description: "同じ名詞対を保って条件だけを替え、学習データの近道を減らすAFLiteの役割を読む。"
+domains: ["evaluation", "data", "reasoning"]
+aliases: ["winogrande"]
+year: 2019
+originalTitle: "WinoGrande: An Adversarial Winograd Schema Challenge at Scale"
+authors: "Keisuke Sakaguchi, Ronan Le Bras, Chandra Bhagavatula, Yejin Choi"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:1907.10641"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:data-evaluation"]
+related: [{"id": "paper:eval-swag", "reason": "例の選別と誤答生成の違いを比べる"}]
+sources: [{"title": "WinoGrande: An Adversarial Winograd Schema Challenge at Scale", "url": "https://arxiv.org/pdf/1907.10641v2", "locator": "データ作成、AFLite、訓練サイズ別比較"}]
+---
+
+## 名詞の共起だけで指示語を解ける？
+
+代名詞の指す対象を選ぶ問題には、物の性質や因果関係が関わります。教育例「箱に本が入らなかった。それが大きすぎた」の「それ」は本が自然です。「小さすぎた」と変えれば箱が自然になります。候補の出現頻度は同じなので、一語の条件が効くかを見られます。
+
+## 少数の手作り例を規模のある検査にする
+
+WinoGrandeはクラウドワーカーからWinograd型の問題を集め、候補の語だけから正解するような偏りをAFLiteで低減しました。固定した表現上で複数の軽量分類器を異なる部分集合で学習させ、保留例を予測します。繰り返し容易に当たる例を取り除きます。例えばある例が評価対象になった10回のうち9回で当たれば、近道で解ける候補として再検討できます。この回数は説明用です。
+
+| 段階 | 観察対象 |
+|---|---|
+| 作問 | 状況と二候補が成立するか |
+| フィルタ | 単純な識別器に繰り返し解けてしまうか |
+| モデル比較 | 残った未使用問題で正解を選べるか |
+
+## データを多く使う場合と少なく使う場合
+
+著者は約4.4万問を収集し、訓練量を変えた条件で当時の手法は59.4〜79.1%、人は94.0%と報告しました。関連する代名詞課題への転移にも改善がありました。フィルタで落とすのは分類器にとって予測しやすい例で、本当に常識を要するかを完全に証明する手続きではありません。異なるフィルタ・訓練量・評価分割の得点を一列に比較しないことが大切です。

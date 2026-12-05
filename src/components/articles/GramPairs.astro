@@ -1,0 +1,5 @@
+---
+const vectors=[[-1,0,1],[1,-1,0]];
+---
+<figure><div class="pair">{vectors.map((v,which)=><section><strong>{which?'Yの2・3例の対応を交換':'Xの正しい順番'}</strong><table><thead><tr><th>例</th>{v.map((_,i)=><th>{i+1}</th>)}</tr></thead><tbody>{v.map((a,i)=><tr><th>{i+1}</th>{v.map(b=><td class:list={[{plus:a*b>0,minus:a*b<0}]}>{a*b>0?'+1':a*b<0?'−1':'0'}</td>)}</tr>)}</tbody></table></section>)}</div><figcaption>両方に共通する非零マスは左上だけ。全マスごとの積の和は1、両方のFrobeniusノルムは2なので、対応を崩したCKAは1/4。</figcaption></figure>
+<style>.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem}.pair table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);text-align:center;padding:.25rem}.plus{background:color-mix(in srgb,var(--accent) 25%,transparent)}.minus{background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--muted) 14%,transparent) 4px 7px)}</style>

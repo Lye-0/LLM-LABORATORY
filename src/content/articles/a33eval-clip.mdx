@@ -1,0 +1,46 @@
+---
+uid: "paper:a33eval-clip"
+kind: "paper"
+title: "CLIPは画像と文章をどんな表に並べて分類器を作るか"
+description: "画像・文章の二方向の対照学習を手計算し、訓練済みの表現から新しいクラスを選ぶまでを追う。"
+domains: ["multimodal","representations"]
+status: published
+year: 2021
+aliases: ["clip"]
+originalTitle: "Learning Transferable Visual Models From Natural Language Supervision"
+authors: "Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark, Gretchen Krueger, Ilya Sutskever"
+version: "ICML 2021掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v139/radford21a.html"}
+identifiers: ["arxiv:2103.00020"]
+experiment: "not-run"
+prerequisites: ["lesson:embedding","lesson:loss"]
+related: [{"id":"paper:eval-dpr","reason":"別々のEncoderで質問と文書を同じ空間に写す対照学習と比較する"}]
+sources: [{"title":"Learning Transferable Visual Models From Natural Language Supervision","url":"https://proceedings.mlr.press/v139/radford21a/radford21a.pdf","locator":"§2.3、Fig. 1・3、§3のzero-shot分類とprompt ensembling"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Eval33DualMatrix from '../../components/articles/Eval33DualMatrix.astro';
+
+## 「この動物は何ですか」と答えを生成するモデルか？
+
+CLIPが直接返すのは、画像と文章を同じ特徴空間に写したときの相性です。画像に「猫」「自転車」といった固定の整数ラベルを付けて分類器を訓練する代わりに、Webで画像とともに書かれた文章を教師にします。新しい課題では選びたいカテゴリを文章で記述し、最も近い記述を選べます。画像の説明文を左から生成するDecoderは、この照合には登場しません。
+
+## ミニバッチを一枚の対応表にする
+
+同時に処理する画像・文ペアをN件、共通の表現幅をdとします。画像Encoderの出力と文章Encoderの出力をそれぞれ投影して単位長へ正規化し、両方をN行d列に並べます。内積行列はN×N。対角のN箇所は実際に一緒に集めたペア、残りはこのバッチ内の別ペアです。実際にペアでなかった画像にもその説明が合うことはあります。
+
+<Formula tex={String.raw`S=\alpha I T^\top,\quad I,T\in\mathbb R^{N\times d},\qquad S\in\mathbb R^{N\times N}`} />
+
+教育例では画像1が猫、画像2が自転車を表し、倍率を掛けた後の値を次のように仮定します。
+
+<Eval33DualMatrix />
+
+画像1から正しい文を選ぶ確率は行方向のSoftmaxで約0.881。一方、猫を説明する文から正しい画像を選ぶ確率は列方向のSoftmaxで約0.731です。同じ左上の2でも、競争相手が0と1で異なります。著者は両方向で対角の確率の負の対数を取り平均しました。画像が対応文を探す用途と、文が画像を探す用途の両方に信号が届きます。
+
+## クラスが追加されたとき、分類層を学習し直す？
+
+同じ画像Encoderを固定し、知りたいカテゴリの文章を文章Encoderへ通して候補ベクトルを作ります。「くるま」という単語だけか「一台のくるまの写真」という記述かでベクトルは変わります。複数のテンプレートでカテゴリの表現を作り、統合する方法も原論文で調べました。新しい画像に対する各候補との照合が、分類層を置き換えます。候補集合とPromptを変えれば得点分布が変わるため、Softmaxの最大値だけを世界に存在する全カテゴリに対する確信度とみなせません。
+
+## 何をzero-shotと数えた？
+
+著者は約4億の画像・文章ペアで事前学習し、30を超える既存視覚データセットに転移して評価しました。ImageNetの個別訓練例を使わず、元の教師ありResNet-50と同程度の精度に達した条件を報告しています。画像を事前学習で一切見ていないことや、あらゆる小分類・カウント・位置の特定ができることを意味しません。新しいカテゴリ集合では、候補記述の表現、訓練分布との近さ、小さな領域の情報を画像全体の一表現がどれだけ残すかが効きます。

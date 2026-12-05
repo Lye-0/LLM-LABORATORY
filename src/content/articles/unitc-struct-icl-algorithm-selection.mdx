@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-icl-algorithm-selection
+kind: paper
+title: 文脈の例を使って、一つのTransformerが推定法まで選べる条件
+description: 複数の予測器を持つ構成と、どの推定法を使うか決めるために必要な検証例の役割。
+domains: [interpretability, foundations, representations]
+aliases: ["icl-algorithm-selection"]
+year: 2023
+originalTitle: "Transformers as Statisticians: Provable In-Context Learning with In-Context Algorithm Selection"
+authors: "Yu Bai, Fan Chen, Huan Wang, Caiming Xiong, Song Mei"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2306.04637v2"}
+identifiers: ['arxiv:2306.04637']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-icl-algorithm-probes","reason":"文脈内で推定した規則が他の入力にも当てはまるか調べる"}]
+sources: [{"title":"Transformers as Statisticians: Provable In-Context Learning with In-Context Algorithm Selection","url":"https://arxiv.org/pdf/2306.04637v2","locator":"in-context gradient descent・algorithm selection とsample complexity"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 正則化を強くするかどうかも、毎回の例で変えたい
+
+ノイズが強い課題では少し縮めた係数がよく、ノイズが弱く十分な例があれば通常の最小二乗がよいかもしれません。原論文は、Transformerで既知の推定アルゴリズムを文脈内に実装する構成を与え、さらに入力された文脈から候補を選ぶ構成も解析しました。
+
+教育例で推定器Aは傾き2、Bは1。訓練に使わなかった検証点(2,3.5)で二乗誤差はAが.25、Bが2.25なのでAを選びます。検証点が(2,2.1)ならAが3.61、Bが.01でBを選びます。最後の未見入力の正解を先に見て決めるのとは違います。
+
+<Formula tex={String.raw`\hat j=\operatorname*{argmin}_{j}\frac{1}{m}\sum_{i\in V}(f_j(x_i)-y_i)^2`} />
+
+著者は最小二乗、ridge、Lassoや一般化線形モデルなどの構成、近似精度、必要な事前学習系列数などを仮定付きで評価しました。一つの固定パラメータのネットが入力に応じて異なる規則を実現し得ることと、市販LLMが自由形式の会話のたびに同じ方法で検証分割を行うことは別です。検証例が少なければ選択自体も不安定になります。

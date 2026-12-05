@@ -1,0 +1,29 @@
+<figure data-held-input>
+  <label>次の観測までの時間 Δ
+    <select><option value="0.5">0.5</option><option value="1" selected>1</option><option value="2">2</option></select>
+  </label>
+  <p>前の状態は 2、入力の目標値は 6</p>
+  <div class="bar" aria-hidden="true"><span class="old"></span><span class="new"></span></div>
+  <output aria-live="polite">過去の寄与 1.00 ＋ 入力の寄与 3.00 ＝ 次の状態 4.00</output>
+  <figcaption>帯の左が残った過去、右が今回の入力です。横幅全体を6として、観測間隔を変えてください。間隔が長いほど状態が入力の目標値に近づきます。</figcaption>
+</figure>
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-held-input]')) {
+    const select = figure.querySelector('select')!;
+    const output = figure.querySelector('output')!;
+    select.addEventListener('change', () => {
+      const retention = 2 ** -Number(select.value);
+      const old = 2 * retention;
+      const added = 6 * (1 - retention);
+      figure.style.setProperty('--old', old / 6 * 100 + '%');
+      figure.style.setProperty('--new', added / 6 * 100 + '%');
+      output.textContent = `過去の寄与 ${old.toFixed(2)} ＋ 入力の寄与 ${added.toFixed(2)} ＝ 次の状態 ${(old + added).toFixed(2)}`;
+    });
+  }
+</script>
+<style>
+  .bar{display:flex;height:1.25rem;border:1px solid var(--muted);margin-bottom:.6rem}
+  .old{width:var(--old,16.6667%);background:var(--accent)}
+  .new{width:var(--new,50%);background:var(--amber)}
+  select{font:inherit;color:var(--text);background:var(--bg)}
+</style>

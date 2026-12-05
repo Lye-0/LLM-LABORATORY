@@ -1,5 +1,37 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { maps } from '../../src/data/atlas';
+import { researchMaps } from '../../src/data/research-atlas';
+
+test('Research Atlasを分野から選び、関係の種類と根拠へ進める', async ({ page }) => {
+  await page.goto('/LLM-LABORATORY/research/atlas/');
+  const overview = page.getByRole('region', { name: '分野から関係図を選ぶ' });
+  await expect(overview.getByRole('link', { name: /正規化・残差/ })).toBeVisible();
+  await expect(overview.locator('nav[aria-label="Research Atlasの分野"] a')).toHaveCount(
+    new Set(researchMaps.map(map => map.domain)).size,
+  );
+  await expect(overview.locator('li > a')).toHaveCount(researchMaps.length);
+  await overview.getByText('論文間の関係ラベルの読み方').click();
+  await expect(overview.locator('.legend')).toContainText('分野の並び順は研究史や引用順を表しません');
+  await expect(overview.locator('.relation').filter({ hasText: /^比較 / })).toHaveCount(
+    researchMaps.filter(map => map.edges.some(edge => edge.relation === '比較')).length,
+  );
+  const accessibility = await new AxeBuilder({ page }).include('.atlas-overview').analyze();
+  expect(accessibility.violations).toEqual([]);
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(overview.locator('li > a')).toHaveCount(researchMaps.length);
+    }
+  }
+
+  await overview.locator('li > a').first().click();
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.getByRole('link', { name: '原典で確認 →' }).first()).toBeVisible();
+});
 
 for (const map of maps.filter(map => map.sections.length)) {
   test(`派生地図の接続・詳細・狭幅：${map.title}`, async ({ page }) => {

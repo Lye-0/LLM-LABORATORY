@@ -1,0 +1,33 @@
+---
+uid: "paper:unitc-vocab-zett"
+kind: "paper"
+title: "ZeTTで、初めて渡すTokenizerの埋め込み表をその場で作る"
+description: "多様な分割器で入力・出力行を生成する訓練を行い、固定した言語モデルへ別の語彙を取り付ける。"
+domains: ["tokenization","representations"]
+aliases: ["zett","Zero-Shot Tokenizer Transfer"]
+year: 2024
+originalTitle: "Zero-Shot Tokenizer Transfer"
+authors: "Benjamin Minixhofer, Edoardo Maria Ponti, Ivan Vulić"
+version: "NeurIPS 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/532ce4fcf853023c4cf2ac38cbc5d002-Abstract-Conference.html"}
+identifiers: ["arxiv:2405.07883"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Zero-Shot Tokenizer Transfer","url":"https://arxiv.org/pdf/2405.07883","locator":"Algorithm 1、§3.1–3.2、Table 1–2"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-hyperofa","reason":"新規座標を予測する用途と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ文でも、Tokenizerを替えるとどの重みが合わなくなる？
+
+元モデルが「海岸」を「海｜岸」と読むとします。新Tokenizerで「海岸」が1 Tokenなら、旧表のどの行にも一致しないかもしれません。IDがたまたま同じ数字でも、その行は別の表記を指す可能性があります。また生成するモデルでは、内部状態から新語彙へ点数を出す行も必要です。
+
+<EvaluationMarks rowHeading="訓練中の部品" axes={["新しい語彙を受け取るとき","生じるもの"]} rows={[{"label":"行を生成するネット","cells":["既存Tokenizerで新Tokenを分解し、元の埋め込み等から学習","「海岸」の入力行・必要なら出力行"]},{"label":"言語モデルの本体","cells":["生成した行に置き換えて通常の予測を実行","次のTokenのスコア"]},{"label":"学習の帰り道","cells":["異なるTokenizerで文を分けて損失の勾配を渡す",{"text":"生成器の重みが更新される","focus":true}]}]} caption="全体の流れ。個々の新語ごとに対象データで勾配更新する工程と、生成器をあらかじめ訓練する工程を区別する。" />
+
+たとえばモデル幅3、新語彙4なら生成する入力表は4×3です。出力表を共有しないモデルなら出力にも4×3個が要ります。どんな分解を渡しても平均すればよいという仮定は置きません。様々なTokenizerをサンプリングして言語モデル本来の予測損失を使い、意味の通る行を作る規則そのものを学習します。新しいTokenizerでの初回の適用がzero-shotでも、生成器を得るにはこの事前費用が必要です。
+
+## 元のモデル性能をどこまで保てたか
+
+原論文Table 1はXLM-Rの元の課題用アダプタを使い、言語固有Tokenizerに交換したときのXNLIを調べました。13言語平均のaccuracyは元が72.6、ZeTTが71.2、FOCUSが68.6でした。DecoderのMistral-7BでのGPT-2・StarCoder語彙への交換も別に調べ、zero-shotの差を追加訓練が縮める場合がありました。形式の交換、分割列の長さ、下流の回答精度は別の評価です。

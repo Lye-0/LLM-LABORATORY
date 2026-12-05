@@ -1,0 +1,21 @@
+---
+const x=(n:number)=>52+(n-8)*13;
+const y=(err:number)=>165-(err-.1)*410;
+const models=[{name:'A', points:[[8,.40],[16,.24],[24,.16]]},{name:'B',points:[[8,.34],[16,.20],[24,.17]]}];
+---
+<figure>
+  <svg viewBox="0 0 336 202" role="img" aria-label="教育例。平均発火数16ではAの誤差0.24、Bの誤差0.20。24ではAが0.16、Bが0.17で順位が変わる。">
+    <path d="M39 167H294 M40 168V16" fill="none" stroke="var(--muted)"/>
+    <text x="5" y="14">復元誤差 ↓</text>
+    {[.2,.3,.4].map(v=><g><path d={'M40 '+y(v)+'H270'} stroke="var(--line)"/><text x="7" y={y(v)+4}>{v}</text></g>)}
+    {[8,16,24].map(v=><text x={x(v)-7} y="182">{v}</text>)}<text x="149" y="199">平均発火数</text>
+    <path d={`M${x(16)} 20V165`} fill="none" stroke="var(--muted)" stroke-dasharray="3 4"/>
+    {models.map((m,j)=><g>
+      <polyline points={m.points.map(([n,v])=>[x(n),y(v)].join(',')).join(' ')} fill="none" stroke={j?'var(--amber)':'var(--accent)'} stroke-width="2" stroke-dasharray={j?'4 3':'none'}/>
+      {m.points.map(([n,v])=>j?<rect x={x(n)-3} y={y(v)-3} width="6" height="6" fill="var(--amber)"/>:<circle cx={x(n)} cy={y(v)} r="3.5" fill="var(--accent)"/>)}
+    </g>)}
+    <text x="62" y="37">A ●</text><text x="64" y="77">B ■</text>
+  </svg>
+  <figcaption>すべて教育用の値。点は個別の訓練設定で、線は対応する点をたどるための補助です。同じ発火数の縦線上で、下にあるほど誤差が小さくなります。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:37rem;margin:auto}text{fill:var(--text);font:12px system-ui,sans-serif}</style>

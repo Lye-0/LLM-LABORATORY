@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-mask-reachability"
+kind: "technology"
+title: "Attentionマスクから、2層先の情報漏れを見つける"
+description: "一層で直接参照できないTokenも、中継位置を通って未来情報を伝える場合を可視化する。"
+domains: ["data","architectures"]
+aliases: ["attention mask reachability","two-hop leakage","prefix LM mask"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-unilm","reason":"入力と出力を分けたマスクの成立条件を読む"}]
+sources: [{"title":"Unified Language Model Pre-training","url":"https://arxiv.org/pdf/1905.03197","locator":"§2.3、sequence-to-sequence mask"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 未来の語へ直接Attentionできないなら安心か？
+
+3位置を「共通入力S」「今予測する位置T」「未来F」とします。1層目でSがFを読み、2層目でTがSを読む設定を考えます。T→Fを直接禁止していても、2層目のTに現れるSにはすでにFの内容が含まれ得ます。
+
+<Matrix corner="どの表現を作る？" columns={["前層Sを読む","前層Tを読む","前層Fを読む"]} rows={["S（誤設定）","T","F"]} cells={[["可","—","可"],["可","可","—"],["可","可","可"]]} emphasis={[[2],[0],[]]} caption="行は読み手、列は読まれる位置。2層目Tの列Sから1層目Sの列Fへ戻ってたどると、未来へ届く。" />
+
+これは必ず答えが分かることを示すものではなく、構造上それを防げないという判定です。安全なprefix LMでは、入力Sの行は入力位置だけ、各出力の行は入力と過去の出力だけを見ます。その条件を全層で守れば、Sを経由する抜け道も閉じます。
+
+固有の応用では残差経路、外部メモリ、EncoderとDecoder間の接続も確認します。1層の色付き行列だけで長い経路を見落とすときは、予測位置から層を一つずつ戻り、到達可能な入力の集合を手で書くと検査できます。

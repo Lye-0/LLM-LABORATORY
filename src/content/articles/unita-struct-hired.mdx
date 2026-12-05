@@ -1,0 +1,42 @@
+---
+uid: paper:unita-struct-hired
+kind: paper
+title: HiREDは高解像度画像を分割したあと、各領域にいくつTokenを残すか
+description: 全体画像と拡大タイルへの配分を先に決め、内容に合わせた固定予算が速度と精度にどう効くかを読む。
+domains: [multimodal, systems]
+aliases: ["hired"]
+year: 2024
+originalTitle: "HiRED: Attention-Guided Token Dropping for Efficient Inference of High-Resolution Vision-Language Models"
+authors: "Kazi Hasan Ibn Arif, JinYi Yoon, Dimitrios S. Nikolopoulos, Hans Vandierendonck, Deepu John, Bo Ji"
+version: "AAAI 2025、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2408.10945v3"}
+identifiers: ['arxiv:2408.10945']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-tokenpacker","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"HiRED: Attention-Guided Token Dropping for Efficient Inference of High-Resolution Vision-Language Models","url":"https://arxiv.org/pdf/2408.10945v3","locator":"§4、式1–2、Table 3、NVIDIA Tesla P40の実測"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import VisualBudgetTiles from '../../components/articles/VisualBudgetTiles.astro';
+
+## 看板を読むために拡大すると、空まで高解像度になる
+
+高解像度VLMは全景と複数の切り出しを別々に視覚Encoderへ入れます。文字は読みやすくなりますが、空だけの切り出しにも同じ数のパッチが生まれます。HiREDは各タイルから同じ割合を残す方式を見直し、LLMへ送る総Token数を先に決めます。全景でどの領域に内容が集中したかをタイルごとの予算に反映するのが発想です。
+
+<VisualBudgetTiles />
+
+| 教育例・予算20 | 全景 | 左タイル | 右タイル |
+|---|---:|---:|---:|
+| 全景対詳細を1対1に分ける | 10 | 残り10を2タイルへ配る | ← |
+| 初期のCLS重みの地域別比 | — | .8 | .2 |
+| 最終の保持枠 | 10 | 8 | 2 |
+
+<Formula tex={String.raw`b_i=\left\lfloor (B-\lfloor\alpha B\rfloor)\frac{s_i}{\sum_j s_j}\right\rfloor`} />
+
+sは全景を処理する初期層のCLS注意を、対応する位置とHeadにわたって足した値です。次に各タイル内部のCLS注意で、割り当てられた数だけパッチを残します。**どのタイルに何席配るか**と、**その席にどの位置を入れるか**が別の計算です。複数の切り出しが同じ視覚Encoderを使っても、領域別の予算は異なります。
+
+## どこが速くなり、どこで正答を失う？
+
+LLaVA-NeXT-7BをTesla P40 24GBで単発推論した著者の20%予算条件では、生成スループット4.7倍、応答待ち時間78%削減、GPUメモリ14%削減でした。一方、Table 3のDocVQAは全Tokenの73.4から60.8、ScienceQAは73.2から73.4でした。入力を一律に短縮しても課題ごとの影響は大きく異なります。細字の一画がある領域へ全景から十分な枠が渡らなければ、後のタイル内部のランキングでその情報を取り戻すことはできません。

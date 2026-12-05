@@ -1,0 +1,59 @@
+---
+uid: "paper:eval-fineweb"
+kind: "paper"
+title: "FineWebは品質フィルタの効果をどう小さな学習実験で切り分けたか"
+description: "Webスナップショットの重複処理と教育的内容の選別を別の処理として比べる。"
+domains: ["data", "evaluation"]
+aliases: ["fineweb"]
+year: 2024
+originalTitle: "The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale"
+authors: "Guilherme Penedo, Hynek Kydlíček, Loubna Ben allal, Anton Lozhkov, Margaret Mitchell, Colin Raffel, Leandro Von Werra, Thomas Wolf"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2406.17557"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:evaluation"]
+related: [{"id": "paper:eval-refinedweb", "reason": "Web単独コーパスの比較条件をそろえる"}]
+sources: [{"title": "The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale", "url": "https://arxiv.org/pdf/2406.17557v2", "locator": "deduplication・filtering ablations、FineWeb-Edu評価"}]
+---
+
+import Eval33Retention from "../../components/articles/Eval33Retention.astro";
+import Formula from "../../components/articles/Formula.astro";
+
+## コーパスの改善を、文章を数えるだけで判定できる？
+
+FineWebではCommon Crawlの96スナップショットから約15兆Tokenを構築する過程で、フィルタや重複除去を一つずつ変え、実際に比較モデルを学習しました。データが減った割合と、そのデータで訓練したモデルの評価は別の測定です。
+
+| 教育用の比較 | 変えるもの | 固定したいもの |
+|---|---|---|
+| 同一時点内と時点間の重複 | 同じ更新ページの残し方 | 学習Token予算・評価 |
+| 基本フィルタあり／なし | ページ・行の判定 | 元スナップショット |
+| 教育的内容で選別 | 分類器の閾値 | モデル構造と評価形式 |
+
+年代違いの同じページを消せば、頻出する情報を学ぶ割合が変わります。異なるスナップショットをまとめて一律処理すると、出現順や保持される出典にも偏り得ます。論文ではこの粒度を実験対象にしました。
+
+## 重複を見つけたら、どの集合の中で一つにまとめる？
+
+<Eval33Retention />
+
+入力は各時点で収集されたHTMLです。本文抽出と基本フィルタを通した後、似た語の並びを持つ文書をMinHashで効率よく探します。図のAは、複数の時点で継続して使われている解説です。全期間を通して1件に絞れば反復学習は減りますが、毎回異なる広告文は残り、この解説の訓練頻度だけが相対的に下がるかもしれません。図の2行を一つずつ読めば、同じデータから異なる学習分布が生まれる理由を確認できます。
+
+著者は、全スナップショットで重複除去した場合と、スナップショットごとに処理して混ぜた場合を実際に学習して比較しました。Fig. 3–5では後者が集約評価で優れました。古いスナップショットで「全体照合によって除外された文書」と「残った文書」を別々に学習する実験も行い、残った方に広告やキーワード列などが目立つことを観察しています。この結果は、重複を一切除かない方針一般を支持するものではありません。両群に同じモデルと学習予算を割り当てる操作が比較を成立させています。
+
+## FineWeb-Eduは何を追加した？
+
+96回分すべてのページを巨大モデルに読ませて採点すると費用がかかります。著者は一つのスナップショットから46万ページを取り、Llama 3 70B Instructに教育性を0〜5で採点させました。採点基準の焦点は、小中学生が学べる知識や説明です。次に、より軽量なモデルがその採点を近似できるようにします。
+
+| 入力と処理 | この段階で分かること |
+|---|---|
+| 41万件のページと擬似ラベルで、埋め込みの上の線形回帰を学習 | 表現を生成するエンコーダは固定し、各文書を1個の数値へ写す重みを調整する |
+| 残り5万件を採点し、丸めた値が3以上かを判定 | 教師のラベルとの一致を測る。閾値3で著者の報告したF1は82% |
+| 全FineWebに適用して残った文章で次Token予測を学習 | 最終的に知りたい、言語モデルの知識問題・推論問題の成績を測る |
+
+入力の文書埋め込みを長さdのベクトルhとすると、教育性の予測は次の形式のスカラーです。
+
+<Formula tex={String.raw`\hat s=w^\top h+b,\quad h,w\in\mathbb R^d,\qquad \mathrm{keep}=\mathbf 1[\mathrm{round}(\hat s)\ge3]`} />
+
+教育用に回帰出力が2.4と2.7なら、丸めた値は2と3になり後者だけが残ります。この例の0.3の差は、後から学習する言語モデルの正答率が0.3上がるという意味を持ちません。フィルタの教師に近いかと、教材として実際に有益かを二段階で確かめます。
+
+著者の約1.3兆TokenのFineWeb-Eduで訓練したモデルは、MMLU・ARCなど知識・推論を問う評価で改善しました。1.71Bモデルに350B Tokenを与えた比較では、FineWebからFineWeb-Eduへの変更でMMLUが約33%から37%、ARCが約46%から57%へ動きました。MMLUの差は4ポイントで、元の33%を基準とする相対改善は約12%です。コーパス全体の1.3兆Tokenと、この比較で学習に使ったToken数は区別します。教育性のスコアは回答の事実性を一件ずつ検証するものではありません。また選別した分だけ文体や分野の多様性が縮むことがあります。平均点に加え、残したい分野の評価と、除外された文章の実例を確認します。

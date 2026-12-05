@@ -1,0 +1,40 @@
+---
+uid: "paper:unita-train-shampoo"
+kind: "paper"
+title: "Shampooは重み行列の行と列をどう整えるか"
+description: "勾配の二乗を座標ごとに見る代わりに、同時に動く行・列の向きを小さい行列へ集める。"
+domains: ["optimization"]
+aliases: ["shampoo","Shampoo: Preconditioned Stochastic Tensor Optimization"]
+year: 2018
+originalTitle: "Shampoo: Preconditioned Stochastic Tensor Optimization"
+authors: "Vineet Gupta, Tomer Koren, Yoram Singer"
+version: "arXiv v2を参照。ICML 2018掲載。初回投稿年で分類"
+identifiers: ["arxiv:1802.09568"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v80/gupta18a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:train-adafactor","reason":"同じ行・列の集計でも要素別二乗の近似との違いを見る"}]
+sources: [{"title":"Shampoo: Preconditioned Stochastic Tensor Optimization","url":"https://arxiv.org/pdf/1802.09568v2","locator":"Algorithm 1–2、§6.2、Table 1・Figure 4"},{"title":"ICML 2018 掲載記録","url":"https://proceedings.mlr.press/v80/gupta18a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 重みを平らに並べる前に、行列の形を利用する
+
+Linearの勾配Gが [m,n] なら、すべての要素ペアの履歴には [mn,mn] の行列が要ります。対角だけにすると二つの成分が一緒に動く傾向は消えます。Shampooは元のTensorの軸を保ち、行どうしの積GGᵀと列どうしの積GᵀGを蓄積します。必要な履歴は m²+n² 要素。巨大な一辺を持つ層ではこれも高価です。
+
+<Matrix corner="履歴に足す量" columns={["(1,1)","(1,2)","(2,1)","(2,2)"]} rows={["G","GGᵀ（行）","GᵀG（列）"]} cells={[["1","1","0","1"],["2","1","1","1"],["1","1","1","2"]]} emphasis={[[],[1,2],[1,2]]} caption="一歩分の教育例。行1=(1,1)と行2=(0,1)の内積1が行の履歴の非対角へ入る。列にも同じ手順を適用する。" />
+
+## 二つの履歴をどう使う？
+
+<Formula tex={String.raw`L_t=L_{t-1}+G_tG_t^\top,\quad R_t=R_{t-1}+G_t^\top G_t`} />
+
+<Formula tex={String.raw`W_{t+1}=W_t-\eta L_t^{-1/4}G_t R_t^{-1/4}`} />
+
+初期履歴に小さな正数倍の単位行列を加えます。行列の逆4乗根は、固有方向ごとの履歴の値λをλ⁻¹ᐟ⁴にした変換です。各マスを個別に逆4乗根にする操作とは異なります。例えば一歩目が対角(4,1)、初期の小さな補正を省けば、左右の履歴はともに対角(16,1)。左右から対角(1/2,1)を掛けた結果は対角(1,1)です。大きい方向の成分は抑えられます。
+
+## 一歩のコストと、一歩の効果
+
+初期のLM1B実験は9.8MパラメータのAttentionモデルでした。Table 1ではbatch 128でAdam 4.871 steps/s、Shampoo 3.509 steps/s。著者は別にFigure 4でテストのlog perplexityをエポックに対して追っています。同じエポックでのLoss改善は、1ステップにかかった時間を含みません。Tensorの次元、逆根の頻度、計測機器まで揃えて読む必要があります。

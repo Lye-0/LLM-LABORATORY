@@ -1,0 +1,43 @@
+---
+uid: "paper:unitb-train-vae"
+kind: "paper"
+title: "VAEで、入力ごとの推定分布とデータを生むモデルを一緒に学ぶ"
+description: "再パラメータ化でサンプリングの乱数と学習可能なパラメータを分け、復元とKLを追う。"
+domains: ["optimization","architectures"]
+aliases: ["vae","Auto-Encoding Variational Bayes"]
+year: 2013
+originalTitle: "Auto-Encoding Variational Bayes"
+authors: "Diederik P Kingma, Max Welling"
+version: "arXiv v11を参照。ICLR 2014掲載。初回投稿年で分類"
+identifiers: ["arxiv:1312.6114"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://blog.iclr.cc/2024/05/07/iclr-2024-test-of-time-award/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-iwae","reason":"複数のサンプルからより密な下界を作る方法へ進む"}]
+sources: [{"title":"Auto-Encoding Variational Bayes","url":"https://arxiv.org/pdf/1312.6114v11","locator":"§2–3、Figure 1、SGVB / AEVB、MNIST・Frey Face実験"},{"title":"ICLR 2014 掲載記録","url":"https://blog.iclr.cc/2024/05/07/iclr-2024-test-of-time-award/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+import LatentNormalPair from '../../components/articles/LatentNormalPair.astro';
+
+## Encoderが一つの値だけでなく、平均と幅を出す理由
+
+観測xの背後に潜在変数zを仮定し、事前分布p(z)と生成分布p(x|z)でデータを説明します。同じxを説明できるzは一つとは限らず、真の事後分布p(z|x)の計算が難しいので、Encoderが扱いやすい近似q(z|x)を出します。
+
+<Matrix corner="1次元の教育例" columns={["μ","σ","外部の乱数ε","得られるz"]} rows={["同じ入力・試行1","同じ入力・試行2","μだけ0.1増す"]} cells={[["2","0.5","−1","1.5"],["2","0.5","+1","2.5"],["2.1","0.5","+1","2.6"]]} emphasis={[[3],[3],[3]]} caption="z=μ+σε。乱数εを固定してみると、μのずれがzに連続的に届く。これが個々のサンプルからEncoderへ微分できる理由。" />
+
+<Formula tex={String.raw`\begin{aligned}\log p(x)&\geq \mathbb E_q[\log p(x\mid z)]\\&\quad-D_{\rm KL}(q(z\mid x)\Vert p(z))\end{aligned}`} />
+
+最初の項はサンプルしたzから入力をどれほどよく説明できるか、次は各入力用の推定分布が事前分布からどれほど離れたかです。例のqと標準正規pのKLは(μ²＋σ²−1−ln σ²)/2≈2.318。幅を極端に小さくして各例を別の点に写せば復元には有利でも、事前から引く生成と合いにくくなります。下界と真の対数尤度との差はqと真の事後のKLです。
+
+<LatentNormalPair />
+
+## 同じDecoderを、学習時と生成時にどう使う？
+
+学習中は観測したxをEncoderへ渡し、図の実線からzを引いてDecoderの出力分布を得ます。観測xに高い確率を与えるよう更新する際に、同じεを用いてzをμとσの関数として微分できるのが再パラメータ化です。生成時には元になる観測がないので破線からzを引き、学習したDecoderへ渡します。近似事後が入力ごとに事前から遠く離れた小さな島に分かれると、生成時のサンプルが学習時にほとんど使わなかった領域に落ちやすくなります。
+
+例えば図の平均と標準偏差を使い、潜在2成分の対角Gaussianへ拡張する場合、バッチB件でEncoderが返す平均と対数分散は各[B,2]。同じ形のεを引き、標準偏差は対数分散の半分を指数化して作ります。形をそろえて計算したzも[B,2]です。生成時に[B,2]の標準正規を引けば、Decoderには学習時と同じ形で入力できます。
+
+著者はMNISTやFrey Faceで確率的勾配による学習と既存推定法を比較し、潜在空間からの生成も調べました。この目的だけで各潜在軸が人間に分かる概念へ必ず対応するわけではありません。

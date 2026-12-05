@@ -1,0 +1,39 @@
+---
+uid: paper:eta-desmoothing
+kind: paper
+title: η-samplingは、なぜ文脈ごとに確率の足切りを変えるのか
+description: 同じ確率の候補が残るかを、分布のエントロピーと閾値の曲線から読み取る。
+domains: [inference, foundations]
+aliases: [eta sampling, epsilon sampling, desmoothing, truncation sampling]
+year: 2022
+originalTitle: Truncation Sampling as Language Model Desmoothing
+authors: John Hewitt, Christopher D. Manning, Percy Liang
+version: Findings of EMNLP 2022掲載版
+publication: {type: '会議論文', review: '査読掲載を確認', evidence: 'https://aclanthology.org/2022.findings-emnlp.249/'}
+identifiers: ['arxiv:2210.15191','doi:10.18653/v1/2022.findings-emnlp.249']
+experiment: not-run
+status: published
+prerequisites: ['lesson:sampling']
+related: [{id: 'paper:locally-typical', reason: 'エントロピーを使う別の候補選択へ'}, {id: 'paper:nucleus', reason: '累積確率を使う切り方と比べる'}]
+sources: [{title: 'Truncation Sampling as Language Model Desmoothing', url: 'https://aclanthology.org/2022.findings-emnlp.249.pdf', locator: '§3–5、ηの定義、Fig. 3、WebTextでの自動評価と人手比較'}]
+---
+import EntropyFloor from '../../components/articles/EntropyFloor.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 小さな確率は「十分あり得る」のか「念のため残った」のか
+
+実際には続かない語にも言語モデルがわずかな確率を置くと、困惑度を計る上では確率ゼロを避けられても、長く生成するうちに不自然な語を引くことがあります。著者は出力分布を「本来の続き」と「なめらかにするための分布」が混ざったものと見なし、後者だけに由来しそうな候補を除くという観点から抽選を組み立てました。真の二つの分布が観測できるという意味ではありません。
+
+## 累積確率で切ると何が起きる？
+
+最大の候補だけに確率0.96が集中すれば、Top-p＝0.95ではその1語で必要な質量に達します。残りの候補には自然な別の続きがあっても抽選できません。逆に多数の語が妥当な分布で、固定の最低確率だけを使うと、有力な候補までまとめて落ちます。
+
+<Formula tex={String.raw`\eta=\min\bigl(\epsilon,\sqrt{\epsilon}\,e^{-H(p)}\bigr)`} />
+
+<EntropyFloor />
+
+ε＝0.04なら、H＝0.5では第2項は約0.121で、二つの小さい方を取って0.04。H＝2.5なら約0.0164となり、そちらを使います。後者では確率0.03の候補も残ります。採用集合に入った語の確率を合計で割り直し、その中から抽選します。Hは切った後ではなく、元の分布から計ります。
+
+## 何が実験で確かめられた？
+
+著者はGPT-2の複数サイズでWebTextの保留データを使い、MAUVEを基準に生成方式ごとの設定を選びました。たとえばGPT-2 largeで選んだη方式のハイパーパラメータはTable 5で0.0006です。上図の0.04は形を読みやすくする説明用で、推奨設定ではありません。長文生成の人手比較や、人工的に繰り返した接頭辞から抜け出せるかも検査しています。採用確率の閾値だけから文章の正しさや、別のモデル・言語での最適値は決まりません。

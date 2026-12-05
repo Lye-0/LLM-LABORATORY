@@ -1,0 +1,29 @@
+---
+uid: technology:unitb-struct-zero-gate-update
+kind: technology
+title: 残差ゲートを0にしても、最初に学べる値はどれか
+description: 上流勾配と枝の内積からゲートの初回勾配を計算し、枝の重み自体の勾配がゼロになる条件を分ける。
+domains: [normalization, optimization]
+aliases: ["zero-initialized residual gate","gate gradient","zero gradient"]
+status: published
+prerequisites: ['lesson:autograd', 'lesson:scale-training']
+related: [{"id":"paper:unitb-struct-rezero","reason":"全残差枝を0から始めた深いネットワークの設計へ進む"}]
+sources: [{"title":"原典で確かめる","url":"https://proceedings.mlr.press/v161/bachlechner21a.html","locator":"§2–3、zero-initialized residual gate"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## Forwardで枝が見えないなら、ずっと0のまま？
+
+y＝x＋aF(x)でa＝0なら出力はxです。ただし、aをほんの少し変えたときに動く向きはF(x)なので、枝そのものが出力に寄与しない初回にも、ゲートへ勾配が届く可能性はあります。
+
+<Formula tex={String.raw`\nabla_a L=g^\top F(x),\quad \nabla_\theta L=a J_{F,\theta}^\top g,\quad g=\nabla_y L`} />
+
+| 教育例、F＝(2,1) | g | 初回のゲート勾配 | 初回の枝パラメータ勾配 |
+|---|---|---:|---|
+| 同じ向きに成分がある | (1,1) | 3 | 0 |
+| 直交する | (1,−2) | 0 | 0 |
+
+初回にaが必ず動くということでもありません。バッチ全体で符号が相殺される場合、ゲートをOptimizerへ登録していない場合、計算グラフを切った場合でも更新は止まります。aが初回に動いて次回のaが非零になれば、枝の勾配も届き始めます。
+
+QwenのMLPに追加したスカラーを学ぶ実験でも計算は同じですが、既存重みを意図的に凍結する条件と、初期値のせいで枝の勾配が数学的に0である条件は違います。実験ではゲートの値、ゲート.grad、枝のrequires_gradと.gradを一緒に確かめます。

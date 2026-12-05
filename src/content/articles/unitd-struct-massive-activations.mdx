@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-struct-massive-activations
+kind: paper
+title: 残差の数値が数座標だけ極端になる理由を探る
+description: Tokenと隠れ次元の二つの軸を分け、巨大な活性、正規化後の方向、注意分布がどの順に関わるかをたどる。
+domains: [attention, interpretability, normalization]
+aliases: ["massive-activations"]
+year: 2024
+originalTitle: "Massive Activations in Large Language Models"
+authors: "Mingjie Sun, Xinlei Chen, J. Zico Kolter, Zhuang Liu"
+version: "COLM 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2402.17762v2"}
+identifiers: ['arxiv:2402.17762']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-spike-sink-decoupling","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"Massive Activations in Large Language Models","url":"https://arxiv.org/pdf/2402.17762v2","locator":"§2–4、activation intervention、attention bias"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 極端なのはどこの数か
+
+残差ストリームを「Token数×隠れ次元」の表にする。同じ列のすべてのTokenが大きい場合と、特定のTokenの一つの座標だけが大きい場合では、後段の正規化に入る方向が違う。著者は複数のLLMで、典型的な値の約10万倍にもなる少数の活性を報告した。入力文を替えても、特定の位置やTokenで極端な値が繰り返し現れる。
+
+## 正規化してもなぜ影響するか
+
+教育例である位置の2成分を (100,1) とする。RMSは約70.71なのでRMSNormの出力は約 (1.414,.014)。別の文で第2成分が−1でも、第1成分の向きはほぼ一定になる。一方、第1成分を消すと (0,1) は (0,1.414) に変わる。元の値が極端でも正規化の後で数値が100のまま流れるわけではない。後続のKey、Value投影が受け取る方向を固定しうる点に注目する。
+
+## 観測を介入で確かめる
+
+著者は巨大活性を消す場合と、その成分をデータから求めた代表値へ置換する場合を比較した。消去による性能低下に対し、安定した値として機能するという説明が得られた。また該当Tokenへの注意の集中と、複数の位置へ共通に届く出力の偏りを解析した。残差の成分が大きいこととHeadの確率が高いことは別の測定である。他の正規化配置でも両者が常に同時に必要かは、構造自体を変えた比較で確かめる。

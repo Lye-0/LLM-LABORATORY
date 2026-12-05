@@ -1,0 +1,24 @@
+---
+uid: "technology:unita-eval-grounded-existence"
+kind: "technology"
+title: "画像の存在質問と、存在を前提にした属性質問を分ける"
+description: "物体を絞った集合が空になる場合と、複数存在して対象が定まらない場合を区別する。"
+domains: ["evaluation"]
+aliases: ["visual presupposition","画像質問の前提","visual answerability"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-visreas","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"VISREAS: Complex Visual Reasoning with Unanswerable Questions","url":"https://aclanthology.org/2024.findings-acl.402.pdf","locator":"§3、属性・物体・関係の摂動による質問生成"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## ない物の色を何と答えるか
+
+見えているのが赤い三角一つと青い円一つで、箱が無い場面を考えます。「箱はある？」への否定は正しく答えられた例です。「箱は何色？」に否定や適当な色を返せば、色という求められた種類の答えになりません。操作を集合に分けると違いが見えます。
+
+<EvaluationMarks axes={["対象を選ぶ","要素数","求める操作","妥当な回答"]} rows={[{"label":"箱はある？","cells":["箱だけ","0","空でないか","いいえ"]},{"label":"箱は何色？","cells":["箱だけ","0","一つの色を読む",{"text":"対象なし","focus":true}]},{"label":"円は何色？","cells":["円だけ","1","一つの色を読む",{"text":"青","focus":true}]},{"label":"物は何色？","cells":["全て","2","一つの色を読む",{"text":"対象が一意でない","focus":true}]}]} caption="最後の問いを「色をすべて挙げて」へ変えるなら赤と青が有効な答えになる。" />
+
+存在なら集合の要素数が0より大きいかを調べます。単一物体の色を返すなら対象の存在と特定が先です。集合が空だからといって、現実世界にその物体が絶対に存在しないとは限りません。画面外や遮蔽物の裏までは見えません。問題で与える観測範囲と「画像内」の条件を明示します。
+
+採点では、答えられる色質問への正答、対象なしを正しく保留した回数、答えられたのに保留した回数を別々に数えます。常に保留する予測器の点が高くならないよう、答えられる例と答えられない例の両方を含めます。

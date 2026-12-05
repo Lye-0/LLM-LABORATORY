@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-adaptiveinfer"
+kind: "paper"
+title: "復号の設定を、入力ごと・Tokenごとに学習して選ぶ"
+description: "固定top-kを一律に使う方法と、予算に応じて軽い方策が選択する方法を比較する。"
+domains: ["reasoning","optimization"]
+aliases: ["adaptiveinfer","Learning Adaptive LLM Decoding"]
+year: 2026
+originalTitle: "Learning Adaptive LLM Decoding"
+authors: "Chloe H. Su, Zhe Ye, Samuel Tenka, Aidan Yang, Soonho Kong, Udaya Ghai"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:2603.09065"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2603.09065v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-testscale"]
+related: [{"id":"paper:unitb-train-mirostat","reason":"教師を用いず生成中の驚きに基づいて調整する方法を読む"}]
+sources: [{"title":"Learning Adaptive LLM Decoding","url":"https://arxiv.org/pdf/2603.09065v2","locator":"§2–5、sequence-level contextual bandit、token-level POMDP、math/coding tasks"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ温度が、確実な計算にも自由な発想にも最適か？
+
+この論文は基盤LMの重みを固定し、復号方策を選ぶ小さなadapterを学びます。入力ごとにgreedyやtop-kなどの方針を一つ選ぶ問題と、生成途中に各位置の行動を選び直す問題を区別します。訓練には数学の正答など検証可能な終端報酬を使います。
+
+<Matrix corner="教育例" columns={["いつ決める","判断時の情報","後で得る教師"]} rows={["系列単位","Token単位"]} cells={[["回答を出す前","問題と並列サンプル予算","最終成否"],["生成の各段","これまでの応答・利用可能な特徴","最終成否"]]} emphasis={[[1],[1]]} caption="一度の正解を全位置に独立な正解ラベルとして貼るわけではない。どの復号選択が後の成功に寄与したかは訓練による推定。" />
+
+たとえば同じ問題で候補1本しか出せない場合と、複数本を比較できる場合とでは、探索的な設定の価値が変わります。モデルのトークン分布が同じでも、予算を表す入力をadapterに依存させれば両方を別の方策として学べます。固定設定のgrid searchと公平に比べるには、adapterの学習費と未見問題の推論費を区別します。
+
+2026年の原典は、固定Token予算のMATHでToken単位のadapterが最良の固定基準より最大10.2%のpass@1改善、並列サンプリング条件の系列単位adapterで2–3%の改善を報告しています。設定の種類・予算・基盤が違う数値を加算せず、同じベンチマークの正解定義と選択器に合わせて解釈します。

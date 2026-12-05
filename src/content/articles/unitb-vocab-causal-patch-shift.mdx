@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-causal-patch-shift"
+kind: "technology"
+title: "Byteをまとめるとき、どの時点のパッチ表現なら予測に使えるか"
+description: "未来のByteが圧縮表現を通じて漏れる例を作り、Attention Maskだけで防げない経路を特定する。"
+domains: ["tokenization"]
+aliases: ["causal patch shift","圧縮時の因果境界"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MEGABYTE: Predicting Million-byte Sequences with Multiscale Transformers","url":"https://arxiv.org/pdf/2305.07185","locator":"§2、global/local Transformerによるcausal language modeling"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 因果Maskを掛けた後なら、同じパッチの平均を渡しても大丈夫か？
+
+4個の入力値が(2,4,8,10)で、前半と後半の平均が3と9になるとします。8を予測する時点では、知ってよい値は2と4だけです。後半平均9には8と10の両方が混ざっています。
+
+<EvaluationMarks axes={["利用できるByte","完成している代表","まだ使えない代表"]} rows={[{"label":"次の値8を予測","cells":["2,4",{"text":"3","focus":true},"9"]},{"label":"次の値10を予測","cells":["2,4,8",{"text":"3、局所の8","focus":true},"9"]},{"label":"次パッチ先頭を予測","cells":["2,4,8,10",{"text":"3と9","focus":true},"次パッチの値"]}]} caption="元の系列で未来を隠していても、未来を含む平均を別経路で足せば因果性は破れる。" />
+
+学習中は正解が全てメモリにあって同時計算できますが、推論時に利用できる情報と同じ範囲に制約します。現在パッチを条件とする計算は生成済みの接頭部だけ、大域表現は完成した過去パッチまでとすると、二経路が分離されます。
+
+検査には同じ接頭部に異なる未来を付けた2系列を作ります。8を予測する位置のlogitsが未来だけの差で変わるなら、マスク、大域入力のシフト、パディングやPoolingの範囲をたどります。同じ値だった一例だけで全入力の非漏洩を証明できるわけではありません。

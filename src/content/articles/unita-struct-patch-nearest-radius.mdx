@@ -1,0 +1,31 @@
+---
+uid: technology:unita-struct-patch-nearest-radius
+kind: technology
+title: 代表パッチ同士の多様さと、元の全パッチを覆う度合いを分ける
+description: 一列に並んだ特徴の例で、代表同士の最短距離と、最も代表から遠い元データの距離を測る。
+domains: [multimodal, systems]
+aliases: ["max-min diversity","covering radius","farthest-first"]
+status: published
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-divprune","reason":"選んだ集合へ各候補を加えるときの距離基準を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/html/2503.02175v2","locator":"§3、MMDPとAlgorithm 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 代表が互いに遠ければ、元のデータもよく代表できる？
+
+特徴を数直線上の0、1、5、6、10に置きます。この中から2個を残すとき、「似たものを二つ残したくない」と「すべての元データの近くに代表が欲しい」は関連しますが違う問いです。下は図を数値で追えるように、各元点から最も近い代表までの距離を並べたものです。
+
+| 代表 | 位置0 | 位置1 | 位置5 | 位置6 | 位置10 | 最大の取り残し | 代表間距離 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0、10 | 0 | 1 | 5 | 4 | 0 | 5 | 10 |
+| 1、6 | 1 | 0 | 1 | 0 | 4 | 4 | 5 |
+
+<Formula tex={String.raw`D(S)=\min_{i\ne j\in S}d(i,j),\qquad R(S)=\max_{x\in X}\min_{s\in S}d(x,s)`} />
+
+多様さDを大きくしたければ1行目が有利で、最悪の取り残しRを小さくしたければ2行目が有利です。この例は距離に絶対差を使いました。原論文の特徴では正規化したベクトルのコサイン距離など、表現に適した距離を用います。
+
+## どの計測が追加の一枠を決める？
+
+選択済みの集合から最も遠い元データを加える場合、候補ごとに全代表までの距離の**最小**を取り、その最小距離が一番大きい候補を選びます。すべてのパッチが質問に同じ価値を持つとは限らないので、DとRだけで文書の文字認識や物体数の正答率は決まりません。最悪点が本物の新しい特徴か、単なる不鮮明な外れ値かも見分ける必要があります。

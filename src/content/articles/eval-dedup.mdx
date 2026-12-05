@@ -1,0 +1,37 @@
+---
+uid: "paper:eval-dedup"
+kind: "paper"
+title: "文書の一部だけが重複するとき、丸ごとのハッシュで十分か"
+description: "完全一致の長い部分列と文書単位の近重複を分け、記憶と評価漏洩への効果を読む。"
+domains: ["data", "trust", "evaluation"]
+aliases: ["dedup"]
+year: 2021
+originalTitle: "Deduplicating Training Data Makes Language Models Better"
+authors: "Katherine Lee, Daphne Ippolito, Andrew Nystrom, Chiyuan Zhang, Douglas Eck, Chris Callison-Burch, Nicholas Carlini"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2107.06499"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:evaluation"]
+related: [{"id": "paper:eval-refinedweb", "reason": "大規模Webコーパスでの重複処理へ進む"}]
+sources: [{"title": "Deduplicating Training Data Makes Language Models Better", "url": "https://arxiv.org/pdf/2107.06499v2", "locator": "ExactSubstr・NearDup、memorization・train/test overlapの測定"}]
+---
+
+## 同じ文を繰り返し学ぶと、どの確率が変わる？
+
+三つの別サイトが同じ長い告知文を転載すると、URLは3件でも学習信号の一部は同じです。重複はコーパス内で特定の系列を過度に重くし、検証と訓練の間に混ざれば未知例の評価も歪めます。著者は文書単位の近重複と、文書の一部にある長い完全一致を別々に扱いました。
+
+| 文書例 | 丸ごとのハッシュ | 部分列の照合 |
+|---|---|---|
+| A＝序文＋告知＋注記 | A固有 | 告知が一致 |
+| B＝別の序文＋告知 | B固有 | 告知が一致 |
+
+ExactSubstrは接尾辞配列を使って長い共通部分列を効率よく探します。NearDupでは文書内の短い連続単位の集合を使った類似度を近似し、似た文書を見つけます。教育例で集合が ｛a,b,c｝ と ｛b,c,d｝ ならJaccard係数は共通2つ÷和集合4つ＝0.5。閾値を上げれば、短いテンプレートだけを共有する別文書の誤除去を減らせます。
+
+## 重複を消した後は何を比べる？
+
+著者は重複除去あり・なしで言語モデルを訓練し、生成された訓練文の逐語的な記憶、検証性能、学習ステップを調べました。対象条件では記憶された文の放出が約10分の1になり、標準データの検証集合にも4%を超える重なりが見つかる場合がありました。除去後も意味が同じ言い換えは残り得ます。定型句の多い分野を削りすぎないか、分野別の残存量も点検します。
+
+## 4%という割合の分母は何か
+
+C4のTable 2ではNearDupが、検証例の4.60%に訓練側の近重複例を検出しました。一方Table 3のExactSubstrは、50 Tokenの完全一致部分列を使い、訓練と重なる検証Tokenの割合を1.38%と報告します。前者の分母は例数、後者はToken数です。重複率が小さく見えるかよりも、評価したい未知データが既知文の再現に置き換わっていないかを、フィルタ別に調べます。

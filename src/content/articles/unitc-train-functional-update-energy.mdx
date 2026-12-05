@@ -1,0 +1,30 @@
+---
+uid: "technology:unitc-train-functional-update-energy"
+kind: "technology"
+title: "同じ大きさの重み差分でも、入力に対する変化が違うのはなぜか"
+description: "Linearの差分に入力を通し、重みの二乗和と、データ上の出力変化の二乗平均を手計算する。"
+domains: ["optimization","representations"]
+aliases: ["functional update norm","second moment","data metric"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-functionaltsv","reason":"入力の計量を低ランク合成に利用する"},{"id":"paper:unitc-train-fishmerge","reason":"予測分布の感度を測る別の計量を読む"}]
+sources: [{"title":"Task Singular Vectors go Functional","url":"https://arxiv.org/pdf/2611.35082v1","locator":"§3–4、joint least-squares objective"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 重みの差の長さは、予測の違いを測れるか
+
+幅2のLinear層の出力が1数値のとき、微調整による変化は行ベクトルΔwで表せます。差分Aを (1,0)、Bを (0,1) とすると、両方の二乗長は1です。しかし入力がいつも第1軸に大きく振れる場合、Aの更新を消すほうが出力を大きく変えます。
+
+<Matrix corner="入力" rows={["(3,1)","(−3,1)","二乗の平均"]} columns={["Aが変えた出力","Bが変えた出力"]} cells={[["3","1"],["−3","1"],["9","1"]]} emphasis={[[],[],[0,1]]} caption="同じ二つの入力を等確率とする教育例。Aは変化を符号付きで平均すると0だが、各入力で±3の影響を及ぼす。" />
+
+<Formula tex={String.raw`\begin{aligned}C&=\mathbb E[xx^\top]=\begin{pmatrix}9&0\\0&1\end{pmatrix}\\\mathbb E[(\Delta w x)^2]&=\Delta w\,C\,\Delta w^\top.\end{aligned}`} />
+
+元の出力を保存したいとき、二つの方向のうち片方だけ残せるなら、この層のこれらの入力ではAの保持が効きます。標本を (1,3)、(1,−3) に取り替えると、結果は逆になります。出力が多次元なら出力次元ごとの二乗を足し、サンプルについて平均します。
+
+## なぜ平均を引くことにも注意が要るか
+
+この例で第2特徴は必ず1なので、平均との差は常に0です。母共分散をそのまま使うとBの効果が消えますが、実際にはどちらの入力でも出力を1動かします。元の座標上での出力変化を測るときは、中心化しない二次モーメントが式に現れます。この層の出力の差だけを測った値なので、後続層を通した正解率の変化や、評価していない入力上での品質までは決まりません。

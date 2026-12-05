@@ -1,0 +1,34 @@
+---
+uid: paper:unitc-struct-native-resolution-vit
+kind: paper
+title: 異なる縦横比の画像を、形をそろえず同じパッチ列へ詰める
+description: NaViTの画像間Attentionマスク・座標・画像別プーリングを、二枚の異なる形で確認する。
+domains: [multimodal, architectures, representations]
+aliases: ["native-resolution-vit"]
+year: 2023
+originalTitle: "Patch n' Pack: NaViT, a Vision Transformer for any Aspect Ratio and Resolution"
+authors: "Mostafa Dehghani, Basil Mustafa, Josip Djolonga, Jonathan Heek, Matthias Minderer, Mathilde Caron, Andreas Steiner, Joan Puigcerver, Robert Geirhos, Ibrahim Alabdulmohsin, Avital Oliver, Piotr Padlewski, Alexey Gritsenko, Mario Lučić, Neil Houlsby"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2307.06304v1"}
+identifiers: ['arxiv:2307.06304']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-vit-patch-projection","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"Patch n' Pack: NaViT, a Vision Transformer for any Aspect Ratio and Resolution","url":"https://arxiv.org/pdf/2307.06304v1","locator":"§2、sequence packing・factorized position embeddings・評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 横長の画像を無理に正方形へつぶさず、まとめて計算したい
+
+ViTはパッチの列を入力するので、異なる解像度の列を連結して一つのバッチに詰められます。しかし画像間の区切りを無視すると、出力が一緒に入れた無関係な画像によって変わります。NaViTでは画像間のAttentionをマスクし、位置も画像ごとの縦横座標を考慮し、プーリングの際にも別画像を分離します。
+
+| 入力画像 | パッチ配置 | 連結列での位置 | その画像のQueryが読める位置 |
+|---|---|---|---|
+|横長A|1×3|0〜2|0〜2|
+|縦長B|2×1|3〜4|3〜4|
+
+連結長5の注意行列は5×5でも、許される位置ペアは3²＋2²＝13、異なる画像の12ペアは遮断します。マスクを作ることと、GPUが遮断した乗算を物理的に省くことは別です。実装やpacking予算により効率は変わります。
+
+画像を違う解像度で見せながら学ぶことで、推論時にも解像度と費用を選びやすくなります。著者は教師付きと画像・テキストの対照学習、分類や検出などへの転移で比較しました。可変解像度でも極端に小さなパッチ列では文字や微小物体が消え得るので、同じ画像で解像度を変えた影響も測ります。

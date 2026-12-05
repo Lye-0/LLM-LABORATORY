@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-shared-vector-quantization"
+kind: "technology"
+title: "二つの文章集合を同じ座標で数える"
+description: "近いベクトルを一つの代表点へ割り当て、集合ごとに独立にクラスタを作った場合の落とし穴を確かめる。"
+domains: ["evaluation"]
+aliases: ["shared quantization","共有コードブック","feature histogram"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-mauve","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"MAUVE: Measuring the Gap Between Neural Text and Human Text using Divergence Frontiers","url":"https://proceedings.neurips.cc/paper/2021/file/260c2432a0eecc28ce03c10dadc078a4-Paper.pdf","locator":"§2–3、Algorithm 1、クラスタ化と分布比較"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## クラスタの番号だけが同じでも比較できない
+
+人の文章の特徴が1、2、9、生成文の特徴が8、9、10だとします。別々にクラスタを作れば、人側の「番号1」は左の領域、生成側の「番号1」は右の領域を表し得ます。番号だけを突き合わせる前に、同じ空間の同じ領域を定義する必要があります。
+
+<EvaluationMarks axes={["代表点2に配属","代表点9に配属","合計"]} rows={[{"label":"人の3文","cells":[{"text":"1, 2","focus":true},"9","3"]},{"label":"生成した3文","cells":["該当なし",{"text":"8, 9, 10","focus":true},"3"]},{"label":"人側の割合","cells":["2/3","1/3","1"]},{"label":"生成側の割合","cells":["0","1","1"]}]} caption="教育用に一次元の代表点を固定した。実データでは特徴を作り、両集合を合わせた座標系で量子化する。" />
+
+代表点2と9の境界は5.5です。8は人の平均より遠くても、実際に割り当てるのは最も近い**代表点**9です。二つの分布を比較すると、生成が左の領域を全く覆っていないことが分かります。代表点を一つに減らした場合には両方とも割合[1]となり、この違いは消えます。
+
+## クラスタ数を増やせばよい？
+
+各文に一つの別クラスタを与えると、小さな表現差まで別の領域扱いになり、標本数が少ないと空の区画が増えます。使う特徴モデル、標本数、代表点の作り方と数を記録します。MAUVEではこうして得た二つの離散分布を混ぜて発散曲線を計算します。この技術が扱うのは**比較可能な頻度表を作る段階**です。頻度表の一致だけから個々の文章の意味が同じとは言えません。

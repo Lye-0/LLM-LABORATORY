@@ -1,0 +1,50 @@
+---
+uid: "paper:arch-gpipe"
+kind: "paper"
+title: "GPipe――一つのバッチを小分けにして層の空き時間を減らす"
+description: "マイクロバッチの流れから、パイプラインの空白と更新タイミングを計算する。"
+domains: ["systems","optimization"]
+aliases: ["gpipe"]
+year: 2018
+originalTitle: "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism"
+authors: "Yanping Huang, Youlong Cheng, Ankur Bapna, Orhan Firat, Mia Xu Chen, Dehao Chen, HyoukJoong Lee, Jiquan Ngiam, Quoc V. Le, Yonghui Wu, Zhifeng Chen"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:1811.06965"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:batch","lesson:autograd"]
+related: [{"id":"paper:arch-pipedream","reason":"更新タイミングの異なるパイプラインと比較する"}]
+sources: [{"title":"GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism","url":"https://arxiv.org/pdf/1811.06965v5","locator":"§2–4、micro-batch、再計算と大規模モデル"}]
+---
+
+
+
+## 前半のGPUが終わるまで後半を待たせたくない
+モデルを連続する層群に分け、それぞれを別の装置に置く。そのまま大きなバッチ一つを流すと、一度に働く区間が限られる。GPipeはバッチをマイクロバッチに分け、前の入力が後段へ移ったら次の入力を前段に入れる。
+
+## 空き時間はどれだけ減るか
+2段で4マイクロバッチ、各段の順伝播時間を1とする。
+
+|時刻|1|2|3|4|5|
+|---|---|---|---|---|---|
+|前段|a|b|c|d|空|
+|後段|空|a|b|c|d|
+
+順伝播の利用率は8仕事÷10枠＝80%。理想化すると、段数P、マイクロバッチ数Mで利用率はM/(M＋P−1)になる。逆伝播を終えて全マイクロバッチの勾配を合算してから1回更新する。境界の活性値を残し、段の内側を逆伝播時に再計算すればメモリを節約できる。
+
+## 分割しても同じ勾配になる条件
+各マイクロバッチの損失を平均したとき、同じサイズなら4個の平均勾配をさらに4で割れば元のバッチ平均になる。サイズの異なる末尾のバッチがあれば件数に合わせて重み付けする。途中でOptimizerを動かすと、後のバッチが異なる重みを使い、元の大バッチの更新からずれる。GPipeの同期更新はこの違いを防ぐ。
+
+## 2段・3マイクロバッチの時刻表
+
+教育例では1段のForwardに1単位の時間がかかるとします。順方向の時刻表のダッシュは、その時刻に担当できるバッチがまだないか、すでに尽きた状態です。
+
+| 担当装置 | 時刻1 | 時刻2 | 時刻3 | 時刻4 |
+|---|---:|---:|---:|---:|
+| 前半の層 | A | B | C | — |
+| 後半の層 | — | A | B | C |
+
+Aの活性値が次段に渡ると、前半の層はBを処理できます。8装置時刻のうち6が有効な計算で、効率は75%。順方向・逆方向で段の時間が均一なら、両方に充填と排出の空きが生じます。GPipeでは同一ミニバッチの逆伝播を終えて勾配を集約してから同期更新するため、パイプラインで追い越したバッチの新しい重みを使うことはありません。実機では段間転送と各層の処理時間の偏りも効きます。
+
+## 報告値を読む条件
+著者は画像分類と多言語翻訳で検証し、128層、約6BパラメータのTransformerを学習した。各段の時間が不均等なら最も遅い段が律速になる。細かく分けすぎると行列積と通信の効率が低下し、理想式どおりには進まない。

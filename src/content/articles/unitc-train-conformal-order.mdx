@@ -1,0 +1,26 @@
+---
+uid: "technology:unitc-train-conformal-order"
+kind: "technology"
+title: "適合予測の分位点では、なぜnでなくn+1を掛けるのか"
+description: "九つの校正値に未知の一点を加え、順位の対称性から境界と有限標本での限界を導く。"
+domains: ["evaluation","foundations"]
+aliases: ["split conformal quantile","finite sample rank"]
+status: "published"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitc-train-aps","reason":"予測集合を返す分類に適用する"}]
+sources: [{"title":"Classification with Valid and Adaptive Coverage","url":"https://arxiv.org/pdf/2006.02544","locator":"§2、split conformal classifier"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 校正例で「上から何番目まで」を決めたい
+
+正解候補らしくないほど大きなスコアが付くとします。予測器の学習後に別の校正例を9件抽出し、各々の真のラベルのスコアを求めたとき、次の1例を加えた合計10件が交換可能なら、タイがない場合、新例の順位は1から10まで等確率です。
+
+<Matrix corner="目標被覆" rows={["80%","90%","95%"]} columns={["⌈(9+1)×目標⌉","9個の校正値で選ぶ境界"]} cells={[["8","8番目"],["9","9番目（最大）"],["10","有限の10番目がない"]]} emphasis={[[1],[1],[1]]} caption="小さいスコアを受理する場合。有限標本で保証するための境界が+∞なら、すべての候補が入る。" />
+
+教育用の昇順値が 0.05、0.12、0.14、0.19、0.22、0.27、0.31、0.48、0.72 なら、目標80%で境界0.48。新しい入力の候補スコアがA=0.10、B=0.44、C=0.65ならAとBを返します。ユーザーにはAが80%という個別の確率を渡したのではなく、同じ抽出過程を繰り返したとき正解ラベルを含む集合を与えました。
+
+同じ校正例でモデル選択やスコアの設計まで合わせ込むと、新例と校正点のスコアの順位対称性が崩れ得ます。スコアに同点がある場合、すべての境界同点を受け入れる規則では被覆が保守的になり、ランダムなタイ処理を使う場合はその方式までそろえます。

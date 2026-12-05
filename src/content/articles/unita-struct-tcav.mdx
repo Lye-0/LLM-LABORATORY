@@ -1,0 +1,43 @@
+---
+uid: paper:unita-struct-tcav
+kind: paper
+title: TCAVは「縞模様がシマウマの予測を後押しする」をどう測るか
+description: 概念を分ける方向と、入力ごとの予測の方向微分を分け、正になる例の割合を数える。
+domains: [interpretability, representations]
+aliases: ["tcav"]
+year: 2017
+originalTitle: "Interpretability Beyond Feature Attribution: Quantitative Testing with Concept Activation Vectors (TCAV)"
+authors: "Been Kim, Martin Wattenberg, Justin Gilmer, Carrie Cai, James Wexler, Fernanda Viegas, Rory Sayres"
+version: "ICML 2018、参照版 arXiv v5"
+publication: {"review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v80/kim18d.html","type":"会議論文"}
+identifiers: ['arxiv:1711.11279']
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'lesson:autograd']
+related: [{"id":"paper:unita-struct-concept-regions","reason":"概念を観測する操作と、その結果から読み取れる範囲を比較する"}]
+sources: [{"title":"Interpretability Beyond Feature Attribution: Quantitative Testing with Concept Activation Vectors (TCAV)","url":"https://arxiv.org/pdf/1711.11279v5","locator":"§3、Fig. 1、striped/zebraとランダム概念による比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 一枚の画像の重要画素から一歩進む
+
+シマウマの画像で胴体が強調されても、モデルが「縞」「白黒」「草原」のどれを使ったかは決まりません。TCAVはモデルを凍結し、縞模様の例と対照画像を別に集め、ある層の活性空間でそれらを分ける線形分類器を学びます。決定面に垂直で、概念あり側を向く方向vがConcept Activation Vectorです。画像そのものの座標に描いたベクトルではありません。
+
+## 方向を決めた後、何の勾配を見る？
+
+対象クラスのスコアをf、層の隠れ状態をhとします。ある画像について、hをv方向へごく少し動かした場合のスコアの増減は、その画像での勾配との内積です。
+
+<Formula tex={String.raw`s_C(x)=\nabla_h f_k(h(x))^\top v_C,\qquad \mathrm{TCAV}_{C,k}=\frac1{|X_k|}\sum_{x\in X_k}\mathbf1[s_C(x)>0]`} />
+
+| 教育例・v＝(1,0) | スコアの勾配 | 符号 | 数える？ |
+|---|---|---|---|
+| 画像A | (.1,3) | ＋ | 1 |
+| 画像B | (2,−1) | ＋ | 1 |
+| 画像C | (−.3,4) | − | 0 |
+
+TCAVは2/3。この例では大きな2も小さな.1も同じ1票です。2/3を「画像内の面積の3分の2が縞」や「クラス確率の3分の2を縞が生んだ」と読むことはできません。
+
+## 概念名を付けた結果をどこまで信じる？
+
+著者は学習済み画像分類器で縞や色などの概念をテストし、概念例と異なるランダム対照でCAVを作り直して安定性も検査しました。さらに医療画像分類の事例を専門家と照合しました。使用した画像群に縞と背景の草が一緒に現れるなら、学んだ方向は両方を含み得ます。概念例、負例、層、対象クラスを変えて何が再現するかが重要で、この局所微分だけでは自然画像の縞を描き替えた反事実の予測を保証しません。

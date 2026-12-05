@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-final-phase-chord-intervention
+kind: technology
+title: 周期特徴の位相を変える介入で、半径を一定に保つ
+description: 円弧を進む場合と端点を線形補間する場合の違いを、モデルへ戻す前に検算する。
+domains: [interpretability, representations]
+aliases: ["phase-chord-intervention"]
+status: published
+prerequisites: ['paper:unitd-struct-distributed-alignment']
+related: [{"id":"paper:unitd-final-cyclic-calendar-features","reason":"入力対の設計と実モデルの測定条件を確認する"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2405.14860","locator":"表現の幾何・介入の設計"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import PhaseCircle from '../../components/articles/unitd-final-circle.astro';
+
+<PhaseCircle />
+
+θ=0とπ/2の二点の中間を作る。角度を平均すればπ/4なので円上の点は(1/√2,1/√2)。ベクトルの平均は(.5,.5)、半径は1/√2。位相が同じでも、後者は振幅を同時に変えた介入になる。
+
+<Formula tex={String.raw`\left\|\tfrac{u+v}{2}\right\|^2=\tfrac{1+\cos\Delta}{2},\quad \|u\|=\|v\|=1`} />
+
+反対向き二点なら半径0に潰れ、平均の方向そのものが定まらない。周期境界にも注意する。350度と10度の短い円弧の中点は0度だが、数値をそのまま平均すると180度。モデルで試すなら学んだ平面への射影後、元の直交方向の成分を保持し、等しい振幅の回転と半径のみの変更を対照にすると、どちらが予測を変えたか読みやすい。

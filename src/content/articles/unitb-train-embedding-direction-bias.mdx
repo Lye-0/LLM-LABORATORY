@@ -1,0 +1,27 @@
+---
+uid: "technology:unitb-train-embedding-direction-bias"
+kind: "technology"
+title: "単位ベクトルが狭い方向に固まると、コサインはどう変わるか"
+description: "同じ長さの3本を座標平面で比較し、平均ベクトルの長さとペア間類似度の関係を調べる。"
+domains: ["data","architectures"]
+aliases: ["anisotropy","embedding directions","isotropy diagnostic"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-simcse","reason":"整列と空間の分散を分けて調べた実験へ進む"}]
+sources: [{"title":"SimCSE","url":"https://aclanthology.org/2021.emnlp-main.552/","locator":"§6、alignment and uniformity"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import EmbeddingDirections from '../../components/articles/EmbeddingDirections.astro';
+
+<EmbeddingDirections />
+
+左の3本を(1,0)、(0.8,0.6)、(0.8,−0.6)とします。それぞれ単位長。1と2、1と3のコサインは0.8、2と3は0.64−0.36＝0.28です。平均は(0.8＋0.8＋0.28)/3≈0.627。互いに無関係な文をこの3本へ写した場合でも、高い正のコサインが生じます。
+
+右のように120度ずつ離すと各組の内積は−0.5。原点まわりに方向が広がることと、「意味の似た二文が近くにある」ことは別です。すべての文を広く散らしても、本当に似た文を近づけていなければ検索に役立ちません。
+
+## 分布を点検するときの注意点
+
+左の平均ベクトルは(2.6/3,0)、右は(0,0)。平均の長さは一方向への偏りを見る簡単な参考値ですが、全方向に一様であることを証明しません。例えば(1,0)と(−1,0)だけに同数が集中しても平均は0です。ペア類似度分布、特異値、正例・負例での順位を一緒に確認します。原論文のuniformity損失と、この2次元での平均コサインの数値は別の定義です。

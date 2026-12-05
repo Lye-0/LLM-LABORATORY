@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-ulmfit"
+kind: "paper"
+title: "ULMFiTで、一般言語モデルをタスクへ三段階で適応する"
+description: "対象領域の未ラベル文を使う段階と、ラベル付き分類に合わせて層を解凍する段階を区別する。"
+domains: ["data","posttraining"]
+aliases: ["ulmfit","Universal Language Model Fine-tuning for Text Classification"]
+year: 2018
+originalTitle: "Universal Language Model Fine-tuning for Text Classification"
+authors: "Jeremy Howard, Sebastian Ruder"
+version: "arXiv v5を参照。ACL 2018掲載。初回投稿年で分類"
+identifiers: ["arxiv:1801.06146"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P18-1031/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:fine-tuning"]
+related: [{"id":"paper:unitb-train-cove","reason":"固定した特徴の利用と全体のfine-tuningを比較する"}]
+sources: [{"title":"Universal Language Model Fine-tuning for Text Classification","url":"https://arxiv.org/pdf/1801.06146v5","locator":"§3、Figure 1、Figures 3–4、学習率・段階的解凍"},{"title":"ACL 2018 掲載記録","url":"https://aclanthology.org/P18-1031/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 分類ラベルは少ないが、その分野の文章は集められる
+
+まず一般コーパスで言語モデルを訓練し、次に目的の分野の**ラベルなし文章**で同じ言語モデル目的を続けます。最後に分類Headを付け、ラベル付きの例で分類を学びます。元論文のモデルはAWD-LSTMを使い、すべての種類のTransformerに固有の処理として導入したわけではありません。
+
+<Matrix corner="どの正解を使うか" columns={["入力","教師","変更したいもの"]} rows={["一般LM","領域LM","分類"]} cells={[["一般文","次の単語","広い言語知識"],["対象領域の文","次の単語","語彙・言い回しへの適応"],["ラベル付きの文","文のラベル","タスクでの判断"]]} emphasis={[[1],[1],[1]]} caption="分類ラベルのない対象領域の文にも、次語は文章自身から得られる。分類段階のHeadはLMで使った語彙予測Headと役割が異なる。" />
+
+新しいHeadと下層の既存知識を同じ歩幅・同じタイミングで動かすと忘却するおそれがあります。ULMFiTは層ごとに異なる学習率、短く上げて長く下げるslanted triangular schedule、上位層から順に更新を許すgradual unfreezingを組み合わせました。後者は同じタスクLossに対するParameterの更新範囲を変える工夫です。
+
+著者は6つの文分類データで比較し、ラベル数を制限したIMDbやAG等でも評価しました。少数ラベル条件で同程度の精度へ達したことには、事前に読んだ一般テキストと領域内の未ラベル文も効いています。「ラベル100件」と「全部で文章100件だけで学習」は異なる予算です。

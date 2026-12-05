@@ -1,0 +1,41 @@
+---
+uid: "paper:arch-expert-choice"
+kind: "paper"
+title: "Expert Choice――専門家の側から担当するTokenを選ぶ"
+description: "行列のどの軸で上位を取るかを変え、専門家の負荷とToken別の計算量を読む。"
+domains: ["moe","architectures"]
+aliases: ["expert choice"]
+year: 2022
+originalTitle: "Mixture-of-Experts with Expert Choice Routing"
+authors: "Yanqi Zhou, Tao Lei, Hanxiao Liu, Nan Du, Yanping Huang, Vincent Zhao, Andrew Dai, Zhifeng Chen, Quoc Le, James Laudon"
+version: "arXiv v2（初出年で分類）"
+identifiers: ["arxiv:2202.09368"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:batch","lesson:transformer-block"]
+related: [{"id":"paper:arch-gshard","reason":"Tokenが専門家を選ぶ設計と比べる"}]
+sources: [{"title":"Mixture-of-Experts with Expert Choice Routing","url":"https://arxiv.org/pdf/2202.09368v2","locator":"§2–4、expert choice routingと学習速度"}]
+---
+
+
+
+## 同じ専門家に行列ができる理由
+Tokenが専門家を選ぶ方式では、人気の専門家に要求が集中する。Expert Choiceは各専門家に同数の席を用意し、その専門家がバッチ内でスコアの高いTokenを選ぶ。こうすると各専門家の計算量を決めておける。
+
+## 上位を取る方向を入れ替える
+例として二つの専門家に1席ずつ用意する。下は各Tokenの専門家方向に正規化したスコアである。
+
+|Token|専門家A|専門家B|
+|---|---:|---:|
+|赤|0.9|0.1|
+|青|0.3|0.7|
+|白|0.4|0.6|
+
+列ごとに最大を取るとAは赤、Bは青を選び、白は残差経路を通る。席が複数あれば一つのTokenが複数の列から選ばれる場合もある。選ばれたTokenを専門家へ集め、出力をゲートの重みで元のToken位置に戻す。平均の専門家数は定員で決まり、個々のTokenの数は変動する。
+
+## 専門家あたりの席数はどう決めるか
+Token数をT、専門家数をE、平均で呼び出す専門家数をcとすれば、各専門家の席数はおよそcT/E。たとえばT＝16、E＝4、c＝2なら、各専門家の8席、全32席を使う。各Tokenをちょうど2席に割り当てる制約はない。
+
+## 負荷をそろえると何が変わったか
+原論文§4.2ではEC-CF2とGShard Top-2の平均活性化計算量をそろえ、同じ評価Perplexityに届くまでEC-CF2は半分未満のステップ、GShardは1ステップも約20%遅いと報告した。8B/64専門家の比較では事前学習後にGLUE・SuperGLUEの11課題でも転移を確認している。
+著者の事前学習比較では、SwitchのTop-1、GShardのTop-2に対し、同等品質までの収束が2倍以上速い条件を報告した。これは学習条件付きの結果である。選択が同じバッチの他Tokenのスコアに依存するため、単独のTokenだけで通る経路を決定できない点にも注意したい。

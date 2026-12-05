@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-vocab-blackout"
+kind: "paper"
+title: "BlackOutで正解語と抽出した負例を重み付きで競わせる"
+description: "サンプルされやすい語を補正し、正解の確率を上げる項と負例の確率を下げる項を別々に見る。"
+domains: ["foundations","representations"]
+aliases: ["blackout","BlackOut: Speeding up Recurrent Neural Network Language Models With Very Large Vocabularies"]
+year: 2015
+originalTitle: "BlackOut: Speeding up Recurrent Neural Network Language Models With Very Large Vocabularies"
+authors: "Shihao Ji, S. V. N. Vishwanathan, Nadathur Satish, Michael J. Anderson, Pradeep Dubey"
+version: "arXiv著者本文（ICLR 2016掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://iclr.cc/archive/www/2016.html"}
+identifiers: ["arxiv:1511.06909"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"BlackOut: Speeding up Recurrent Neural Network Language Models With Very Large Vocabularies","url":"https://arxiv.org/pdf/1511.06909","locator":"§2–4、式6–7、64K/大語彙One Billion Wordの実験"}]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-mnihnce","reason":"データ対ノイズの識別との共通点と違いを比べる"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## いつも頻出語を負例にすると、どの語と競争したかが偏る
+
+訓練コーパスには頻出語とまれな語があり、全語を毎回計算する代わりに負例を抽出します。BlackOutはサンプリング分布Qを使って選ばれた語のスコアを補正し、正解を上げるだけでなく各負例が出ないようにする識別項を持つ目的を使います。
+
+<Formula tex={String.raw`\tilde p_j=\frac{e^{z_j}/Q(j)}{\sum_{u\in\{y\}\cup S}e^{z_u}/Q(u)},\qquad \ell=-\log\tilde p_y-\sum_{j\in S}\log(1-\tilde p_j)`} />
+
+簡単のため重複のない3候補にします。指数スコア(4,2,1)、提案確率(0.4,0.4,0.2)なら、補正後は(10,5,5)、候補内確率は(0.5,0.25,0.25)です。最初の語が正解なら損失は−ln 0.5−2 ln 0.75≒1.269。重み付きの候補内Softmaxに、独立した正解クラスへの対数損失だけを使うと0.693になり、目的が違います。
+
+提案分布には語頻度をべき乗する選択を使い、頻出語ばかり送る場合と一様に近い場合の交換関係を比較しました。著者は64K語彙で負例500、より大きい語彙で2,000標本などの設定を使い、訓練時間とPPLを調べました。この例の候補内0.5を、本来の全語彙における生成確率として出力してはいけません。

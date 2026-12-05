@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-gradnoise"
+kind: "paper"
+title: "勾配ノイズの尺度から、バッチを増やす利得の頭打ちを考える"
+description: "平均勾配の強さと例間のばらつきを同じ単位で比べ、小バッチ時と大バッチ時を切り分ける。"
+domains: ["optimization","foundations"]
+aliases: ["gradnoise","An Empirical Model of Large-Batch Training"]
+year: 2018
+originalTitle: "An Empirical Model of Large-Batch Training"
+authors: "Sam McCandlish, Jared Kaplan, Dario Amodei, OpenAI Dota Team"
+version: "arXiv v1を参照。初回投稿年で分類"
+identifiers: ["arxiv:1812.06162"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1812.06162v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["technology:unita-train-second-moment-batch"]
+related: [{"id":"paper:unitb-train-dataeffects","reason":"実際の訓練曲線で最大有用バッチを測る方法を見る"}]
+sources: [{"title":"An Empirical Model of Large-Batch Training","url":"https://arxiv.org/pdf/1812.06162v1","locator":"§2、式2.8–2.10、Bsimple / Bnoise、学習効率実験"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 訓練例を倍にすれば、勾配の向きも毎回同じだけ正確になるか？
+
+個別例の勾配の平均をG、共分散をΣとします。独立なB例を平均したノイズの二乗サイズの期待値はtr(Σ)/B。これを信号の二乗ノルム‖G‖²で割れば、両者の相対比がどれほど大きいかを測れます。
+
+<Matrix corner="教育例・G=1、個別分散16" columns={["平均勾配の信号²","平均の分散","ノイズ²/信号²"]} rows={["バッチ1","バッチ16","バッチ64"]} cells={[["1","16","16"],["1","1","1"],["1","0.25","0.25"]]} emphasis={[[2],[2],[2]]} caption="独立サンプルという仮定。例では論文の簡略勾配ノイズ尺度Bsimple=16。単位は平均を取るサンプルの数。" />
+
+実際のLossの減り方には曲率も関わり、原論文はHessianを含む定義と、測りやすい簡略量を区別します。最大バッチを機械的に16にする処方ではありません。ノイズが支配する範囲でバッチを大きくすれば並列性により更新回数を減らせる一方、信号がすでに明確なら例を増やしても一歩の進み方に限界があります。
+
+著者は画像分類、Billion Wordの言語モデル、AtariやDotaなどで、実測した有用バッチとノイズ尺度の関係を調べました。同じモデルでも訓練段階で尺度は変わり、例間の相関、学習率、Optimizer、GPUの並列効率も最終速度に影響します。

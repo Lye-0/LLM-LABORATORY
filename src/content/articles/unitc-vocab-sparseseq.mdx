@@ -1,0 +1,37 @@
+---
+uid: "paper:unitc-vocab-sparseseq"
+kind: "paper"
+title: "α-entmaxで次に出さない語へ厳密なゼロを割り当てる"
+description: "同じ三つのlogitsをSoftmax・1.5-entmax・Sparsemaxへ通し、候補の集合と損失がどう変わるかを追う。"
+domains: ["foundations","representations"]
+aliases: ["sparseseq","Sparse Sequence-to-Sequence Models"]
+year: 2019
+originalTitle: "Sparse Sequence-to-Sequence Models"
+authors: "Ben Peters, Vlad Niculae, André F. T. Martins"
+version: "Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics 2019 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/P19-1146/"}
+identifiers: ["doi:10.18653/v1/P19-1146","acl:P19-1146"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Sparse Sequence-to-Sequence Models","url":"https://aclanthology.org/P19-1146.pdf","locator":"§2–4、α-entmax、1.5-entmaxのアルゴリズムと系列生成"}]
+prerequisites: []
+related: [{"id":"paper:sparsemax-projection","reason":"確率単体への射影によるゼロの発生を確かめる"},{"id":"paper:adaptive-entmax-head","reason":"注意の位置分布へ使った場合に進む"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import OutputSupport from '../../components/articles/OutputSupport.astro';
+
+## 語彙の全ての語に、どれほど小さくても確率を残すべきか
+
+Softmaxは有限のlogitなら下位の語にも正の確率を配ります。明らかに候補が限られる活用形の生成などでは、不要な語の確率を厳密に0にする別の出力層を学べます。原典はAttention側と最終語彙側の両方に使えるα-entmaxの族と、その計算・勾配を示しました。前者のゼロは入力位置、後者のゼロは次に選べる出力語に作用します。
+
+<OutputSupport />
+
+1.5-entmaxではスコアの半分から共通のτを引き、正の部分を二乗します。τは各語の値の合計が1になるように選びます。
+
+<Formula tex={String.raw`p_i=[z_i/2-\tau]_+^2,\qquad \sum_i p_i=1`} />
+
+図のτ=(1−√7)/4≒−0.411。Aでは(0.5＋0.411)²≒0.831、Bは0.411²≒0.169、Cでは−0.5＋0.411が負なので0。α=1の極限はSoftmax、α=2はSparsemaxに対応します。生成時に固定top-kを後付けする方法と違い、学習時の予測写像と損失から支持集合が決まります。
+
+著者は形態変化の生成と翻訳を扱い、候補にほぼ迷いがない場面や、複数候補が妥当な場面で分布がどう変わるかを検証しました。早期に正しい語を0にすると、その局所分布を使う復号では取り戻せません。訓練時は通常の−log 0をそのまま使わず、対応する予測写像に適した損失を使います。

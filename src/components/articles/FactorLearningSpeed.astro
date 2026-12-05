@@ -1,0 +1,14 @@
+---
+const xs = Array.from({length:81}, (_,i)=>i/40);
+const path = (speed:(r:number)=>number) => xs.map(r=>[37+123*r,135-50*speed(r)].join(',')).join(' ');
+---
+<figure>
+  <svg viewBox="0 0 323 187" role="img" aria-label="横軸は実効重み0から目標2。直接学習の速度は2から0へ直線的に減る。二つの均衡した因子の積の速度は0から増え、実効重み1で最大2、目標2で0。">
+    <path d="M37 15V135H294" stroke="var(--muted)" fill="none"/>
+    <polyline points={path(r=>2-r)} stroke="var(--accent)" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
+    <polyline points={path(r=>2*r*(2-r))} stroke="var(--amber)" stroke-width="2.5" fill="none"/>
+    <g fill="var(--text)" font-size="12"><text x="5" y="14">速度</text><text x="18" y="39">2</text><text x="20" y="138">0</text><text x="35" y="153">0</text><text x="157" y="153">1</text><text x="280" y="153">2</text><text x="101" y="180">実効重み r</text></g>
+  </svg>
+  <figcaption>同じ誤差から実効重みが増える速さ。破線は1個の重みを直接更新した場合、実線は二つの等しい重みの積として学習する場合です。横軸は経過時間ではありません。</figcaption>
+</figure>
+<style>svg{width:100%;max-width:34rem;display:block;margin:auto}</style>

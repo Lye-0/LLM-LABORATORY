@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-gad"
+kind: "paper"
+title: "Grammar-Aligned Decodingで、正しい完成文に条件付けた確率を考える"
+description: "現在合法なTokenだけの再正規化と、将来正しく終わる確率まで含めた分布の違いを同じ二分木で示す。"
+domains: ["systems","inference","tokenization"]
+aliases: ["gad","Grammar-Aligned Decoding"]
+year: 2024
+originalTitle: "Grammar-Aligned Decoding"
+authors: "Kanghee Park, Jiayu Wang, Taylor Berg-Kirkpatrick, Nadia Polikarpova, Loris D'Antoni"
+version: "NeurIPS 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/2bdc2267c3d7d01523e2e17ac0a754f3-Abstract-Conference.html"}
+identifiers: ["arxiv:2405.21047"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Grammar-Aligned Decoding","url":"https://arxiv.org/pdf/2405.21047","locator":"GAD・ASAp、grammar conditional probabilities"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-vocab-canonicalbpe","reason":"正準列だけへ条件付ける事象と照合する"}]
+---
+
+import ValidCompletionTree from '../../components/articles/ValidCompletionTree.astro';
+
+## 2候補が今どちらも合法なら、同じ割合で選べる？
+
+最初にAとBが半々で出て、Aから正しく終わる確率0.8、Bから正しく終わる確率0.2とします。現時点でどちらも合法だからと半々のまま選ぶと、成功した全文に限定した元モデルの分布とは一致しません。
+
+<ValidCompletionTree />
+
+厳密な完了率の計算は一般に高価です。著者は文法に照らしたサンプルから失敗する部分木について情報を更新し、条件付き分布への近似を改善するASApを提案しました。文法正解率100%の生成器同士でも、適格な文の多様性や確率の歪みは違い得ます。

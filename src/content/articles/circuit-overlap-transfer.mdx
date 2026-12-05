@@ -1,0 +1,37 @@
+---
+uid: technology:circuit-overlap-transfer
+kind: technology
+title: 二つの回路は、辺の重なりと課題を移した実験でどう比べるか
+description: 同じ部分グラフでも順方向・逆方向の成績は違い得る。集合の一致と回路の機能を小さな交差評価表から読み分ける。
+domains: [interpretability, evaluation]
+aliases: [cross-task faithfulness, circuit overlap, Jaccard, circuit transfer]
+status: published
+prerequisites: ['paper:eap-integrated-gradients']
+related: [{id: 'paper:eval-ioi', reason: '元の振る舞いと回路単独の振る舞いの比較に戻る'}]
+sources: [{title: 'Have Faith in Faithfulness', url: 'https://arxiv.org/html/2403.17806v2', locator: '§5、集合のIoUと課題間のfaithfulness。以下の2×2は教育例。'}]
+---
+
+## 同じ部品が載っていれば、同じ振る舞いを保存する？
+
+課題A用に取り出した回路が辺1・2・3、課題B用の回路が辺2・3・4 とします。共通部分は2辺、和集合は4辺なので、辺のJaccard係数は0.5です。AからBへ見てもBからAへ見ても同じ値です。これだけでは、Aで選んだ回路をBの問いに使っても同じように働くかは分かりません。
+
+## 同じ課題の列で正規化する
+
+import CircuitTransfer from '../../components/articles/CircuitTransfer.astro';
+
+<CircuitTransfer />
+
+二つの回路を両方の課題で動かし、各回路の外にある辺はその課題の対照入力の値へ置換します。ここでは高いほどよい指標を使い、下表では生の値の後に保持率を示します。
+
+| 動かすモデル・回路 | 課題A | 課題B |
+|---|---:|---:|
+| 元モデル・clean基準 | 5 | 12 |
+| 元モデル・対照基準 | 1 | 2 |
+| Aで見つけた回路 | 4.6 → **90%** | 4 → **20%** |
+| Bで見つけた回路 | 3.4 → **60%** | 11 → **90%** |
+
+右上の評価ではBの基準を使うので (4−2)/(12−2)＝0.20。逆向きの評価ではAの基準を使い、(3.4−1)/(5−1)＝0.60です。共通辺数に方向はありませんが、機能を移した実験には方向があります。Aの回路に入らなかった辺4がBで重要という仮説が立ちます。その仮説を検査するには、辺4だけを変える介入や、別の入力例での追試が必要です。
+
+## 結果を比較するとき、どの条件を揃える？
+
+Head単位とQ・K・V入力への辺単位では、同じモデルでも候補集合が違います。まずノード・辺の定義を共通にし、課題ごとにどの対照入力で回路外を置換したかを記録します。回路の辺数が大きく違うなら、規模を揃えた場合の保持率も別に示します。基準間の差が小さいと正規化値は不安定になり、値が0〜100%の範囲を出る場合もあるため、生の指標を一緒に残します。

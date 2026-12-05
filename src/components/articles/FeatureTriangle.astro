@@ -1,0 +1,45 @@
+<figure data-feature-triangle>
+  <fieldset><legend>一緒に現れる特徴を選ぶ</legend>
+    {['A','B','C'].map((name,i)=><label><input type="checkbox" checked={i===0}/> {name}</label>)}
+  </fieldset>
+  <svg viewBox="0 0 320 194" role="img" aria-label="120度ずつ離れた三つの特徴方向。選択した方向の和を丸で表示する。">
+    <g stroke="var(--muted)" fill="none"><path d="M28 96H290M155 12V179"/><circle cx="155" cy="96" r="70" stroke-dasharray="3 4"/></g>
+    <g stroke="var(--accent)" stroke-width="2"><path d="M155 96H225M155 96L120 35.378M155 96L120 156.622"/></g>
+    <g fill="var(--text)" font-size="13"><text x="236" y="100">A</text><text x="100" y="30">B</text><text x="100" y="175">C</text></g>
+    <path data-additions d="M155 96L225 96" fill="none" stroke="var(--amber)" stroke-dasharray="3 4" stroke-width="2"/>
+    <line data-resultant x1="155" y1="96" x2="225" y2="96" stroke="var(--amber)" stroke-width="2"/>
+    <circle data-sum cx="225" cy="96" r="6" fill="var(--amber)" stroke="var(--text)"/>
+  </svg>
+  <output aria-live="polite">入力 (1, 0, 0) → 復元 (1, 0, 0)</output>
+  <figcaption>点線は選択した方向をA・B・Cの順に足す経路、丸は合計の到達点です。各方向との内積を計算し、負の値を0にしたものが復元値です。AとBだけを選んだ場合と、三つ全てを選んだ場合を比べられます。</figcaption>
+</figure>
+<script>
+  for (const figure of document.querySelectorAll('[data-feature-triangle]')) {
+    const inputs = Array.from(figure.querySelectorAll('input'));
+    const dot = figure.querySelector('[data-sum]')!;
+    const output = figure.querySelector('output')!;
+    const directions = [[1,0],[-.5,Math.sqrt(3)/2],[-.5,-Math.sqrt(3)/2]];
+    const update = () => {
+      const active = inputs.map(input => Number(input.checked));
+      let x = 0, y = 0;
+      const segments = ['M155 96'];
+      for (const [i, [dx, dy]] of directions.entries()) {
+        if (!active[i]) continue;
+        x += dx;
+        y += dy;
+        segments.push(`L${155 + 70*x} ${96 - 70*y}`);
+      }
+      const endX = String(155 + 70*x), endY = String(96 - 70*y);
+      figure.querySelector('[data-additions]')!.setAttribute('d', segments.join(' '));
+      figure.querySelector('[data-resultant]')!.setAttribute('x2', endX);
+      figure.querySelector('[data-resultant]')!.setAttribute('y2', endY);
+      dot.setAttribute('cx', endX);
+      dot.setAttribute('cy', endY);
+      const reconstructed = directions.map(([a,b]) => Number(Math.max(0,x*a+y*b).toFixed(3)));
+      output.textContent = `入力 (${active.join(', ')}) → 復元 (${reconstructed.join(', ')})`;
+    };
+    figure.addEventListener('change', update);
+    update();
+  }
+</script>
+<style>fieldset{border:0;padding:0}label{margin-inline-end:1rem}svg{display:block;width:100%;max-width:34rem;margin:auto}output{font-variant-numeric:tabular-nums}</style>

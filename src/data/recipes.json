@@ -166,7 +166,8 @@
       "lesson": "decoder-stack",
       "note": "位置0がEmbedding直後です。Qwen3の末尾要素には最終RMSNormが適用されています。",
       "code": "with torch.no_grad():\n    outputs = model(**inputs, output_hidden_states=True, use_cache=False)\nhidden_states = outputs.hidden_states",
-      "aliases": "hiddenstate hidden_states 隠れ状態 中身"
+      "aliases": "hiddenstate hidden_states 隠れ状態 中身",
+      "check": "hidden_states[0].shape の先頭2軸が inputs.input_ids.shape と一致するかを確認します。末尾の軸が各位置にある隠れ成分の数です。"
     },
     {
       "group": "observe",
@@ -299,7 +300,8 @@
       "lesson": "first-generation",
       "note": "入力の幅で切り分けます。左paddingのバッチ入力にも使えます。",
       "code": "ids = model.generate(**inputs, max_new_tokens=32, do_sample=False)\nanswers = tokenizer.batch_decode(ids[:, inputs.input_ids.shape[1]:], skip_special_tokens=True)",
-      "aliases": ""
+      "aliases": "",
+      "check": "入力幅が7で ids.shape が[1,12]なら、新しく追加されたのは5 IDです。終了Tokenを非表示にしてdecodeすると表示上の文字数とは一致しません。"
     },
     {
       "group": "generate",
@@ -393,7 +395,8 @@
       "lesson": "loss",
       "note": "有効な位置には入力ID、padding位置には無視値 -100 を置きます。因果LMは内部で予測と正解を1位置ずらします。",
       "code": "tokenizer.padding_side = \"right\"\ninputs = tokenizer([\"こんにちは、今日は晴れです。\", \"明日は雨です。\"],\n                   padding=True, return_tensors=\"pt\").to(model.device)\nlabels = inputs.input_ids.clone()\nlabels[inputs.attention_mask == 0] = -100",
-      "aliases": ""
+      "aliases": "",
+      "check": "1行に右Paddingが2個あれば、labelsのその2位置だけが−100になり、元のinput_idsにはPadding IDが残ります。"
     },
     {
       "group": "train",
@@ -405,7 +408,8 @@
       "lesson": "loss",
       "note": "Qwen3の1往復用。生成開始位置までを -100 で除外し、回答とその終了Tokenを正解にします。",
       "code": "dialog = [{\"role\": \"user\", \"content\": \"1+1は？\"}]\nprompt = tokenizer.apply_chat_template(dialog, tokenize=False, add_generation_prompt=True,\n                                       enable_thinking=False)\nprefix = tokenizer.encode(prompt, add_special_tokens=False)\nanswer = tokenizer.encode(\"2です。\", add_special_tokens=False) + [tokenizer.eos_token_id]\ninputs = {\"input_ids\": torch.tensor([prefix + answer], device=model.device)}\nlabels = inputs[\"input_ids\"].clone()\nlabels[:, :len(prefix)] = -100",
-      "aliases": ""
+      "aliases": "",
+      "check": "labels[0, len(prefix)-1] は−100、labels[0, len(prefix)] は最初の回答IDです。内部shiftによりPrompt末尾のLogitsが回答の先頭を予測します。"
     },
     {
       "group": "train",
@@ -429,7 +433,8 @@
       "lesson": "autograd",
       "note": "勾配を初期化し、逆伝播で求めた勾配を使ってAdamWが重みを更新します。",
       "code": "model.train()\noptimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad), lr=1e-5)\noptimizer.zero_grad(set_to_none=True)\nloss = model(**inputs, labels=labels, use_cache=False).loss\nloss.backward()\noptimizer.step()",
-      "aliases": ""
+      "aliases": "",
+      "check": "loss.item()はstepの前に計算した値です。更新後の値を見たいときは同じ入力でForwardを再度行い、Dropoutなどの条件もそろえます。"
     },
     {
       "group": "train",
@@ -441,7 +446,8 @@
       "lesson": "autograd",
       "note": "各行を別のマイクロバッチとし、各マイクロバッチの平均lossを等しく重み付けします。",
       "code": "optimizer = torch.optim.AdamW(model.parameters(), lr=1e-5)\nmodel.train()\noptimizer.zero_grad(set_to_none=True)\ncount = labels.size(0)\nfor i in range(count):\n    part = {k: v[i:i+1] for k, v in inputs.items()}\n    loss = model(**part, labels=labels[i:i+1], use_cache=False).loss\n    (loss / count).backward()\noptimizer.step()",
-      "aliases": ""
+      "aliases": "",
+      "check": "2件の有効な正解数が1と3なら、このコードでは2件が各1/2の重みです。全4 Tokenを等しく扱う平均なら各行の重みを1/4、3/4にします。"
     },
     {
       "group": "train",
@@ -512,7 +518,8 @@
       "lesson": "evaluation",
       "note": "2 Token以上のパディングなし1文用。評価時の平均次Token損失を指数に戻します。",
       "code": "model.eval()\nwith torch.no_grad():\n    loss = model(**inputs, labels=inputs.input_ids).loss\nprint(loss.item(), loss.float().exp().item())",
-      "aliases": ""
+      "aliases": "",
+      "check": "平均Lossがln 4（約1.386）ならPerplexityは約4です。Token化と評価位置の条件をそろえて比較します。"
     },
     {
       "group": "save",
@@ -572,7 +579,8 @@
       "lesson": "autograd",
       "note": "直近のbackwardで残った勾配を確認します。次のzero_gradより前に実行してください。",
       "code": "for name, param in model.named_parameters():\n    if param.grad is not None:\n        print(name, param.grad.norm().item())",
-      "aliases": "gradient backward"
+      "aliases": "gradient backward",
+      "check": "値がNoneならそのParameterに勾配Tensorは残っていません。ノルム0が表示された場合は、存在する勾配Tensorの全成分が0です。"
     },
     {
       "group": "observe",
@@ -584,7 +592,8 @@
       "lesson": "tensor",
       "note": "ID列の全要素が占める論理サイズを求めます。",
       "code": "t = inputs.input_ids\nprint(t.shape, t.dtype, t.device)\nprint(t.numel() * t.element_size())",
-      "aliases": "dtype shape numel byte サイズ"
+      "aliases": "dtype shape numel byte サイズ",
+      "check": "shape [1,7] のint64なら7要素×8バイト＝56バイト。これはID列の論理サイズで、モデル全体のGPU使用量とは別です。"
     },
     {
       "group": "tokens",
@@ -636,7 +645,8 @@
       "lesson": "attention-heads",
       "note": "Matplotlibを使用します。各行はLayer 0の各Head、各列は末尾Queryから見た参照先です。",
       "code": "import matplotlib.pyplot as plt\nmatrix = out.attentions[0][0, :, -1, :].float().cpu()\nfig, ax = plt.subplots()\nim = ax.imshow(matrix, aspect=\"auto\", vmin=0, vmax=1)\ntokens = tokenizer.convert_ids_to_tokens(inputs.input_ids[0].tolist())\nax.set_xticks(range(len(tokens)), tokens, rotation=90)\nax.set(xlabel=\"Key token\", ylabel=\"Query head\")\nfig.colorbar(im, ax=ax)\nplt.show()",
-      "aliases": "attention sink 可視化 グラフ matplotlib"
+      "aliases": "attention sink 可視化 グラフ matplotlib",
+      "check": "各行は1 Headの末尾Queryです。色が強い列はAttentionの割合が大きい位置で、出力への寄与を知るにはその位置のValueも確認します。"
     },
     {
       "group": "observe",

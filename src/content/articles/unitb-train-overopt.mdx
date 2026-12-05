@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-overopt"
+kind: "paper"
+title: "報酬モデルをさらに最適化すると、本当に望む品質も上がるか"
+description: "同じ候補の代理報酬と独立した基準の順位を比べ、best-of-Nと方策学習で起きる選択の偏りを読む。"
+domains: ["posttraining","evaluation"]
+aliases: ["overopt","Scaling Laws for Reward Model Overoptimization"]
+year: 2022
+originalTitle: "Scaling Laws for Reward Model Overoptimization"
+authors: "Leo Gao, John Schulman, Jacob Hilton"
+version: "arXiv v1を参照。ICML 2023掲載。初回投稿年で分類"
+identifiers: ["arxiv:2210.10760"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v202/gao23h.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-instructgpt"]
+related: [{"id":"paper:unitb-train-rewardensemble","reason":"複数の得点器で近道を抑制する提案を読む"}]
+sources: [{"title":"Scaling Laws for Reward Model Overoptimization","url":"https://arxiv.org/pdf/2210.10760v1","locator":"§2–4、gold / proxy setup、best-of-n・RLのscaling experiments"},{"title":"ICML 2023 掲載記録","url":"https://proceedings.mlr.press/v202/gao23h.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 得点器の間違いを、たくさん候補を試すことで選び出してしまう
+
+人に毎回答を採点してもらう代わりに報酬モデルを使います。代理の得点と真に求める品質が完全に一致しなければ、極端に高い代理得点で選んだ応答が、必ずしも基準の最高点ではありません。
+
+<Matrix corner="候補" columns={["代理の得点","別の基準での得点","選択に使う集合"]} rows={["A","B","C"]} cells={[["1","1","Aのみなら採用"],["2","2","A/Bなら採用"],["3","0","A/B/Cなら採用"]]} emphasis={[[2],[2],[1,2]]} caption="教育例。候補を増やすにつれ選ばれた代理得点は1→2→3、基準得点は1→2→0。すべての候補追加で基準が悪化するという主張ではない。" />
+
+原論文は「gold」とする固定報酬モデルに選好を決めさせ、そのラベルで小さなproxyを訓練する制御実験を作りました。これなら大量の生成結果で両方を採点し、proxyだけを上げるとgoldがどこで頭打ちになるか調べられます。goldもモデルで、人間の最終判断そのものではありません。
+
+best-of-Nは生成器の重みを固定して候補を選びます。RLは重みを変えて応答分布そのものを移動します。著者は参照方策からのKLなどで最適化の強さを表し、2方式でgold曲線が違うこと、proxyの大きさや訓練データが関わることを調べました。教育例の3点はその経験曲線の普遍式ではありません。独立評価があって初めて、学習中の得点上昇と目標への接近を別々に判断できます。

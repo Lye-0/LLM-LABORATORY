@@ -1,0 +1,27 @@
+---
+uid: technology:unitc-struct-expert-block-fragmentation
+kind: technology
+title: Expertごとの端数が、実行するブロック数をどう増やす？
+description: Tokenの合計が同じ二つの配送を、端数切り上げで必要になる計算枠から比較する。
+domains: [moe, mlp, systems]
+aliases: ["block rounding","expert fragmentation"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitc-struct-megablocks","reason":"ブロック疎なMoE計算の前提へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2211.15841","locator":"block-sparse operations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 8 Tokenなら常に2ブロックか
+
+4行を単位にまとめる教育用カーネルを考えます。同じExpertの連続する4行を一ブロックとして実行し、別Expertの重みを使う行は一緒にしません。
+
+| 配送 | 実Token | 必要ブロック | 予約した行 | 使用率 |
+|---|---:|---:|---:|---:|
+| (4,4,0) | 8 | 1＋1＋0＝2 | 8 | 1 |
+| (5,2,1) | 8 | 2＋1＋1＝4 | 16 | .5 |
+
+<Formula tex={String.raw`n_{\rm blocks}=\sum_e\lceil n_e/b\rceil,\qquad u=\frac{\sum_e n_e}{b\,n_{\rm blocks}}`} />
+
+和を先に計算して切り上げると、どちらも⌈8/4⌉＝2になり、別の重みを使う行を同じ計算と数えてしまいます。実際の実装は小行列の処理や異なるタイル、再配置などで端数の影響を変えられます。これはブロック粒度の費用を読むモデルで、GPUの実時間やメモリ割当量をそのまま予測した値ではありません。

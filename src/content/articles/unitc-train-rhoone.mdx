@@ -1,0 +1,35 @@
+---
+uid: "paper:unitc-train-rhoone"
+kind: "paper"
+title: "Rho-1は、難しいTokenのうち何を学習目標に残すか"
+description: "現在モデルと参照モデルの同じ正解Tokenへの損失差を比較し、文脈として使う位置と損失を取る位置を区別する。"
+domains: ["optimization","data"]
+aliases: ["rhoone","Rho-1: Not All Tokens Are What You Need"]
+year: 2024
+originalTitle: "Rho-1: Not All Tokens Are What You Need"
+authors: "Zhenghao Lin, Zhibin Gou, Yeyun Gong, Xiao Liu, Yelong Shen, Ruochen Xu, Chen Lin, Yujiu Yang, Jian Jiao, Nan Duan, Weizhu Chen"
+version: "arXiv v4を参照。NeurIPS 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2404.07965"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/3322a9a72a1707de14badd5e552ff466-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-focalloss","reason":"単独のモデルが苦手な例を重くする方法との違い"}]
+sources: [{"title":"Rho-1: Not All Tokens Are What You Need","url":"https://arxiv.org/pdf/2404.07965v4","locator":"§3–4、式4–5、Tables 1–2。表題はarXiv参照版"},{"title":"NeurIPS 2024 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/3322a9a72a1707de14badd5e552ff466-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 予測できない位置を全部重くすれば、良い訓練になるか
+
+ランダムな識別番号は現在のモデルにも良質なデータで育てた参照モデルにも難しい一方、数学の正しい変形は参照モデルだけが予測しやすいかもしれません。Rho-1では、訓練したい分布を反映する参照モデルを用意し、同じトークン列で各位置の負の対数確率を比較します。両方に難しいノイズと、参照なら学べているパターンを分けたいからです。
+
+<Matrix corner="教育例・正解Token" rows={["よくある接続詞","数学の一手","不規則な番号"]} columns={["現在の損失","参照の損失","現在−参照"]} cells={[["0.4","0.3","0.1"],["2.5","0.5","2.0"],["4.0","3.9","0.1"]]} emphasis={[[],[2],[]]} caption="難しさそのものは番号が最大。超過損失上位1個なら数学の一手だけがこのバッチの学習目標になる。" />
+
+<Formula tex={String.raw`S_t=-\log p_\theta(y_t\mid h_t)+\log p_{\rm ref}(y_t\mid h_t)`} />
+
+バッチ内の上位k%をマスクで選び、残った位置の通常の次語損失をその個数で平均します。参照ロジットの分布へMSEで近づける蒸留ではありません。低スコアの位置も入力列から削らず、後続位置を予測する文脈になります。選ばれた位置の損失はAttention経由で先行位置の計算にも勾配を返せます。
+
+著者は15B TokenのOpenWebMathを使う継続事前学習を調べ、追加微調整後のMATHでは1Bモデル40.6%、7Bモデル51.8%を報告しました。参照の採点、全位置を含むForward、選んだ損失への逆伝播は別の操作であり、「学習対象Tokenが少ない」と「GPU時間が同じ割合で減る」は区別が要ります。参照モデルが弱い分野の情報まで不要として落とす危険もあります。

@@ -1,0 +1,31 @@
+---
+const tokens = Array.from({length:8},(_,i)=>i);
+const x=(i:number)=>31+i*36;
+---
+<figure>
+  <div class="scroll" role="region" tabindex="0" aria-label="位置2のQueryへ届く8個のTokenと4個のブロック集約">
+    <svg viewBox="0 0 320 222" role="img" aria-label="隣り合う2位置ずつを集約してG0からG3を作る。Query 2は元の位置1、2、3と全てのGを読める。">
+      <text x="12" y="19">Encoderに入る8位置</text>
+      {tokens.map(i=><g><rect x={x(i)-12} y="28" width="24" height="25"/><text class="middle" x={x(i)} y="46">{i}</text></g>)}
+      {[0,1,2,3].map(b=>{
+        const middle=(x(2*b)+x(2*b+1))/2;
+        return <g>
+          <path d={`M${x(2*b)} 54L${middle} 80L${x(2*b+1)} 54`} class="pool"/>
+          <rect x={middle-18} y="82" width="36" height="26" class="global"/><text class="middle" x={middle} y="101">G{b}</text>
+          <path d={`M${middle} 109L159 145`} class="pool"/>
+        </g>;
+      })}
+      <rect x="110" y="145" width="98" height="29"/><text class="middle" x="159" y="165">Query 2</text>
+      <path d="M70 196L159 175 M159 196V175 M248 196L159 175" class="local"/>
+      {[1,2,3].map((v,i)=><text class="middle" x={70+i*89} y="213">位置{v}</text>)}
+    </svg>
+  </div>
+  <figcaption>上側は2個ずつ足して正規化したGlobal表現。下側は同じ入力の近隣Tokenをそのまま読む経路です。この例のQuery 2には計7本の候補があります。各Gを作り直す単位はEncoderのAttention層です。</figcaption>
+</figure>
+<style>
+  .scroll{overflow-x:auto}
+  svg{display:block;width:100%;max-width:31rem;min-width:17rem;margin:auto}
+  text{font-size:12px;fill:var(--text)}.middle{text-anchor:middle}
+  rect{fill:var(--surface);stroke:var(--accent);rx:3}
+  path{fill:none;stroke-width:1.5}.pool,.global{stroke:var(--amber)}.local{stroke:var(--accent)}
+</style>

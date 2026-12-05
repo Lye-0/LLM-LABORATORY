@@ -1,0 +1,45 @@
+---
+uid: paper:unita-struct-mdl-probing
+kind: paper
+title: MDL Probeは正答数が同じ二つの表現をどう見分けるか
+description: 教師ラベルを伝えるビット数を、最初の一様符号と予測による符号に分けて計算する。
+domains: [interpretability, evaluation, representations]
+aliases: ["Information-Theoretic Probing with Minimum Description Length"]
+year: 2020
+originalTitle: "Information-Theoretic Probing with Minimum Description Length"
+authors: "Elena Voita, Ivan Titov"
+identifiers: ["arxiv:2003.12298"]
+version: "EMNLP 2020掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.emnlp-main.14/"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'lesson:logits']
+related: [{"id":"paper:unita-struct-probe-controls","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/2020.emnlp-main.14.pdf","locator":"§2のvariational/online coding、§3 Table 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 最終正答率が同じでも「読み出しやすさ」は同じ？
+
+20例で品詞を予測できる表現と、暗記に近く何万例も必要な表現は、十分なデータで測れば似た精度になるかもしれません。著者はProbeを、凍結表現を知っている受信者へ**ラベルを何ビットで伝えられるか**という問題に置き換えました。受信者が当てやすいラベルほど、確率から作る符号は短くなります。
+
+## オンライン符号で教師データの「ただ乗り」を防ぐ
+
+教育例は4件の二択です。最初の2ラベルは学習例がないので各1 bit。送信者と受信者はこの2例を使って同じ規則でProbeを訓練し、残りの2件で正解に与える確率を0.8、0.5とします。
+
+| 区間 | 正解につけた確率 | 区間の費用 |
+|---|---|---:|
+| 例1・2 | 一様分布で各0.5 | 2 bit |
+| 例3 | 0.8 | −log₂ .8 ≈ .322 bit |
+| 例4 | 0.5 | 1 bit |
+
+<Formula tex={String.raw`L_{\rm online}\simeq 2+0.322+1=3.322\;\mathrm{bit},\qquad C=L_{\rm uniform}/L_{\rm online}\simeq4/3.322=1.20`} />
+
+この値は理想符号長です。各例を1ビット未満で個別に送信する手順を意味せず、まとめて符号化するときの情報量として足します。訓練済みProbeを最初から無料で共有するとラベルを記憶した重みを送る費用が抜けます。オンライン法は既に送った例だけで学び直すのでこの抜け道をふさぎます。論文は別に、事前分布から重みをどれだけ変えたかを費用として入れる変分符号も検討します。
+
+## 本物の課題と架空の課題を同じ表で比べる
+
+原論文Table 1はPenn Treebankの品詞にELMo＋2層MLPを使いました。第1層表現では本物の品詞と単語タイプ別に割り振った対照ラベルの精度は97.5%と91.9%。オンライン符号長は96 kbitと515 kbitで、対照の方が約5.4倍必要でした。最終得点では小さく見える違いが、学習途中でどれだけ予測できるかに現れます。
+
+符号長は分割順、訓練手順、データ量、予測確率に依存します。過信して誤ると正解確率が小さくなり、正誤件数が同じでも費用が増えます。比較時にはデータ順・符号化手順・一様符号の基準を共有し、ビット数と圧縮率を混同しないようにします。

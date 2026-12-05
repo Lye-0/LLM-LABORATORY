@@ -1,0 +1,7 @@
+---
+const cells=Array.from({length:16},(_,i)=>({i,group:2*Math.floor(i/8)+Math.floor((i%4)/2)}));
+---
+<figure><div class="visual"><div><strong>画像側の16位置</strong><div class="patches">{cells.map(({i,group})=><span class={'g'+group}>{'ABCD'[group]}{i%2+2*(Math.floor(i/4)%2)+1}</span>)}</div></div>
+<div><strong>LLMへ渡す4位置</strong><ol>{['A','B','C','D'].map(letter=><li>{letter}1〜{letter}4 の連結と射影</li>)}</ol></div></div>
+<figcaption>空間的に隣接する2×2を一群とした教育図。A〜Dは同じ領域を表す。下流の言語モデルに16個のパッチを一つずつ渡す場合より、列の長さが4分の1になる。</figcaption></figure>
+<style>.visual{display:flex;gap:1.75rem;align-items:center;flex-wrap:wrap}.patches{display:grid;grid-template-columns:repeat(4,2rem);gap:.22rem;margin-top:.5rem}.patches span{font-size:.8rem;line-height:2rem;text-align:center;background:var(--surface);border:1px solid var(--muted)}.patches :is(.g0,.g3){border:2px solid var(--accent);color:var(--accent)}ol{margin:.5rem 0;padding-left:1.3rem;font-size:.9rem}</style>

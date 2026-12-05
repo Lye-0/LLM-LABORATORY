@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { journeySteps, journeyStarts } from '../../src/data/journey';
 test('行列名と処理を分け、数値例と演算子を処理のそばに表示する', async ({ page }) => {
   await page.goto('/LLM-LABORATORY/motion/');
-  const bar = page.getByLabel('最初から最後までの再生位置', { exact: true });
+  const bar = page.locator('astro-island:not([ssr])').getByLabel('最初から最後までの再生位置', { exact: true });
   for (const id of [
     'ids',
     'embedding',

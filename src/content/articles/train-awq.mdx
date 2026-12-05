@@ -1,0 +1,46 @@
+---
+uid: "paper:train-awq"
+kind: "paper"
+title: "AWQはどの重みを守ると低ビットでも出力を保てるか"
+description: "入力の大きさを見てチャネルを拡大し、重み量子化の誤差を抑える。"
+domains: ["compression","inference"]
+aliases: ["awq"]
+year: 2023
+originalTitle: "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration"
+authors: "Ji Lin, Jiaming Tang, Haotian Tang, Shang Yang, Wei-Ming Chen, Wei-Chen Wang, Guangxuan Xiao, Xingyu Dang, Chuang Gan, Song Han"
+version: "arXiv v6（初出年で分類）"
+identifiers: ["arxiv:2306.00978"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:quantization"]
+related: [{"id":"paper:smoothquant","reason":"等価な倍率移動の目的と量子化対象の違いを見る"}]
+sources: [{"title":"AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration","url":"https://arxiv.org/pdf/2306.00978v6","locator":"§3 activation-aware scaling、§4 LLM評価とTinyChat"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 誤差0.1でも、入力が10なら出力は1ずれる
+
+Linear層で重みを丸めたとき、出力の誤差は重み誤差と入力の積です。較正入力に頻繁に大きな値が現れるチャネルは、同じ丸め誤差でも影響が大きくなります。AWQは活性を調べて重要なチャネルを見つけ、重みの対応列を拡大してからグループ単位で低ビットに丸めます。推論時には逆倍率を入力側へ吸収します。
+
+<Formula tex={String.raw`Wx=(WS)(S^{-1}x),\qquad \widehat y=Q(WS)\,(S^{-1}x)`} />
+
+## 倍率をかける意味を一行のLinearで見る
+
+教育例で重み (0.14,1)、入力 (10,1)、丸め幅0.1なら元の出力2.4に対し、丸めた重みでは2です。第1チャネルを2倍すると重みは (0.28,1)、逆倍率をかけた入力は (5,1)。丸めて (0.3,1) とすると出力2.5、誤差は0.4から0.1へ減ります。実際にはグループ内の最大値で刻みも変わるため、倍率を上げるほど良いわけではありません。較正例で倍率を探索する理由です。
+
+## ゲインを変えた後も同じ関数かをどう検査する？
+
+原例を一枚の表で追います。Sは入力特徴ごとに掛ける対角行列で、入出力幅が複数あっても同じ列の重みは全出力行で同じ倍率を使います。
+
+| 状態 | 重みの行 | 掛ける入力 | 積の和 |
+|---|---|---|---:|
+| 元 | (0.14, 1) | (10, 1) | 2.4 |
+| スケール変更後、丸め前 | (0.28, 1) | (5, 1) | 2.4 |
+| スケール変更後、丸め後 | (0.3, 1) | (5, 1) | 2.5 |
+
+もし2行目から値がずれたら逆倍率の掛け忘れをまず疑えます。3行目で初めて現れる誤差は量子化由来です。実際の較正では複数Tokenを並べ、小さい重み誤差に見えても出力差が大きくなるチャネルを探します。
+
+## 速度に効いたのはどの段階か
+
+重要な重みを高精度で残す感度実験を手掛かりに、実用方式では倍率で保護し、均一な低ビット格納が可能になります。著者は言語・視覚言語モデルを比較し、TinyChatでHugging FaceのFP16実装に対し3倍を超える高速化を報告しました。これは重みの転送量、カーネル、機器を含むシステムの結果です。

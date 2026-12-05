@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-pegasus"
+kind: "paper"
+title: "PEGASUSは要約の練習問題を文章自身からどう作るか"
+description: "欠けた単語でなく、文書から選んだ文を丸ごと復元する理由と、文の選び方による難しさを追う。"
+domains: ["data","architectures"]
+aliases: ["pegasus","PEGASUS: Pre-training with Extracted Gap-sentences for Abstractive Summarization"]
+year: 2019
+originalTitle: "PEGASUS: Pre-training with Extracted Gap-sentences for Abstractive Summarization"
+authors: "Jingqing Zhang, Yao Zhao, Mohammad Saleh, Peter J. Liu"
+version: "arXiv v3を参照。ICML 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:1912.08777"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v119/zhang20ae.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-mass","reason":"単語区間を隠す目的と比較する"}]
+sources: [{"title":"PEGASUS: Pre-training with Extracted Gap-sentences for Abstractive Summarization","url":"https://arxiv.org/pdf/1912.08777v3","locator":"§3–5、Gap Sentences Generation、低資源要約実験"},{"title":"ICML 2020 掲載記録","url":"https://proceedings.mlr.press/v119/zhang20ae.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 要約の正解がない大量の文書を、何の練習に使うか？
+
+すべての単語を復元するより、文章全体を読んで重要な情報を生成する練習をしたい。PEGASUSのgap-sentence generationは元の文書から一部の**文**を選び、Encoder入力から外し、集めた文をDecoderの答えにします。人手要約に近い役割の疑似ターゲットを作る発想です。
+
+<Matrix corner="教育用の三文" columns={["固有の話題","残りと共有する情報","役割例"]} rows={["市は橋を架け替える。","新しい橋は春に完成する。","春の開通後に旧橋を撤去する。"]} cells={[["市","橋・架替","入力に残す"],["完成","新橋・春・開通","隠し、生成させる"],["旧橋の撤去","春・橋・開通","入力に残す"]]} emphasis={[[],[2],[]]} caption="教材で中央文を選んだ場合。表の日本語ラベルは実際のROUGEスコアではない。残った2文から、隠した文の情報を復元する。" />
+
+先頭文を固定して抜く方法、ランダムな文、残りの文書とのROUGE重なりから重要と推定する文を比較します。重要度は人間が付けた真の要約ラベルではありません。珍しいが重要な結論は語の重なりが少ない場合もあります。訓練の答えは入力文書に元から存在した文ですが、下流の抽象要約では新しい言い回しも生成できます。
+
+## 何を検証した？
+
+ニュース・科学文献・特許など12の要約データセットを対象に、著者はROUGEと人手評価を検討しました。訓練例を1,000件に制限しても、当時の先行方式を6データセットで上回ったと報告しています。異なるデータセットのROUGE値が同じ尺度で難易度や事実忠実性を表すわけではなく、元文書にない事実を出さないかは別に確認が必要です。

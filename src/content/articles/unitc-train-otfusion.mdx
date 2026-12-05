@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-otfusion"
+kind: "paper"
+title: "最適輸送でモデルを融合するとき、幅が違う層をどう対応させるか"
+description: "三つのユニットから二つへ質量を割り当て、割当表を重みの平均に使うまでを追う。"
+domains: ["architectures","optimization"]
+aliases: ["otfusion","Model Fusion via Optimal Transport"]
+year: 2019
+originalTitle: "Model Fusion via Optimal Transport"
+authors: "Sidak Pal Singh, Martin Jaggi"
+version: "arXiv v6を参照。NeurIPS 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:1910.05653"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/fb2697869f56484404c8ceee2985b01d-Abstract.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-rebasin","reason":"同じ幅で一対一の交換を探す場合と比較"}]
+sources: [{"title":"Model Fusion via Optimal Transport","url":"https://arxiv.org/pdf/1910.05653v6","locator":"§3–5、Algorithm 1、Table 1"},{"title":"NeurIPS 2020 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2020/hash/fb2697869f56484404c8ceee2985b01d-Abstract.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 3個の隠れユニットに、2個しか対応先がない
+
+異なる初期化で独立に訓練したネットでは、同じ番号のユニットが同じ特徴を表すとは限りません。幅も違えば順列だけでは揃いません。著者は各層のユニットを質量のある点として扱い、性質の近い相手へ質量を割り振る最適輸送で座標を揃えてから合成します。対応に使う距離は、入力重みを比較する方法と、共通の例を流した活性化を比較する方法があります。
+
+<Matrix corner="元ユニット" columns={["先Xへ","先Yへ","送り出す計"]} rows={["A（特徴値0）","B（特徴値2）","C（特徴値4）","到着する計"]} cells={[["1/3","0","1/3"],["1/6","1/6","1/3"],["0","1/3","1/3"],["1/2","1/2","1"]]} emphasis={[[0],[0,1],[1],[]]} caption="教育用1次元例。順に並んだ元の0,2,4から目標1,3へ二乗距離を小さくして送る場合。各列・各行で必要な質量を満たす。" />
+
+## 輸送したあとに、なぜ列の総量で割るのか
+
+列Xに着く質量は1/2。そのうち2/3がA、1/3がBです。したがってXと比較する輸送後の平均特徴は 0×2/3 + 2×1/3 = 2/3。列Yは 2×1/3 + 4×2/3 = 10/3。単に受け取った質量と値の積を足して終えると、到着総量が小さいという理由で値を縮めます。ネットではこの例の1数値の代わりにニューロンへ入る重み列などがあり、直前の層で揃えた入力側の対応も次の層へ反映します。
+
+<Formula tex={String.raw`\min_{T\geq0}\sum_{i,j}T_{ij}c_{ij},\qquad \sum_jT_{ij}=a_i,\quad \sum_iT_{ij}=b_j`} />
+
+コストの低い一組を毎回選ぶだけでは、ほかの行に必要な質量や列の上限を守れません。この手順は地図を層ごとに求めるため、ネット全体で損失が最小となる組合せを直接求めるものでもありません。
+
+原論文Table 1のCIFAR-10・VGG11では、別seedで同じデータを学んだ2モデルの単純な重み平均が17.02%、輸送で揃えて平均すると85.98%、元モデルは90.31%と90.50%でした。合成後にさらに微調整するとOT側は90.73%。追加学習を含む数字と、ファイルを融合した直後の数字を区別できます。

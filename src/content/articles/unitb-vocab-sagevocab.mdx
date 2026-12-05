@@ -1,0 +1,36 @@
+---
+uid: "paper:unitb-vocab-sagevocab"
+kind: "paper"
+title: "SaGeはサブワードを消した後の「周囲の予測しやすさ」で語彙を選ぶ"
+description: "出現頻度だけで結合するBPEと、候補削除に伴うSkip-gram損失を用いる語彙削減を比較する。"
+domains: ["tokenization"]
+aliases: ["sagevocab","Incorporating Context into Subword Vocabularies"]
+year: 2022
+originalTitle: "Incorporating Context into Subword Vocabularies"
+authors: "Shaked Yehezkel, Yuval Pinter"
+version: "Proceedings of the 17th Conference of the European Chapter of the Association for Computational Linguistics 2023 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2023.eacl-main.45/"}
+identifiers: ["doi:10.18653/v1/2023.eacl-main.45", "acl:2023.eacl-main.45", "arxiv:2210.07095"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Incorporating Context into Subword Vocabularies","url":"https://aclanthology.org/2023.eacl-main.45.pdf","locator":"§2–4、式1、Algorithm 3、Tables 1–4、contextual ablation"}]
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-sgns","reason":"中心語と周辺語を使って表現を学習する仕組みを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## よく出る文字列は、一つのTokenにする価値も高いか？
+
+ある文字列が多くの語の末尾にたまたま現れ、周囲の文脈がばらばらだとします。まとめればToken数は減っても、その一行にまとまりのある使い方が学べるとは限りません。SaGeは大きめの候補語彙から出発し、語彙から一項目を外して再分割したときに、周辺Tokenを予測する損失がどれだけ変わるかを計算します。
+
+<EvaluationMarks axes={["候補を残した損失","候補を外し再分割した損失","増分"]} rows={[{"label":"候補A","cells":["100","100.2",{"text":"0.2","focus":true}]},{"label":"候補B","cells":["100","103.4","3.4"]}]} caption="損失は教育値。同じ基準から測ると、Aを消すほうが周辺予測への損失は小さい。" />
+
+<Formula tex={String.raw`\Delta_t=L\bigl(V\setminus\{t\},C\bigr)-L(V,C)`} />
+
+Vは現在の候補語彙、Cはコーパスです。上の例ならAが先の削除候補になります。Aを細かく分けると、その位置の前後で「窓幅2」に入るTokenの組も変わります。単にA自身の出現回数を引く演算ではありません。原典はSkip-gramによる文脈予測を目的に使い、損失順位の下位候補の再計算などで削減の費用を抑えています。
+
+## モデルが文ごとに違う分割を学ぶのか？
+
+この文脈情報は主として**語彙を作る段階**で項目の価値を決めるために使われます。予測器の各層が推論時に毎回語彙全体を作り直す仕組みではありません。著者は英語・トルコ語の推論や固有表現などで評価し、文脈のまとまりと分割効率の両方を比較しました。小さい損失だけが下流の成績を保証するわけではなく、別領域で語の使い方が変わると候補順位も変わり得ます。

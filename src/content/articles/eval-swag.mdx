@@ -1,0 +1,40 @@
+---
+uid: "paper:eval-swag"
+kind: "paper"
+title: "SWAGは作り物らしい誤答をどう除くのか"
+description: "状況の続きの候補を大量に作り、文章の癖だけで解ける負例を入れ替える手順を読む。"
+domains: ["data", "evaluation"]
+aliases: ["swag"]
+year: 2018
+originalTitle: "SWAG: A Large-Scale Adversarial Dataset for Grounded Commonsense Inference"
+authors: "Rowan Zellers, Yonatan Bisk, Roy Schwartz, Yejin Choi"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1808.05326"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:data-evaluation", "lesson:sampling"]
+related: [{"id": "paper:eval-hellaswag", "reason": "生成器と識別器の強化で難度を変えた後続研究へ"}]
+sources: [{"title": "SWAG: A Large-Scale Adversarial Dataset for Grounded Commonsense Inference", "url": "https://arxiv.org/pdf/1808.05326v1", "locator": "Adversarial Filtering、動画キャプション由来のデータ、評価"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 続きを選ぶ問題を、物語を読まずに解けてしまう
+
+誤答を人が一度に書くと、正答と長さ・文体・単語の選び方が異なり、モデルは状況を読む代わりに文章の出所を当てられます。SWAGは動画キャプションなどにある実際の続きと、言語モデルが生成した多数の続きから候補を作り、こうした抜け道を減らしました。
+
+<CalculationPath steps={[{"label": "文脈", "value": "人がコップを水道の下へ置く"}, {"label": "候補群", "value": "水を注ぐ／棚へ登る／…"}, {"label": "選別", "value": "文体だけで排除できる誤答をより紛らわしい候補へ交換"}]} caption="教育例。推論時のモデルが誤答を作る仕組みではなく、ベンチマークを作る工程です。" />
+
+## 「難しい負例」は何を基準に選ぶ？
+
+候補プールで識別器を訓練し、別の部分で正答と誤答を区別させます。識別器がすぐ見破る負例を、見破りにくい候補に置き換え、この操作を反復します。最終的に人が正しい続きや生成候補を確認します。同じ文脈に本当に妥当な続きが二つあれば、難度を上げても一意に採点できず、人手確認が必要です。
+
+## フィルタは正解を残したまま、どこを書き換える？
+
+教育例で、候補だけしか見ない識別器が四つの候補に「人間が書いたように見える」スコアを0.9、0.7、0.3、0.1と付けたとします。正解が最初なら、0.1の誤答は文脈を読まなくても弾きやすい候補です。別プールに0.85の誤答があれば、易しい誤答と入れ替えると、同じ正解に対して文体だけを使う識別が難しくなります。
+
+ただし0.85の候補が実際にも妥当な続きなら、選ぶ理由が二つ生まれ、評価ラベルの方が曖昧です。識別器のスコアを上げる自動処理と、「現実の続きとして何通り成立するか」を確認する人の判断は目的が異なります。
+
+## 高い正答率は何を示す？
+
+原論文で人の正答率は約88%。同時期の比較モデルには差が残りました。文脈込みの分類器と候補だけを入力した分類器の両方を評価すれば、誤答の表層だけを利用する余地を測れます。フィルタリングに使った識別器が見抜けなかった癖を、より強いモデルが利用する可能性は残ります。この問題意識がHellaSwagにつながります。

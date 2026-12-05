@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-vocab-anchor-temperature"
+kind: "technology"
+title: "埋め込み行を移植するとき、温度が単一近傍への集中をどう変えるか"
+description: "同じ二つの元行を固定し、類似度を温度で割った差から新Tokenの座標を計算する。"
+domains: ["tokenization"]
+aliases: ["neighbor temperature","近傍行の温度付き混合"]
+prerequisites: []
+related: [{"id":"paper:unitb-vocab-wechsel","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"WECHSEL: Effective initialization of subword embeddings for cross-lingual transfer of monolingual language models","url":"https://aclanthology.org/2022.naacl-main.293.pdf","locator":"§3.2、top-k類似度のtemperature softmax"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 一番近い語の行を丸ごと使うか、次点も混ぜるか
+
+元の行A＝(2,0)、B＝(0,2)とし、対象Tokenとの補助類似度はAが0.8、Bが0.4です。どちらが近いかは変わらなくても、softmaxの温度τを下げれば同じ0.4の差の影響が大きくなります。
+
+<EvaluationMarks axes={["差/温度","Aの係数","Bの係数","新しい行"]} rows={[{"label":"τ=1","cells":["0.4","0.599","0.401","(1.197,0.803)"]},{"label":"τ=0.2","cells":["2.0",{"text":"0.881","focus":true},"0.119","(1.762,0.238)"]}]} caption="二候補なのでAの重みは1/(1＋exp(−差/τ))。最後の座標は丸める前の係数で計算。" />
+
+k個を選んでから重み付けする方法では、選ばれなかった候補はτを上げても加わりません。k=1なら温度にかかわらず最上位を係数1で使います。二つの類似度が完全に同じならこの例では常に0.5ずつです。生成時に出力語のランダム性を調整する温度とは、適用先も回数も異なります。
+
+対象の語に複数の意味がある場合、最大類似の一語が望ましいとは限りません。語義の違う近傍を同時に混ぜると初期値が曖昧にもなります。近傍名、係数、初期値と追加学習後の性能を分けて記録します。

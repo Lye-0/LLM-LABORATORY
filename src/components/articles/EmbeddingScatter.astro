@@ -1,0 +1,9 @@
+---
+const panels=[
+ {name:'全部同じ',points:[[0,0],[0,0],[0,0],[0,0]],note:'2軸とも広がり0'},
+ {name:'軸が重複',points:[[-1,-1],[-1,-1],[1,1],[1,1]],note:'各軸は広がるが、同じ情報'},
+ {name:'軸が分かれる',points:[[-1,-1],[-1,1],[1,-1],[1,1]],note:'各軸は広がり、共分散0'}
+];
+---
+<figure><figcaption>4つの入力を2次元へ写すとき、何が失われるか</figcaption><div>{panels.map(p=><section><b>{p.name}</b><svg viewBox="0 0 100 84" role="img" aria-label={p.name+'。'+p.note}><path d="M8 42H93M50 78V6" stroke="var(--line)"/>{p.points.filter((q,i)=>p.points.findIndex(r=>r[0]===q[0]&&r[1]===q[1])===i).map(q=><g><circle cx={50+q[0]*27} cy={42-q[1]*24} r="5" fill="var(--accent)"/><text x={57+q[0]*27} y={41-q[1]*24}>{p.points.filter(r=>r[0]===q[0]&&r[1]===q[1]).length}</text></g>)}</svg><small>{p.note}</small></section>)}</div><p>丸の傍の数字は同じ座標の例数。右端の四隅は無相関だが、点群がガウス分布であることまでは示さない。</p></figure>
+<style>figure{border:1px solid var(--line);padding:.9rem;margin:1rem 0}figcaption{font-weight:700}div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:.4rem}section{padding:.4rem;background:var(--surface)}svg{display:block;width:100%;max-width:12rem}text{font:11px system-ui;fill:var(--text)}small,p{color:var(--muted)}p{margin-bottom:0}</style>

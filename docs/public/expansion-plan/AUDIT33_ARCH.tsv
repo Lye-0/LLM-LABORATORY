@@ -1,0 +1,56 @@
+恒久ID	教育的点検	読者が自力で確かめられること・追加候補
+paper:arch-adaptive-span	維持	指数に掛ける距離マスクと再正規化を計算でき、ゼロになった位置だけを省ける条件まで読める。
+paper:arch-aft	改訂	2チャネルの位置重みとゲートの軸を並べ、(1.5,1.5)まで計算。
+paper:arch-based	改訂	二次特徴とその三成分の分子・分母を算出し、局所窓との役割分担を補足。
+paper:arch-bigbird	維持	通常・Global・ランダムの3種の辺を位置番号でたどり、到達可能性と答えが学べることを区別できる。
+paper:arch-blockwise-parallel	改訂	FFN中間値64対16を比較し、逆伝播用再計算を分離。
+paper:arch-compressive-transformer	維持	古い4位置の平均で失う順序と、直近の高解像度の記憶・補助損失が結びついている。
+paper:arch-disentangled-attention	改訂	内容→位置と位置→内容の向き、掛けるベクトルを表で比較。
+paper:arch-distserve	改訂	7B等のモデルサイズから直接求められない引渡し量を、層数・Head数・要素幅・位置数から128 MiBと計算した。
+paper:arch-evolved-transformer	維持	探索候補への学習予算100対160の例から、探索自体の費用と最終モデル評価を区別できる。
+paper:arch-expert-choice	維持	Token側とexpert側のどちらが上位を取るか、定員と平均呼出し数が結びついている。
+paper:arch-flashattention2	改訂	同じ2 Queryと4 K/Vをwarpで分ける2方式を図表で比較。
+paper:arch-flashattention3	改訂	Hopperの転送と積を並行させる区間をタイルの時刻表で明示。
+paper:arch-flashdecodingpp	維持	指数の基準値を共有した際に足せる中間量と、分布の変化時の扱いを区別している。
+paper:arch-flexgen	維持	層単位で同じ重みを繰り返し使う理由から、バッチ全体の処理量と一利用者の待ち時間を区別できる。
+paper:arch-fnet	改訂	2位置×2成分を両軸にFFTする場合の全中間値を図表化。
+paper:arch-funnel	維持	最初にQだけを短くする表と、Token単位の予測に戻すDecoderの役割を対照できる。
+paper:arch-gated-linear-attention	改訂	Key軸とValue軸、忘却と新規外積、同じ方向への書き込みによる干渉の関係を追加。
+paper:arch-gpipe	改訂	2段×3マイクロバッチを時刻表で追い、装置時刻6/8と同期更新の境界を計算。
+paper:arch-gshard	改訂	専門家重みを固定してTokenを送るdispatchとcombineを追跡。
+paper:arch-h3	改訂	shift→外積→時間方向フィルタ→Queryの役割を2×2の状態から再構成し、OpenWebTextの比較も追加。
+paper:arch-hyena	改訂	距離からフィルタを生成する経路と内容ゲートの役割を分けた。
+paper:arch-infini-attention	改訂	区間内の局所K/Vと前区間の圧縮記憶の更新順を明記し、出力を混合する具体例を追加。
+paper:arch-landmark-attention	維持	選ぶブロックの確率と、選んだ中でのToken確率の積をたどれる。
+paper:arch-lightweight-conv	維持	同じ近傍で固定・動的カーネルの出力を計算し、共有するチャネルと参照範囲を区別。
+paper:arch-linear-transformer	維持	分子行列と分母の和を2位置で逐次更新でき、Softmaxとは異なるカーネルを使う条件が読める。
+paper:arch-linformer	改訂	4×2の圧縮スコアと4位置の出力、因果マスクの漏洩条件を追加。
+paper:arch-longformer	維持	8位置の例から質問用のGlobalな位置と窓の範囲、普通のToken同士の到達段数が分かる。
+paper:arch-mamba2	改訂	下三角行列を区間内と境界状態の寄与に分け、係数固定の教育例を入力依存SSMと区別。
+paper:arch-megatron-lm	改訂	二つのLinearを列分割・行分割する順序と中間Shapeを追加し、GeLU前にall-reduceが不要な理由を説明。
+paper:arch-mixtral	維持	総数と活性パラメータ、選択される専門家と共有部分を分けた教材例・比較条件が揃う。
+paper:arch-mixture-of-experts	維持	上位選択後の正規化、保持する重みと使用数を数え、負荷の偏りも確認できる。
+paper:arch-nystromformer	改訂	A・B・Cの行と列、疑似逆の必要性、局所経路、LRAの平均と個別課題の差を追加。
+paper:arch-performer	改訂	指数カーネルの分解を正規分布の期待値から導き、2位置の表を用いて正規化後出力と推定誤差を区別。
+paper:arch-pipedream	改訂	x=4でForwardした版と最新の重みで、前段へ返る勾配が2対3になる例を追加。
+paper:arch-reformer	維持	LSHでの位置ペア削減と、可逆ブロックによる中間状態の復元を異なる問題の解としてたどれる。
+paper:arch-relative-position	維持	Keyへの位置補正による重み変化と、Valueに足す補正を数値として区別できる。
+paper:arch-residual-attention	改訂	同じValueを固定して現層単独と累積の出力8対6を計算し、running sumとmeanの尖りを説明。
+paper:arch-retentive-network	維持	過去入力の寄与を逐次・並列の両式で照合し、長さ・状態幅によるコストも区別している。
+paper:arch-ring-attention	改訂	3GPUのKVの移動を行列表示し、安定化した指数和の結合と7B/32 A100の容量を計算。
+paper:arch-roformer	維持	距離が同じでも内容が異なればスコアが違う例を持ち、RoPE技術記事が回転の導出を補う。
+paper:arch-routing-transformer	維持	中心による候補選択と選んだ位置でのAttention、局所Headを併用する動機を説明。
+paper:arch-rwkv	改訂	指数の最大値を引く理由を1000と999の例で計算。
+paper:arch-s4	維持	3時点の再帰と畳み込みを両方計算し、構造化した遷移行列を使う計算上の理由を区別。
+paper:arch-s5	改訂	書き込みB・遷移A・読み出しCの軸を2次元状態の数値例で追加。
+paper:arch-sarathi-serve	維持	8 Token予算の中でdecodeとchunked prefillを一緒に置き、待ち時間と稼働率の両方を検討できる。
+paper:arch-sequence-parallel	改訂	all-gatherとreduce-scatterの方向を8位置・2装置で図表化。
+paper:arch-sparse-transformer	維持	二層で4→7→15の経路ができる例があり、局所とstrideの組合せを具体的に読める。
+paper:arch-st-moe	維持	Softmaxが不変となる加算とz-lossが変わることを同じスコアで比較し、学習安定性と切り分け。
+paper:arch-synthesizer	維持	QKとの照合を省いてもValueが文脈で変化する点が例から分かる。
+paper:arch-talking-heads	維持	Softmax前と後のHead間の混合を同一条件で比較して非可換性を確かめられる。
+paper:arch-transformer-xl	維持	区間をまたぐ参照と勾配を止める位置を区別し、推論時のKV Cacheと比較できる。
+paper:arch-universal-transformer	維持	同じ遷移を複数回使ったときの到達範囲と、動的停止を使う場合の違いを説明。
+paper:arch-xlnet	改訂	B→A→Cの予測順でquery/content streamの自己漏洩の違いを図表化。
+paper:arch-zero-offload	維持	FP32マスター重みとOptimizer状態の置き場所、CPUへ移す際の帯域の費用を計算。
+paper:arch-zero	維持	パラメータ・勾配・Optimizer状態を段階別に分割したときのバイトと通信条件を照合できる。

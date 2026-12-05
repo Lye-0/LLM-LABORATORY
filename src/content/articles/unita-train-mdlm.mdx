@@ -1,0 +1,40 @@
+---
+uid: "paper:unita-train-mdlm"
+kind: "paper"
+title: "MDLMはマスク予測から、文章を生成する確率過程をどう作るか"
+description: "隠す確率を変えた多数の問題から一つの生成器を学び、復元済みのTokenを持ち越す。"
+domains: ["architectures","data"]
+aliases: ["mdlm","Simple and Effective Masked Diffusion Language Models"]
+year: 2024
+originalTitle: "Simple and Effective Masked Diffusion Language Models"
+authors: "Subham Sekhar Sahoo, Marianne Arriola, Yair Schiff, Aaron Gokaslan, Edgar Marroquin, Justin T Chiu, Alexander Rush, Volodymyr Kuleshov"
+version: "arXiv v2を参照。NeurIPS 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2406.07524"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/eb0b13cc515724ab8015bc978fdde0ad-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unita-train-maskrate"]
+related: [{"id":"paper:unita-train-llada","reason":"同系統の目的を8B言語モデルに拡大した例を読む"}]
+sources: [{"title":"Simple and Effective Masked Diffusion Language Models","url":"https://arxiv.org/pdf/2406.07524v2","locator":"§3、SUBS parameterization、Tables 1–2、sampling"},{"title":"NeurIPS 2024 掲載記録","url":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/eb0b13cc515724ab8015bc978fdde0ad-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+import MaskedDenoiseLanes from '../../components/articles/MaskedDenoiseLanes.astro';
+
+## BERTの穴埋めと、全位置が穴の状態から文章を生成すること
+
+通常のmasked LMは決めた割合の欠損を復元するために使えます。MDLMは、時刻に応じて各位置を元語のまま残すか、吸収状態であるmaskへ落とす前向き過程を定めます。時間を戻すと、mask位置のうち一部を元語に対応する予測から埋め、まだ残すmaskも選びます。最初はほぼ全て不明、最後には文章が完成するという生成分布を作ります。
+
+<MaskedDenoiseLanes />
+
+## 予測し直す必要があるのはどの位置？
+
+前向き過程では、一度maskになった語は再び元の語へ自然復帰しません。逆方向で観測済みの元語を別語へ書き換える必要がないため、SUBSの構成では既知位置の予測をそのTokenへ固定します。未知位置で「元の清浄な語」を予測する分布からmask自身を外します。次の時刻でmaskとして残す確率は、元語分布にmaskを混ぜるのとは別に過程が決めます。
+
+著者はこの構成から訓練目的を、様々なノイズ水準での重み付きmasked LM損失の混合に整理しました。固定の15%だけを訓練して全マスクから同じ品質で生成できると仮定する必要はありません。復元順は確率的なので、非常に少ない逆ステップで並列に決めすぎると、文章内の依存へ追随できないこともあります。
+
+## PPLの上限とは何か
+
+LM1B、110M・33B訓練TokenのTable 1ではMDLMのPPL上限27.04、比較のSEDD上限32.79、同表で再学習した自己回帰TransformerのPPLは22.32。拡散モデルの項は変分境界に由来し、真のperplexityを厳密に計算した値とは区別します。異なる訓練Token数や自己回帰モデルの点数との差を、そのまま推論速度や確率の厳密差と読まないようにします。

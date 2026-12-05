@@ -1,0 +1,28 @@
+---
+uid: "comparison:unitc-vocab-vocab-training-normalizers"
+kind: "comparison"
+title: "語彙全体・負例との二択・候補集合で、何を正規化している？"
+description: "同じ語を予測しているときに分母の集合を入れ替え、負例抽出を使う学習と次語の確率を区別する。"
+domains: ["tokenization"]
+aliases: ["NCEと候補内softmax","語彙の正規化"]
+prerequisites: []
+related: [{"id":"paper:unitc-vocab-mnihnce","reason":"語ごとのデータ・雑音ラベルの分母を読む"},{"id":"paper:unitc-vocab-blackout","reason":"抽出補正と負例の目的を確認する"},{"id":"paper:unitc-vocab-kernelsample","reason":"文脈依存の負例抽選と補正の役割を確認する"}]
+sources: [{"title":"A Fast and Simple Algorithm for Training Neural Probabilistic Language Models","url":"https://arxiv.org/pdf/1206.6426","locator":"語ごとのデータ・雑音ラベルの分母を読む"},{"title":"BlackOut: Speeding up Recurrent Neural Network Language Models With Very Large Vocabularies","url":"https://arxiv.org/pdf/1511.06909","locator":"抽出補正と負例の目的を確認する"},{"title":"Adaptive Sampled Softmax with Kernel Based Sampling","url":"https://proceedings.mlr.press/v80/blanc18a/blanc18a.pdf","locator":"文脈依存の負例抽選と補正の役割を確認する"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 次の語がAだと教えるとき、モデルは何と比べる？
+
+語A、B、Cの文脈中での指数スコアが順に6、3、1とします。全語彙で正規化すればAの確率は0.6です。全語彙の指数計算を毎回行うのが高価なとき、学習に負例を使う選択肢があります。「Aの確率」という呼び方だけでは、異なる分母を見落とします。
+
+<EvaluationMarks axes={["比べる対象","計算","値の意味"]} rows={[{"label":"全語彙","cells":["A・B・C","6/(6+3+1) = 0.60",{"text":"次語がA","focus":true}]},{"label":"NCE","cells":["Aがデータ由来か雑音由来か","0.6/(0.6+2/3) ≈ 0.474",{"text":"Aを見たあとデータ由来","focus":true}]},{"label":"候補内","cells":["A・Cだけを採用","6/(6+1) ≈ 0.857",{"text":"この2候補ならA","focus":true}]}]} caption="教育例。NCEでは雑音を一様、データ1件に雑音2件とします。候補内の行は一様提案で補正因子が打ち消し合う場合です。" />
+
+## 負例の選び方を変えたら？
+
+頻度に合わせて負例を選ぶと一部の語が候補に入りやすくなります。NCEでは雑音密度が教師ラベルの事後確率に入ります。BlackOutは選ばれた候補の質量を提案確率で補正し、正例の項に加えて負例を棄却する項を使います。カーネルによる抽選では、負例の分布を現在の文脈に合わせる方法まで設計します。どの語を何回引いたか、重複をどう扱うかも実装条件です。固定された少数候補内の確率をそのまま全文の尤度に掛けると、外された語の質量が消えます。
+
+## 実装を選ぶときの問い
+
+語彙全体の尤度を比較するなら、全語を正規化するか、クラスタとその内部の条件付き確率の積で、語彙上の分布を定義します。訓練一歩の計算量を減らしたいときは、抽選と補正を含む目的を選べます。比較実験では、学習時間を測った区間と、テストで全語を採点した区間を別々に記録すると、速度差と予測の良さを切り分けられます。

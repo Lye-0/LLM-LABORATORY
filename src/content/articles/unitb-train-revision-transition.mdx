@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-revision-transition"
+kind: "technology"
+title: "答えを見直すと精度が上がるのは、どんな条件か"
+description: "間違いを直した件数と、正答を壊した件数を2×2で数え、一回の改訂の純効果を出す。"
+domains: ["optimization","representations"]
+aliases: ["revision transition","self-correction","answer flips"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitb-train-testscale","reason":"逐次修正に推論予算を使う設計を見る"}]
+sources: [{"title":"Scaling LLM Test-Time Compute Optimally","url":"https://arxiv.org/abs/2408.03314","locator":"§3、parallel and sequential response revisions"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「誤答を半分直せる」だけで、全員に見直しさせるべきか？
+
+100問の初稿のうち80問が正解。見直しで、正答のうち12件を誤りにし、誤答20件の半分を直したとします。最終精度は改訂で直った数だけでは求まりません。
+
+<Matrix corner="初稿＼見直し後" columns={["正解","誤答","初稿の合計"]} rows={["正解","誤答"]} cells={[["68","12","80"],["10","10","20"]]} emphasis={[[1],[0]]} caption="正答へ入った10件と出た12件を比較する。最終正解は68＋10＝78件で、80件から2件減った。" />
+
+初期正解率をp、誤答を直す確率をa、正答を壊す確率をbとすれば、純増は(1−p)a−pb。pが高いと、少数の誤答を直す利得に対し、壊してしまう正答の母数が大きくなります。逆に難問では修正に使える誤答は多くても、ヒントがなくaが小さいことがあります。
+
+不確かな初稿だけ見直したい場合には、採点時の正解ラベルを選択に使わず、推論時に観測できる信号で対象を決めます。対照群には同量の独立再生成も置けば、伸びた分が履歴を読んだ効果か、単にもう一度計算した効果かを調べられます。

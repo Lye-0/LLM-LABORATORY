@@ -1,0 +1,23 @@
+---
+const terms=[2,4,1,3];
+const rows=[
+  {name:'全履歴の線形寄与',mask:[true,true,true,true],sum:10},
+  {name:'既に選んだB・D',mask:[false,true,false,true],sum:7},
+  {name:'差に残るA・C',mask:[true,false,true,false],sum:3}
+];
+---
+<figure>
+  <div class="scroll" role="region" tabindex="0" aria-label="ブロックごとの線形寄与の差">
+    <table>
+      <thead><tr><th></th>{['A','B','C','D'].map(b=><th scope="col">{b}</th>)}<th scope="col">合計</th></tr></thead>
+      <tbody>{rows.map(row=><tr><th scope="row">{row.name}</th>{row.mask.map((keep,i)=><td class:list={{keep}}>{keep?terms[i]:'—'}</td>)}<td><b>{row.sum}</b></td></tr>)}</tbody>
+    </table>
+  </div>
+  <figcaption>一つのQuery、一つの出力成分に対する教育例。10から7を引くと、選択外の2＋1＝3だけが残ります。B・Dについてはこの線形近似の代わりに、ブロック内の元のK/VによるAttention出力を使います。</figcaption>
+</figure>
+<style>
+  .scroll{overflow-x:auto}table{width:100%;min-width:20rem;border-spacing:.2rem}
+  td,th{text-align:center;padding:.35rem .15rem}
+  th:first-child{text-align:start}td{color:var(--muted);border:1px dashed var(--line)}
+  .keep{color:var(--text);background:var(--surface);border:2px solid var(--accent)}
+</style>

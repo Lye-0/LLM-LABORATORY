@@ -1,0 +1,37 @@
+---
+uid: "paper:unitc-train-offonobject"
+kind: "paper"
+title: "二人の教師をまねるとき、確率を平均するか対数を平均するか"
+description: "教師への距離を足した目的から算術平均と幾何平均を求め、長い回答の先頭語に効くものを説明する。"
+domains: ["optimization","foundations"]
+aliases: ["offonobject","Understanding Off- vs On-Policy Distillation: A Tale of Distinct Training Objectives"]
+year: 2026
+originalTitle: "Understanding Off- vs On-Policy Distillation: A Tale of Distinct Training Objectives"
+authors: "Qiwei Di, Xuheng Li, Kaixuan Ji, Chenggong Zhang, Heyang Zhao, Quanquan Gu"
+version: "arXiv v1を参照。初回投稿年で分類"
+identifiers: ["arxiv:2609.38666"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2609.38666v1"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:unitc-train-gkd","reason":"軌道を取る方策と分布の向きを切り分ける"}]
+sources: [{"title":"Understanding Off- vs On-Policy Distillation: A Tale of Distinct Training Objectives","url":"https://arxiv.org/pdf/2609.38666v1","locator":"§2–5、系列分布の集約、regret boundsと反例"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 前の教師の知識を保ちながら、次の教師からも学びたい
+
+同じ二択に対し、以前の教師はAを強く支持し、今の教師はあいまいだとします。生徒分布Sから両教師への「平均の距離」を小さくするとき、距離の向きで妥協点が変わります。原論文は複数教師の逐次蒸留を扱い、学習アルゴリズムが目指す分布の性質を調べました。
+
+<Matrix corner="二択" rows={["教師1","教師2","算術平均","幾何平均→正規化"]} columns={["A","B"]} cells={[["0.90","0.10"],["0.50","0.50"],["0.70","0.30"],["0.75","0.25"]]} emphasis={[[],[],[0],[0]]} caption="教師を等しく重み付けした教育例。幾何平均の未正規化重みは√.45と√.05で比は3対1。" />
+
+Teacherを先に置くKLの和では、Sに依存する項は −Σ (T₁+T₂)log S / 2 です。そこで算術平均へ合わせられます。Studentを先に置くと各語で log S と (log T₁+log T₂)/2 を比べます。後者を指数に戻すと幾何平均になり、全語で足して1になるように割る必要があります。片方の教師がある候補にほぼゼロを置いたときは積も小さくなり、正解だった候補まで抑える危険があります。
+
+## 一語の例を一文へ延ばすときの落とし穴
+
+各教師が出す**完結した回答**ごとに幾何平均を求めた場合、先頭がAになる確率は「Aから始まる全完結文」の重みを足したものです。Aから先で教師どうしの好む続きが違えば、同じAへの当初の支持があっても下がります。次語確率を各時点で独立に幾何平均して局所正規化するだけでは、一般に同じ系列分布になりません。
+
+著者は表形式の条件で累積regretの対数的上界を与え、関数近似にも解析を延長しました。これは新しい教師が来る順序で損失がどう積み上がるかを扱う理論結果です。特定サイズのLLMが全タスクを忘れずに学んだという実測ではありません。また、軌道を生徒が生成するという条件だけで全手法が逆KLと同一になることもありません。

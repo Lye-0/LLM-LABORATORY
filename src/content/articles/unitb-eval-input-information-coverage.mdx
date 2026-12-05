@@ -1,0 +1,24 @@
+---
+uid: "technology:unitb-eval-input-information-coverage"
+kind: "technology"
+title: "長文のどの区画が問いに必要かを見積もる"
+description: "同じ入力長でも必要な情報の割合が違う二問を比べ、区画サイズと判定者による測定の揺れを確認する。"
+domains: ["evaluation"]
+aliases: ["information coverage","長文の情報カバレッジ"]
+prerequisites: []
+related: [{"id":"paper:unitb-eval-ethic","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"ETHIC: Evaluating Large Language Models on Long-Context Tasks with High Information Coverage","url":"https://aclanthology.org/2025.naacl-long.283.pdf","locator":"§2.3、式1と区画単位の関連判定"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 必要な情報が3箇所なら、文章の3%を読めばよい？
+
+100文を10文ずつ10区画にします。問いの根拠が第3、5、12文にある場合、必要な文は3/100ですが、必要箇所を一つでも含む区画は第1区画と第2区画の2/10です。どちらを測るかで割合が大きく変わります。
+
+<EvaluationMarks axes={["1–10文","11–20文","21–100文"]} rows={[{"label":"文単位の根拠","cells":[{"text":"3・5","focus":true},{"text":"12","focus":true},"なし"]},{"label":"10文単位の区画を採る","cells":["第1を採用","第2を採用","残り8区画を除く"]}]} caption="文単位の3%と区画単位の20%は異なる分母。2箇所が同じ区画に入ると、一票にまとめられる。" />
+
+教育例は根拠位置を完全に知ると仮定しています。実際のETHICでは評価モデルが各区画が問いに必要かもしれないか判定します。前後関係がなければ関係性を見抜けない区画や、同じ情報が二度ある区画は評価を揺らします。区切り方や判定の正解率も保って扱います。
+
+複数問の集約では一問ずつ比を取って平均するか、全区画を先に足すかも区別します。前者は各問に同じ重さ、後者は長い入力に大きい重さを与えます。必要範囲の目安をモデルの読解正解率と一つの数字に混ぜず、同じ問いで両方を示します。

@@ -1,0 +1,27 @@
+---
+import { withBase } from '../../lib/paths';
+const stages = [
+  ['hippo-online-history', 'HiPPO', '履歴をどんな係数で覚える？'],
+  ['arch-s4', 'S4', 'その行列から長いフィルタを作る'],
+  ['diagonal-state-initialization', 'S4D', '対角のモードだけを残す'],
+  ['mamba', 'Mamba', '書込み・保持・読出しを入力で変える'],
+];
+---
+<figure>
+  <svg viewBox="0 0 334 248" role="group" aria-label="状態を使う研究を選ぶ。HiPPOからS4へ、S4から二つの問いへ分岐する。">
+    <path d="M167 58V80 M167 134V151 M82 174V151H252V174" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    {[[167,80],[82,174],[252,174]].map(([x,y])=><path d={`M${x-4} ${y-6}l4 6 4-6`} fill="none" stroke="var(--accent)" stroke-width="2"/>)}
+    {stages.map(([url,name,label],i) => {
+      const x=[72,72,2,171][i], y=[4,81,175,175][i], width=i<2?190:161;
+      return <a href={withBase('/papers/'+url+'/')} aria-label={name+'：'+label}>
+        <rect x={x} y={y} width={width} height="51" rx="4"/>
+        <text x={x+width/2} y={y+20} class="name">{name}</text>
+        <text x={x+width/2} y={y+38}>{label}</text>
+      </a>;
+    })}
+  </svg>
+  <figcaption>下の2本はS4を起点に別々の問いを追う読み順です。S4DはDSSの結果も踏まえています。各地点から、元の実験条件と計算を開けます。</figcaption>
+</figure>
+<style>
+svg{width:100%;max-width:35rem;display:block;margin:auto}rect{fill:var(--surface);stroke:var(--line)}text{fill:var(--text);text-anchor:middle;font:9px system-ui}.name{fill:var(--accent);font:bold 14px system-ui;text-decoration:underline}a:hover rect,a:focus rect{stroke:var(--accent);stroke-width:2}
+</style>

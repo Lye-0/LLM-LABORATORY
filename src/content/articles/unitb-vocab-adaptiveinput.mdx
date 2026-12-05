@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-vocab-adaptiveinput"
+kind: "paper"
+title: "Adaptive Inputで頻度の低い語の行を細くしてからモデル幅へ戻す"
+description: "語彙を頻度帯に分ける入力表と、共通幅へ戻す射影のパラメータ数を小さい表で計算する。"
+domains: ["tokenization","representations"]
+aliases: ["adaptiveinput","Adaptive Input Representations for Neural Language Modeling"]
+year: 2018
+originalTitle: "Adaptive Input Representations for Neural Language Modeling"
+authors: "Alexei Baevski, Michael Auli"
+version: "arXiv著者本文（ICLR 2019掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=ByxZX20qFQ"}
+identifiers: ["arxiv:1809.10853"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Adaptive Input Representations for Neural Language Modeling","url":"https://arxiv.org/pdf/1809.10853","locator":"§2–4、Fig. 1、WikiText-103・Billion Word、adaptive inputとtying"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-adaptivesoft","reason":"出力側の頻度階層との対応を読む"},{"id":"technology:embedding-weight-sharing","reason":"入出力の行共有と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 語によって埋め込み幅を変えたら、Transformerはどう受け取る？
+
+語彙表が1,000語×4成分なら4,000個の値を学びます。めったに出ない語へ同じ幅を割いても、その行を更新する教師は少ない。Adaptive Inputでは頻度帯ごとに異なる幅で格納し、帯専用の線形変換で全てを同じモデル次元へ戻します。
+
+<EvaluationMarks axes={["語数と行幅","格納パラメータ","モデルが読む形"]} rows={[{"label":"頻出","cells":["100×4","400","4成分"]},{"label":"希少","cells":["900×2","1,800",{"text":"2→4の共有射影","focus":true}]},{"label":"合計","cells":["1,000語","2,200＋2×4","全て4成分"]}]} caption="教育例は頻出側の射影を恒等、バイアスを省略。4,000と2,208の比較であり、モデル全体のパラメータ数は別。" />
+
+<Formula tex={String.raw`e_w=E_j[{\rm row}(w),:]P_j,\qquad E_j\in\mathbb R^{|V_j|\times d_j},\quad P_j\in\mathbb R^{d_j\times d_{\rm model}}`} />
+
+例えば希少語の行(2,−1)に対し射影の二行が(1,0,1,0)、(0,1,0,1)なら、出力は(2,−1,2,−1)。900語はこの射影を共有し、1語ごとに8個の係数を別々に持つわけではありません。元の自由度が低いことは表現力の制約でもあります。実際にrare wordの精度が保たれるかは検査が必要です。
+
+著者はAdaptive Softmaxと対応する頻度帯を使い、対応する入出力の表を共有する条件も検討しました。自己Attention型のモデルでWikiText-103のPPL 18.7、Billion Wordの23.02を報告しています。数値はモデル全体を学習した結果で、この小さな射影だけが生んだ改善ではありません。

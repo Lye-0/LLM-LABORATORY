@@ -1,0 +1,28 @@
+---
+uid: technology:unitb-struct-relative-lag-denominator
+kind: technology
+title: 提示順を覚えたかを測るとき、lagごとの分母をそろえる
+description: リストの端では取り得ない位置差が増えることを、3項目のペアで確認する。
+domains: [interpretability, attention]
+aliases: ["lag conditional response","temporal contiguity"]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-temporal-recall-lag","reason":"LLMの自由再生とHeadの除去を読む"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2604.01094","locator":"lag effects と free recall paradigm"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## すべてのずれが同じ回数、選べるだろうか
+
+リストA,B,Cの各位置を一回ずつ手掛かりに提示します。Aからの＋1はB、Bからの＋1はC。一方、＋2が可能なのはAからCの1回だけです。単純な観測回数では、同じ選ばれやすさでも＋1のほうが多く出ます。
+
+| 手掛かり | −2 | −1 | ＋1 | ＋2 |
+|---|---|---|---|---|
+|A|—|—|B|C|
+|B|—|A|C|—|
+|C|A|B|—|—|
+
+<Formula tex={String.raw`\hat p(\ell)=\frac{\text{そのずれが選ばれた回数}}{\text{そのずれが可能だった機会数}}`} />
+
+たとえば各手掛かりを10回使い、＋1が6回、＋2が3回なら、6/20＝3/10＝.3です。確率を直接読む場合は「生成Tokenがこの位置だった」回数の代わりに、その位置の語への確率も集計できます。重複する語があれば一つの出力Tokenがどの位置から来たかを決められないため、刺激語の選び方と分母を記録します。

@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-byteformer"
+kind: "paper"
+title: "ByteFormerで画像や音声ファイルのByte列を、デコードせず分類器へ入れる"
+description: "RGB画素や音声波形に戻す経路と、ファイル内の並びを一次元畳み込み・窓Attentionで読む経路を比較する。"
+domains: ["multimodal","architectures"]
+aliases: ["byteformer","Bytes Are All You Need: Transformers Operating Directly On File Bytes"]
+year: 2023
+originalTitle: "Bytes Are All You Need: Transformers Operating Directly On File Bytes"
+authors: "Maxwell Horton, Sachin Mehta, Ali Farhadi, Mohammad Rastegari"
+version: "arXiv著者版 v2・2024-07-01（TMLR 2024掲載研究）"
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://machinelearning.apple.com/research/bytes-are-all-you-need"}
+identifiers: ["arxiv:2306.00238"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Bytes Are All You Need: Transformers Operating Directly On File Bytes","url":"https://arxiv.org/pdf/2306.00238v2","locator":"§3–5、Fig. 1、Table 1・4、File byte classification"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"Byte列の生成と分類の出力を区別する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 画素が同じなら、ファイルのByteも同じか？
+
+画像をPNGとJPEGで保存すると、画素として似ていてもファイルのByteの並びは異なります。普通の画像分類器はファイルをデコードして高さ×幅×色の配列を作ります。ByteFormerはファイルのByte値0〜255を直接埋め込み、途中で画像へ明示的に復元せずクラスを当てます。ここでの課題は次のByteの確率を予測する言語モデルとは異なります。
+
+<EvaluationMarks axes={["モデルの最初の単位","近さの初期定義","最後に読むもの"]} rows={[{"label":"画像のViT","cells":["画素の2次元パッチ","画像上の近い領域","クラス表現"]},{"label":"ByteFormer","cells":[{"text":"連続するファイルByte","focus":true},"ファイルの1次元順序","クラス表現"]}]} caption="圧縮符号やヘッダも同じByte列に混ざる。隣接したByteが必ず画像で隣接した画素を意味するわけではない。" />
+
+原典は埋め込み後にstride付き1D畳み込みを置き、窓をずらすAttentionや途中の短縮で長さを扱います。典型設定のカーネル幅32・stride16を64 ByteへPaddingなしで当てる教育例では、窓の開始0、16、32の3位置ができます。隣の窓は16 Byte重なります。原典もJPEGなど表現形式によって最適な幅が異なることを比較しました。
+
+著者はImageNet分類で77.33%のTop-1、Speech Commands V2で95.8%の分類正解率の設定を報告しました。入力の符号化が学習中と変わるとByte上の規則も変わるため、値から任意のフォーマットへ同じ前処理でそのまま転移するとは結論できません。

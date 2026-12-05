@@ -1,0 +1,34 @@
+---
+uid: "paper:unitd-train-verifysynth"
+kind: "paper"
+title: "最初に誤った推論ステップが分かる訓練データを、どう作って確かめるか"
+description: "正しい記号推論の途中で一つの状態を変え、後続を再計算してから自然文に移す。"
+domains: ["reasoning","data"]
+aliases: ["verifysynth","Verifiable Counterfactual Supervision for Process Reward Models"]
+year: 2026
+originalTitle: "Verifiable Counterfactual Supervision for Process Reward Models"
+authors: "Yinghui Chi, Yuanhong Wang"
+version: "arXiv v3を参照。初回投稿年で分類"
+identifiers: ["arxiv:2605.02395"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2605.02395v3"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"paper:unitd-train-processbench","reason":"最初の誤りを判定する評価データ"},{"id":"paper:unitd-train-thinkprm","reason":"プロセスラベルを使う検証器"}]
+sources: [{"title":"Verifiable Counterfactual Supervision for Process Reward Models","url":"https://arxiv.org/pdf/2605.02395v3","locator":"§3–5、verified counterfactual supervision、Tables 1–2。参照版の表題を掲載"}]
+---
+
+import Trail from '../../components/articles/FirstErrorTrail.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 単に誤答を生成させるだけでは、「どこから間違ったか」を誰が教えるのか
+
+答えだけを間違える例や、正しい途中式の直後から文章が不自然に壊れる例ばかりだと、検証器は根拠を読まずに表面的な手掛かりで正解できます。著者はまず記号的に正しさを確かめた推論連鎖を用意し、一つの選んだ遷移へ型の決まった誤りを入れ、その誤った状態を起点に続きを再計算しました。
+
+<Trail />
+
+図の位置2で「重い」を「軽い」へ入れ替えたとき、元の規則から「軽い」が別の経路で既に導けないかも検査します。別の正当な根拠があるなら、その場所を誤りと呼ぶ教師ラベルは不適切です。誤った状態を受け入れた後の続きを局所的に整合するよう作れば、検証器は不自然な文末を探すだけでなく最初の根拠の欠如を調べる必要があります。記号列を自然言語へ写す段階でも、関係が保たれたかを区別します。
+
+原稿Table 1はLlama-3.1-8BやQwen2.5-7Bが作った候補のBest-of-8再順位付けを測定。表の7論理課題の平均で、Llama系は基準0.528に対して訓練したPRM 0.591、Qwen系は0.567に対して0.615でした。数学への転移は別表のProcessBench F1で検討しており、同じ数値指標ではありません。制御した誤り機構が自然に発生する数学のあらゆる飛躍を代表するという結果でもありません。

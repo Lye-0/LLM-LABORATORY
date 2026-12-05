@@ -1,0 +1,51 @@
+---
+interface Props {
+  labels: string[];
+  series: { name: string; values: number[] }[];
+  caption: string;
+}
+const { labels, series, caption } = Astro.props;
+---
+
+<figure>
+  {series.map((row) => (
+    <div class="series">
+      <strong>{row.name}</strong>
+      {row.values.map((value, i) => (
+        <div class="bar">
+          <span>{labels[i]}</span>
+          <div class="track">
+            <i style={{ width: 100 * value + '%' }}></i>
+          </div>
+          <b>{(100 * value).toFixed(1)}%</b>
+        </div>
+      ))}
+    </div>
+  ))}
+  <figcaption>{caption}</figcaption>
+</figure>
+<style>
+  .series + .series {
+    margin-top: 0.9rem;
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: 4.5em minmax(0, 1fr) 4em;
+    gap: 0.6em;
+    align-items: center;
+    font-size: 0.9em;
+  }
+  .track {
+    background: var(--raised);
+    height: 0.6rem;
+  }
+  .track i {
+    display: block;
+    height: 100%;
+    background: var(--teal);
+  }
+  b {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

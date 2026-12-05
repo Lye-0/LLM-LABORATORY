@@ -1,0 +1,34 @@
+---
+uid: "paper:unitb-train-flows"
+kind: "paper"
+title: "可逆変換で潜在分布を変えるとき、密度をどの倍率で割るか"
+description: "点の移動だけでなく面積・体積の変化を追跡し、複雑な事後分布を近似する。"
+domains: ["optimization","architectures"]
+aliases: ["flows","Variational Inference with Normalizing Flows"]
+year: 2015
+originalTitle: "Variational Inference with Normalizing Flows"
+authors: "Danilo Jimenez Rezende, Shakir Mohamed"
+version: "arXiv v6を参照。ICML 2015掲載。初回投稿年で分類"
+identifiers: ["arxiv:1505.05770"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v37/rezende15.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-vae"]
+related: [{"id":"paper:unitb-train-iwae","reason":"サンプル数を増やす方法との違いを見る"}]
+sources: [{"title":"Variational Inference with Normalizing Flows","url":"https://arxiv.org/pdf/1505.05770v6","locator":"§3–4、Eq. 5–7、Figure 1、posterior approximation"},{"title":"ICML 2015 掲載記録","url":"https://proceedings.mlr.press/v37/rezende15.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 単純なGaussianの形では、観測と整合する潜在状態を十分表せない
+
+簡単にサンプルでき、密度も計算できる分布q₀から始め、滑らかで可逆な変換を順に加えます。点を変換するだけでは、新しい密度qを計算できません。同じ確率質量がどれだけ広い領域に広がったかを考えます。
+
+<Matrix corner="教育用の一様区間" columns={["変換後の区間","長さ","区間内の密度","質量"]} rows={["初期 [0,1]","2倍","さらに＋3"]} cells={[["[0,1]","1","1","1"],["[0,2]","2","1/2","1"],["[3,5]","2","1/2","1"]]} emphasis={[[3],[1,2],[2]]} caption="移動だけなら体積はそのまま。伸ばしたときは密度を下げないと質量を保てない。実際のVAEで初期分布が一様という仮定ではない。" />
+
+<Formula tex={String.raw`\begin{aligned}\log q_K(z_K)&=\log q_0(z_0)\\&\quad-\sum_{k=1}^{K}\log|\det J_{f_k}(z_{k-1})|\end{aligned}`} />
+
+2次元で横2倍・縦3倍なら面積は6倍で対数密度からln 6を引きます。変換が非可逆ならこの一対一の式はそのまま使えません。原論文は計算可能なJacobian行列式を持つplanar flowなどを用い、複雑な事後の形を近似しながら変分下界の勾配を評価しました。
+
+論文の比較は、同じ生成モデルでより柔軟な事後近似を使うことによる下界と密度推定の改善を含みます。変換を深くすると常に有利とは限らず、各段の演算・行列式・可逆性を保つ条件が増えます。

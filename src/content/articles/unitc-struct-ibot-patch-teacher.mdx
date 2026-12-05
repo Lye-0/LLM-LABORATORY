@@ -1,0 +1,34 @@
+---
+uid: paper:unitc-struct-ibot-patch-teacher
+kind: paper
+title: 固定Tokenizerを用意せず、Teacherがパッチの予測目標を作る
+description: 同一位置のマスク予測と、別々の切り抜きの画像レベル自己蒸留を切り分ける。
+domains: [multimodal, architectures, representations]
+aliases: ["ibot-patch-teacher"]
+year: 2021
+originalTitle: "iBOT: Image BERT Pre-Training with Online Tokenizer"
+authors: "Jinghao Zhou, Chen Wei, Huiyu Wang, Wei Shen, Cihang Xie, Alan Yuille, Tao Kong"
+version: "arXiv、参照版 arXiv v3"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2111.07832v3"}
+identifiers: ['arxiv:2111.07832']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-dino-crops","reason":"画像パッチに何を予測させ、どの表現を次に渡すかを比較する"}]
+sources: [{"title":"iBOT: Image BERT Pre-Training with Online Tokenizer","url":"https://arxiv.org/pdf/2111.07832v3","locator":"Fig. 1、patch-level と CLS-level self-distillation、転移評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 教師信号の語彙が最初からあるとは限らない
+
+BEiTのように外部で作った固定visual Tokenを当てる代わりに、iBOTは動きの遅いTeacherが見た画像から、パッチ位置ごとの分布を作ります。Studentはマスク入りの画像を読み、対応する位置でその分布へ近づきます。同時に画像全体のCLS表現では異なるビュー同士で自己蒸留します。
+
+| 学習信号 | Teacherの情報 | Studentの入力 | 対応させる位置 |
+|---|---|---|---|
+|パッチ|マスク前の局所的な分布|一部が隠れた画像|同じビューの同じパッチ|
+|画像全体|画像全体の予測分布|別の切り抜きなど|CLS同士|
+
+教育例で教師が(.8,.2)、学生が(.6,.4)を答えたときのsoft target交差エントロピーは−.8 ln .6−.2 ln .4≒.592。固定正解IDのように最大候補の損失だけにしません。TeacherはStudentを指数移動平均した重みで更新され、同じステップで教師側に逆伝播して簡単な解へ動かさないようにします。
+
+著者は画像分類・密な予測へ転移し、パッチレベルで意味的にまとまる表現や局所部位の対応も調べました。あるパッチの教師分布が解釈できることと、対応する物体名を教師ラベルとして与えたことは別です。評価時の線形分類、微調整、部位の可視化を区別して読みます。

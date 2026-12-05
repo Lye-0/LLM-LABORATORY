@@ -1,0 +1,34 @@
+---
+uid: "paper:train-bitfit"
+kind: "paper"
+title: "BitFitは行列を固定してバイアスだけでどこを変えるか"
+description: "線形層の切片を動かしたとき、活性化の境界が変わる様子を数値で読む。"
+domains: ["posttraining","mlp"]
+aliases: ["bitfit"]
+year: 2021
+originalTitle: "BitFit: Simple Parameter-efficient Fine-tuning for Transformer-based Masked Language-models"
+authors: "Elad Ben-Zaken, Shauli Ravfogel, Yoav Goldberg"
+version: "arXiv v5（初出年で分類）"
+identifiers: ["arxiv:2106.10199"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:linear","lesson:fine-tuning"]
+related: [{"id":"paper:train-adapters","reason":"既存値の選択と新部品の追加を比べる"}]
+sources: [{"title":"BitFit: Simple Parameter-efficient Fine-tuning for Transformer-based Masked Language-models","url":"https://arxiv.org/pdf/2106.10199v5","locator":"§2–4、GLUE、データサイズとbiasの部分集合比較"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 新しい部品を加えない軽量微調整
+
+線形層には入力を混ぜる行列Wと、入力によらず足すベクトルbがあります。BitFitはBERTの行列を固定し、既存のbias（またはその一部）とタスク用分類ヘッドを更新します。Adapterのように新しい中間経路を設計しなくても試せます。
+
+<Formula tex={String.raw`y=Wx+b,\qquad \partial L/\partial b_i=\sum_t\partial L/\partial y_{t,i}`} />
+
+バッチと位置をまとめたtに対して、同じbiasを各出力へ足すので、各位置からの勾配が合計されます。例えばW=2、b=−1、入力0.4なら出力−0.2。bを−0.5へ動かすと出力0.3で、後段がReLUなら活性化が始まります。Wを更新しなくても非線形変換のどの領域を使うかが変わるのです。
+
+## 動かせる自由度の限界
+
+同じ層に二つの入力x₁、x₂を入れると、線形出力同士の差は W(x₁−x₂) でbiasは相殺されます。切片を動かせても、この層単独で入力差への傾きは変えられません。深いモデルでは後続の非線形性を通じて最終出力の差が変化します。そもそもbiasを持たない線形層が多いモデルへ適用する場合は、対象のParameter名と個数を先に確認します。
+
+著者はBERT系とGLUEで、少量〜中程度のデータでは全文微調整に匹敵し、ときに上回る結果を報告しました。大きいデータでは他の疎な微調整法と競合するという条件付きの結果です。事前学習で得た機能を引き出すという解釈と、モデルが新知識を絶対に学べないという主張は区別します。

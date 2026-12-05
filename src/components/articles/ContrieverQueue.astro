@@ -1,0 +1,22 @@
+---
+const before = ['k₁','k₂','k₃','k₄'];
+const after = ['k₂','k₃','k₄','k₅'];
+---
+<figure>
+  <div class="branches">
+    <section><b>同じ文書の範囲A</b><p>質問Encoder θ<sub>q</sub> → q₅</p><small>損失から勾配で更新</small></section>
+    <section><b>同じ文書の範囲B</b><p>キーEncoder θ<sub>k</sub> → k₅</p><small>θ<sub>q</sub>の移動平均を使う</small></section>
+  </div>
+  <p>現在の q₅ の比較先</p>
+  <div class="bank">{before.map(k=><span>{k}<small>保存負例</small></span>)}<span class="new">k₅<small>今回の正例</small></span></div>
+  <p>次の問題に渡すキュー <small>（容量4）</small></p>
+  <div class="bank">{after.map(k=><span class:list={{new:k==='k₅'}}>{k}<small>{k==='k₅'?'追加':'保持'}</small></span>)}</div>
+  <figcaption>架空の1文書バッチ。もっとも古いk₁を外し、当時計算した値のままk₂〜k₄を残します。k₅は今回の対では正例ですが、次の別文書にとっては比較用の負例になります。検索時の文書索引は別に作ります。</figcaption>
+</figure>
+<style>
+  .branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem}
+  section{border-left:3px solid var(--accent);background:var(--surface);padding:.65rem}
+  section p{margin:.25rem 0}small{color:var(--muted)}.bank{display:flex;gap:.25rem;flex-wrap:wrap}
+  .bank span{min-width:2.35rem;text-align:center;background:var(--surface);border:1px solid var(--line);padding:.3rem}
+  .bank small{display:block;font-size:.7rem}.bank .new{border:2px solid var(--accent)}
+</style>

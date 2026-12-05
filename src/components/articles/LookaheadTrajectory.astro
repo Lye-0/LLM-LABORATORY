@@ -1,0 +1,23 @@
+---
+import TrainingPlot from './TrainingPlot.astro';
+const xs = [64, 194, 324, 454];
+const fast = [1, .4, .8, .9];
+const slow = [1, 1, 1, .9];
+const y = (v: number) => 205 - 156 * v;
+const path = (values: number[]) => values.map((v,i)=>[xs[i], y(v)].join(',')).join(' ');
+---
+<TrainingPlot label="Lookaheadのfast・slow重みの時系列" caption="一つの重みの教育例。横軸は操作順。slowは内側の2歩の間は1.0で固定され、同期で0.9になり、fastもその値へ戻ります。">
+  <svg viewBox="0 0 525 275" role="img" aria-label="開始で1.0。fastだけが0.4、0.8へ動き、slowは1.0を維持。同期後は両者0.9。">
+    <text x="14" y="23">重み</text><path class="active" d="M180 18h32"/><text x="219" y="23">fast θ</text>
+    <path class="other" d="M318 18h32"/><text x="357" y="23">slow φ</text>
+    {[0,.25,.5,.75,1].map(v=><g><line class="grid" x1="58" x2="485" y1={y(v)} y2={y(v)}/><text class="note" x="48" y={y(v)+4} text-anchor="end">{v}</text></g>)}
+    <rect x="422" y="38" width="62" height="167" fill="var(--amber)" opacity=".1"/>
+    <polyline class="active" points={path(fast)}/>
+    <path class="other" d={`M${xs[0]} ${y(slow[0])}H${xs[3]}V${y(slow[3])}`}/>
+    {slow.map((v,i)=><rect x={xs[i]-5} y={y(v)-5} width="10" height="10" fill="var(--surface)" stroke="var(--teal)" stroke-width="2"/>)}
+    {fast.map((v,i)=><circle cx={xs[i]} cy={y(v)} r="3.8" fill="var(--accent)"/>)}
+    <text x="200" y={y(.4)+19}>0.4</text><text x="312" y={y(.8)+22}>0.8</text><text x="464" y={y(.9)+1}>0.9</text>
+    {['開始','内側の更新1','内側の更新2','同期後'].map((s,i)=><text x={xs[i]} y="231" text-anchor="middle">{s}</text>)}
+    <text x="260" y="262" text-anchor="middle">φ′ = 1.0 + 0.5 × (0.8 − 1.0) = 0.9</text>
+  </svg>
+</TrainingPlot>

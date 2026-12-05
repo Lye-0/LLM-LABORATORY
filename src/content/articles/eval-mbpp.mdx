@@ -1,0 +1,38 @@
+---
+uid: "paper:eval-mbpp"
+kind: "paper"
+title: "MBPPで短いPython関数の生成と出力予測を分ける"
+description: "自然言語からコードを書く能力、修正指示に応じる能力、コードを手で実行する能力を区別する。"
+domains: ["evaluation", "reasoning"]
+aliases: ["mbpp"]
+year: 2021
+originalTitle: "Program Synthesis with Large Language Models"
+authors: "Jacob Austin, Augustus Odena, Maxwell Nye, Maarten Bosma, Henryk Michalewski, David Dohan, Ellen Jiang, Carrie Cai, Michael Terry, Quoc Le, Charles Sutton"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2108.07732"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation", "lesson:sampling"]
+related: [{"id": "paper:eval-humaneval", "reason": "機能テストの採点と複数候補の解釈を比べる"}]
+sources: [{"title": "Program Synthesis with Large Language Models", "url": "https://arxiv.org/pdf/2108.07732v1", "locator": "MBPP・MathQA-Python、few-shot・fine-tuning・feedback experiments"}]
+---
+
+## コードが書けるなら、そのコードの結果も分かる？
+
+著者は974件の初級Python課題MBPPと、数式の文章題をプログラムにするMathQA-Pythonを用意しました。説明から実装を生成してテストで測る課題と、入力とプログラムから実行結果を予測する課題を分け、似た能力に見える二つを比較します。
+
+## テストが通るまでに何を与えたか
+
+教育例の仕様は「偶数だけを合計する」。候補が全要素の和を返す場合、入力 [2,4] の結果6だけでは誤りに気づけません。[2,3] の期待値2と突き合わせれば5が失敗します。
+
+| 条件 | モデルが使える情報 |
+|---|---|
+| 初回生成 | 問題文・例示・提示されたテスト |
+| フィードバック後の修正 | 初回のコードと、何を直すかの指示も追加 |
+| 出力予測 | 特定のコードと入力から実行結果を答える |
+
+同じ問題文でも追加情報と生成回数が違えば成功率は変わります。確認用のテストをすべて例示に使うと、見ていない入力に対する正しさを測れません。
+
+## 実験で分かった能力の差
+
+著者は244M〜137B規模のモデルを比較し、最大モデルのfew-shot条件で温度0.5で各問題に80本生成し、少なくとも1本が3テストを通った問題が59.6%だったと報告しました。人が自然言語でフィードバックする実験では初回からのエラー率がほぼ半減しました。一方、プログラムの実行結果予測は依然難しく、コードを生成できたという事実だけでは内部で同じ処理を実行したとは結論できません。短い入門課題での成績を、大規模な保守作業の成功率へ直接移すこともできません。

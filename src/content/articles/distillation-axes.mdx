@@ -1,0 +1,32 @@
+---
+uid: comparison:distillation-axes
+kind: comparison
+title: 蒸留で何を一致させるか――チャネル・位置・例の間に残す情報
+description: チャネルを入れ替えたStudentを例に、同じ中間活性でも一致する学習信号と一致しない学習信号を見分ける。
+domains: [posttraining, representations, compression]
+status: published
+prerequisites: ['lesson:tensor']
+related: [{id: 'paper:figtrain-fitnets', reason: '対応を学ぶ回帰器の使い方へ'}, {id: 'paper:figtrain-attention-transfer', reason: '位置への集約をたどる'}, {id: 'paper:figtrain-rkd', reason: '例間の距離と角度で学ぶ'}, {id: 'paper:figtrain-dkd', reason: '出力分布から渡す信号を分ける'}]
+sources: [{title: 'FitNets', url: 'https://arxiv.org/pdf/1412.6550v4', locator: '§2、hintとguided layer'}, {title: 'Attention Transfer', url: 'https://arxiv.org/pdf/1612.03928v3', locator: '§3、正規化した空間マップ'}, {title: 'Relational Knowledge Distillation', url: 'https://arxiv.org/pdf/1904.05068v2', locator: '§3、距離と角度の関係ポテンシャル'}]
+---
+import DistillationAxes from '../../components/articles/DistillationAxes.astro';
+
+## 二つのモデルの何が「同じ」ならよい？
+
+Teacherの答えをStudentへ教えるとき、最終のクラス分布を合わせる方法では、中間チャネルの番号が対応している必要はありません。途中の特徴を教師にすると、違う問いが生じます。チャネル番号まで一致させたいのか、強く反応した場所を合わせたいのか、二つの入力を区別した距離を合わせたいのか。次の同じ例で比較します。
+
+<DistillationAxes />
+
+## 三つの誤差は、同じ変化にどう反応する？
+
+**成分をそのまま引く場合。** 例AでTeacherからStudentを引くと、行順に(2,−1)、(−2,1)です。二乗和は10。対応する番号だけで比べると大きな誤差です。FitNetsはStudentの中間特徴を回帰器でTeacherに対応する形へ写します。この例ならチャネルをもう一度交換する射影で誤差を0にできます。実際にその対応を学べるかは別の検証です。
+
+**チャネルを位置へ集約する場合。** 例Aでは二つの位置の二乗和が(4,1)、例Bでは(4,1)です。入れ替えてもそれぞれのマップは同じなので、正規化して比べるAttention Transferのこの信号は一致します。画像モデルでのこの「Attention」は活性が強い空間位置のマップを指します。TransformerのQueryとKeyの行列を測っているわけではありません。
+
+**例間の関係を比べる場合。** 二つの位置を並べた4成分ベクトルで、Teacher側のAとBの差の二乗和は10。Student側も10です。成分を同じ規則で並べ替えてもユークリッド距離は保存されます。RKDの距離型の信号なら、この変更だけで例間の関係は崩れません。現実の訓練では多数例の距離を平均距離で正規化でき、角度型には異なる3例が必要です。
+
+## どの信号を選ぶ？
+
+上の例では距離を測れるペアはAとBの一組です。距離をバッチ内の平均で割ると、非ゼロの一組しかない場合は必ず1になります。距離の大小関係を学ばせるには、同じバッチに異なるペアを複数作ります。角度を比べるなら3点のうち、どの例を頂点に取ったかも固定します。
+
+クラスラベル空間を共有するなら、出力分布から「正解以外のどのクラスを近いと見ていたか」を渡せます。途中層の位置情報を維持したいなら、対応解像度とどの軸を集約したかを確認します。検索用表現で例の近さを保ちたいなら、バッチの構成が作る例間関係が重要になります。複数の学習信号を加える場合も、個々の損失を外した対照で、それぞれが精度・メモリ・訓練時間に与えた変化を測ります。

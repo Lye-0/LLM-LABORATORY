@@ -1,0 +1,39 @@
+---
+uid: comparison:unitb-struct-residual-controls
+kind: comparison
+title: 同じ残差ブロックで、Pre-LN・Peri-LN・ReZero・DeepNormは何を調整するか
+description: 一つの枝を0にする場面から、恒等経路、合流後の正規化、学習するゲート、深さによる初期化を分ける。
+domains: [architectures, normalization]
+aliases: [residual stream, residual scaling, normalization placement]
+prerequisites: ['lesson:transformer-block', 'lesson:scale-training']
+related: [{id: 'paper:unitb-struct-periln', reason: '枝の入口と出口を正規化する'}, {id: 'paper:unitb-struct-rezero', reason: '初回にゲートだけへ勾配が通る'}, {id: 'paper:unitb-struct-deepnorm', reason: '深さで決まる素通し倍率と初期化を使う'}]
+status: published
+sources:
+  - {title: 'On Layer Normalization in the Transformer Architecture', url: 'https://proceedings.mlr.press/v119/xiong20b.html', locator: '§3'}
+  - {title: 'Peri-LN', url: 'https://proceedings.mlr.press/v267/kim25u.html', locator: '§3'}
+  - {title: 'ReZero', url: 'https://proceedings.mlr.press/v161/bachlechner21a.html', locator: '§2'}
+  - {title: 'DeepNet', url: 'https://arxiv.org/pdf/2203.00555', locator: '§3'}
+---
+
+import ResidualNormRoutes from '../../components/articles/ResidualNormRoutes.astro';
+
+## 何を足すか、足した後に何をするか
+
+MLPやAttentionを一つの変換Fとし、入力xを別経路で運んで足すものとして見ます。下の三つの図で加算位置を指でたどると、正規化が枝の中に収まる場合と、残差全体に掛かる場合を区別できます。
+
+<ResidualNormRoutes />
+
+| 方式 | どこが変わるか | 新しい枝の寄与をゼロにすると |
+|---|---|---|
+| Pre-LN | 枝の入力を正規化 | 出力はx |
+| Peri-LN | 枝の入力と出力を正規化 | **正規化後**の枝をゼロにすれば出力はx |
+| ReZero | 正規化を伴わない残差枝へ学習可能な倍率を追加 | 初期倍率0なら出力はx |
+| DeepNorm | 合流前にxをα倍し、合流後に正規化。枝の重みの初期化も変更 | 出力はLN(αx) |
+
+例えばx＝(1,3)ならεとアフィン変換を省いたLN(x)は(−1,1)です。正のαを掛けたLN(αx)でも同じ値になります。「新しい情報が入らない」と「全ブロックが入力をそのまま返す」は同義とは限りません。
+
+## 追加scaleの学習から何を発展させた？
+
+MLPの最後にaを掛け、重み全体を凍結してaだけを学ぶ実験は、更新できるパラメータを意図的に限定しています。ReZeroはモデル全体の学習を想定し、aを0から学習して枝を段階的に使えるようにします。DeepNormのαはForward用の固定値で、初期重みへ掛けるβとも別物です。単なる倍率という共通点で同じOptimizer設定、同じ初期値に置き換えると意図が変わります。
+
+個々の元論文には翻訳、言語モデリング、異なる深さのネットが含まれます。比較したい量を、初期の出力変動、層別勾配、一定の損失に達する計算量、最終タスク精度のいずれかに定めて読みます。

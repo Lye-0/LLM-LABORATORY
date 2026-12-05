@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-sglang"
+kind: "paper"
+title: "SGLangで、分岐したLLMプログラムの共通接頭辞を一度だけ計算する"
+description: "プログラムの生成境界と、KVの接頭辞木の共有・分岐・解放を同じID列で追う。"
+domains: ["systems","inference"]
+aliases: ["sglang","SGLang: Efficient Execution of Structured Language Model Programs"]
+year: 2023
+originalTitle: "SGLang: Efficient Execution of Structured Language Model Programs"
+authors: "Lianmin Zheng, Liangsheng Yin, Zhiqiang Xie, Chuyue Sun, Jeff Huang, Cody Hao Yu, Shiyi Cao, Christos Kozyrakis, Ion Stoica, Joseph E. Gonzalez, Clark Barrett, Ying Sheng"
+version: "NeurIPS 2024掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/724be4472168f31ba1c9ac630f15dec8-Abstract-Conference.html"}
+identifiers: ["arxiv:2312.07104"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SGLang: Efficient Execution of Structured Language Model Programs","url":"https://arxiv.org/pdf/2312.07104","locator":"言語フロントエンド・RadixAttention・構造化生成評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:paged","reason":"KVのブロック管理との関係を見る"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 二つの要求のどのTokenまでが本当に同じか
+
+設問ごとに指示文と同じ例を何度も並べると、各要求の前半のID列が完全に重なります。SGLangはLLM呼び出しの制御・分岐を記述するフロントエンドと、既存の接頭辞KVを木構造で使い回す実行系を組み合わせました。
+
+<EvaluationMarks axes={["Token列","既存の最長一致","新たに計算する位置"]} rows={[{"label":"要求A","cells":["1 2 3 4","なし","4"]},{"label":"要求B","cells":["1 2 3 7","1 2 3",{"text":"1","focus":true}]},{"label":"要求C","cells":["1 2 9 7","1 2",{"text":"2","focus":true}]}]} caption="同じモデルの教育例。BとCの最後が7でも、そこに至る履歴が違うため7のKV自体は共有できない。" />
+
+## 再利用できる枝を残すには
+
+十分なメモリがあれば12位置分の独立計算が7位置分まで減ります。キャッシュに古い枝が残る場合は未使用部分を追い出し、残った接頭辞を共有できる要求同士の順序も計画します。著者は複数回のモデル呼出や構造化生成を含むワークロードで最大6.4倍のスループットを報告しました。共通接頭辞がほとんどない負荷で同じ短縮率を期待する根拠にはなりません。

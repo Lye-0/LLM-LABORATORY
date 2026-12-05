@@ -1,0 +1,28 @@
+---
+uid: technology:unitb-struct-overlap-ablation
+kind: technology
+title: 二種類のHeadの重要性を、重なる候補を分けて測る
+description: 単独群・共通群・同数の対照を作り、同じ質問で除去時の出力を比較する。
+domains: [interpretability, attention]
+aliases: ["overlapping head ablations","ablation controls"]
+status: published
+prerequisites: ['lesson:attention-heads', 'lesson:logits']
+related: [{"id":"paper:unitb-struct-icl-head-ablation","reason":"反復参照と関数ベクトルの比較へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2502.14010","locator":"head group selection と ablations"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つの上位群に同じHeadが入ったら
+
+反復をよく追う上位群をA＝｛1,2,3｝、実演課題で介入効果が大きい上位群をB＝｛2,3,4｝とします。Aを止めて正答率が落ちても、「Bは効いていなかった」とは言えません。3つのうち2つが共通だからです。
+
+|試す群|止めるHead|質問|
+|---|---|---|
+|Aのみの部分|1|Bの候補に触れずにどれだけ落ちるか|
+|共通部分|2,3|双方が拾ったHeadの役割は何か|
+|Bのみの部分|4|A側に触れずに何が落ちるか|
+
+<Formula tex={String.raw`J(A,B)=\frac{|A\cap B|}{|A\cup B|}=2/4=.5`} />
+
+Head数の違う行は除去する計算量と変更点も異なるので、同数・同じ層帯のランダム対照を繰り返します。群ごとの単独効果を足した値と、全部同時に止める効果は等しいとは限りません。共通部分が空でも、別々のHeadが直列で一つの処理を支える場合があります。

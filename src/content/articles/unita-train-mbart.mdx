@@ -1,0 +1,34 @@
+---
+uid: "paper:unita-train-mbart"
+kind: "paper"
+title: "mBARTでは翻訳対がない段階で、何語を何語に戻すのか"
+description: "多言語の文書を壊して元言語へ復元する段階と、並列文から別言語へ生成する段階を分ける。"
+domains: ["data","architectures"]
+aliases: ["mbart","Multilingual Denoising Pre-training for Neural Machine Translation"]
+year: 2020
+originalTitle: "Multilingual Denoising Pre-training for Neural Machine Translation"
+authors: "Yinhan Liu, Jiatao Gu, Naman Goyal, Xian Li, Sergey Edunov, Marjan Ghazvininejad, Mike Lewis, Luke Zettlemoyer"
+version: "arXiv v2を参照。TACL 2020掲載。初回投稿年で分類"
+identifiers: ["arxiv:2001.08210"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2020.tacl-1.47/"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-bart"]
+related: [{"id":"paper:unita-train-mt5","reason":"多言語のtext-to-text事前学習との違いを見る"}]
+sources: [{"title":"Multilingual Denoising Pre-training for Neural Machine Translation","url":"https://arxiv.org/pdf/2001.08210v2","locator":"§2–4、Table 1、Tables 2–3、supervised translation"},{"title":"TACL 2020 掲載記録","url":"https://aclanthology.org/2020.tacl-1.47/","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 多言語で訓練することと、翻訳対を学ぶことは同じか？
+
+mBARTは多言語の単言語文書を集め、文の並べ替えや区間のマスクで壊します。事前学習でDecoderが戻すのは壊す**前の同じ言語の文書**。共有の系列間モデルが多言語の入力と出力に慣れた後、翻訳対を用いて例えば英語から他言語への条件付き生成を学びます。
+
+<Matrix corner="段階" columns={["Encoder入力","Decoderの教師","対訳の要否"]} rows={["単言語事前学習A","単言語事前学習B","翻訳fine-tuning"]} cells={[["壊した英語文書","元の英語文書","不要"],["壊した別言語の文書","同じ言語の原文","不要"],["英語の原文","対応する別言語の訳文","必要"]]} emphasis={[[1],[1],[1]]} caption="どの言語を出力するかを識別する言語IDも使う。最後の行は教師あり翻訳の例で、論文が別に調べた教師なし設定と区別する。" />
+
+文書を壊さずに同じ列だけをコピーできれば、意味をまたいで統合する動機は弱くなります。単語がまとめて消えたり文順が変わったりすると、Encoderの表現を使ってDecoderが欠けた情報と順番を回復する必要があります。それでもAとBの文章をこの段階で一対一に結びつけたわけではありません。
+
+## 事前学習が常に役に立ったか？
+
+25言語での初期化を比較した原論文Table 2では約647K対の英語→シンハラでランダム初期化1.2 BLEU、mBART25が3.3。Table 3の高資源条件では改善が一様でないことも報告されています。転移先の対訳量、翻訳方向、単言語事前学習にその言語が入っているか、を区別すると結果の意味が分かります。

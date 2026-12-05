@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-nope-sharpness
+kind: paper
+title: NoPEで文脈を伸ばすと、なぜ一つの重要語に集中しにくくなる？
+description: Headごとのスコア尺度と競合する位置数が次語予測に及ぼす影響を計算する。
+domains: [position, attention, architectures]
+aliases: ["nope-sharpness"]
+year: 2024
+originalTitle: "Length Generalization of Causal Transformers without Position Encoding"
+authors: "Jie Wang, Tao Ji, Yuanbin Wu, Hang Yan, Tao Gui, Qi Zhang, Xuanjing Huang, Xiaoling Wang"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2404.12224v2"}
+identifiers: ['arxiv:2404.12224']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-nope-algorithmic","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"Length Generalization of Causal Transformers without Position Encoding","url":"https://arxiv.org/pdf/2404.12224v2","locator":"§2–4、uniform・head-based scale、long LM/passkey評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 古い位置を隠していないのに、正しい位置が読まれない？
+
+内容上ほぼ無関係な位置が増えても、Softmaxの分母には一つずつ入ります。教育例で正しいKeyのスコアln9、他はすべて0なら、不要Keyが3個でその質量は9/12=.75、9個になると9/18=.5です。
+
+<Formula tex={String.raw`p_* = \frac{\exp(\alpha s_*)}{\exp(\alpha s_*)+m\exp(\alpha s_0)}`} />
+
+α=2とすると9個の競合でも81/(81+9)=.9。位置番号を足したのではなく、一つのQueryに対する全スコアの差を広げた結果です。正しいKeyをもともと低く順位付けしていた場合、鋭くすると誤った位置の重みがさらに増すことがあります。
+
+著者は明示的な位置符号なしの因果Transformerでも有効文脈長に限界があり、注意が散る現象と結びつくことを分析しました。一様なスケーリングに加えHead別の係数を扱い、言語モデル、合成passkey、実際の長文課題で比較しました。上の計算は原論文の係数や各Headのコピーではなく、長さと分母の関係の模型です。

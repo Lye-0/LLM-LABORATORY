@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-p3"
+kind: "paper"
+title: "P3で、最初に勾配が完成した層より、次に早く必要な層を先に送る"
+description: "Backwardと次のForwardで層を使う順序が逆であることから、細分化と優先順位の効果を読む。"
+domains: ["systems","optimization"]
+aliases: ["p3","Priority-based Parameter Propagation for Distributed DNN Training"]
+year: 2019
+originalTitle: "Priority-based Parameter Propagation for Distributed DNN Training"
+authors: "Anand Jayarajan, Jinliang Wei, Garth Gibson, Alexandra Fedorova, Gennady Pekhimenko"
+version: "MLSys 2019掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlsys.org/paper_files/paper/2019/hash/3ed923f9f88108cb066c6568d3df2666-Abstract.html"}
+identifiers: ["arxiv:1905.03960"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Priority-based Parameter Propagation for Distributed DNN Training","url":"https://arxiv.org/pdf/1905.03960","locator":"priority-based parameter propagation・layer slicing、訓練評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-zerobubble","reason":"別ステージが勾配を必要とする時刻を比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 最後の層の通信を先に始めると、何が詰まる？
+
+Backwardでは出力側の層から勾配ができますが、次のForwardでは入力側から重みを読みます。出力側の巨大なメッセージが回線を占有すると、後から準備できた入力層の更新が急ぎでも待たされます。P3は通信を小さく分け、次に必要な順序で優先できるようにしました。
+
+<EvaluationMarks axes={["最初の4 ms","次の1 ms","入力層の受取"]} rows={[{"label":"大メッセージを分けない","cells":["出力層4 ms","入力層1 ms","5 ms"]},{"label":"1 msごとに分ける","cells":["最初の1 msで出力の一部","入力用が準備でき次第1 ms",{"text":"仮に時刻1で準備なら2 ms","focus":true}]}]} caption="同じデータ総量を送る。分割で再優先化できる境界が増えるが、小メッセージの起動費も増える。" />
+
+著者は帯域制約のあるクラスタで複数のDNNを比較し、モデルごとに違う訓練時間改善を報告しました。優先順位は勾配の「重要度」ではなく、通信順が次の演算の開始を遅らせるかに基づきます。

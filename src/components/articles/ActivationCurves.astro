@@ -1,0 +1,11 @@
+---
+const xs=Array.from({length:121},(_,i)=>(i-60)/20);
+const cdf=(x:number)=>{const a=Math.abs(x)/Math.sqrt(2),t=1/(1+.3275911*a);const p=(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t;return (1+Math.sign(x)*(1-p*Math.exp(-a*a)))/2;};
+const curves=[{f:(x:number)=>Math.max(0,x),c:'var(--muted)',dash:'3 3'},{f:(x:number)=>x/(1+Math.exp(-x)),c:'var(--accent)',dash:''},{f:(x:number)=>x*cdf(x),c:'var(--amber)',dash:'7 2'}];
+---
+<figure><svg viewBox="0 0 340 172" role="img" aria-label="負側でReLUは0、SiLUとGELUは小さい負の谷を作る。">
+<path d="M12 121H327 M170 12V151" stroke="var(--line)" fill="none"/>
+{curves.map(q=><polyline points={xs.map(x=>[170+49*x,121-34*q.f(x)].join(',')).join(' ')} fill="none" stroke={q.c} stroke-width="2" stroke-dasharray={q.dash}/>)}
+{[-3,-2,-1,0,1,2,3].map(x=><text x={170+49*x} y="155" text-anchor="middle">{x}</text>)}<text x="299" y="169">入力</text>
+</svg><figcaption>点線はReLU、実線はSiLU（β＝1）、長い破線はGELU。入力−1では順に0、約−.269、約−.159。同じ折れ点の近似ではなく、負側の谷の深さや傾きが異なる。</figcaption></figure>
+<style>svg{display:block;width:min(100%,30rem)}text{font:11px system-ui;fill:currentColor}</style>

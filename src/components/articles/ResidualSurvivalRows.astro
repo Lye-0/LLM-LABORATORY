@@ -1,0 +1,16 @@
+---
+interface Props { transformer?: boolean }
+const {transformer=false}=Astro.props;
+const rows = transformer
+ ? [['学習バッチA',[1,0,1,1,0,1]],['学習バッチB',[0,1,1,0,1,1]],['6層で配備',[1,1,1,1,1,1]],['3層で配備',[1,0,1,0,1,0]]] as const
+ : [['学習バッチA',[1,1,0,1,1,0]],['学習バッチB',[1,0,1,1,0,0]],['推論',[1,1,1,1,1,1]]] as const;
+---
+<figure>
+ <div class="scroll" tabindex="0" role="region" aria-label="各層で残差枝を評価するかを示す表">
+ <table><thead><tr><th>例</th>{[1,2,3,4,5,6].map(i=><th scope="col">層{i}</th>)}</tr></thead>
+ <tbody>{rows.map(([label,cells])=><tr><th scope="row">{label}</th>{cells.map(v=><td class:list={{run:v===1}}>{v?'計算':'通過'}</td>)}</tr>)}</tbody></table></div>
+ <figcaption>{transformer?'教材用の6層。上2行は学習時の抽選例。下2行は同じ訓練済み重みから実行する層を決めた二つの配備例です。':'教材用の6ブロック。通過は残差変換を評価しない場合。元論文では推論時に全枝を用いて残差項を各生存確率で補正します。'}</figcaption>
+</figure>
+<style>
+.scroll{overflow-x:auto}table{border-collapse:separate;border-spacing:2px;min-width:25rem;width:100%}td,th{text-align:center;padding:.36rem .2rem}td{border:1px dashed var(--muted);color:var(--muted)}td.run{border:1px solid var(--accent);background:var(--surface);color:var(--text);font-weight:650}
+</style>

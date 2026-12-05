@@ -1,0 +1,31 @@
+---
+uid: paper:unitc-struct-smoothgrad-neighborhood
+kind: paper
+title: ノイズを足すと、どうして勾配マップが見やすくなることがある？
+description: 一つの入力近傍の複数の勾配を平均する操作を、正負が切り替わる境界で見る。
+domains: [interpretability, representations, evaluation]
+aliases: ["smoothgrad-neighborhood"]
+year: 2017
+originalTitle: "SmoothGrad: removing noise by adding noise"
+authors: "Daniel Smilkov, Nikhil Thorat, Been Kim, Fernanda Viégas, Martin Wattenberg"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1706.03825v1"}
+identifiers: ['arxiv:1706.03825']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-saliency-sanity","reason":"参照入力、微分する量、出力差への意味を比較する"}]
+sources: [{"title":"SmoothGrad: removing noise by adding noise","url":"https://arxiv.org/pdf/1706.03825v1","locator":"§2–4、noisy samples、sensitivity maps と可視化"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 正答が同じでも、わずかな入力差で勾配が跳ぶ
+
+深いネットの局所勾配は細かな領域で変わります。SmoothGradは同じ入力に独立なGaussian noiseを何回か加え、それぞれで**同じ対象出力**の感度を計算し、位置ごとに平均します。入力画像の画素自体を近傍でぼかす処理とは異なります。
+
+<Formula tex={String.raw`M(x)=\frac1N\sum_{r=1}^N\nabla_x F(x+\epsilon_r),\qquad \epsilon_r\sim\mathcal N(0,\sigma^2 I)`} />
+
+教育例F(x)=ReLU(x)で、摂動後の5点が−.2,−.1,.05,.1,.3なら勾配は0,0,1,1,1、平均.6です。.6はクラス確率でなく、この標本近傍の平均感度。Nを増やせば推定値の乱数ばらつきは減り得ますが、σを大きくし過ぎると別の予測領域も混ぜます。
+
+著者は画像分類モデルなどで基本の勾配法と組み合わせ、可視化の鋭さやノイズの扱いを調べました。見た目が整っていることと、学習した予測の根拠を忠実に表すことは別です。ノイズを振った範囲、対象のLogitまたは確率、符号付き平均か絶対値かを記録して比較します。

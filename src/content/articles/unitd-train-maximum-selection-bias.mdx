@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-maximum-selection-bias"
+kind: "technology"
+title: "各行動の推定が無偏でも、最大値が上振れする理由"
+description: "二択の誤差の全4通りを列挙し、選択と評価の誤差を分ける条件を確認する。"
+domains: ["optimization","data"]
+aliases: ["maximization bias","double estimation"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-doubleq","reason":"行動の選択・採点を分離する例"}]
+sources: [{"title":"Deep Reinforcement Learning with Double Q-learning","url":"https://arxiv.org/pdf/1509.06461","locator":"§2、Theorem 1、過大推定"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 二つの候補の真の値が両方0なら、大きな予測値の平均も0になるか
+
+予測誤差が独立に+1または−1で、それぞれ確率1/2とします。各候補の予測の平均は0。しかし最大を取ると、どちらか一方が上に振れたときは+1、両方が下に振れたときだけ−1になります。
+
+<Matrix corner="等確率の4通り" rows={["1","2","3","4"]} columns={["候補A","候補B","大きい側の推定値"]} cells={[["−1","−1","−1"],["−1","+1","+1"],["+1","−1","+1"],["+1","+1","+1"]]} emphasis={[[],[],[],[2]]} caption="最大推定の期待値は(−1+1+1+1)/4=0.5だが、真値の最大は0。" />
+
+候補を選ぶための予測値と統計的に独立な別の無偏推定器で選択後に採点するなら、この例でその採点の期待値は条件付きでも0です。二つの推定器を物理的に別にしただけで独立とは限らず、学習データや重みを共有すれば誤差も相関し得ます。逆に候補A/Bの誤差が毎回完全に同じなら最大値もその誤差そのもので、上振れ期待は0です。二つの推定器にしたから値を常に小さくするのではなく、選ばれたことと採点誤差との依存を弱めるのが狙いです。

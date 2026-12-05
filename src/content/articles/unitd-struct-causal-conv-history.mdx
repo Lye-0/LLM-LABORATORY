@@ -1,0 +1,24 @@
+---
+uid: technology:unitd-struct-causal-conv-history
+kind: technology
+title: dilationを倍にしていくと、何Token前まで届き、どこに穴が残る？
+description: 最大距離と実際に到達できる距離集合を別々に求める。
+domains: [architectures, mlp, foundations]
+aliases: ["dilated receptive field","causal convolution support"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:transformer-block']
+related: [{"id":"paper:unitd-struct-tcn-effective-memory","reason":"実効記憶の比較へ"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/1803.01271","locator":"causal convolutions/dilation"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 最大到達距離が同じでも、途中の全位置を読めるとは限らない
+
+幅2の因果畳み込みのタップを現在とd位置前とします。d=1,2,4の3層なら、届く距離は各段で0かdを選んだ和。0から7までの整数をすべて作れます。たとえば距離5は1+0+4です。
+
+<Formula tex={String.raw`\mathcal R=\{b_1d_1+b_2d_2+b_3d_3:b_\ell\in\{0,1\}\}`} />
+
+d=2,2,3なら最大は同じ7でも、到達距離は0,2,3,4,5,7で、1と6が抜けます。カーネルが非零で他に経路がない仮定での計算です。さらに途中の係数が0なら、構造上は可能な経路も実際には情報を運びません。
+
+「受容野8」と表示するとき、端から端までの区間の長さなのか、直接・間接に影響しうる異なる位置の数なのかを明示します。

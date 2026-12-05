@@ -1,0 +1,30 @@
+---
+const ks = [1, 2, 3, 4, 5, 6, 7, 8];
+const x = (k:number) => 54 + (k - 1) * 44;
+const y = (coverage:number) => 175 - 142 * coverage;
+const pBefore = (k:number) => 1 - 0.7 ** k;
+const pAfter = (k:number) => (1 - 0.1 ** k) / 2;
+const points = (fn:(k:number)=>number) => ks.map(k => x(k) + ',' + y(fn(k))).join(' ');
+---
+<figure>
+  <svg viewBox="0 0 404 232" role="img" aria-labelledby="train33-coverage-title">
+    <title id="train33-coverage-title">2問の平均被覆率。1回での学習後の優位が2回目には逆転し、8回では学習前が0.942、学習後は約0.500。</title>
+    <g fill="none" stroke="currentColor" opacity=".45">
+      <path d="M54 32V175H366"/><path d="M54 104H366 M54 33H366" stroke-dasharray="2 5"/>
+    </g>
+    <g fill="currentColor" font-size="12">
+      <text x="5" y="18">問題の被覆率</text><text x="18" y="38">1.0</text><text x="18" y="109">0.5</text><text x="25" y="178">0</text>
+      {ks.map(k=><text x={x(k)} y="193" text-anchor="middle">{k}</text>)}
+      <text x="208" y="218" text-anchor="middle">1問から独立に生成する本数 k</text>
+    </g>
+    <g fill="none" stroke-width="2.5">
+      <polyline points={points(pBefore)} stroke="var(--accent)"/>
+      <polyline points={points(pAfter)} stroke="currentColor" stroke-dasharray="6 4"/>
+    </g>
+    {ks.map(k=><circle cx={x(k)} cy={y(pBefore(k))} r="3" fill="var(--accent)"/>)}
+    <text x="290" y="36" fill="var(--accent)" font-size="12">学習前</text>
+    <text x="290" y="121" fill="currentColor" font-size="12">学習後</text>
+  </svg>
+  <figcaption>表の成功確率をk＝1〜8へ展開した教育例。学習後の破線は、必ず失敗する問題Bを何度生成しても拾えないため0.5へ近づきます。</figcaption>
+</figure>
+<style>svg{display:block;width:100%;max-width:35rem;height:auto;margin-inline:auto}</style>

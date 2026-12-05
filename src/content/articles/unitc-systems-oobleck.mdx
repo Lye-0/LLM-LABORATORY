@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-oobleck"
+kind: "paper"
+title: "Oobleckで、GPUが故障した後のパイプラインを先に準備する"
+description: "異なるサイズのパイプラインテンプレートと層の状態複製を用意し、残存GPUを再配置する。"
+domains: ["systems","optimization"]
+aliases: ["oobleck","Oobleck: Resilient Distributed Training of Large Models Using Pipeline Templates"]
+year: 2023
+originalTitle: "Oobleck: Resilient Distributed Training of Large Models Using Pipeline Templates"
+authors: "Insu Jang, Zhenning Yang, Zhen Zhang, Xin Jin, Mosharaf Chowdhury"
+version: "SOSP 2023掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://doi.org/10.1145/3600006.3613152"}
+identifiers: ["doi:10.1145/3600006.3613152","arxiv:2309.08125"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Oobleck: Resilient Distributed Training of Large Models Using Pipeline Templates","url":"https://arxiv.org/pdf/2309.08125","locator":"§3–5、template generation・recovery"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:arch-gpipe","reason":"層を別のGPUへ分けた配置を確認する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 1台を失っても残った作業者を使うには？
+
+モデルを4台固定のパイプラインに載せると、そのうち1台が消えた時に一部の層を計算できません。Oobleckは規模の異なるパイプラインのテンプレートを用意し、故障時に生きているレプリカから必要な層の状態を回収して別配置へ切り替えます。
+
+<EvaluationMarks axes={["残存GPU数","用意したテンプレート例","構成例"]} rows={[{"label":"通常","cells":["8","4台用・3台用","4＋4"]},{"label":"1台失った後","cells":["7","同じテンプレート",{"text":"4＋3","focus":true}]},{"label":"2台失った後","cells":["6","同じテンプレート","3＋3"]}]} caption="教育例は台数の制約だけを示す。状態の複製が生存すること、各配置が容量に収まることも必要。" />
+
+原論文は許容する同時故障数に合わせて事前計画し、BambooやVarunaと回復過程を比較しました。新たに層を分ける全探索を障害後に始めなくてよい一方、故障数が設計上限を超えた場合や必要なレプリカが残らない場合まで無損失で再開できるとは限りません。

@@ -1,0 +1,26 @@
+---
+uid: "technology:unita-eval-ranking-agreement"
+kind: "technology"
+title: "二つの採点者は何組の順番で一致したか"
+description: "同順位のない4件を全6対へ展開し、評点の単位が異なる採点者を順位で比べる。"
+domains: ["evaluation"]
+aliases: ["Kendall tau","順位相関","一致対・逆転対"]
+prerequisites: []
+related: [{"id":"paper:unita-eval-bleurt","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"BLEURT: Learning Robust Metrics for Text Generation","url":"https://aclanthology.org/2020.acl-main.704.pdf","locator":"§4、Appendix A、WMTのKendall指標との区別"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 尺度の違う採点者を比べる
+
+4つの訳に人が点を付け、指標も4つのスコアを返したとします。人の0–100点と指標の−1–1をそのまま引いても一致の意味は定まりません。「どちらの訳を上に置いたか」が関心なら、すべての2件組を見ます。教育例では人の順位をA、B、C、D、指標の順位をB、A、D、Cとします。
+
+<EvaluationMarks axes={["A と比較","B と比較","C と比較"]} rows={[{"label":"B","cells":[{"text":"逆転","focus":true},"—","—"]},{"label":"C","cells":["一致","一致","—"]},{"label":"D","cells":["一致","一致",{"text":"逆転","focus":true}]}]} caption="行・列を合わせて一組。B対AとD対Cの2組だけ順序が反転する。同じ組を二度数えない。" />
+
+順位を付けた対象の件数をnとすると比較対はn(n−1)/2。ここでは6対のうち4対一致、2対逆転なので、同点なしのKendallのτは(4−2)/6＝1/3です。4/6は「正しく並べた対の割合」であって、逆転に負の符号を与えるτとは値が違います。同じ順序のまま指標の各値を二倍してもτは変わりません。点差の大小も測りたいなら別の観点が要ります。
+
+## 同点と採点単位を記録する
+
+全訳の順位から組を作る設定と、同じ原文に対する二つの訳だけを人が比較する設定とでは、出発点の対が異なります。人手評点の差が小さい対を外す規則や、指標が同点を返すときの規則にも複数の流儀があります。WMTのτ型指標と、この同順位のない全ペアの例を照合するときは、原典の分母と同点処理を先に確認します。

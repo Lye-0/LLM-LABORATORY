@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-transcoder-mlp
+kind: paper
+title: MLPの出力を疎な代理で予測し、次の特徴への経路を読む
+description: 同じ活性を復元するSAEと、入力から別の計算結果を予測するtranscoderの教師を区別する。
+domains: [interpretability, representations, mlp]
+aliases: ["transcoder-mlp"]
+year: 2024
+originalTitle: "Transcoders Find Interpretable LLM Feature Circuits"
+authors: "Jacob Dunefsky, Philippe Chlenski, Neel Nanda"
+version: "NeurIPS 2024、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2406.11944v2"}
+identifiers: ['arxiv:2406.11944']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-topk-sae-scaling","reason":"特徴の再構成、分離、介入後の効果を比較する"}]
+sources: [{"title":"Transcoders Find Interpretable LLM Feature Circuits","url":"https://arxiv.org/pdf/2406.11944v2","locator":"§2–5、feature–feature weight alignment・greater-than circuit"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import FeatureEdgeDot from '../../components/articles/FeatureEdgeDot.astro';
+
+## MLP内の数千のニューロンを一つずつ追わず、計算結果を説明したい
+
+通常のSAEで入力xからxそのものを復元するのに対し、transcoderはMLPに入るxを見て、そのMLPが実際に書いた出力を疎な特徴の和で近似します。教師がモデル内部の**別の場所**にあるため、出力方向を次の層の読み取りと結びやすくなります。
+
+<Formula tex={String.raw`\widehat{\mathrm{MLP}}(x)=b+\sum_j a_j(x)d_j,\qquad \text{次の特徴への前活性寄与}=a_j(x)\,e_k^\top d_j`} />
+
+<FeatureEdgeDot />
+
+上流特徴の強さaと、次の特徴がこの復号方向をどれだけ読むかという内積を分けます。同じ重みの内積でも、そのpromptでa=0なら現在の寄与は0。逆に内積が強くても下流のゲートが閉じていれば最終出力には届かない場合があります。
+
+著者は120M、410M、1.4Bのモデルにtranscoderを学習し、疎さ・faithfulness・解釈可能性を比較して、GPT-2 smallのgreater-than回路も分析しました。代理出力と元MLPの誤差を落としたまま、実モデルの完全な回路と呼ぶことはできません。

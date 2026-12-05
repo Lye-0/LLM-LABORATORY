@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-vocab-spacebyte"
+kind: "paper"
+title: "SpaceByteで深い大域ブロックを特定のByteの後だけ動かす"
+description: "空白だけに限定しない境界規則を追い、Byteごとの小さい処理と高価な層が動く位置を分ける。"
+domains: ["tokenization","architectures"]
+aliases: ["spacebyte","SpaceByte: Towards Deleting Tokenization from Large Language Modeling"]
+year: 2024
+originalTitle: "SpaceByte: Towards Deleting Tokenization from Large Language Modeling"
+authors: "Kevin Slagle"
+version: "arXiv著者版 v3・2024-10-06（NeurIPS 2024掲載研究）"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2024/hash/e1f418450107c4a0ddc16d008d131573-Abstract-Conference.html"}
+identifiers: ["arxiv:2404.14408"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"SpaceByte: Towards Deleting Tokenization from Large Language Modeling","url":"https://arxiv.org/pdf/2404.14408v3","locator":"§2–4、Figure 1–2、spacelike bytes・global blocks、同計算量比較"}]
+prerequisites: ["lesson:embedding"]
+related: [{"id":"paper:unitb-vocab-megabyte","reason":"一定幅の境界と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 次にどの単語を選ぶかが難しい位置へ計算量を寄せる
+
+単語の後半の綴りより、次の語を選ぶ位置に広い文脈が欲しいと考えます。SpaceByteはByte単位のDecoderを保ち、小さなTransformer層で各Byteを扱いながら、一部の位置でだけ大きなTransformer層を作動させます。全てのByteを大語彙IDへ交換するわけではありません。
+
+<EvaluationMarks axes={["a","b","空白1","空白2","c","d"]} rows={[{"label":"局所の位置","cells":["有","有","有","有","有","有"]},{"label":"大域処理を呼ぶ目印","cells":["—","—",{"text":"最初の空白","focus":true},"連続空白なので追加しない","—","—"]}]} caption="ASCIIによる教育例。原論文ではあるspacelike Byteが別のspacelikeに直後から続く場合は重ねて選ばない。" />
+
+原典のspacelikeは、英数字やUTF-8継続Byteなどと区別して定義します。空白自体がない文章でも複数Byte文字の先頭が候補になり得ます。入力のどの位置に高価な大域処理を置くかを決めるための規則で、あらゆる言語の単語境界を正しく切る辞書ではありません。
+
+大域モデルの更新回数は入力の表記に応じて変わり、局所モデルはその間も一Byteずつ次を予測します。著者は訓練・推論の計算予算をそろえてByte系とサブワード系を比較し、その範囲でサブワードTransformerと概ね競合する予測性能を報告しました。入力に含む記号や言語が違えば、同じ長さでも大域位置数が変わります。

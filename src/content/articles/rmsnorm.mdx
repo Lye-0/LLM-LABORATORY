@@ -1,0 +1,51 @@
+---
+uid: "paper:rmsnorm"
+kind: "paper"
+title: "RMSNormは平均を引かずに何をそろえるのか"
+description: "同じ2成分をLayerNormとRMSNormに通し、残る方向と消える尺度を確かめる。"
+domains: ["normalization","architectures"]
+aliases: ["rmsnorm"]
+year: 2019
+originalTitle: "Root Mean Square Layer Normalization"
+authors: "Biao Zhang, Rico Sennrich"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1910.07467"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:decoder-stack","lesson:linear"]
+related: [{"id":"paper:layernorm","reason":"中心化する場合と比べる"}]
+sources: [{"title":"Root Mean Square Layer Normalization","url":"https://arxiv.org/pdf/1910.07467v1","locator":"§3–4、RMSNorm・partial RMSNormと各タスクの時間比較"}]
+---
+
+import NormAxes from '../../components/articles/NormAxes.astro';
+import Formula from "../../components/articles/Formula.astro";
+
+## 正規化には中心化も大きさの調整も必要？
+
+LayerNormは平均を引き、分散でスケールします。著者はこの二つの役割を切り分け、再スケールへの不変性を残すだけでも学習できるかを調べました。RMSは二乗した値の平均の平方根です。平均との差を取る前の値を使う所が違います。
+
+<Formula tex={String.raw`r(x)=\sqrt{\tfrac1d\sum_i x_i^2+\epsilon},\qquad y_i=g_i x_i/r(x)`} />
+
+## 入力に同じ定数を足したら？
+
+教育例ではゲイン1、εを0とし、非零ベクトルだけを使います。
+
+| 入力 | RMS | RMSNorm出力（概数） | LayerNorm出力 |
+|---|---:|---|---|
+| (3,4) | √12.5 | (0.849,1.131) | (−1,1) |
+| (6,8) | √50 | (0.849,1.131) | (−1,1) |
+| (4,5) | √20.5 | (0.883,1.104) | (−1,1) |
+
+2行目では分子と分母がともに2倍です。3行目では足し算の後に二乗するため同じ比率にはなりません。出力の平均は0である必要がなく、ゲインを掛ける前の平均二乗が1になります。実装でεを足すと、ほぼゼロの入力に対する発散を防げますが、正の尺度変化への不変性は近似になります。
+
+## 同じ文章の別の位置を書き換えたら？
+
+<NormAxes mode="rms" />
+
+この違いは自己回帰生成でも重要です。未来のTokenを変えると手前の位置の正規化結果まで動く計算を入れれば、Attentionのマスクだけではその経路を閉じられません。
+
+## 計算を減らすと何が得られる？
+
+各TokenのD成分から1個のRMSを計算し、同じTokenの全成分を割ります。学習済みゲインはD成分あり、Token位置をまたいで共有します。著者は一部の成分でRMSを見積もるpRMSNormも試しました。これは全成分を使う通常のRMSNormとは別の推定です。
+
+原論文では翻訳・画像分類等の異なる構造でLayerNormと比較し、品質をおおむね維持しつつ、モデルにより実行時間が7〜64%減ったと報告しています。Qwenの最終RMSNormで同じ時間差が出るという測定ではありません。カーネルの実装、隠れ幅、帯域、他の演算が占める時間で効果は変わります。

@@ -1,0 +1,43 @@
+---
+uid: paper:unita-struct-probe-controls
+kind: paper
+title: Probeが高得点なのは、表現から読めたからか、単語を覚えたからか
+description: 本物の品詞と単語タイプに固定した架空ラベルの得点を並べ、差が何を測っているか確かめる。
+domains: [interpretability, evaluation, representations]
+aliases: ["Designing and Interpreting Probes with Control Tasks"]
+year: 2019
+originalTitle: "Designing and Interpreting Probes with Control Tasks"
+authors: "John Hewitt, Percy Liang"
+identifiers: ["arxiv:1909.03368"]
+version: "EMNLP-IJCNLP 2019掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/D19-1275/"}
+status: published
+experiment: not-run
+prerequisites: ['lesson:linear', 'lesson:logits']
+related: [{"id":"paper:unita-struct-mdl-probing","reason":"同じ表現を別の観測方法で測ると何が分かるかを確かめる"}]
+sources: [{"title":"原論文掲載版","url":"https://aclanthology.org/D19-1275.pdf","locator":"§2–4、Table 1、品詞と依存辺のcontrol task"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 凍結したモデルでもProbeは学習できる
+
+隠れ表現から品詞を当てる小さな分類器をProbeと呼びます。元モデルの重みを固定しても、分類器の側には訓練中に学べる知識があります。単語の表現から語の種類を見分けて「この単語は名詞」と記憶するだけでも、既知の語が頻出するテストで高い点が取れます。そこで著者は**同じ表現と同じ種類の分類器に、言語的な規則を取り除いた課題も解かせる**方法を提案しました。
+
+| 出現 | 本物のラベル例 | 単語タイプ別に決めた架空ラベル例 |
+|---|---|---|
+| dogs run | dogs＝名詞、run＝動詞 | dogs＝X、run＝Y |
+| a run | run＝名詞 | run＝Y |
+| cats run | cats＝名詞、run＝動詞 | cats＝Z、run＝Y |
+
+架空ラベルは単語ごとに一度抽選し、同じ語が現れたら訓練時も評価時も同じ値を使います。毎回引き直すと覚えても正解できず、記憶能力を測る目的から外れます。元論文は品詞の経験分布に合わせて抽選し、別に依存関係のcontrol taskも設計しました。
+
+## 正答率の引き算で順位が変わる
+
+<Formula tex={String.raw`\mathrm{selectivity}=\mathrm{Acc}_{\rm linguistic}-\mathrm{Acc}_{\rm control}`} />
+
+原論文の品詞予測例では、柔軟なProbeで本物97.3%、対照92.8%、差4.5ポイント。線形Probeでは本物97.2%、対照71.2%、差26.0ポイントでした。本物だけなら差0.1ポイントですが、対照の記憶までうまくできる前者の高得点を「表現に品詞が明示されている」と読む理由は弱まります。同じ条件で対照課題も学習させるのが比較の要です。
+
+## 何が切り分けられずに残る？
+
+語彙の偏り、未知語率、架空ラベルの分布が対照得点を動かします。また、解けないほど弱いProbeなら本物の得点も下がります。差だけを最大化せず、本物と対照の両方の得点を示すと、何を覚えられる容量だったかが分かります。高い選択性も、本体がテキスト生成でその品詞情報を利用したという因果的な判定ではありません。

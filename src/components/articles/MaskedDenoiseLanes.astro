@@ -1,0 +1,19 @@
+---
+const rows=[
+ ['時点0',['■','■','■','■']],
+ ['時点1',['■','橋','■','■']],
+ ['時点2',['青','橋','■','へ']],
+ ['時点3',['青','橋','駅','へ']]
+] as const;
+---
+<figure>
+  <svg viewBox="0 0 312 166" role="img" aria-label="4個のマスク位置から始め、中央の橋、次に左右の青とへ、最後に駅を復元する例">
+    {rows.map(([label,cells],r)=><g>
+      <text x="7" y={26+r*37}>{label}</text>
+      {cells.map((v,c)=><g><rect x={62+60*c} y={7+r*37} width="48" height="27" rx="2" class:list={{known:v!=='■'}}/><text x={86+60*c} y={26+r*37} text-anchor="middle">{v}</text></g>)}
+    </g>)}
+    <text x="7" y="157">■ は未確定の位置。各行はモデルを再度評価した状態。</text>
+  </svg>
+  <figcaption>同じ4位置を縦に追う教育例。どの位置を確定するかはサンプラー次第で、常に中央から開く順番ではありません。</figcaption>
+</figure>
+<style>svg{width:100%;max-width:35rem;height:auto}rect{fill:var(--surface);stroke:var(--line);stroke-dasharray:2 2}rect.known{stroke:var(--accent);stroke-dasharray:none}text{fill:var(--text);font-size:12px}</style>

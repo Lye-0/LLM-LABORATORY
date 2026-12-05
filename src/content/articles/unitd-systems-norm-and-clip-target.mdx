@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-norm-and-clip-target"
+kind: "technology"
+title: "クリップした勾配を無偏に量子化すると、元の勾配へ戻るか"
+description: "クリップのバイアスと量子化のばらつきを二段階に分け、平均が一致する対象を明確にする。"
+domains: ["systems","optimization"]
+aliases: ["clipping bias","unbiased compressor"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-terngrad","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"TernGrad: Ternary Gradients to Reduce Communication in Distributed Deep Learning","url":"https://arxiv.org/pdf/1705.07878","locator":"clippingと三値量子化"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+成分ごとの絶対値上限を2とする教育例で、元ベクトル(5,0.5)を(2,0.5)へクリップします。その後scale＝2の無偏な三値化で送ります。
+
+<EvaluationMarks axes={["元の値","クリップ後","非ゼロ送信確率","送信値の期待"]} rows={[{"label":"座標1","cells":["5","2","1",{"text":"2","focus":true}]},{"label":"座標2","cells":["0.5","0.5","1/4",{"text":"0.5","focus":true}]}]} caption="2番目は0または2で、1回の観測では0.5にはならない。1番目は何回平均しても5には戻らない。" />
+
+後段の圧縮器が正しいかはクリップ後の値と比較し、元の勾配への影響はクリップの有無を変えて測ります。層全体をノルム上限で縮める場合はここで仮定した成分ごとのclippingと作用が異なるため、同じ表をそのまま使うことはできません。

@@ -1,0 +1,13 @@
+---
+const tokens=['A0','A1','B0','B1','B2'];
+---
+<figure>
+<table><caption>各Queryから見えるKey（文書Aは2 Token、Bは3 Token）</caption>
+<thead><tr><th scope="col">Query ↓ ／ Key →</th>{tokens.map(t=><th scope="col">{t}</th>)}</tr></thead>
+<tbody>{tokens.map((q,i)=><tr><th scope="row">{q}</th>{tokens.map((k,j)=>{
+ const visible=q[0]===k[0] && j<=i;
+ return <td class:list={{visible}} aria-label={visible?'参照可':'除外'}>{visible?'○':'―'}</td>
+})}</tr>)}</tbody></table>
+<figcaption>B0の行に注目すると、物理的には左に並ぶAの2位置も除外されています。文書内の下三角だけを残した形です。</figcaption>
+</figure>
+<style>figure table{margin:0;display:table;border-collapse:collapse;font-variant-numeric:tabular-nums}figure :is(th,td){padding:.36rem .5rem;text-align:center;border:1px solid var(--line)}caption{text-align:left;margin-bottom:.6rem;color:var(--muted)}.visible{background:var(--raised);color:var(--teal)}@media(max-width:460px){figure :is(th,td){padding:.23rem}}</style>

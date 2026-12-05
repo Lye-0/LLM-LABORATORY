@@ -1,0 +1,18 @@
+---
+const slots=[{id:'a',score:0.8,value:6,chosen:true},{id:'b',score:-0.2,value:2,chosen:false},{id:'c',score:0.8,value:10,chosen:true},{id:'d',score:0.1,value:3,chosen:false}];
+---
+<figure>
+  <div class="slots">
+    {slots.map(s=><div class:list={['slot',{hit:s.chosen}]}><b>記憶 {s.id}</b><span>得点 {s.score}</span><span>V＝{s.value}</span><small>{s.chosen?'取得 ✓':'索引に残る'}</small></div>)}
+  </div>
+  <div class="parts" role="img" aria-label="取得2枠のValueの平均8に0.25、局所出力4に0.75を掛けて合計5。"><span>記憶から 2</span><span>局所から 3</span></div>
+  <figcaption>上は過去のK/Vを保存した4枠。検索がa・cを返すと、その2枠内の同点Softmaxで 0.5×6＋0.5×10＝8。下の帯幅は最終出力5への寄与で、外部記憶側は8×0.25＝2、局所側は4×0.75＝3です。</figcaption>
+</figure>
+<style>
+  .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.35rem}
+  .slot{display:grid;border:1px dashed var(--line);border-radius:.25rem;padding:.5rem;color:var(--muted)}
+  .hit{border:2px solid var(--teal);color:var(--text)}
+  .parts{display:grid;grid-template-columns:2fr 3fr;margin:1rem 0 .2rem}
+  .parts span{padding:.35rem;text-align:center;color:var(--on-accent);background:var(--teal)}
+  .parts span+span{background:var(--accent)}
+</style>

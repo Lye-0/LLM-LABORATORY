@@ -1,0 +1,40 @@
+---
+uid: paper:unitd-struct-llm-pruner-dependency
+kind: paper
+title: 一個のニューロンを削ると、別のどの重み行・列も削る必要がある？
+description: LLM-Prunerが依存する構造をまとめ、勾配で順位づけてから少量で回復する手順。
+domains: [compression, architectures, inference]
+aliases: ["llm-pruner-dependency"]
+year: 2023
+originalTitle: "LLM-Pruner: On the Structural Pruning of Large Language Models"
+authors: "Xinyin Ma, Gongfan Fang, Xinchao Wang"
+version: "NeurIPS 2023、参照版 arXiv v3"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2305.11627v3"}
+identifiers: ['arxiv:2305.11627']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-slicegpt-rotation","reason":"削る範囲と、削った後の出力の変化を比較する"}]
+sources: [{"title":"LLM-Pruner: On the Structural Pruning of Large Language Models","url":"https://arxiv.org/pdf/2305.11627v3","locator":"§3、dependency groups・Taylor importance・LoRA recovery"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import PrunedGatedMatrices from '../../components/articles/PrunedGatedMatrices.astro';
+
+## hidden neuronを一つ外しても、行列の形は自動でそろわない
+
+入力幅3、MLPの中間幅4なら、up投影は[4,3]、down投影は[3,4]。中間成分2を削るとupの対応行とdownの対応列が対になり、ゲート付きMLPではgate投影の行も同じ位置で削る必要があります。upだけ[3,3]に切るとdownが期待する4成分との積を定義できません。
+
+原論文は計算上の依存構造を検出してまとめて枝刈りする単位を作り、勾配などから各グループを外した際の重要度を見積もります。単一重みwを0にする一次変化なら−w∂L/∂wが目安で、グループにすると成分の符号と集計方法も考慮します。
+
+<PrunedGatedMatrices />
+
+たとえば中間値が (2,3,5,7)、Downの第2列が (1,−1,2) なら、その一経路を外すとMLP出力から (3,−3,6) が消える。そのまま残差へ加える出力は前後とも3成分。ゲートの行だけを消すと、Up出力との要素積の時点ですでに形が合わない。図で一緒に切った3本がモデル内の異なる場所にある理由である。
+
+<Formula tex={String.raw`\Delta L\approx-\sum_{j\in G}w_j\,\partial L/\partial w_j`} />
+
+教育例で重み(2,−1)、勾配(.3,.2)なら符号付き一次差は−.4。各項の絶対値の和.8とは異なり、実際の有限除去では高次項も効きます。著者は構造を削ったモデルの能力と少量のデータ・LoRAによる回復を評価しました。削除直後の性能、回復後の性能、元コーパスを再利用する費用の三つを同じ数値として扱いません。
+
+## 20%削ると実機の時間も20%減るか
+
+Table 3の7Bモデルでは元の6.74B・69.32秒に対し、20% Block剪定で5.42B・58.55秒。元時間を新時間で割ると約1.18倍、短縮率は約15.5%である。原典は単一A5000でWikiText2のレイテンシを測定している。勾配順位に使うLLaMAの校正データはBookCorpusから長さ128の10例、回復用には別の約5万例のAlpacaデータを2 epoch用いた。削除候補の判断と削除後の回復とで、使うデータの規模も役割も違う。

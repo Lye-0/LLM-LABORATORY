@@ -1,0 +1,48 @@
+---
+uid: paper:hippo-online-history
+kind: paper
+title: HiPPOは、長くなる過去をどんな数値にまとめているか
+description: 過去の段差を平均と傾向の2係数で復元し、保存したい履歴から状態更新を設計する発想を追う。
+domains: [architectures, foundations]
+year: 2020
+originalTitle: 'HiPPO: Recurrent Memory with Optimal Polynomial Projections'
+authors: Albert Gu, Tri Dao, Stefano Ermon, Atri Rudra, Christopher Ré
+version: NeurIPS 2020採録版
+identifiers: ['arxiv:2008.07669']
+aliases: [HiPPO, LegS, Legendre polynomials, polynomial projection]
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://proceedings.neurips.cc/paper_files/paper/2020/hash/102f0bb6efb3a6128a3c750dd16729be-Abstract.html'}
+status: published
+experiment: not-run
+prerequisites: ['technology:continuous-to-discrete-state']
+related: [{id: 'paper:arch-s4', reason: '履歴を表す遷移行列が高速な系列層の出発点になる'}, {id: 'paper:diagonal-state-initialization', reason: '状態モードの初期化と近似の関係を読む'}]
+sources: [{title: 'HiPPO: Recurrent Memory with Optimal Polynomial Projections', url: 'https://proceedings.neurips.cc/paper_files/paper/2020/file/102f0bb6efb3a6128a3c750dd16729be-Paper.pdf', locator: '§2–4、履歴への射影・LegS・順序を置換したMNIST'}]
+---
+import HistoryProjection from '../../components/articles/HistoryProjection.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 増え続ける観測を、同じ幅の状態に入れる
+
+前半は静かで後半に音量が上がった録音と、その逆の録音を考えます。どちらも平均音量が同じなら、平均だけを残したモデルは区別できません。HiPPOは「いままでの信号を、限られた本数の曲線の足し算でどれだけ復元できるか」という問題を先に定めます。次の観測を受け取るたびに、その復元に必要な係数を更新します。
+
+## 状態の第1成分と第2成分に何を入れる？
+
+ある観測時点までを横軸0から1に縮め、前半は0、後半は2の信号を置きます。全時刻を等しく重視し、二乗誤差が最小になる直線を求めます。
+
+<HistoryProjection />
+
+定数だけなら最適値は平均の1です。次に、前半が負、後半が正で、全体の平均が0になる関数 g(s)＝2s−1 を加えます。平均を保ったまま傾きを変えられます。係数は「信号とgの積の平均」を「gの二乗の平均」で割った値です。
+
+<Formula tex={String.raw`\int_0^1 f(s)g(s)\,ds=\int_{1/2}^1 2(2s-1)\,ds=\tfrac12`} />
+<Formula tex={String.raw`\int_0^1 g(s)^2\,ds=\tfrac13,\qquad c=\frac{1/2}{1/3}=\tfrac32`} />
+
+復元は 1＋1.5(2s−1)。段差が逆向きなら平均は1のまま、傾きの係数が−1.5に反転します。二つを区別できても元の各時刻の値を厳密に取り出せるわけではありません。計算は次数1までを使った教育例で、基底の正規化を変えれば、同じ復元でも係数の数値は変わります。
+
+## 時刻が進めば、前回の係数は古くならない？
+
+LegSでは開始から現在までを新しい区間として扱います。前の「中点」は新しい区間ではもう中点ではありません。そのため新しい入力を係数に足すだけでは、過去を正しい位置に置けません。原論文は時刻とともに変わる射影係数を微分し、既存係数を混ぜる項と新しい観測を書き込む項からなる状態方程式を導きます。モデルの中では、この固定幅の記憶を予測器が読み出せます。
+
+一定長の過去だけを重視する方式と、開始以来の区間全体を伸縮するLegSでは、忘れ方が異なります。ここでの「最適」は選んだ重み付けと次数のもとでの信号近似です。分類課題に必要な特徴がいつでも少数の係数に残るという保証ではありません。
+
+## 画像分類でなぜ記憶を測れる？
+
+permuted MNISTでは画像の各画素を固定した置換順に一つずつ読み、最後に数字を分類します。近傍の画素が連続して届くとは限らず、途中で読んだ情報を最終予測に運ぶ必要があります。著者はHiPPO-LegSを使った再帰モデルでテスト精度98.3%を報告しました。これは分類の精度で、履歴の98.3%を復元できたという値ではありません。

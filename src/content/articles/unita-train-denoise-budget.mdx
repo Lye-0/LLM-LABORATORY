@@ -1,0 +1,25 @@
+---
+uid: "technology:unita-train-denoise-budget"
+kind: "technology"
+title: "並列に穴を埋めるとき、確定Token数とモデル評価回数を分けて数える"
+description: "同じ8位置を2通りのスケジュールで埋め、計算の深さと一回当たりの仕事量を比較する。"
+domains: ["data","architectures"]
+aliases: ["NFE","denoising steps","parallel decoding","remasking"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unita-train-dream","reason":"実際の拡散モデルでの生成予算を見る"},{"id":"paper:unita-train-llada","reason":"ブロック内の確定位置を選び直す方法へ進む"}]
+sources: [{"title":"Large Language Diffusion Models","url":"https://arxiv.org/pdf/2502.09992","locator":"§2.3、sampling、Appendix B.4"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「8 Token生成した」は何回モデルを呼んだことか？
+
+8個のmaskを持つ回答欄を用意します。各回で全未確定位置の語彙スコアを同時に出し、その一部を確定できます。ここでは追加のguidance評価は使わず、1段につき1回モデル評価とします。
+
+<Matrix corner="確定数の計画" columns={["評価1","評価2","評価3","評価4","総確定数"]} rows={["2個ずつ","4個ずつ"]} cells={[["2","2","2","2","8"],["4","4","—","—","8"]]} emphasis={[[3],[1]]} caption="左から順に各評価で新しく確定する位置の個数。内部では全8位置と条件文に対する演算が生じうる。" />
+
+2回方式は初回の4位置がまだ相互に確定した語を参照できません。4回方式なら最初に確定する数を2に減らし、残りの位置が参照できる確定情報を段階的に増やせます。同じ8位置を最終的に埋めても、生成分布や誤りの出方が違います。単に未確定の候補を毎回算出した総数と、実際に採用されたToken数も区別します。
+
+実時間を比べるなら、同じプロンプトと目標出力長、モデル、デバイス、精度で測定します。8回の自己回帰生成はKV Cacheで過去を使い回す場合があり、全系列の双方向Attentionを8回計算する場合と同費用ではありません。逆に何位置かを並列に処理するGPU効率もあります。モデル評価回数の表だけで速度の順位を決めることはできません。

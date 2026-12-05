@@ -1,0 +1,39 @@
+---
+uid: "paper:unitc-train-llmmergestudy"
+kind: "paper"
+title: "合成モデルの「成功」は、元モデルと最良の専門家のどちらを超えたことか"
+description: "公開チェックポイントを合成した系統評価から、成功率・平均変化・組合せの母数を別々に読む。"
+domains: ["optimization","evaluation"]
+aliases: ["llmmergestudy","A Systematic Study of In-the-Wild Model Merging for Large Language Models"]
+year: 2025
+originalTitle: "A Systematic Study of In-the-Wild Model Merging for Large Language Models"
+authors: "Oğuz Kağan Hitit, Leander Girrbach, Zeynep Akata"
+version: "arXiv v2を参照。TMLR 2026掲載。初回投稿年で分類"
+identifiers: ["arxiv:2511.21437"]
+publication: {"type":"学術誌論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=6zSIyrqS7J"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitc-train-taskarith","reason":"足した差分をモデル側から読む"},{"id":"paper:unitc-train-tiesmerge","reason":"符号を用いた合成を比較"}]
+sources: [{"title":"A Systematic Study of In-the-Wild Model Merging for Large Language Models","url":"https://arxiv.org/pdf/2511.21437v2","locator":"§3–4、Tables 1–2。初稿と掲載版で表題の表記が異なる"},{"title":"TMLR 2026 掲載記録","url":"https://openreview.net/forum?id=6zSIyrqS7J","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 同じモデルから派生したファイルには、足し合わせられる知識があるか
+
+制御された画像分類の実験から得た合成則が、別々の組織や学習目的で微調整された実際のLLMでも効くかを問う研究です。著者らはLlamaとQwenの四つの基盤モデルについて、各12個の派生モデルを集めました。重みを合成してから16ベンチマークで一般能力を評価します。新しい合成則を一つ発明する研究とは問いが異なります。
+
+## 基準を変えると、同じ四つの観測の読み方も変わる
+
+<Matrix corner="仮の合成結果" columns={["A","B","C","D"]} rows={["16課題をまとめたと仮定した点数","基盤50を超えた？","最良の専門家52を超えた？"]} cells={[["49","51","52","53"],["×","○","○","○"],["×","×","×","○"]]} emphasis={[[],[1,2,3],[3]]} caption="しきい値と等しい結果は超過に数えない。四つの仮想的な組合せに対して成功率は75%と25%。課題別の勝率ではない。" />
+
+同じ例で、合成スコア平均は51.25。基盤との差は平均+1.25点、専門家との差は−0.75点です。成功した組の割合から改善幅は復元できません。また、特定の技能を教えた派生モデルの良さと、全ベンチマーク平均が最高の派生モデルの良さも区別します。
+
+## 原論文のn=12で「100%」の分母は何か
+
+Table 2では、基盤モデルごとに全課題平均で最良の専門家を一つ選び、これを固定します。12個から4個を選ぶ場合には15組を評価しましたが、12個を全部使う場合の組合せは1個だけです。Task ArithmeticでQwen3-8Bの12個をまとめると最良の専門家を超え、Llama 3.1 8Bの12個では超えませんでした。ある条件の成功率100%から、将来別の12モデルを混ぜたときも必ず成功するとは推定できません。
+
+著者はTIESや部分空間に基づく方法も比較し、基盤からの重みの移動量と成績を調べました。より大きく動かす方法がより多くの技能を得るとは限りません。各派生モデルのもとの訓練条件を実験者が揃えた研究ではないため、差の原因をある一つのデータセットや学習率に帰すことには限界があります。

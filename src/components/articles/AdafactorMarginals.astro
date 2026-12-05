@@ -1,0 +1,21 @@
+---
+import TrainingPlot from './TrainingPlot.astro';
+const cells = [[[9,1],[1,9]],[[1,9],[9,1]],[[5,5],[5,5]]];
+---
+<TrainingPlot label="Adafactorの行・列平均と消える配置" caption="実測値ではなく二次モーメントの教育例。大きな値の対角が逆でも、保存する行平均と列平均は同じ。復元した交点の値はどれも5になります。">
+  <svg viewBox="0 0 520 220" role="img" aria-label="左は9が主対角、中央は9が反対角。全行と全列の平均は5。両方から復元した右行列の4成分はすべて5。">
+    {cells.map((matrix,k)=><g transform={`translate(${13+k*167},8)`}>
+      <text x="62" y="16" text-anchor="middle">{['元の履歴①','元の履歴②','共通の近似値'][k]}</text>
+      {matrix.map((row,i)=>row.map((v,j)=><g>
+        <rect x={16+j*45} y={34+i*45} width="42" height="42" fill={v===9?'var(--accent)':v===5?'var(--teal)':'var(--surface)'} stroke="var(--faint)"/>
+        <text x={37+j*45} y={60+i*45} text-anchor="middle" style={v===1?'':'fill:var(--on-accent)'}>{v}</text>
+      </g>))}
+      {k<2 && <g>
+        <text class="note" x="111" y="34">平均</text><text x="121" y="62">5</text><text x="121" y="107">5</text>
+        <text class="note" x="16" y="148">↓ 5</text><text class="note" x="62" y="148">↓ 5</text>
+      </g>}
+      {k===2 && <text x="58" y="149" text-anchor="middle">5 × 5 ÷ 5</text>}
+    </g>)}
+    <text x="260" y="199" text-anchor="middle">同じ成分の分母　正確な履歴①：√9　　近似：√5</text>
+  </svg>
+</TrainingPlot>

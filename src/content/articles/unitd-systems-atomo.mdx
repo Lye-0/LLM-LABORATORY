@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-atomo"
+kind: "paper"
+title: "ATOMOで、勾配を座標と特異方向のどちらで送るかを選ぶ"
+description: "同じ行列を展開する単位で変わる疎性、不偏抽選とその費用を検討する。"
+domains: ["systems","optimization"]
+aliases: ["atomo","ATOMO: Communication-efficient Learning via Atomic Sparsification"]
+year: 2018
+originalTitle: "ATOMO: Communication-efficient Learning via Atomic Sparsification"
+authors: "Hongyi Wang, Scott Sievert, Zachary Charles, Shengchao Liu, Stephen Wright, Dimitris Papailiopoulos"
+version: "NeurIPS 2018掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.neurips.cc/paper_files/paper/2018/hash/33b3214d792caf311e1f00fd22b392c5-Abstract.html"}
+identifiers: ["arxiv:1806.04090"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"ATOMO: Communication-efficient Learning via Atomic Sparsification","url":"https://arxiv.org/pdf/1806.04090","locator":"atomic sparsification・variance minimization・実験"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitd-systems-powersgd","reason":"低ランクの因子の集約と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 四つのマスは、四つの独立な数か
+
+全要素1の2×2行列には非ゼロの座標が4つありますが、(1,1)の外積一つでも書けます。ATOMOは勾配をあらかじめ選んだ原子の和に分解。その一部を確率的に送り、選ばれた係数を選択確率で割って無偏な近似を作ります。
+
+<EvaluationMarks rowHeading="分解の単位" axes={["この例の非ゼロ成分","送信する情報"]} rows={[{"label":"座標","cells":["4つ","値と添字"]},{"label":"特異方向","cells":["1成分",{"text":"係数と左右の方向","focus":true}]}]} caption="方向ベクトルは無料ではないため、原子の個数が少ない方が必ず小さいメッセージになるとは限らない。" />
+
+係数3を1/2の確率で送るなら送信時は6、非送信時は0、平均は3です。同じ期待疎性でも選択確率によって分散が変わります。原論文は予算に応じた確率を導き、座標や特異値分解を用いる設定を検査しました。SVDの計算時間と通信の短縮を合わせて評価します。

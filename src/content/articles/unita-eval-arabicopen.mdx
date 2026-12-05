@@ -1,0 +1,31 @@
+---
+uid: "paper:unita-eval-arabicopen"
+kind: "paper"
+title: "アラビア語の文化知識を選択肢あり・なしで測る"
+description: "標準語・方言と回答形式を交差させ、選べる知識と自分で思い出す知識の違いを追う。"
+domains: ["evaluation","data"]
+aliases: ["arabicopen","Beyond MCQ: An Open-Ended Arabic Cultural QA Benchmark with Dialect Variants"]
+year: 2025
+originalTitle: "Beyond MCQ: An Open-Ended Arabic Cultural QA Benchmark with Dialect Variants"
+authors: "Hunzalah Hassan Bhatti, Firoj Alam"
+version: "Proceedings of the Fifteenth Language Resources and Evaluation Conference 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.lrec-1.408/"}
+identifiers: ["doi:10.63317/2smjp2wega4e", "acl:2026.lrec-1.408", "arxiv:2510.24328"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Beyond MCQ: An Open-Ended Arabic Cultural QA Benchmark with Dialect Variants","url":"https://aclanthology.org/2026.lrec-1.408.pdf","locator":"§3–5、Table 2、MCQとOEQ、母語話者による確認"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-msqa","reason":"現地語による文化知識の検査と比較する"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 正解を見れば分かる場合も、自由回答で思い出せるか
+
+文化習慣の名称を問う四択と、同じ問いを選択肢なしで尋ねる場合を考えます。四択なら三つを消去して当てられますが、自由回答では名前を自分で出す必要があります。さらに標準語を方言へ変えた場合、同じものを指す自然な別名や綴りも変わり得ます。
+
+<EvaluationMarks axes={["候補を示す","候補を外す"]} rows={[{"label":"標準語","cells":["4択から名称を選ぶ","名称を自分で生成"]},{"label":"方言","cells":[{"text":"同じ事実を方言の4択で問う","focus":true},{"text":"同じ事実を方言で自由に答える","focus":true}]}]} caption="縦に比べるときは回答形式を固定し、横に比べるときは質問の言語変種を固定する。" />
+
+独自例で四択が8/10、自由回答が6/10でも、自由回答2件が単なる綴りの差なら知識の差とは言えません。著者は標準アラビア語の元の問いを複数の方言や英語へ展開し、自由回答の評価も加え、対象を絞った人手検査と母語話者の修正を行いました。
+
+掲載版Table 2でQwen2.5-7Bの多肢選択の平均は60.74%、同じ表の微調整後は66.51%。この比較を自由回答の意味的一致へそのまま適用することはできません。著者は推論説明を利用した調整で、人ないし判定器による正しさと表面的なn-gram指標の変化が食い違い得ることを報告しています。

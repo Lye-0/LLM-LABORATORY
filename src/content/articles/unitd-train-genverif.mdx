@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-genverif"
+kind: "paper"
+title: "GenRMは、解答の正誤判定をどう次のTokenの予測にするか"
+description: "判定語の確率・検証理由の生成・複数回採点を分け、候補を選ぶときの費用と効果を読む。"
+domains: ["reasoning","optimization"]
+aliases: ["genverif","Generative Verifiers: Reward Modeling as Next-Token Prediction"]
+year: 2024
+originalTitle: "Generative Verifiers: Reward Modeling as Next-Token Prediction"
+authors: "Lunjun Zhang, Arian Hosseini, Hritik Bansal, Mehran Kazemi, Aviral Kumar, Rishabh Agarwal"
+version: "arXiv v3を参照。ICLR 2025掲載。初回投稿年で分類"
+identifiers: ["arxiv:2408.15240"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/214308a2d5e3f83ef9ad2739e1cbc46d-Abstract-Conference.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:logits"]
+related: [{"id":"paper:a33train-verify-steps","reason":"解答の各行にラベルを付ける方式と比べる"}]
+sources: [{"title":"Generative Verifiers: Reward Modeling as Next-Token Prediction","url":"https://arxiv.org/pdf/2408.15240v3","locator":"§3–5、generative verifier、verification CoT、Best-of-N"},{"title":"ICLR 2025 掲載記録","url":"https://proceedings.iclr.cc/paper_files/paper/2025/hash/214308a2d5e3f83ef9ad2739e1cbc46d-Abstract-Conference.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 生成に使っていたLLMを、そのまま候補の採点に使えるか
+
+スカラー1個の分類ヘッドを追加する代わりに、問題と候補解答を文脈として与え、「正しいか」に対応する判定語を次Tokenとして生成するように訓練します。訓練時の教師は正誤。推論では判定語の確率を比較したり、先に検証理由を生成してから最終判定を集計したりできます。
+
+<Matrix corner="同じ問題の2解" rows={["候補A","候補B"]} columns={["Yes/Noに限った確率例","5回の理由付き検証","多数決の受理数"]} cells={[["0.6 / 0.4","可,否,可,否,否","2"],["0.55 / 0.45","可,可,否,可,可","4"]]} emphasis={[[0],[2]]} caption="一回の直接採点と、理由を変えて複数回サンプルする別方式の教育例。投票回数を増やしても判定器の系統誤差は自動では消えない。" />
+
+判定語が二つとも許されているとき、その2語に条件付けて比較する値と全語彙の中での生のYes確率は異なります。理由付き方式ならモデルが反例や計算を文章に表現できる一方、その理由もモデル生成なので検証を要します。最終答えの唯一性を要求しない課題では、何を正解ラベルとして用意したかが重要です。
+
+原論文はアルゴリズム課題、GSM8K、MATH等で検証し、Best-of-Nで候補を選ぶ実験を報告しました。GSM8Kでは論文で比較した条件で73%から93.4%へ向上。これは同じ一回生成が自動的に93.4%正しくなるという数字ではありません。検索する候補数と各候補を採点する算術量が増えるため、生成と検証の両方を含む予算で比較します。

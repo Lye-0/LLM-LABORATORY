@@ -1,0 +1,21 @@
+---
+// Five equally wide slots carry the probability mass through one verification step.
+const lanes = [
+  { name:'下書き q', parts:[['A',4],['B',1]] },
+  { name:'検証', parts:[['A 採択',3],['棄却',1],['B 採択',1]] },
+  { name:'出力 p', parts:[['A',3],['B 補正',1],['B',1]] },
+] as const;
+---
+<figure>
+  {lanes.map(({name,parts})=><div class="lane"><strong>{name}</strong><div class="mass">
+    {parts.map(([label,n])=><div class:list={['part',{rejected:label==='棄却',adjusted:label==='B 補正'}]} style={'grid-column:span '+n}>
+      <span>{label}</span><small>{n*20}%</small>
+    </div>)}
+  </div></div>)}
+  <figcaption>横幅1枠は確率0.2。縦に同じ位置を追うと、下書きAのうち0.2だけが棄却を経てBへ移ります。個々の生成順を並べた図ではありません。</figcaption>
+</figure>
+<style>
+  .lane+.lane{margin-top:.6rem}.mass{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:38rem}
+  .part{display:grid;justify-items:center;align-content:center;border:1px solid var(--line);min-height:3.4rem;background:var(--surface);font-size:.88rem}
+  .part small{font-variant-numeric:tabular-nums}.rejected{border:2px dashed var(--muted)}.adjusted{border:2px solid var(--accent);color:var(--accent)}
+</style>

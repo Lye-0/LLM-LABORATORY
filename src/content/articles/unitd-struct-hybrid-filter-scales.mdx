@@ -1,0 +1,35 @@
+---
+uid: paper:unitd-struct-hybrid-filter-scales
+kind: paper
+title: 短い・中くらい・長い畳み込みとAttentionを一つの言語モデルで使い分ける
+description: StripedHyena 2で、Token操作に必要な情報経路とGPUでの効率を同時に比べる。
+domains: [architectures, mlp, systems]
+aliases: ["hybrid-filter-scales"]
+year: 2025
+originalTitle: "Systems and Algorithms for Convolutional Multi-Hybrid Language Models at Scale"
+authors: "Jerome Ku, Eric Nguyen, David W. Romero, Garyk Brixi, Brandon Yang, Anton Vorontsov, Ali Taghibakhshi, Amy X. Lu, Dave P. Burke, Greg Brockman, Stefano Massaroli, Christopher Ré, Patrick D. Hsu, Brian L. Hie, Stefano Ermon, Michael Poli"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2503.01868v1"}
+identifiers: ['arxiv:2503.01868']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:model-editing']
+related: [{"id":"paper:unitd-struct-structured-global-conv","reason":"Tokenの軸とチャネルの軸を混ぜる演算を比較する"}]
+sources: [{"title":"Systems and Algorithms for Convolutional Multi-Hybrid Language Models at Scale","url":"https://arxiv.org/pdf/2503.01868v1","locator":"§2–5、multi-hybrid operators・recall・kernel and end-to-end measurements"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 「長距離に届く」だけで、名前に対応する値をすぐに取り出せる？
+
+長い固定フィルタはさまざまな距離の値を足せますが、毎回違う名前を探してその場所だけ選ぶには入力への依存や選択が必要です。StripedHyena 2の研究は一種類の畳み込みで全層を統一せず、異なる長さ・性質の演算とAttentionを混ぜ、想起・圧縮などの課題と実際のGPU性能を調べました。
+
+| 読みたいもの | 教育例の位置 | 一つの操作の利点と制約 |
+|---|---|---|
+|すぐ前の綴り|t−1,t−2|短いカーネルが少数の近傍をまとめる|
+|遠方も含む広い傾向|1〜tの多く|長いフィルタで遠方の寄与を集約|
+|特定名の後の一語|距離が入力ごとに違う|内容で個別位置を照合するAttentionが候補|
+
+実際には入力依存のゲートで畳み込みの結果も変わり、単一操作の能力が三行に固定されるわけではありません。どの情報を直接運ぶかと、そのために読む重み・Activation量を測ります。
+
+著者は40B規模で、調べた設定のend-to-end訓練速度が最適化したTransformerに対し1.2〜2.9倍になったと報告しました。個別カーネルのH100スループットと、GPU間通信・他層を含む訓練速度を区別します。想起等の合成課題での役割分担を測る理由は、速くても必要な条件付きの参照を失っていないか確かめるためです。

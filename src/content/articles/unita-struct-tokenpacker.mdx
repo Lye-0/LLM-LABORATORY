@@ -1,0 +1,41 @@
+---
+uid: paper:unita-struct-tokenpacker
+kind: paper
+title: TokenPackerは小さな視覚格子に高解像度の細部をどう注入するか
+description: 2×2領域のKeyを一つの低解像度Queryで読み、行数を増やさず特徴を補う役割を追う。
+domains: [multimodal, systems]
+aliases: ["tokenpacker"]
+year: 2024
+originalTitle: "TokenPacker: Efficient Visual Projector for Multimodal LLM"
+authors: "Wentong Li, Yuqian Yuan, Jian Liu, Dongqi Tang, Song Wang, Jie Qin, Jianke Zhu, Lei Zhang"
+version: "International Journal of Computer Vision掲載、参照版 arXiv v4"
+publication: {"evidence":"https://doi.org/10.1007/s11263-025-02491-7","review":"査読掲載を確認","type":"学術誌論文"}
+identifiers: ['arxiv:2407.02392']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unita-struct-llava-mini","reason":"画像のどこでTokenを減らすかを別の構成と比較する"}]
+sources: [{"title":"TokenPacker: Efficient Visual Projector for Multimodal LLM","url":"https://arxiv.org/pdf/2407.02392v4","locator":"§3、Fig. 2、Table 5、解像度と注入モジュールの比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 画像を小さくすれば軽くなるが、細い線も消える
+
+視覚EncoderとLLMをつなぐ標準的なMLPは、パッチごとの幅を変えても位置の個数は変えません。単純に格子を縮めればLLMの行数は減りますが、遠くの交通標識などを表す特徴が混ざります。TokenPackerは粗い格子を先に作り、その各点が対応する細かな領域だけを読み直す視覚プロジェクタです。
+
+| 一つの粗い格子点が読む範囲 | 左上 | 右上 | 左下 | 右下 |
+|---|---:|---:|---:|---:|
+| 細かいValueの一成分（教育例） | 0 | 0 | 0 | 8 |
+| 注入用Attention | .1 | .1 | .2 | .6 |
+| 出力へ渡る寄与 | 0 | 0 | 0 | 4.8 |
+
+この領域を一様平均すると2です。粗いQueryが領域内の特徴に応じて異なる重みを付けると、右下の強い特徴をより多く運べます。実際には視覚Encoderの複数の層から得た高解像度の特徴を参照し、低解像度の点を補強します。表は注入の加重和だけを抜き出したもので、実モデルの出力全部ではありません。
+
+<Formula tex={String.raw`o_i=\sum_{j\in\mathcal R_i}\mathrm{softmax}_j(q_i^\top k_j/\sqrt d)v_j`} />
+
+24×24格子を各辺半分にすれば、LLMに渡るのは12×12＝144位置です。各格子点は対応する領域を参照するので、全画像を一つのQueryで読む方法とも、空間を見ずに全候補から代表を選ぶ方法とも異なります。格子の境界をまたぐ形などは上流の特徴がどこまで文脈を含むかにも依存します。
+
+## 配置を固定して注入の効果を検査する
+
+Table 5では144 Tokenを維持し、縮小特徴＋MLPのみならVQAv2 76.4、GQA 60.3、TextVQA 55.3。注入を加えると77.5、61.6、56.5、さらに複数層の特徴を使うと77.9、61.9、57.2でした。Token数を合わせた行を比べるので、単に入力を長くした効果とは切り分けられます。元の高解像度特徴の計算やプロジェクタの費用は依然として必要です。

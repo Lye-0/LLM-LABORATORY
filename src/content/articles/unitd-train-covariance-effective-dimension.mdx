@@ -1,0 +1,29 @@
+---
+uid: "technology:unitd-train-covariance-effective-dimension"
+kind: "technology"
+title: "各軸に分散があっても、実際に使う次元は一つになり得る"
+description: "共分散の固有値から参加率を計算し、座標ごとの標準偏差だけでは検出できない次元崩壊を読む。"
+domains: ["optimization","data"]
+aliases: ["participation ratio","dimension collapse"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-vicreg","reason":"各軸の幅と軸間相関を別々に調べる"}]
+sources: [{"title":"VICReg","url":"https://arxiv.org/pdf/2105.04906","locator":"分散・共分散による非崩壊条件。参加率はスペクトルを読む教育用指標。"}]
+---
+
+import Scatter from '../../components/articles/EmbeddingScatter.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 各成分が−1から1へ広がっても、二つの独立な方向を持つとは限らない
+
+<Scatter />
+
+図の中央では母共分散が[[1,1],[1,1]]。右端は[[1,0],[0,1]]です。両方とも座標別の分散は(1,1)ですが、中央の点は対角線の上だけに並び、線に垂直な方向には厚みがありません。固有値は中央で(2,0)、右端で(1,1)。参加率という有効次元の指標ではこうした分散の偏りを単一の数にまとめます。
+
+<Formula tex={String.raw`d_{\rm eff}=\frac{(\sum_j\lambda_j)^2}{\sum_j\lambda_j^2}`} />
+
+中央は4/4=1、右端は4/2=2。全座標を同じ2倍に拡大して固有値がすべて4倍になっても、分子も分母も16倍なので比は変わりません。固有値(1.9,0.1)なら4/3.62≈1.10で、厳密な行列rankは2でも支配的な方向はほぼ1本と分かります。
+
+全例同じ点では分母が0なのでこの式だけで有効次元を定義せず、総分散0を別に検出します。参加率が高いことは座標がすべて意味のある特徴を表す保証ではありません。独立ノイズを足してもスペクトルは均等になり得るため、下流性能や同じ入力の異なるビューを区別して調べます。

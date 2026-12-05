@@ -1,0 +1,53 @@
+---
+uid: "paper:a33train-verify-steps"
+kind: "paper"
+title: "途中式を採点すれば、正しい解答を見つけやすくなるか"
+description: "同じ候補解答を結果・過程・多数決で選び直す。ステップの人手ラベルから、最終的な一回答を選ぶまでをつなぎます。"
+domains: ["reasoning","evaluation","posttraining"]
+aliases: ["PRM800K","process reward model","ORM","process supervision"]
+year: 2023
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.iclr.cc/paper_files/paper/2024/hash/aca97732e30bcf1303bc22ac3924fd16-Abstract-Conference.html"}
+originalTitle: "Let's Verify Step by Step"
+authors: "Hunter Lightman, Vineet Kosaraju, Yuri Burda, Harrison Edwards, Bowen Baker, Teddy Lee, Jan Leike, John Schulman, Ilya Sutskever, Karl Cobbe"
+version: "ICLR 2024掲載版（arXiv初稿2023年5月）"
+identifiers: ["arxiv:2305.20050"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:cot"]
+related: [{"id":"paper:a33train-deepseekmath","reason":"ステップを採点した後、その信号を方策更新にも使う例"}]
+sources: [{"title":"Let’s Verify Step by Step（ICLR 2024）","url":"https://proceedings.iclr.cc/paper_files/paper/2024/file/aca97732e30bcf1303bc22ac3924fd16-Paper-Conference.pdf","locator":"§2–4、Fig. 3、Appendix D・F、Table 4"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 答えが同じなら、途中の間違いを見逃してよい？
+
+「3箱に4個ずつ、2個使うと残りは？」という問題に、Aは「3×4＝12。12−2＝10」、Bは「3×4＝14。14−2＝10」と答えたとします。最終値だけをチェックする規則なら、どちらにも正解ラベルが付きます。Bは独立した二つの誤りが打ち消し合っています。生成した解答を評価するモデルにどんな情報を渡せば、Aを選びやすくなるでしょうか。
+
+研究では解答を書く生成器と、候補を選ぶ報酬モデルを分けます。**過程監督**は後者に対し、どの段までは妥当で、どの段で破綻したかを教えます。学んだ採点器で既存の複数候補を再順位付けする実験なので、生成器そのものを毎回強化学習し直す必要はありません。
+
+## 二種類の採点器が見る入力と正解
+
+| | 結果で監督するORM | 過程で監督するPRM |
+|---|---|---|
+| 人や規則が付ける正解 | 解答全体の正誤 | 各段までの正・中立・負 |
+| 元論文の訓練 | 同一解答の各位置に最終ラベルを与える | 評価対象の段末までの接頭辞に分類ラベルを与える |
+| 候補を選ぶ時 | 最終位置のスコア | 段ごとのスコアを解答全体へ集約 |
+
+例えばBの最初の掛け算を誤りとラベル付けすれば、その段末までで採点できます。原典のデータ収集の第2段階では、最初の誤ったステップを見つけた時点で人の採点を終了しました。そこから先は未評価で、単にすべてを追加の負例にすることはできません。中立は「前提に沿い、誤りはないが実質的な進展を生まない」段にも使われます。
+
+## ステップごとの確率から、解答一つを選ぶ
+
+各段末で正と中立の確率を足したものをpとします。原論文が本実験で使った選び方は、ステップごとのpをすべて掛けた値が最大の候補を採用する方法です。
+
+<Formula tex={String.raw`s(y)=\prod_{j=1}^{J}p_j,\qquad \log s(y)=\sum_{j=1}^{J}\log p_j`} />
+
+教育例でAの二段が0.95と0.90なら0.855、Bが0.10と0.99なら0.099です。後ろの段が高得点でも、早い段の不確かさは消えません。細かな段に分けると、どれも0.9でも二段なら0.81、四段なら0.6561になります。原典Appendix Fでは最小値を使う規則や中立ラベルの扱いも変えて比較しました。複数の採点値を掛けた結果を、そのまま「解答が正しい確率」と解釈するには別途校正の確認が必要です。
+
+## 多数決と比べたとき、何を固定した？
+
+揃えたのは評価時の問題と候補です。大型ORMの訓練には、PRM800Kとは重複しない、約10倍の規模のデータを使いました（掲載版§3）。人が各解答をどこまで採点したかも教師の量に影響します。この比較から、同じ注釈件数・同じ注釈費用で常に同じ差が出るとは結論できません。
+
+ICLR掲載版Fig. 3ではMATHのテスト集合から選んだ500問に対し、生成器の候補を同じように用意して選び方を比較しました。**各問1,860候補**での正答率は多数決69.6%、ORM 72.4%、PRM 78.2%です。モデルに最初から1回答だけ書かせたときの正答率とは評価単位が異なります。Table 4では中立を正に含める条件で、積の78.2%に対し最小値の集約は77.6%でした。
+
+大量の候補があると、生成器がまれに正しい経路を書く問題でもそれを選べる可能性が生まれます。一方で、採点器をだます見かけ上もっともらしい候補も増えます。生成費用、採点の費用、候補に正答が含まれた割合、含まれたときに拾えた割合を分けて記録すると、どこが次の改善点かを判断できます。

@@ -1,0 +1,33 @@
+---
+uid: paper:unitc-struct-diffusion-block-linear
+kind: paper
+title: 書き直すブロックだけ正確に読み、確定した過去を線形状態へまとめる
+description: 拡散言語モデルで何度も変わるTokenと確定位置を分け、局所蒸留と拡散目的の調整をつなぐ。
+domains: [attention, architectures, inference]
+aliases: ["diffusion-block-linear"]
+year: 2026
+originalTitle: "Retrofitting Linear Attention into Diffusion Language Models"
+authors: "Jinha Kim, Younghun Roh, Jaeyeon Kim"
+version: "arXiv、参照版 arXiv v1"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2608.06628v1"}
+identifiers: ['arxiv:2608.06628']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:linear']
+related: [{"id":"paper:unitc-struct-lolcats-transfer","reason":"元の参照先の情報を何に残し、何を教師に近づけるか調べる"}]
+sources: [{"title":"Retrofitting Linear Attention into Diffusion Language Models","url":"https://arxiv.org/pdf/2608.06628v1","locator":"§2–4、block-hybrid attention・LLaDA 2.1-mini、SGLang比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import DenoiseBlockMask from '../../components/articles/DenoiseBlockMask.astro';
+
+## 同じ場所を何度も書き直すとき、過去も毎回一件ずつ読まなければならない？
+
+ブロック拡散では、今のブロック内の未確定Tokenを複数回更新する一方、過去の完了ブロックは固定されています。著者は現在のブロック内の相互作用に正確なSoftmaxを残し、過去ブロックからの情報を線形Attentionで読みます。全系列を一律に疎化する方法とは、正確に保つ範囲が違います。
+
+<DenoiseBlockMask />
+
+教育例で現在2位置、過去4位置なら、現在内の正確なマスは2×2＝4。過去をすべて個別に照合するとさらに2×4＝8マスですが、要約状態があれば、2 Queryが同じ状態をそれぞれ別に読みます。前の反復の未確定位置を過去確定側に誤って組み込むと、その位置を書き直した際に古い寄与が残ります。
+
+原論文は16B規模のLLaDA 2.1の20 Attention層中6層を置き換えました。最初に特徴写像・ゲートを元Attentionの出力へ近づけ、LoRAとマスク拡散目的で調整。約60時間の変換と、最適化済みSGLang基準で最大1.7倍のend-to-end推論速度を報告しました。全20層が線形化されたという数字ではなく、通常の左から右へ一語生成するモデルのKVキャッシュと同じ条件でもありません。

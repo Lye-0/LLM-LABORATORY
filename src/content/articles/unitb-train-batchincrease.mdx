@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-batchincrease"
+kind: "paper"
+title: "学習率を下げる代わりに、バッチを増やすと何が似るか"
+description: "学習率とバッチが確率的更新の揺らぎへ入る形と、step数に生じる違いを比較する。"
+domains: ["optimization","systems"]
+aliases: ["batchincrease","Don't Decay the Learning Rate, Increase the Batch Size"]
+year: 2017
+originalTitle: "Don't Decay the Learning Rate, Increase the Batch Size"
+authors: "Samuel L. Smith, Pieter-Jan Kindermans, Chris Ying, Quoc V. Le"
+version: "arXiv v2を参照。ICLR 2018掲載。初回投稿年で分類"
+identifiers: ["arxiv:1711.00489"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/pdf?id=B1Yy1BxCZ"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-gradnoise"]
+related: [{"id":"paper:unitb-train-smallsgd","reason":"履歴の時間軸をToken数で見る方式と比べる"}]
+sources: [{"title":"Don't Decay the Learning Rate, Increase the Batch Size","url":"https://arxiv.org/pdf/1711.00489v2","locator":"§2–5、noise scale、ResNet-50 / ImageNet実験"},{"title":"ICLR 2018 掲載記録","url":"https://openreview.net/pdf?id=B1Yy1BxCZ","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じデータを何周読むかが決まっているとき、減衰をどこへ入れる？
+
+著者はSGDのノイズ尺度に学習率とバッチサイズの比が関わるという近似に注目し、訓練中に学習率を落とす段で、代わりにバッチを増やす方法を試しました。教育用にデータセットがバッチより十分大きい条件でη/Bに注目します。
+
+<Matrix corner="設定" columns={["学習率η","バッチB","η/B"]} rows={["初期","通常の減衰","バッチを増やす"]} cells={[["0.2","100","0.002"],["0.1","100","0.001"],["0.2","200","0.001"]]} emphasis={[[2],[2],[2]]} caption="後二行で揃うのは近似した比であって、個々の更新や同じエポックに必要なstep数ではない。10,000例なら一周100 step対50 step。" />
+
+learning rateを同じにしたまま大きいバッチを並列に処理できれば、同じエポック数で更新回数を減らせます。原論文はモメンタムや有限データサイズの影響も考察しました。バッチを無限に大きくすれば同じ現象が続くわけではなく、サンプリングノイズ、十分な更新回数、GPU並列性が変わります。
+
+ResNet-50のImageNetで著者は76.1%のvalidation精度を30分未満で達成した条件を報告しました。これは機器・並列化・他の訓練上の工夫も含む記録であり、この表の変換だけで同じ実時間になる保証ではありません。

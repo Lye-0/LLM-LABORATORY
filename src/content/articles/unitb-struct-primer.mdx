@@ -1,0 +1,39 @@
+---
+uid: paper:unitb-struct-primer
+kind: paper
+title: Primerの効率改善はなぜSquared ReLUだけでは説明できないか
+description: FFNの成分を二乗する場所と、Q/K/Vの射影後に時間方向の畳み込みを入れる場所を区別する。
+domains: [mlp, attention, architectures]
+aliases: ["primer"]
+year: 2021
+originalTitle: "Primer: Searching for Efficient Transformers for Language Modeling"
+authors: "David R. So, Wojciech Mańke, Hanxiao Liu, Zihang Dai, Noam Shazeer, Quoc V. Le"
+version: "NeurIPS 2021、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2109.08668v2"}
+identifiers: ['arxiv:2109.08668']
+status: published
+experiment: not-run
+prerequisites: ['lesson:transformer-block', 'lesson:attention']
+related: [{"id":"paper:unitb-struct-gelu","reason":"MLPにおける演算・ゲート・実行される特徴を比較する"}]
+sources: [{"title":"Primer: Searching for Efficient Transformers for Language Modeling","url":"https://arxiv.org/pdf/2109.08668v2","locator":"§2–4、Fig. 6、Primer-EZ、500MのC4自己回帰LM比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 訓練の1ステップが速いモデルを探したのか？
+
+PrimerはTransformerを構成する低水準の演算を探索し、自己回帰言語モデルが同じ品質に達するまでの計算コストを改善する構造を探しました。得られた候補から、主な改善に寄与する二つの変更を抽出しました。一つはFFN内のReLUの**後**の二乗、もう一つはSelf-AttentionでQ、K、Vを作った**後**の深さ方向別の因果畳み込みです。
+
+| 元の値 | ReLU | 平方したReLU | 勾配（0以外） |
+|---:|---:|---:|---:|
+| −2 | 0 | 0 | 0 |
+| .5 | .5 | .25 | 1 |
+| 2 | 2 | 4 | 4 |
+
+<Formula tex={String.raw`f(x)=\max(0,x)^2,\qquad f'(x)=2\max(0,x)`} />
+
+二乗は大きい正の応答ほど強め、小さい正の応答を相対的に弱めます。負の入力を先に二乗してからReLUすると−2も4になり、別の活性です。
+
+Q/K/V側のdepthwise convolutionは、同じチャネル内で過去の近傍位置を混ぜます。例えばQの一成分を現在.75・直前.25で混ぜれば、現在のスコアが直前の特徴にも依存します。この変更はTokenの各成分に独立な二乗では作れず、対象となる軸も違います。
+
+著者は500M規模のC4自己回帰言語モデルで元T5構造に対して、対象品質に達する計算コストを約4分の1にした条件を報告しました。一回のForwardが4倍速くなったという値ではありません。原典の追加演算は1ステップ当たりの時間を増やす場合もあるので、活性単体の効用を示すには他の構造を固定した比較を読む必要があります。

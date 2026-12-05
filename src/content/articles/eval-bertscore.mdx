@@ -1,0 +1,43 @@
+---
+uid: "paper:eval-bertscore"
+kind: "paper"
+title: "BERTScoreは言い換えた文章をどう採点するか"
+description: "文脈つきトークンの対応から適合率と再現率を求め、過不足を調べる。"
+domains: ["evaluation", "representations"]
+aliases: ["bertscore"]
+year: 2019
+originalTitle: "BERTScore: Evaluating Text Generation with BERT"
+authors: "Tianyi Zhang, Varsha Kishore, Felix Wu, Kilian Q. Weinberger, Yoav Artzi"
+version: "arXiv v3（初出年で分類）"
+identifiers: ["arxiv:1904.09675"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:embedding", "lesson:evaluation"]
+related: [{"id": "paper:eval-squad", "reason": "語の完全一致を使うF1と比較する"}]
+sources: [{"title": "BERTScore: Evaluating Text Generation with BERT", "url": "https://arxiv.org/pdf/1904.09675v3", "locator": "§3、機械翻訳・画像キャプション評価"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+import BertScoreMatching from '../../components/articles/BertScoreMatching.astro';
+
+## 正しい言い換えをどう拾うか
+
+参照文と候補文で別の単語を選んでも、同じ意味を表す場合があります。BERTScoreは二つの文章を事前学習済みエンコーダに別々に入力し、文脈を含んだ各トークン表現を正規化して内積を取ります。どの語が似ているかを表す行列を作り、一文を先に一つのベクトルへ平均する際に失われる細かい対応を残します。
+
+## どちら側から最大を取るのか
+
+教育用の類似度を下に置きます。行は候補文の2トークン、列は参照文の3トークンです。
+
+<Formula tex={String.raw`S=\begin{pmatrix}0.9&0.2&0.1\\0.1&0.8&0.4\end{pmatrix}`} />
+
+候補の各語に相手がいるかは行ごと、参照文の各語が拾われたかは列ごとに最大値を取ります。参照の3語目には弱い対応しかなく、再現率が下がります。
+
+<BertScoreMatching />
+
+<Formula tex={String.raw`P=(0.9+0.8)/2=0.85,\quad R=(0.9+0.8+0.4)/3=0.70,\quad F=2PR/(P+R)\simeq0.768`} />
+
+同じ相手を複数回選べるため、これは1対1の割当問題ではありません。頻出語の影響を調整するIDF重みや、基準値を使った再スケーリングを用いる場合は設定も併記します。
+
+## 何を人間の採点と照合したか
+
+原論文は機械翻訳と画像キャプションの計363システムの出力で、人手評価との相関やシステムを選ぶ際の一致を比較しました。既存の文字列重複中心の尺度に対する改善を報告しています。近い表現に高得点を付けることは、否定・数値・固有名の誤りを常に識別できることまでは意味しません。言語・エンコーダ・参照文が違う実験の絶対点を並べる場合も注意が要ります。

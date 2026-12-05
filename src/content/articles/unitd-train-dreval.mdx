@@ -1,0 +1,33 @@
+---
+uid: "paper:unitd-train-dreval"
+kind: "paper"
+title: "別の方策のログから、試していない方策の成績をどう評価するか"
+description: "予測モデルの期待値へ、誤差だけを重要度比で補正する二重頑健推定を一手の例から組み立てる。"
+domains: ["evaluation","foundations"]
+aliases: ["dreval","Doubly Robust Off-policy Value Evaluation for Reinforcement Learning"]
+year: 2015
+originalTitle: "Doubly Robust Off-policy Value Evaluation for Reinforcement Learning"
+authors: "Nan Jiang, Lihong Li"
+version: "arXiv v3を参照。ICML 2016掲載。初回投稿年で分類"
+identifiers: ["arxiv:1511.03722"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v48/jiang16.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:evaluation"]
+related: [{"id":"technology:unitd-train-q-support-identifiability","reason":"ログにない行動を評価できる前提"},{"id":"paper:unitd-train-impala","reason":"価値の学習目標との違い"}]
+sources: [{"title":"Doubly Robust Off-policy Value Evaluation for Reinforcement Learning","url":"https://arxiv.org/pdf/1511.03722v3","locator":"§2–4、逐次DR推定、バイアスと分散の比較"},{"title":"ICML 2016 掲載記録","url":"https://proceedings.mlr.press/v48/jiang16.html","locator":"正式書誌・掲載形態"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 完成済みの方策を本番に出す前に、既存のログで平均報酬を知りたい
+
+二択でログの方策μがA/Bを半々に出し、評価したいπはAを0.8、Bを0.2選ぶとします。報酬を予測する補助モデルを A:2、B:1 とすれば、そのπ下での平均予測は1.8です。これは補助モデルの誤りを無視した直接推定。重要度だけの推定は逆に、報酬をすべて確率比π/μで重み付けしてばらつきやすくなります。
+
+<Matrix corner="ログで見た行動" rows={["A","B"]} columns={["仮の実報酬","実報酬−予測","一件のDR推定"]} cells={[["3","+1","1.8+1.6×1=3.4"],["1","0","1.8+0.4×0=1.8"]]} emphasis={[[2],[2]]} caption="μでは各半分なので期待値は2.6。真のπの平均も0.8×3+0.2×1=2.6。" />
+
+補正するのは生の報酬ではなく補助モデルが外した残差です。一手なら、行動のサンプリング確率が正しく既知のときは予測モデルが誤っても期待値は戻り、モデルが正しいときは残差の条件付き平均がゼロになります。ただしログに支持がない行動は比で補正できず、都合の良い方の条件が現実に成立していると自動的に判定できるわけでもありません。
+
+原論文はこの考えを多段の強化学習へ拡張し、各時点の推定価値へ、観測報酬と後続の推定を使った残差を逐次的に補正しました。著者は複数の設定で既存のIS推定と比較し、バイアスと分散のトレードオフを調べています。推定された値は方策を**評価**するもので、勾配更新の後にどの方策を採用すべきかを一回の高い推定値だけで決めてよいという保証ではありません。

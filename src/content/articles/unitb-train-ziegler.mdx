@@ -1,0 +1,32 @@
+---
+uid: "paper:unitb-train-ziegler"
+kind: "paper"
+title: "文章の選好でfine-tuningすると、モデルは何を褒められたと学ぶか"
+description: "同じプロンプトからの応答を比較する人の判断と、それを代理する報酬の使われ方を追う。"
+domains: ["posttraining","evaluation"]
+aliases: ["ziegler","Fine-Tuning Language Models from Human Preferences"]
+year: 2019
+originalTitle: "Fine-Tuning Language Models from Human Preferences"
+authors: "Daniel M. Ziegler, Nisan Stiennon, Jeffrey Wu, Tom B. Brown, Alec Radford, Dario Amodei, Paul Christiano, Geoffrey Irving"
+version: "arXiv v2を参照。初回投稿年で分類"
+identifiers: ["arxiv:1909.08593"]
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/1909.08593v2"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:unitb-train-humanpref"]
+related: [{"id":"paper:train-summarize-feedback","reason":"要約に特化した規模・評価設計を比較する"}]
+sources: [{"title":"Fine-Tuning Language Models from Human Preferences","url":"https://arxiv.org/pdf/1909.08593v2","locator":"§2–4、Figure 1、style continuationとsummarization"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「明るい調子で続きを書く」をToken単位の正解で指定できるか？
+
+ある続きを好むという判断には、語彙の選び方や全体の印象が入ります。著者は生成器が書いた複数の続きを人に比べてもらい、選好を推定する報酬モデルを訓練し、その点数を使って言語モデルをfine-tuningしました。
+
+<Matrix corner="段階" columns={["同じ入力からの応答","新しく学習するもの","教師"]} rows={["選好ラベル","得点器","方策"]} cells={[["複数の続き","人が比較","どちらを好むか"],["既知の候補","報酬モデル","応答の選好"],["現在の生成器からサンプル","生成器","得点と参照方策へのKL"]]} emphasis={[[2],[1],[1]]} caption="正解としたToken列を最後までteacher forcingするSFTと異なり、新しい応答にも学習済み得点器が点を付ける。" />
+
+高い得点のためだけに読みづらいパターンへ集中しないよう、出発点の言語モデルからのずれにも費用を付けます。これは人の本来の目標を保証する仕組みではありません。質問に答える要約か、好ましい文体の続きかによって、人が比較時にどこを見ているかも異なります。
+
+著者は文体を制御する続きを約5,000比較で調べ、TL;DRとCNN/Daily Mailの要約を含む設定では約60,000比較で学んだモデルが入力の文をコピーしながら不要な前置きを飛ばす姿を報告しました。高い人評価や妥当なROUGEが、要約の深い理解を唯一の説明にするわけではありません。人が使った判断の近道までモデルが取り込む可能性は、原論文自身が挙げた限界です。

@@ -1,0 +1,36 @@
+---
+uid: paper:unitd-struct-mediation-language-bias
+kind: paper
+title: 入力の変化は、どのHeadやニューロンを通じて回答に届くか
+description: 二つのプロンプトと途中の媒介変数を組み合わせ、最終予測に届く経路を区別する。
+domains: [interpretability, representations]
+aliases: ["mediation-language-bias"]
+year: 2020
+originalTitle: "Causal Mediation Analysis for Interpreting Neural NLP: The Case of Gender Bias"
+authors: "Jesse Vig, Sebastian Gehrmann, Yonatan Belinkov, Sharon Qian, Daniel Nevo, Simas Sakenis, Jason Huang, Yaron Singer, Stuart Shieber"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2004.12265v2"}
+identifiers: ['arxiv:2004.12265']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-causal-abstraction-alignment","reason":"介入後の出力と、自然入力で使う回路を照合する"}]
+sources: [{"title":"Causal Mediation Analysis for Interpreting Neural NLP: The Case of Gender Bias","url":"https://arxiv.org/pdf/2004.12265v2","locator":"媒介分析の定義、3データセット、HeadとNeuronの介入"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 二つの入力と、二つの途中状態を用意する
+
+ある表現を変えると、次に予測する二語の確率比が動いた。この総変化のどれだけが、候補にしたHeadを通って伝わったのだろう。入力そのものと、途中で渡す媒介変数の出所を別々に指定する。
+
+|教育例のスコア|通常の媒介値|変更入力の媒介値|
+|---|---|---|
+|通常の入力|1|2|
+|変更した入力|3|8|
+
+通常入力のまま媒介だけ替えると1→2。媒介を元の値に固定して入力を替えると1→3。両方を替えれば1→8。この差の尺度では1+2は7にならず、相互作用が見える。著者の評価は文脈ごとの予測確率比を使うため、表の差をそのまま原論文の推定値とはしない。
+
+## どの種類の偏りを測ったか
+
+著者は性別に関連する言語表現と予測の関係を3つのデータセットで調べ、特定のHeadやニューロンに効果が集中する例、複数部位の寄与が互いに強め合ったり弱め合ったりする例を報告した。ここで介入できる対象は訓練済みモデル内の値である。プロンプト対の作り方、対象語の選択、確率比の基準を変えれば、測る振る舞いも変わる。

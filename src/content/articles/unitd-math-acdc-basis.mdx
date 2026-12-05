@@ -1,0 +1,33 @@
+---
+uid: paper:unitd-math-acdc-basis
+kind: paper
+title: ACDCで周波数ごとの倍率が入力どうしを混ぜる仕組み
+description: 座標ごとの調整を二つの異なる基底で行い、一枚の密な行列を保存せずLinearを実行する。
+domains: [architectures, mlp]
+aliases: ["acdc-basis"]
+year: 2015
+originalTitle: "ACDC: A Structured Efficient Linear Layer"
+authors: "Marcin Moczulski, Misha Denil, Jeremy Appleyard, Nando de Freitas"
+version: "ICLR 2016、参照版 arXiv v5"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/pdf/1511.05946"}
+identifiers: ['arxiv:1511.05946']
+status: published
+experiment: not-run
+prerequisites: ['paper:unitd-struct-monarch-factorization']
+related: [{"id":"paper:unitd-math-butterfly-learning","reason":"同じ線形写像をどの因子・制約で実装するかを比べる"}]
+sources: [{"title":"ACDC: A Structured Efficient Linear Layer","url":"https://arxiv.org/pdf/1511.05946v5","locator":"ACDC module、ImageNet/AlexNet Table 1"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 対角行列だけで別成分を混ぜられるのか
+
+二つの数をそれぞれ拡大しても互いには混ざらない。そこでDCTで座標を変え、和の成分と差の成分に別々の倍率を掛けて戻す。原論文のACDCは二つの学習可能な対角行列と固定DCT・逆DCTを組み合わせる。列ベクトル・行ベクトルの流儀で積の表記順が変わるため、ここでは変換の手順を固定する。
+
+<Formula tex={String.raw`C=\tfrac1{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix},\quad C^\top\begin{pmatrix}2&0\\0&0\end{pmatrix}C=\begin{pmatrix}1&1\\1&1\end{pmatrix}`} />
+
+教育例では入力側の対角倍率を1とする。入力 (3,1) の周波数座標は (4,2)/√2、和だけ2倍して差を消すと (8,0)/√2。逆変換後は (4,4) になり、元の二成分が両方の出力へ届く。差の倍率を残せば別の写像を学べる。対角パラメータは一段で2N、変換は高速DCTを使うとO(N log N)。任意のN²自由度を一段で持てるわけではなく、著者は段を重ねた表現も検討した。
+
+## 実験が測ったもの
+
+AlexNet系の画像分類で全結合部分を構造化した比較を行い、原典Table 1の構成で分類誤り43.26%、比較対象との差0.67ポイントを報告した。これはLLMの次Token損失を測った値ではない。大規模な言語モデルの投影へ応用するなら、変換長、バッチサイズ、実際のメモリ転送を含めて評価する。

@@ -1,0 +1,35 @@
+---
+uid: paper:unitb-struct-globenc
+kind: paper
+title: Encoder全体を何層も通った後、入力語の寄与をどう連結する？
+description: 一層ごとの寄与に残差と二つの正規化を加味し、全層で集約するGlobEncを読む。
+domains: [interpretability, attention, evaluation]
+aliases: ["globenc","GlobEnc"]
+year: 2022
+originalTitle: "GlobEnc: Quantifying Global Token Attribution by Incorporating the Whole Encoder Layer in Transformers"
+authors: "Ali Modarressi, Mohsen Fayyaz, Yadollah Yaghoobzadeh, and Mohammad Taher Pilehvar"
+version: "ACL Anthology 会議録掲載版 2022.naacl-main.19"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2022.naacl-main.19/"}
+identifiers: ["doi:10.18653/v1/2022.naacl-main.19"]
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-heads', 'lesson:transformer-block']
+related: [{"id":"paper:residual-norm-token-mixing","reason":"注意重みと入力への帰属が異なる条件を比較する"}]
+sources: [{"title":"GlobEnc: Quantifying Global Token Attribution by Incorporating the Whole Encoder Layer in Transformers","url":"https://aclanthology.org/2022.naacl-main.19/","locator":"§3–4、第二LayerNorm、rolloutと勾配による比較"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+import TwoLayerRoute from '../../components/articles/TwoLayerRoute.astro';
+
+## 同じAttentionの行でも、自分自身が残る割合は同じか
+
+BERT型のEncoderではAttentionの混合に自分の状態が残差で足され、その後にも正規化、FFN、もう一つの残差・正規化があります。注意重みの大きさだけで入力語ごとの寄与を決めると、自分自身から来た信号や各成分の尺度の違いを見落とします。
+
+原論文は既存のノルムによるAttentionブロック分析に第2のLayerNormを含め、各入力位置の寄与ベクトルの大きさを使う行列を作り、層間で集約しました。第2正規化には実際のForwardの統計が関わります。非線形FFN自体の出力を各入力語の符号付きベクトルへ完全に分解する方法とは別です。
+
+<TwoLayerRoute />
+
+教育例で層2のBが前のA/Bに.5ずつ、前層Aが入力Aだけを保持し、前層Bが入力Aを.4持つなら、Aに戻る割合は.5＋.5×.4＝.7。重要なのは、乗算する**各層の行列をどの操作から推定したか**です。生のAttentionを同じ形で掛けてもGlobEncの結果とは限りません。
+
+原論文は複数のEncoderにおける全層の入力帰属を勾配ベースのsaliencyと比較し、残差経路が重要で、二つの正規化を組として組み込む場合に効果が見られることを示しました。勾配との相関は、各入力語を消したときの全モデルの結果を一意に予言する証明ではありません。

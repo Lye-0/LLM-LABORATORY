@@ -1,0 +1,41 @@
+---
+uid: "paper:fig33-wilds"
+kind: "paper"
+title: "WILDSでは「未知のデータ」をどこで区切って測るか"
+description: "施設や時期を分ける評価と、出現頻度の小さい集団を評価する場合を分け、データ分割と集計の二つの軸を読む。"
+domains: ["evaluation","trust"]
+year: 2020
+originalTitle: "WILDS: A Benchmark of in-the-Wild Distribution Shifts"
+authors: "Pang Wei Koh, Shiori Sagawa, Henrik Marklund, Sang Michael Xie, Marvin Zhang, Akshay Balsubramani, Weihua Hu, Michihiro Yasunaga, Richard Lanas Phillips, Irena Gao, Tony Lee, Etienne David, Ian Stavness, Wei Guo, Berton Earnshaw, Imran Haque, Sara M Beery, Jure Leskovec, Anshul Kundaje, Emma Pierson, Sergey Levine, Chelsea Finn, Percy Liang"
+version: "ICML 2021掲載版（arXiv初投稿2020年）"
+identifiers: ["arxiv:2012.07421"]
+status: "published"
+experiment: "not-run"
+aliases: ["WILDS: A Benchmark of in-the-Wild Distribution Shifts"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v139/koh21a.html"}
+sources: [{"title":"WILDS: A Benchmark of in-the-Wild Distribution Shifts","url":"https://proceedings.mlr.press/v139/koh21a/koh21a.pdf","locator":"§3–5、Table 1、domain generalizationとsubpopulation shift"}]
+prerequisites: ["lesson:data-evaluation"]
+related: [{"id":"technology:a33eval-macro-micro-f1","reason":"クラスの件数をどう重み付けるかを比較する"}]
+---
+
+import WildsDomainShift from '../../components/articles/WildsDomainShift.astro';
+
+## 同じ資料の新しい行か、別の収集元か
+
+言語モデルを複数の資料で微調整した後、混ぜ合わせたデータの一部を無作為にテストに回すとします。別の日の文章にはなっても、書き手、施設、製品、記載様式は訓練時と同じかもしれません。「新しい収集元でも通用するか」には、収集元のまとまりを意識して問いを作る必要があります。WILDSは実際のデータで自然に生じる分布変化を10のタスクとして整理し、どこで区切るか、何で測るかまで定めました。
+
+## 未使用ドメインと、既知データ内の少数群
+
+一つ目は、訓練に含まれないドメインへ移る検査です。たとえば撮影施設が変わる場合、画像を1枚ずつ無作為に振り分ければ、新しい施設での性能を測れません。二つ目は、学習時にも観測される群のうち、一部でエラーが大きくなっていないかを確かめる検査です。同じモデルでも、全体平均と最も低い群の成績は離れます。この二つを一括して「未知データへの精度低下」と書くと、何を変えたかが曖昧になります。
+
+<WildsDomainShift />
+
+## 平均では良さそうに見える理由を手計算する
+
+教育例で、群Aで90問中81問正解、群Bで10問中2問正解とします。全体平均は83÷100＝83%。群ごとは90%と20%、最悪群は20%です。もし出題がAとBで半分ずつに変わり、群内の成績は同じままなら、新しい平均は0.5×0.9＋0.5×0.2＝55%。問題一件一件に対する分類器の動きが同じでも、混ざり方だけで平均は変化します。逆に、新施設で撮影方法ごとに条件が変わる場合は、元の群内正答率自体が保たれる保証もありません。
+
+## 原論文は何を標準化したか
+
+著者はデータの出所、タスクとシフトの定義、訓練・開発・テストの使い分け、評価指標や標準実装を一緒に提供し、経験リスク最小化（訓練例の損失の平均を最小にする基準）などを比較しました。上のCamelyon17の行では同じ訓練をもとに評価施設が変わります。CivilCommentsの行は平均と最悪群で、同じ施設移動を再現したものではありません。誤差範囲は原論文では複数実行にまたがる標準偏差で報告されています。
+
+これは10種類の現実的なシフトでの検査であり、任意の新しい利用先での精度を保証しません。グループ名のないデータ、非常に小さい群、複数の群に同時に属するサンプルでは、群の定義・サイズ・不確かさも記録します。言語モデルで応用するなら、入力文の意味だけでなく、データ取得時期や文書の出所を評価時まで保持しておくことが出発点になります。

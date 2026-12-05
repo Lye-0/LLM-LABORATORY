@@ -1,16 +1,42 @@
 ---
 import { withBase } from '../lib/paths';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { registry } from '../lib/article-registry';
+import { catalogScopes } from '../lib/search-data';
 import Search from '../components/Search';
+const { entries } = await registry();
+const facets = {
+  kinds: [...new Set(entries.map((e) => e.kind))],
+  domainIds: [...new Set(entries.flatMap((e) => e.domains ?? []))],
+  years: [...new Set(entries.flatMap((e) => (e.year ? [String(e.year)] : [])))].sort().reverse(),
+};
 ---
 
 <SiteLayout title="検索">
+  {import.meta.env.PROD && <script is:inline define:vars={{ indexUrl: withBase('/pagefind/pagefind.js'), catalogUrl: withBase('/search-data/'), catalogScopes }}>
+    const params = new URLSearchParams(location.search);
+    const query = params.get('q')?.trim();
+    if (query && params.get('kind') === '本文') {
+      const filters = {};
+      for (const key of ['domain', 'year']) if (params.get(key)) filters[key] = params.get(key);
+      import(indexUrl).then(search => search.preload(query, { filters })).catch(() => {});
+    } else if (query) {
+      const kind = params.get('kind');
+      const scope = Object.hasOwn(catalogScopes, kind) ? catalogScopes[kind] : 'all';
+      const preload = document.createElement('link');
+      preload.rel = 'preload';
+      preload.as = 'fetch';
+      preload.crossOrigin = 'anonymous';
+      preload.href = catalogUrl + scope + '.json';
+      document.head.append(preload);
+    }
+  </script>}
   <header class="page-header">
     <div class="eyebrow">FIND A CONCEPT</div>
     <h1>いま知りたいことを、探す。</h1>
     <p>日本語、英語の名前、コードの式、トークンIDから。教材の本文も検索できます。</p>
   </header>
-  <Search client:load />
+  <Search facets={facets} client:load />
   <noscript>
     <p class="notice">
       検索にはJavaScriptが必要です。<a href={withBase('/learn/')}>学習マップ</a>や

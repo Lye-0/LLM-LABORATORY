@@ -1,0 +1,30 @@
+---
+uid: comparison:unitc-struct-attention-transfer-targets
+kind: comparison
+title: Attentionを別構造へ移すとき、混合行列・局所出力・最終予測のどれを合わせる？
+description: 同じValueを使う場合と別のValueを使う場合で、蒸留の正解と一致の強さを比較する。
+domains: [attention, architectures, optimization]
+aliases: [attention transfer, layerwise distillation, local matching, hybrid attention]
+status: published
+prerequisites: ['lesson:attention', 'lesson:loss']
+related: [{id: 'paper:unitc-struct-hedgehog-features', reason: '鋭い注意分布と順位を追う'}, {id: 'paper:unitc-struct-lolcats-transfer', reason: '局所出力と全体調整'}, {id: 'paper:unitc-struct-mohawk-mixing', reason: 'SSMの混合行列から段階的に合わせる'}, {id: 'paper:unitc-struct-distill-then-replace', reason: '対象課題で置換する層を選ぶ'}]
+sources: [{title: 'Hedgehog', url: 'https://arxiv.org/abs/2402.04347', locator: '§3–4'}, {title: 'LoLCATs', url: 'https://arxiv.org/abs/2410.10254', locator: 'Fig. 1'}, {title: 'MOHAWK', url: 'https://arxiv.org/abs/2408.10189', locator: '§3'}, {title: 'DtR', url: 'https://arxiv.org/abs/2601.11667', locator: '§3'}]
+---
+import MixingTargets from '../../components/articles/MixingTargets.astro';
+
+## 同じ語が出たなら、中の置き換えは正しかったか
+
+二つの過去位置を読むAttentionを、過去の固定幅状態を読む構造へ移します。TeacherとStudentが同じ答えを出すことは目標の一つですが、内部で何を保ったかを知るには、どの数値を比較したかを確認します。
+
+<MixingTargets />
+
+| 比較する対象 | 教師の情報 | 一致しても残る問い |
+|---|---|---|
+|混合行列|どの位置がどこに何割作用するか|Value・出力投影など他の演算も対応しているか|
+|注意ブロックの出力|同一入力で実際に混ぜられたベクトル|Valueが異なる別入力でも同じか|
+|全体の次語・最終予測|全層を通過した語彙Logitなど|異なる中間表現が同じ答えを出した可能性|
+|特定課題の検証値|置換後に質問へ正答した率など|別の入力分布、未検証の層の組合せでも保つか|
+
+LoLCATsの局所MSEは図の(3,3)だけを使うと混合比の違いを区別できません。MOHAWKは混合行列から始めて各ブロック・最終出力へ進みます。DtRは対応ブロックを局所で蒸留した後、元構造を残す層も含めて対象課題上で選択します。Hedgehogはそもそも特徴写像が鋭い重みと内積の順位を表せるかを検査します。
+
+各段階は後段の失敗を見つける検査を追加できますが、元教師の全入力上の計算を固定状態へ必ず無損失で移せるという保証にはなりません。履歴をどう保存するか、変換時にTeacherを何回動かすか、配備後に個別KVを残す層はどこかも合わせて比較します。

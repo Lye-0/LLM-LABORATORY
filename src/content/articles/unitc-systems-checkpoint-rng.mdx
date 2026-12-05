@@ -1,0 +1,20 @@
+---
+uid: "technology:unitc-systems-checkpoint-rng"
+kind: "technology"
+title: "再計算でdropoutのマスクが変わると、同じForwardの勾配になるか"
+description: "保存した区間の入り口だけでは確定しない乱数演算を通じ、再計算時に復元すべき状態を見分ける。"
+domains: ["systems","optimization"]
+aliases: ["checkpoint RNG state","dropout recomputation"]
+prerequisites: []
+related: [{"id":"paper:unitc-systems-sublinearmem","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"Training Deep Nets with Sublinear Memory Cost","url":"https://arxiv.org/pdf/1604.06174","locator":"チェックポイントからの局所Forward再計算を実装する上での条件"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+保持確率0.5のinverted dropoutを使います。x＝(1,2)、Forwardのマスクが(1,0)なら出力は(2,0)。この出力の和を損失とすると、入力勾配は(2,0)です。チェックポイントから復元するために、元のマスクまたは同じマスクを作れる乱数状態が必要です。
+
+<EvaluationMarks axes={["マスク","復元した出力","Backwardで返す勾配"]} rows={[{"label":"元のForward","cells":["(1,0)","(2,0)",{"text":"(2,0)","focus":true}]},{"label":"同じ乱数で再計算","cells":["(1,0)","(2,0)",{"text":"(2,0)","focus":true}]},{"label":"違う乱数で再計算","cells":["(0,1)","(0,4)","(0,2)"]}]} caption="教育例。二つのマスクが同じ確率分布から出たことは、この一回の計算を再現したことにはならない。" />
+
+重みが等しくても、乱数・状態を更新する操作・外部から変化する入力があれば、区間を再実行するだけでは足りません。実装を確かめるには、通常のForwardとチェックポイントありのForwardを同じ入力・重み・乱数条件で比較し、損失だけでなく各パラメータの勾配も照合します。

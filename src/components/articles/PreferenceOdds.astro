@@ -1,0 +1,10 @@
+---
+const curves=[{name:'参照方策',a:.2,b:.4},{name:'現在方策',a:.3,b:.3}];
+---
+<figure>
+  {curves.map(c=><div class="lane"><strong>{c.name}</strong><div class="bar" style={`grid-template-columns:${c.a}fr ${c.b}fr ${1-c.a-c.b}fr`}>
+    <span>A {c.a}</span><span>B {c.b}</span><span>その他</span>
+  </div></div>)}
+  <figcaption>同じ質問に対する系列確率の教育例。A対Bの比は参照で1対2、現在は1対1です。選好の尺度ではAがBに対して2倍に動きました。β＝1で選好予測2/3となり、棒が示す生成確率0.3とは読み方が異なります。</figcaption>
+</figure>
+<style>.lane{margin:.45rem 0}.bar{display:grid;max-width:42rem}.bar span{border:1px solid var(--line);text-align:center;padding:.35rem 0;font-size:.85rem}.bar span:first-child{border:2px solid var(--accent)}.bar span:nth-child(2){border:2px dashed var(--muted)}</style>

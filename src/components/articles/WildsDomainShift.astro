@@ -1,0 +1,10 @@
+---
+const rows = [
+  {name:'撮影施設を分ける',task:'Camelyon17 · accuracy', left:'訓練側の分布', a:93.2, right:'未使用施設', b:70.3},
+  {name:'コメントの少数群を見る',task:'CivilComments', left:'全体平均', a:92.2, right:'最悪群', b:56.0},
+];
+---
+<figure>{rows.map(r=><section><strong>{r.name}</strong><small>{r.task}</small>
+  {[[r.left,r.a],[r.right,r.b]].map(([label,value])=><div class="row"><span>{label}</span><div class="track"><i style={{width:value+'%'}}/></div><b>{Number(value).toFixed(1)}%</b></div>)}
+</section>)}<figcaption>原典Table 1のERMの平均値。横の帯は0〜100%。上段は施設条件、下段は評価群の集計方法が変わります。異なるタスク間のモデル順位は表していません。</figcaption></figure>
+<style>section+section{margin-top:1rem}section>small{margin-left:.6rem;color:var(--muted)}.row{display:grid;grid-template-columns:minmax(5rem,8rem) 1fr 3.5rem;gap:.5rem;align-items:center}.row b{text-align:right}.track{background:var(--surface);border:1px solid var(--line)}i{height:.7rem;display:block;background:var(--accent)}.row:last-child i{background:repeating-linear-gradient(45deg,var(--accent) 0 3px,var(--surface) 3px 5px)}</style>

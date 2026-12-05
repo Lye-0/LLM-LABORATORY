@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-sigmoid-attention-scale
+kind: paper
+title: 各位置の注意率を独立なsigmoidにしたら、長さとともに出力が増えないか
+description: Softmaxと違って行和が1に固定されない利点・スケールの問題と初期化を読む。
+domains: [attention, interpretability, normalization]
+aliases: ["sigmoid-attention-scale"]
+year: 2024
+originalTitle: "Theory, Analysis, and Best Practices for Sigmoid Self-Attention"
+authors: "Jason Ramapuram, Federico Danieli, Eeshan Dhekane, Floris Weers, Dan Busbridge, Pierre Ablin, Tatiana Likhomanenko, Jagrit Digani, Zijin Gu, Amitis Shidani, Russ Webb"
+version: "arXiv、参照版 arXiv v2"
+publication: {"type":"プレプリント","review":"査読状況未確認","evidence":"https://arxiv.org/abs/2409.04431v2"}
+identifiers: ['arxiv:2409.04431']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention-sink', 'lesson:attention-heads']
+related: [{"id":"paper:unitd-struct-rectified-attention","reason":"注意の係数と、Valueを掛けて出力に届く量を比べる"}]
+sources: [{"title":"Theory, Analysis, and Best Practices for Sigmoid Self-Attention","url":"https://arxiv.org/pdf/2409.04431v2","locator":"theory・length-dependent bias・FlashSigmoid と複数領域の実験"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## どのKeyも読まない、という選択肢を作る
+
+SoftmaxはどのQueryでも許されたKeyへ合計1を配ります。Sigmoid Attentionは各スコアを独立に0〜1へ写すので、すべてを小さくすることも複数を大きくすることも可能です。その代わり入力数が増えると行和と出力の大きさが自動では安定しません。
+
+<Formula tex={String.raw`a_j=\sigma(s_j+b),\qquad s_j=0\ \forall j,\quad b=-\log n\Rightarrow\sum_{j=1}^n a_j=n/(n+1)`} />
+
+b=0ならn=8で行和4、n=32で16。長さに応じたバイアスbを入れた上の例なら8/9と32/33です。これは全入力で厳密に和1を強制する正規化ではなく、初期状態の大きさを制御する一例です。
+
+論文は初期の注意出力ノルムの安定化が学習に重要と分析し、言語・画像・音声で比較しました。H100のFlashSigmoidは報告条件でFlashAttention2に対し推論**カーネル**が17%速く、モデル全体の応答時間が一律17%改善するという結果ではありません。

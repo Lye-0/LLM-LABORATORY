@@ -1,0 +1,32 @@
+---
+uid: technology:unita-struct-relative-probe-code
+kind: technology
+title: Probeの符号長と圧縮率を同じラベル数で比べる
+description: 多クラスの一様符号を基準に、精度が同じでも正解確率でビット数が変わる例を計算する。
+domains: [interpretability, evaluation, representations]
+aliases: ["prequential code","probability calibration","probe codelength"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:logits']
+related: [{"id":"paper:unita-struct-mdl-probing","reason":"少量のラベルから学ぶ段階を含む測定へ進む"}]
+sources: [{"title":"原典で確かめる","url":"https://aclanthology.org/2020.emnlp-main.14.pdf","locator":"§2、online codeとuniform code"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 正解率75%の二人が同じ長さの説明を送る？
+
+二択4例の正解に割り当てた確率を考えます。どちらも前三つを正解、最後を不正解とするProbeですが、自信の度合いが違います。決定済みの予測器を共有している区間では、受信側に送る理想的な符号長は正解確率の負の対数の合計です。
+
+| 予測器 | 正解の確率4個 | 符号長 |
+|---|---|---:|
+| A | .75, .75, .75, .25 | 3×.415＋2 ≈ 3.245 bit |
+| B | .9, .9, .9, .01 | 3×.152＋6.644 ≈ 7.100 bit |
+| 一様分布 | .5, .5, .5, .5 | 4 bit |
+
+<Formula tex={String.raw`L=-\sum_i\log_2p(y_i|h_i),\qquad L_{\rm unif}=n\log_2K,\qquad C=L_{\rm unif}/L`} />
+
+二択のAの圧縮率は約1.23、Bは約0.56。Bは誤った一例への過信が高くつきました。Kクラスに変わると一様符号の基準長も変わりますので、異なるラベル集合の総bitだけを見て難しさを比べることはできません。また確率0なら正解を符号化できず費用は無限大です。実装ではlog-softmaxで正解の対数確率を直接取ります。
+
+## 符号化器をどこで学んだか
+
+この計算は既にモデルを共有した区間の費用です。ラベルから重みを学んだ事実を無視して全訓練例へこの式だけを当てると、暗記したモデルが見かけ上とても短い符号を与えます。オンライン符号なら、最初の区間を基準符号で送り、ここまでに復号した例だけでモデルを学び、次の区間を送ります。変分符号ならモデルに関する費用も加えます。両方式を比べるときは、どの例が予測器の学習に利用可能だったかを切り分けます。

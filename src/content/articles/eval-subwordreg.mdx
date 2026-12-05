@@ -1,0 +1,36 @@
+---
+uid: "paper:eval-subwordreg"
+kind: "paper"
+title: "同じ文章に複数の分割を与えるSubword Regularization"
+description: "分割候補の確率を正規化して引き直し、低頻度語を短い部品でも学べる理由を読む。"
+domains: ["tokenization", "optimization"]
+aliases: ["subwordreg"]
+year: 2018
+originalTitle: "Subword Regularization: Improving Neural Network Translation Models with Multiple Subword Candidates"
+authors: "Taku Kudo"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:1804.10959"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:tokenizer", "lesson:bpe"]
+related: [{"id": "paper:eval-bpedropout", "reason": "結合操作を揺らす方式と比較する"}]
+sources: [{"title": "Subword Regularization: Improving Neural Network Translation Models with Multiple Subword Candidates", "url": "https://arxiv.org/pdf/1804.10959v1", "locator": "unigram language model、sampling、低資源・ドメイン外翻訳"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## 単語の切り方は一つに決まるべきか
+
+「abc」を ab・c と切っても a・bc と切っても復元される文字は同じです。常に一方だけを選ぶと、頻出のまとまりの内部にある部品を文脈中で学ぶ機会が減ります。著者は教師文の文字内容を維持したまま分割をサンプリングし、ニューラル翻訳モデルの訓練に複数の表現を与えました。
+
+## どの候補をどれだけの確率で引く？
+
+Unigramモデルでは各部品に確率を割り当て、分割列の得点を部品確率の積で求めます。教育例では ab・c の積を0.06、a・bc の積を0.02とします。この2候補だけで、平滑化をかけずに正規化すれば前者を3/4、後者を1/4で選びます。
+
+<Formula tex={String.raw`P(s\mid x)=\frac{P(s)^\alpha}{\sum_{s'\in S(x)}P(s')^\alpha}`} />
+
+αを小さくすると低得点の候補も出やすくなります。文字列xが条件なので、別の単語を作る分割は分母に入りません。語彙の学習では候補部品から始め、尤度への寄与を見ながら削減します。訓練時のサンプリングと、推論時に尤度の高い分割を採用することを分けます。
+
+## いつ改善が目立った？
+
+著者は複数コーパスでNMTを比較し、特に低資源とドメイン外で翻訳の頑健性の改善を報告しました。分割を揺らすほど常によいとは限りません。語彙サイズ、言語対、サンプリングの強さ、文数とToken数のどちらで予算を合わせたかを記録して結果を読みます。

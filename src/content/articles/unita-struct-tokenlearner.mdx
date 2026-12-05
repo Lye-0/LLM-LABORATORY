@@ -1,0 +1,43 @@
+---
+uid: paper:unita-struct-tokenlearner
+kind: paper
+title: TokenLearnerは画像のどの位置を一個のTokenにまとめるか
+description: 同じ格子に二枚の空間マスクを掛け、位置ごとの特徴から少数の視覚Tokenが生まれる計算を追う。
+domains: [attention, architectures]
+aliases: [TokenLearner, TokenFuser, adaptive visual tokens]
+year: 2021
+originalTitle: 'TokenLearner: What Can 8 Learned Tokens Do for Images and Videos?'
+authors: 'Michael S. Ryoo, AJ Piergiovanni, Anurag Arnab, Mostafa Dehghani, Anelia Angelova'
+version: 'arXiv v4、2022年4月改訂。初投稿は2021年6月。'
+publication: {type: 'プレプリント', review: '査読状況未確認', evidence: 'https://arxiv.org/abs/2106.11297v4'}
+identifiers: ['arxiv:2106.11297']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{id: 'paper:unita-struct-slot-attention', reason: '各地点で物体候補が競合する方法と比較する'}, {id: 'paper:unita-struct-perceiver', reason: '少数の潜在から入力を読み込む構造を確かめる'}]
+sources: [{title: '著者版 v4', url: 'https://arxiv.org/pdf/2106.11297v4', locator: '§2.1 式1、Fig. 1–2、§3 Table 2、Fig. 4'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 背景の多いフレームにも同じ数のTokenが要る？
+
+等間隔のパッチは分かりやすい一方、物体が中央に小さく写る画像でも多くのTokenが背景を表し、以降の層はすべてのペアを比較します。TokenLearnerは途中の特徴マップを読み、画像ごとに場所と強さが変化するマスクを複数生成します。各マスクの下で特徴を集約したベクトルを、後段のTransformerに渡すTokenにします。
+
+## 同じ特徴マップに二枚のマスクを重ねる
+
+教育例で入力は2×2格子、各地点の特徴は1成分です。左上・右上を1行目、左下・右下を2行目に置きます。マスク値は説明用の仮定です。
+
+<Formula tex={String.raw`X=\begin{bmatrix}2&4\\8&10\end{bmatrix},\quad A_1=\begin{bmatrix}.9&.8\\.1&.2\end{bmatrix},\quad A_2=\begin{bmatrix}.1&.1\\.7&.9\end{bmatrix}`} />
+
+<Formula tex={String.raw`X\odot A_1=\begin{bmatrix}1.8&3.2\\.8&2\end{bmatrix},\qquad z_1=7.8/4=1.95,\quad z_2=(.2+.4+5.6+9)/4=3.8`} />
+
+原論文§2.1式1の空間平均では分母は格子の面積4です。マスクの重みの合計で割る方式とは振幅が変わります。実際にはC成分の各特徴に同じ場所のマスク係数を掛けるので、画像ごとにH×W×CからS×Cへ変わります。A₁とA₂が同じ地点を使うこともでき、各地点を必ず一つのTokenに割り当てる制約はありません。
+
+## どこで短くするかで何が変わる？
+
+画像の中間層に挿入すると、そこまでは密な空間表現を保ち、それ以降は少数の適応的なToken同士が関係を計算します。1フレームを256パッチから8個へ縮めれば、後段のSelf-Attentionで作る点数は65,536個から64個へ減ります。ただし圧縮前の層、マスクの生成、各位置の線形変換も計算時間を使うので、ネットワーク全体が同じ比で高速になるわけではありません。動画ではフレームごとに選び直すため、ある番号のTokenが時刻をまたいで常に同じ物体を表す保証もありません。
+
+## 実測はサイズと挿入位置をそろえて読む
+
+著者のTable 2では512×512画像、24層のViT L/16で、標準モデルは363.1 GFLOPs・ImageNet Top-1 87.35%。12層目の後に16 Tokenへ畳む設定は178.1 GFLOPs・87.68%でした。同じ画像サイズ・層数でも後半の系列長を短くできた比較です。微小な精度差を一般化するより、ほぼ半分の計算量でこの精度に達した条件として読めます。画素単位の出力には細部が必要なため、論文は元の空間へ情報を戻すTokenFuserも検討しています。

@@ -1,0 +1,33 @@
+---
+uid: "technology:decay-groups"
+kind: "technology"
+title: "重み減衰をParameterのグループごとに設定する"
+description: "同じ勾配でも減衰対象の重みだけが縮む例を、共有Parameterの登録と結び付ける。"
+domains: ["optimization"]
+status: "published"
+aliases: ["decay groups"]
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:adamw","reason":"減衰を分離する原論文を読む"}]
+sources: [{"title":"Loshchilov & Hutter, Decoupled Weight Decay Regularization","url":"https://arxiv.org/pdf/1711.05101","locator":"Algorithm 2、減衰と適応更新"}]
+---
+
+import Formula from "../../components/articles/Formula.astro";
+
+## すべてのParameterを同じ条件で更新する必要はない
+
+Optimizerのグループは重みへの参照と、その集合が使う学習率・減衰係数などを持ちます。例えば行列に減衰を適用し、バイアスや正規化のゲインには適用しない設計では、forwardのコードを変えずにこの違いを表せます。
+
+<Formula tex={String.raw`w'=(1-\eta\lambda)w-\eta u`} />
+
+AdamWの分離した減衰について、タスクからの更新方向uが0で、そのParameterが実際に更新処理の対象になった1 stepを考えます。
+
+| 初期値 | 学習率 | 減衰係数 | 更新後 |
+|---:|---:|---:|---:|
+| 2 | 0.1 | 0.2 | 1.96 |
+| 2 | 0.1 | 0 | 2 |
+
+ここで減った0.04は勾配ノルムではなく、元の重みの値に比例する量です。gradがNoneでOptimizerがそのParameterをスキップする場合は、この「ゼロの勾配Tensorを持つ」計算と一致しないことがあります。
+
+## 重み共有があるときのチェック
+
+入力Embeddingと出力投影が同じParameterなら、名前が二つあっても数値の実体は一つです。グループ間で同じ実体を重複登録しないよう、名前とオブジェクトの同一性の両方を確認します。除外すべき層はタスクごとの設計であり、全モデルで共通の必須ルールではありません。

@@ -1,0 +1,24 @@
+---
+uid: "technology:unitd-train-selection-proxy-evaluation"
+kind: "technology"
+title: "データ選択で使った目的例と、改善を報告する評価例をどう分けるか"
+description: "少数のqueryへ過度に合った選択を例に、候補数・訓練予算・未使用の評価集合を固定して比べる。"
+domains: ["optimization","data"]
+aliases: ["targeted data selection","held-out evaluation","selection budget"]
+status: "published"
+prerequisites: ["lesson:autograd"]
+related: [{"id":"paper:unitd-train-targetaudit","reason":"表現と選択法を独立に比べる"},{"id":"paper:unitd-train-lessdata","reason":"目的の少数例から候補を選ぶ"}]
+sources: [{"title":"A Critical Look at Targeted Instruction Selection","url":"https://proceedings.mlr.press/v306/nayak26a.html","locator":"§3–5、selection budget、zero-shot baseline、held-out evaluation"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+
+## 目標に似たデータを選んだのに、「同じ問題で点数が上がった」だけでよいか
+
+二つの目的例を選択に使い、同じ能力を必要とする別の100問を封印しておきます。訓練候補の中からA/Bどちらかの方法で10例を選び、同じ初期モデル、学習率、更新回数で微調整します。選択器に直接見せた2問の損失だけで短絡せず、未使用100問の点数も測ります。
+
+<Matrix corner="架空の実験" rows={["微調整なし","無作為に10例","方法Aで10例","方法Bで10例"]} columns={["選択用2問の平均損失","未使用100問の正解数"]} cells={[["1.2","70"],["1.0","71"],["0.3","68"],["0.7","74"]]} emphasis={[[],[],[0],[1]]} caption="選択用指標が最も改善したAは、未使用の問題では元のモデルより2問悪い。Bの+4問は実測したこの標本での差。" />
+
+無作為抽選の揺れ、初期化、訓練順の揺れを分けるには複数seedを使います。固定した評価100問を何度も見ながら選択器の種類まで変更すると、その100問は開発用になり、さらに別の最終評価が必要です。ラベル数が少ない領域でも、目的例を取得する費用、選択のスコア計算、選択後の微調整の費用を分けて記録するとどこで省けたかが分かります。

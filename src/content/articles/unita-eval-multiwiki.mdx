@@ -1,0 +1,33 @@
+---
+uid: "paper:unita-eval-multiwiki"
+kind: "paper"
+title: "MultiWikiQAで回答を本文に残したまま質問を言い換える"
+description: "306言語の読解問題を生成し、答えの文字列検査と人が感じる質問の自然さを分けて測る。"
+domains: ["evaluation","data"]
+aliases: ["multiwiki","MultiWikiQA: A Reading Comprehension Benchmark in 300+ Languages"]
+year: 2025
+originalTitle: "MultiWikiQA: A Reading Comprehension Benchmark in 300+ Languages"
+authors: "Dan Saattrup Smart"
+version: "Proceedings of the Fifteenth Language Resources and Evaluation Conference 2026 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2026.lrec-1.499/"}
+identifiers: ["doi:10.63317/2msrgsu9isrx", "acl:2026.lrec-1.499", "arxiv:2509.04111"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"MultiWikiQA: A Reading Comprehension Benchmark in 300+ Languages","url":"https://aclanthology.org/2026.lrec-1.499.pdf","locator":"§3–5、QA pair generation、rephrasing、30言語の人手評価"}]
+prerequisites: []
+related: [{"id":"paper:unita-eval-tydiqa","reason":"人が答えを見る前に書く問いとの違いを読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 大量に質問を作っても、答えが記事にあるかを確かめたい
+
+教育例の本文「橋は1998年に開通した」から、生成器が「橋は何年に開通した？」と「1998年」を作ったとします。記事の語をそのまま質問へコピーすると、単語の一致が多い文を探すだけで解けるかもしれません。MultiWikiQAはWikipediaの記事から質問・回答を作り、答えが原文にそのまま現れるようにしたうえで、質問を言い換えます。
+
+<EvaluationMarks axes={["質問","回答","検査できること"]} rows={[{"label":"生成前半","cells":["橋は何年に開通した？","1998年",{"text":"原文区間の存在","focus":true}]},{"label":"言い換え後","cells":["いつからこの橋を渡れた？","1998年",{"text":"同じ区間で答えられるか","focus":true}]},{"label":"不適切な変更例","cells":["いつから橋を建てた？","1998年","語は自然でも意味がずれた"]}]} caption="独自例。回答文字列が記事に存在することと、言い換え後の問いに正しく答えることは別々の条件。" />
+
+## 原典の何を人が確かめた？
+
+306言語、1,220,757サンプルを構築し、30言語の156人が生成された問いの流暢さを評価しました。この30言語の各平均は「おおむね自然」に相当する水準を上回りました。306言語すべてで各設問の答え・意味保存が人手検証されたとは読み替えられません。
+
+著者はDecoder系・Encoder系を含む6モデルで言語間の性能差を報告しています。モデルの語彙だけでなく、記事の分布、問いの作りやすさ、言い換えの品質が差に寄与し得ます。人手の自然さ評価とモデルの抽出正解率を並べ、測った対象と分母を記録することが重要です。

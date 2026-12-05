@@ -1,0 +1,11 @@
+<figure>
+  <svg viewBox="0 0 560 180" role="img" aria-label="文字列abcdefの境界0から6まで。0→4→5→6の経路は3トークン。0→3→6の経路は2トークン。">
+    <g stroke="currentColor" stroke-width="1.5" fill="none"><path d="M36 94H522"/>{Array.from({length:7},(_,i)=><circle cx={36+i*81} cy="94" r="4" fill="currentColor"/>)}</g>
+    <g fill="none" stroke="#6a9dd3" stroke-width="3"><path d="M36 90Q198 -8 360 90M360 90Q400 45 441 90M441 90Q481 45 522 90"/></g>
+    <g fill="none" stroke="#42a58e" stroke-width="3" stroke-dasharray="7 3"><path d="M36 99Q157 176 279 99M279 99Q400 176 522 99"/></g>
+    {['a','b','c','d','e','f'].map((c,i)=><text x={77+i*81} y="91" text-anchor="middle">{c}</text>)}
+    <g text-anchor="middle"><text x="200" y="33">abcd</text><text x="402" y="60">e</text><text x="483" y="60">f</text><text x="158" y="157">abc</text><text x="400" y="157">def</text></g>
+  </svg>
+  <figcaption>実線は先頭で最長のabcdを選ぶ経路、破線は全体のToken数を最小にする経路。各弧は一つの語彙項目です。</figcaption>
+</figure>
+<style>figure{margin:1.3rem 0}svg{display:block;width:min(100%,40rem);margin:auto}text{fill:currentColor;font-size:17px}figcaption{margin-top:.55rem}</style>

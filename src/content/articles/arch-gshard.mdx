@@ -1,0 +1,43 @@
+---
+uid: "paper:arch-gshard"
+kind: "paper"
+title: "GShard――Tokenの行き先と巨大なテンソルの分割を分けて設計する"
+description: "Top-2ルーティング、専門家の容量、コンパイラによる分散配置をつなぐ。"
+domains: ["moe","systems"]
+aliases: ["gshard"]
+year: 2020
+originalTitle: "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding"
+authors: "Dmitry Lepikhin, HyoukJoong Lee, Yuanzhong Xu, Dehao Chen, Orhan Firat, Yanping Huang, Maxim Krikun, Noam Shazeer, Zhifeng Chen"
+version: "arXiv v1（初出年で分類）"
+identifiers: ["arxiv:2006.16668"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:transformer-block","lesson:batch"]
+related: [{"id":"paper:arch-mixture-of-experts","reason":"ゲートで専門家を呼ぶ仕組みを確認する"}]
+sources: [{"title":"GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding","url":"https://arxiv.org/pdf/2006.16668v1","locator":"§2–5、group-level top-2、SPMD、多言語翻訳"}]
+---
+
+import CalculationPath from "../../components/articles/CalculationPath.astro";
+
+## 6000億パラメータを一台に置けないとき
+GShardは、Transformerの一部のFFNをTop-2 MoEに置き換えるモデル設計と、テンソルを各装置にどう分けるか指示する仕組みを組み合わせた。コンパイラは少数の分割指定からデバイスごとの同一プログラムと必要な通信を生成する。
+
+## 選ばれた専門家にも定員がある
+Tokenをグループ化し、各専門家に固定サイズの受取枠を用意する。説明用にある専門家の定員を2とし、3 Tokenがその専門家を第1候補に選んだとする。
+<CalculationPath steps={[{"label":"候補","value":"A、B、C が E0 を選択"},{"label":"枠を割当","value":"E0 の枠 0 と 1 に A と B"},{"label":"満杯","value":"C の E0 への寄与は計算できない"}]} caption="第2候補の採用と空き枠は別に判定する。" />
+第2専門家はゲート値に基づいて確率的にも選び、利用できた専門家の出力を重み付きで合成する。どの枠も取れないTokenには残差経路がある。上限を大きくすれば取りこぼしは減るが、空き枠にも領域が必要になる。
+
+## 離れた専門家に、隠れ状態はどう届く？
+
+二つの装置に専門家E₀とE₁を別々に置きます。専門家の重みをTokenのある側へ毎回動かすのではなく、小さい方の隠れベクトルを専門家側へまとめて送ります。元のTokenの位置とゲート値も保持するので、計算後に正しい位置へ戻せます。
+
+| 段階 | Token Aの担当装置 | 遠方のE₁ |
+|---|---|---|
+| ルーティング | Aの行先と混合重みを決める | 受け入れる枠を用意 |
+| dispatch | Aの隠れベクトルを送る | E₁に割り当てられたTokenをまとめてFFNへ |
+| combine | 戻った各枝の出力を元のTokenへ重み付き加算 | 計算結果を送り返す |
+
+top-2で両専門家に割り当てられれば、Aの出力には二つの経路が存在します。席が足りない場合の扱いを無視して「常に2倍の計算」とは数えられません。GShardの分割注釈が対象にするのはこうした分散Tensorの配置と通信です。
+
+## 分割を指定した結果
+著者は100言語から英語への翻訳で、600B超のモデルを2048基のTPU v3で約4日学習した。この規模には専門家の分散実行と装置間通信が含まれる。論文の翻訳品質と学習時間は、多言語データの構成や機器数も合わせて読む必要がある。

@@ -1,0 +1,9 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import { researchMaps } from '../../../data/research-atlas';
+import ResearchAtlasOverview from '../../../components/ResearchAtlasOverview.astro';
+---
+<SiteLayout title="Research Atlas">
+  <header class="page-header"><h1>Research Atlas</h1><p>論文どうしを結ぶ理由を、技術の違いと原典からたどります。</p></header>
+  <ResearchAtlasOverview maps={researchMaps} />
+</SiteLayout>

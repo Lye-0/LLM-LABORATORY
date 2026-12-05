@@ -1,0 +1,29 @@
+---
+uid: "paper:unitd-systems-blueconn"
+kind: "paper"
+title: "BlueConnectで、all-reduceを複数のネットワーク階層に合わせて分解する"
+description: "各GPUが担当座標の和を受ける段階と、全員が全座標を揃える段階を追う。"
+domains: ["systems","optimization"]
+aliases: ["blueconn","BlueConnect: Decomposing All-Reduce for Deep Learning on Heterogeneous Network Hierarchy"]
+year: 2019
+originalTitle: "BlueConnect: Decomposing All-Reduce for Deep Learning on Heterogeneous Network Hierarchy"
+authors: "Minsik Cho, Ulrich Finkler, David Kung, Hillery Hunter"
+version: "MLSys 2019掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlsys.org/paper_files/paper/2019/hash/0c8abcf158ed12d0dd94480681186fda-Abstract.html"}
+identifiers: ["mlsys:mlsys19-blueconnect"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"BlueConnect: Decomposing All-Reduce for Deep Learning on Heterogeneous Network Hierarchy","url":"https://proceedings.mlsys.org/paper_files/paper/2019/file/0c8abcf158ed12d0dd94480681186fda-Paper.pdf","locator":"reduce-scatterとall-gatherへの分解、192GPU評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-gtp","reason":"何を集めるかを行列の分割から読む"}]
+---
+
+import CollectiveShards from '../../components/articles/CollectiveShards.astro';
+
+## 全員に合計を返すために、最初から全員が全データを持つ必要はある？
+
+二台が勾配(1,2)と(3,4)を持つなら、reduce-scatterで第0座標の和4をGPU0、第1座標の和6をGPU1に集められます。その後all-gatherで互いの座標を渡せば両者が(4,6)を得ます。BlueConnectはこの分解を複数の階層に広げ、ノード内外の異なる通信路に合う操作を選びます。
+
+<CollectiveShards />
+
+どの段でどの帯域を使うかが重要で、同じ通信量でも起動回数や並行に使える回線で実時間は違います。著者は192 GPUの構成で同期オーバーヘッドを87%減らした条件を報告しました。同期部分が短縮する割合と訓練全体の速度改善は別です。

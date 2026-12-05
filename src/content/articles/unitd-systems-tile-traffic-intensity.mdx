@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-tile-traffic-intensity"
+kind: "technology"
+title: "行列積タイル一つの演算密度を、読んだバイトから求める"
+description: "タイルを大きくすると再利用が増える理由と、出力や境界を数え落とした見積りの限界を計算する。"
+domains: ["systems","optimization"]
+aliases: ["arithmetic intensity","tile reuse"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-roller","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"ROLLER: Fast and Efficient Tensor Compilation for Deep Learning","url":"https://www.usenix.org/system/files/osdi22-zhu.pdf","locator":"rTileの資源モデル"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+行列積の縮約の長さを8、入力をFP16とし、m×8のAと8×nのBを一度だけ読みます。積和を2 FLOPとし、出力の書込みをいったん除外した教育例です。
+
+<EvaluationMarks axes={["m×n","乗加算FLOP","A+B入力Byte","入力だけのFLOP/Byte"]} rows={[{"label":"小タイル","cells":["4×4","256","128","2"]},{"label":"大タイル","cells":["8×8","1024","256",{"text":"4","focus":true}]}]} caption="8×8で2×8×8×8＝1024 FLOP。AとBは(8×8＋8×8)×2＝256 Byte。" />
+
+出力がFP16でHBMへ一度書かれるなら後者の分母は384 Byte、密度は約2.67になります。部分和を何度も外へ保存する構成ならさらに変わります。大きなタイルが占有するレジスタや共有メモリと、同時実行できるブロック数もあるため、この比だけで実行速度の優勝を決めることはできません。

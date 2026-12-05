@@ -1,0 +1,31 @@
+---
+uid: "paper:unitb-eval-llmnli"
+kind: "paper"
+title: "LLMが作った推論問題で仮説だけから正解が読めないか調べる"
+description: "三種のラベルに沿って生成させた仮説の語が、前提を読む代わりの目印になる過程を追う。"
+domains: ["evaluation","data"]
+aliases: ["llmnli","Biases in Large Language Model-Elicited Text: A Case Study in Natural Language Inference"]
+year: 2024
+originalTitle: "Biases in Large Language Model-Elicited Text: A Case Study in Natural Language Inference"
+authors: "Grace Proebsting, Adam Poliak"
+version: "Proceedings of the 31st International Conference on Computational Linguistics 2025 掲載版"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://aclanthology.org/2025.coling-main.389/"}
+identifiers: ["acl:2025.coling-main.389"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Biases in Large Language Model-Elicited Text: A Case Study in Natural Language Inference","url":"https://aclanthology.org/2025.coling-main.389.pdf","locator":"§3–5、hypothesis-only BERTとPMI、3種の生成モデル"}]
+prerequisites: []
+related: [{"id":"technology:fig33-hypothesis-only","reason":"前提を隠す基準器の意味を確認する"},{"id":"paper:unitb-eval-snli","reason":"元の人が書いた課題の収集方法を読む"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 合成したデータを増やしたら、モデルは何を学ぶ？
+
+生成モデルに「矛盾する仮説を作る」と指示した際、毎回「誰も〜ない」を選ぶとします。三択を学ぶ別の分類器は、前提をまったく見ず否定語だけから矛盾と当てられます。学習データ作成者が人でもモデルでも起こりますが、どんな決まり文句が生まれるかは作り手やプロンプトでも変わります。
+
+<EvaluationMarks axes={["仮説","前提1での真の関係","前提2での真の関係"]} rows={[{"label":"誰も駅にいない","cells":["前提：全員退去→*含意","前提：一人待つ→*矛盾"]},{"label":"人がいる","cells":["前提：全員退去→矛盾","前提：一人待つ→含意"]}]} caption="教育用。仮説の否定語だけで矛盾と決める分類器は、同じ仮説と両立する別の前提で破綻する。" />
+
+著者はSNLIの一部をGPT-4、Llama-2 70B Chat、Mistral 7B Instructに作り直させ、生成した集合ごとに仮説のみの分類器を訓練しました。さらに語と属性語の関連をPMIで分析し、生成されたデータに現れる関連も調べました。頻度の偏りはデータ作成の診断であり、特定属性の人について事実を述べる根拠にはなりません。
+
+各合成データで微調整したBERTは、前提を隠しても86〜96%の正解率を示しました。これは評価用分類器がNLIに優れている証拠ではなく、問題構成だけで多くのラベルを当てられることを示します。生成元とテスト分割を明示し、前提を交換した対照例でも推論できるかを別に確認します。

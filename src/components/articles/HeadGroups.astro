@@ -1,0 +1,71 @@
+---
+const modes = [
+  ['MHA', 8],
+  ['GQA', 2],
+  ['MQA', 1],
+] as const;
+---
+
+<figure>
+  {modes.map(([name, count]) => (
+    <section>
+      <strong>
+        {name} · KV {count}組
+      </strong>
+      <svg
+        viewBox="0 0 320 82"
+        role="img"
+        aria-label={name + '。Query 8本が連続する' + 8 / count + '本ずつ、1組のKとVを参照する。'}
+      >
+        {Array.from({ length: 8 }, (_, i) => {
+          const x = 20 + 40 * i,
+            target = ((Math.floor((i * count) / 8) + 0.5) * 320) / count;
+          return (
+            <g>
+              <text x={x} y="18">
+                Q{i}
+              </text>
+              <path d={`M${x} 24 L${target} 55`} stroke="currentColor" fill="none" />
+            </g>
+          );
+        })}
+        {Array.from({ length: count }, (_, i) => (
+          <g>
+            <rect
+              x={((i + 0.5) * 320) / count - 19}
+              y="54"
+              width="38"
+              height="24"
+              rx="4"
+              fill="none"
+              stroke="var(--teal)"
+            />
+            <text x={((i + 0.5) * 320) / count} y="71">
+              KV{i}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </section>
+  ))}
+  <figcaption>
+    同じ8本のQueryを上段に固定しました。下段の1箱がKとVの1組、線が参照関係を表します。
+  </figcaption>
+</figure>
+<style>
+  section {
+    padding: 0.65rem;
+    border-block-start: 1px solid var(--line);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 32rem;
+    margin: auto;
+  }
+  text {
+    text-anchor: middle;
+    fill: currentColor;
+    font: 13px sans-serif;
+  }
+</style>

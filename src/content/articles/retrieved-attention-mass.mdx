@@ -1,0 +1,39 @@
+---
+uid: technology:retrieved-attention-mass
+kind: technology
+title: 検索Attentionは、候補を何個当てれば元の出力を保てるか
+description: 同じRecall@2の二つの検索結果から、失った確率質量とValueの影響を計算する。
+domains: [inference, evaluation, attention]
+status: published
+prerequisites: ['paper:memorizing-transformers']
+related: [{id: 'lesson:attention-sink', reason: '大きい参照割合と、Valueを通した出力への寄与を分ける'}]
+aliases: [retrieval recall, retained attention mass, candidate restriction, approximate attention]
+sources: [{title: 'Memorizing Transformers', url: 'https://arxiv.org/pdf/2203.08913v1', locator: '§3.1、取得した近傍内でSoftmaxと加重和を行う手順。以下の検算は教育例'}]
+---
+
+## 近いKeyを探す品質を、どの段階で測る？
+
+外部記憶からk個の候補を選ぶ方式では、まず「厳密に距離を計算した上位k個を再発見できたか」が気になります。しかし、検索器のIDの一致率からは下流のAttention出力を計算できません。外した候補が持っていた確率と、そこから読んでいたValueの両方が効くためです。
+
+## 同じ1件正解でも、捨てる重みは違う
+
+import RetrievedMass from '../../components/articles/RetrievedMass.astro';
+
+一つのQueryに対し、全記憶のスコアから得たSoftmax確率と、ある一成分のValueを次のように仮定します。厳密な上位2個はAとBです。
+
+| 記憶 | A | B | C | D |
+|---|---:|---:|---:|---:|
+| 全件での確率 | 0.6 | 0.2 | 0.15 | 0.05 |
+| Value | 10 | 0 | 0 | 0 |
+| 検索①が返す | ✓ |  | ✓ |  |
+| 検索②が返す |  | ✓ | ✓ |  |
+
+<RetrievedMass />
+
+全件Attentionの出力は6。検索①も②も正しい上位2件のうち1件が一致するためRecall@2は0.5です。①に残る確率質量は0.75、②は0.35。候補内では同じスコアをもう一度正規化するため、①はAに0.6/0.75＝0.8を付けて出力8、②はAを含まないので出力0です。全件との差の絶対値は2と6。同じ候補数と同じRecallで、誤差は3倍違いました。
+
+## 質量だけで十分になる？
+
+候補集合に残る質量をs、候補内で正規化した出力をu、取りこぼした集合で正規化した出力をvとすると、全件出力は s·u＋(1−s)·v です。したがって候補だけの出力との差は (1−s)·(u−v)。候補が空でなく、sが0と1の間にある場合の恒等式です。
+
+今度は表のすべてのValueを7に揃えてみます。どちらの検索も残す質量は前のままですが、uとvがともに7なので出力誤差はゼロです。従って評価では複数Queryで候補IDの一致、残した質量、出力差のノルムを組にして記録します。正解となる全件スコアが必要な検算は、小規模な記憶または抽出したQueryで実施できます。最後にモデルの予測精度と検索時間も測ると、一層の誤差が実際の用途にどこまで影響したかが分かります。

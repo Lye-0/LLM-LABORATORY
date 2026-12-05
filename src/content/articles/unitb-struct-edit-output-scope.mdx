@@ -1,0 +1,33 @@
+---
+uid: technology:unitb-struct-edit-output-scope
+kind: technology
+title: 編集が届く範囲を、質問と答えの組で検査する
+description: 同じ対象の言い換え、別の属性、別の対象に対して期待する変化を先に定める。
+domains: [interpretability, mlp, evaluation]
+aliases: ["edit scope","edit specificity","scope classifier"]
+status: published
+prerequisites: ['lesson:linear', 'lesson:model-editing']
+related: [{"id":"paper:unitb-struct-serac","reason":"外部メモリへの振り分けを調べる"}]
+sources: [{"title":"原典で確かめる","url":"https://arxiv.org/abs/2206.06520","locator":"scope classifier と in-/out-of-scope の評価"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 同じ名前があれば、書き換えてよい？
+
+架空の駅「青野」の所属路線を緑線から橙線へ直すとします。「青野駅を通る路線は？」も答えを変えたい一方、「青野駅の開業年は？」の答えは保ちたい。この二問を分けるには対象名に加えて、どの関係を尋ねているかを調べます。
+
+|質問の役割|期待する答え|何が分かるか|
+|---|---|---|
+|青野は何線の駅？|橙線|入力した修正を再現|
+|どの路線で青野へ行ける？|橙線|言い換えにも波及|
+|青野の開業年は？|元の年|同じ対象の別属性を保持|
+|白野は何線の駅？|白野の元の路線|別対象への波及を検出|
+
+## 振り分け器だけを測るには
+
+変更すべき質問20件中15件を編集側へ通し、保持すべき80件中8件も通した例を考えます。
+
+<Formula tex={String.raw`\mathrm{recall}=15/20=.75,\qquad \mathrm{precision}=15/(15+8)\approx.652`} />
+
+編集側へ届いた15問にも、回答器が誤答する可能性があります。最終回答の正解率とルーティングの正しさを別々に記録すると、追加メモリを選ぶ段階とその内容を使う段階を区別できます。

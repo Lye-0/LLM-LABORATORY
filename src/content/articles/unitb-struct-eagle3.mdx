@@ -1,0 +1,38 @@
+---
+uid: paper:unitb-struct-eagle3
+kind: paper
+title: EAGLE-3はなぜTeacherの隠れ特徴そのものに一致させなくなったか
+description: 特徴再現と次語予測の制約を分け、複数層の特徴と自分の出力を使う訓練がどう長い候補を支えるかを追う。
+domains: [inference, systems]
+aliases: ["eagle3"]
+year: 2025
+originalTitle: "EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test"
+authors: "Yuhui Li, Fangyun Wei, Chao Zhang, Hongyang Zhang"
+version: "NeurIPS 2025、参照版 arXiv v3"
+publication: {"type":"会議論文","evidence":"https://papers.neurips.cc/paper_files/paper/2025/hash/c7b5a35ea98b62512a869c19ea7b03cb-Abstract-Conference.html","review":"査読掲載を確認"}
+identifiers: ['arxiv:2503.01840']
+status: published
+experiment: not-run
+prerequisites: ['lesson:attention']
+related: [{"id":"paper:unitb-struct-eagle2","reason":"候補を提案して検証する計算経路を比較する"}]
+sources: [{"title":"EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test","url":"https://arxiv.org/pdf/2503.01840v3","locator":"§3、training-time test、特徴融合と学習データ規模、バッチ別速度"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 特徴が一致することは、次語を当てるための必要条件？
+
+EAGLEでは本体の特徴を近似してから語彙Headで次を予測します。しかし、正しい語のスコアが高くなる別の特徴が存在するなら、本体とすべての成分を一致させる制約は余分かもしれません。EAGLE-3は特徴の一致を学習目標から外し、直接のToken予測に重点を置きます。入力側では本体の低・中・高層の特徴を融合し、最上部の表現だけへの依存も見直しました。
+
+| 教育例・語彙Headが第1成分を読む | Teacher | Draft A | Draft B |
+|---|---:|---:|---:|
+| 特徴 | (2,4) | (2,−1) | (.3,4) |
+| 読み出すスコア | 2 | 2 | .3 |
+
+この例でAの隠れ状態は第2成分で大きく違うのに読み出しは同じです。実際の語彙Headはこれほど単純ではありませんが、読出しが必要とする制約と座標ごとの再現を区別できます。
+
+<Formula tex={String.raw`L_{\rm token}=-\log q(y_{t+1}\mid h_{\le t}),\qquad L_{\rm feature}=\lVert\hat h-h_{\rm teacher}\rVert^2`} />
+
+一歩だけ正しい本体特徴から学ぶと、実際にdraftが自分の中間出力を使って二歩目を出すときと入力分布がずれます。training-time testは訓練中にもその使い回しを模擬し、複数ステップに必要な条件で学べるようにします。下書きが直接語彙を学んでも、最終的な確定を本体が担う点は保たれます。
+
+著者は対話・推論モデルで最大6.5倍の高速化を報告し、SGLangでバッチ64の場合のスループット改善は1.38倍でした。二つの数字は異なる条件の測定です。学習データを増やすと改善が続いたのは著者の構成・評価範囲での結果で、どんなTeacherや配備環境でも常に同じ倍率が出るわけではありません。

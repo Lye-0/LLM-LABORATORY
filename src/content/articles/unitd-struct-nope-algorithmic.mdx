@@ -1,0 +1,31 @@
+---
+uid: paper:unitd-struct-nope-algorithmic
+kind: paper
+title: 位置ベクトルを足さないDecoderでも順序を利用できる理由
+description: 因果マスクが生む非対称性と、訓練長を越えたアルゴリズム課題の実測を区別する。
+domains: [position, attention, architectures]
+aliases: ["nope-algorithmic"]
+year: 2023
+originalTitle: "The Impact of Positional Encoding on Length Generalization in Transformers"
+authors: "Amirhossein Kazemnejad, Inkit Padhi, Karthikeyan Natesan Ramamurthy, Payel Das, Siva Reddy"
+version: "NeurIPS 2023、参照版 arXiv v2"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://arxiv.org/abs/2305.19466v2"}
+identifiers: ['arxiv:2305.19466']
+status: published
+experiment: not-run
+prerequisites: ['lesson:position', 'lesson:attention']
+related: [{"id":"paper:unitd-struct-nope-sharpness","reason":"距離を表す場所と、長い入力での挙動を比較する"}]
+sources: [{"title":"The Impact of Positional Encoding on Length Generalization in Transformers","url":"https://arxiv.org/pdf/2305.19466v2","locator":"§3–5、NoPE representational construction とalgorithmic tasks"}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+
+## 位置番号を与えなければ、どの語が最初か全く分からない？
+
+双方向で同じように全位置を集計する場合と、因果マスクで左側だけを許す場合は異なります。Decoderで1番目の語は自分だけ、3番目の語は三つの位置を読めるので、マスクが作る接続の形に順序があります。
+
+教育例として冒頭に目印(値1)、残りを値0とし、一つのHeadで許された位置を均等に平均します。出力は1,1/2,1/3,…となり、単語に位置ベクトルを加えなくても冒頭の目印からの情報で位置の違いが現れます。すべての値が同じなら平均も同じなので、この例はどの入力にも自動的にカウンタが存在するという証明ではありません。
+
+<Formula tex={String.raw`h_i=\frac1{i+1}\sum_{j=0}^{i}v_j=\frac1{i+1}\quad(v_0=1,\ v_{j>0}=0)`} />
+
+原論文はdecoder-only構造でAPE、T5の相対PE、ALiBi、RoPE、NoPEを比較し、複数の推論・数学課題で長さ外挿を検査しました。NoPEが位置関連の計算を表現し得る構成も論じています。学習した特定の課題で強かった結果と、すべての長文の検索で最善という一般命題は別です。

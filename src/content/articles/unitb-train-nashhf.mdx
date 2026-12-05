@@ -1,0 +1,35 @@
+---
+uid: "paper:unitb-train-nashhf"
+kind: "paper"
+title: "選好が循環するとき、すべてに勝つ一つの回答は必要か"
+description: "単一の報酬順位で表せない三すくみを勝率行列で読み、混合方策と対戦相手の役割を区別する。"
+domains: ["posttraining","optimization"]
+aliases: ["nashhf","Nash Learning from Human Feedback"]
+year: 2023
+originalTitle: "Nash Learning from Human Feedback"
+authors: "Rémi Munos, Michal Valko, Daniele Calandriello, Mohammad Gheshlaghi Azar, Mark Rowland, Zhaohan Daniel Guo, Yunhao Tang, Matthieu Geist, Thomas Mesnard, Andrea Michi, Marco Selvi, Sertan Girgin, Nikola Momchev, Olivier Bachem, Daniel J. Mankowitz, Doina Precup, Bilal Piot"
+version: "arXiv v4を参照。ICML 2024掲載。初回投稿年で分類"
+identifiers: ["arxiv:2312.00886"]
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlr.press/v235/munos24a.html"}
+status: "published"
+experiment: "not-run"
+prerequisites: ["paper:train-instructgpt"]
+related: [{"id":"paper:unitb-train-dno","reason":"一般選好を使う反復型回帰へ進む"}]
+sources: [{"title":"Nash Learning from Human Feedback","url":"https://arxiv.org/pdf/2312.00886v4","locator":"§2–6、Nash-MD、Table 1、summarization"},{"title":"ICML 2024 掲載記録","url":"https://proceedings.mlr.press/v235/munos24a.html","locator":"正式書誌・掲載形態"}]
+---
+
+import CyclicPreference from '../../components/articles/CyclicPreference.astro';
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## AはBより好まれ、BはCより好まれ、CはAより好まれる
+
+集団の異なる評価観点を混ぜると、このような循環が生じ得ます。回答ごとに単一の実数rを与え、大きい順に並べるだけではすべてを表せません。NLHFは二つの応答を直接比較する選好モデルを学び、相手の応答分布と対戦する方策として問題を捉えます。
+
+<CyclicPreference />
+
+<Matrix corner="行の回答が列に勝つ確率" columns={["A","B","C"]} rows={["A","B","C"]} cells={[["0.5","0.8","0.2"],["0.2","0.5","0.8"],["0.8","0.2","0.5"]]} emphasis={[[1],[2],[0]]} caption="教育用の対称な三すくみ。Aだけに固定するとCから勝たれやすい。3種類を均等に混ぜる方策は、この表ではどの純粋な相手にも期待勝率0.5。" />
+
+たとえば相手がB固定なら、自分の均等方策の勝率は(0.8＋0.5＋0.2)/3。相手が変わると「今最善の回答」も変わります。原論文は参照方策への正則化を入れたゲームを定め、オンラインで比較を繰り返すNash-MDなどを提案しました。単に各行の最大セルを選ぶと、その時点での特定相手に過適合できます。
+
+要約の比較ではTable 1に方策どうしの選好行列があり、列が行の相手に勝つ確率を掲載しています。本教材の図は逆に**行を自分**と宣言しているので、数値を参照するときは向きを合わせます。同じ相手や同じ選好モデルで勝率を測ることと、人が必ず一つの順序で好むことは別です。

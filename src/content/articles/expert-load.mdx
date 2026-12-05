@@ -1,0 +1,44 @@
+---
+uid: technology:expert-load
+kind: technology
+title: MoEのルータで、偏り・空き枠・取りこぼしを測る
+description: 同じ選択回数でも異なるルータ確率を区別し、Top-1の分配を監査する。
+domains: [moe, systems]
+aliases: [load balancing, capacity factor, token dropping]
+year: 2021
+status: published
+prerequisites: ['lesson:batch','lesson:transformer-block']
+related:
+  - {id: 'paper:switch', reason: 1 Expertだけを選ぶ学習手法の原典を読む}
+sources:
+  - {title: Switch Transformers, url: 'https://arxiv.org/pdf/2101.03961v3', locator: '§2、Expert capacityと式4–6の負荷分散'}
+---
+
+import ProbabilityChart from '../../components/articles/ProbabilityChart.astro';
+
+import Formula from '../../components/articles/Formula.astro';
+
+## どのExpertが忙しいかを何で測る？
+
+ルータの確率が高いこと、Top-1に選ばれたこと、実際にExpertで計算されたことは三つの別の観測です。前二者は受入枠を適用する前に集計します。選ばれても満員なら、容量制限付きの方式では処理されないことがあります。
+
+| Token | A/Bの確率 | 選択 | 容量2での受入 |
+|---|---|---|---|
+| 0 | .51 / .49 | A | A |
+| 1 | .52 / .48 | A | A |
+| 2 | .53 / .47 | A | 満員 |
+| 3 | .10 / .90 | B | B |
+
+4 Tokenを2 Expertへ順番に送る教育例です。Aの選択率は3/4ですが、確率平均は1.66/4＝0.415。僅差で3回勝っても、平均確率でBを上回るとは限りません。受入済みの件数だけを見ればAは2、Bは1です。取りこぼした1件を集計から消すと、混雑の原因を見落とします。
+
+<ProbabilityChart labels={["A","B"]} series={[{name:"選ばれた割合",values:[0.75,0.25]},{name:"選択前の確率平均",values:[0.415,0.585]}]} caption="分母はどちらも4 Tokenです。受入後の件数を使うと、満員だったAの負荷を過小評価します。" />
+
+## 負荷分散損失が見ているもの
+
+<Formula tex={String.raw`f_i=\frac{\#\{t:\arg\max_j p_{tj}=i\}}{T},\qquad P_i=\frac1T\sum_t p_{ti}`} />
+
+TはPaddingを除くこのグループのToken数です。Switch型の補助損失は係数α、Expert数Eとして αEΣ fᵢPᵢ。上表でαを除いた値は2×(.75×.415＋.25×.585)＝0.915です。選択回数と確率が別なので、この値一つを「均等な状態からの距離」と読めません。選択ヒストグラムと実際のdrop率（1/4）も記録します。離散的な選択回数を固定したとき、補助項の勾配は確率平均を通じてルータへ届きます。
+
+## 容量を増やせば改善したと言える？
+
+各Expertの容量を3にすれば全4 Tokenを処理できますが、6枠中2枠は空きます。元の4枠のうち3枠を使った場合と比べ、取りこぼしと空き枠の比率が別々に変わります。データの並べ方や分散デバイス間の通信も変動要因です。同じ入力・順序で、選択数、受入数、タスク損失、処理時間を一緒に比べます。Top-kや容量制限のない実装へ適用する場合は、何を1件の割当てと数えるかから定義し直します。

@@ -1,0 +1,66 @@
+---
+uid: technology:rotary-position
+kind: technology
+title: RoPEで位置の差が内積に現れる理由
+description: 同じQとKを別々の位置に置き、回転前後の内積を2成分で計算する。
+domains: [position, attention]
+aliases: [RoFormer, rotary position embedding, 回転位置埋め込み]
+year: 2021
+status: published
+prerequisites: ['lesson:linear']
+related:
+  - {id: 'lesson:position', reason: Qwen3の実装と周波数を確かめる}
+  - {id: 'lab:rope', reason: 位置と回転角を変えて比べる}
+sources:
+  - {title: 'Su et al., RoFormer', url: 'https://arxiv.org/pdf/2104.09864', locator: '§3.1–3.3、2次元の導出と多次元への拡張'}
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import Rotations from '../../components/articles/Rotations.astro';
+
+## 同じ単語が別の場所にあったら、どう区別する？
+
+1つのQueryが、過去の2つのKeyから情報を集める場面を考えます。2つのKeyの成分が同じなら、同じQueryとの内積も同じです。RoPEではQとKに位置に応じた回転を適用してからスコアを計算します。内容の成分を保ったままベクトルの向きを変えると、内積に位置の差を反映できます。
+
+## 紙の上で2本を回す
+
+教育用に1位置あたりの角度を90度とし、1つのHeadの2成分だけを見ます。回転前のQueryとKeyはともに右向きの単位ベクトルです。位置を使わずに比較すると内積は1。ここから、同じ内容を保って位置だけを変えます。
+
+<Rotations />
+
+位置を角度に変える係数をω、Queryの位置をm、Keyの位置をnとします。回転行列の第1列は、右向きの単位ベクトルが回転後に向く方向です。第2列は上向きの単位ベクトルの行き先です。
+
+<Formula tex={String.raw`q=k=\begin{pmatrix}1\\0\end{pmatrix}`} />
+<Formula tex={String.raw`R(\theta)=\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}`} />
+
+中央の図では m=2、n=1。Qを180度、Kを90度回します。各行と列ベクトルの内積を取ると、図の矢印の先端の座標が得られます。
+
+<Formula tex={String.raw`q'=R(\pi)q=\begin{pmatrix}-1&0\\0&-1\end{pmatrix}\begin{pmatrix}1\\0\end{pmatrix}=\begin{pmatrix}-1\\0\end{pmatrix}`} />
+<Formula tex={String.raw`k'=R(\pi/2)k=\begin{pmatrix}0&-1\\1&0\end{pmatrix}\begin{pmatrix}1\\0\end{pmatrix}=\begin{pmatrix}0\\1\end{pmatrix}`} />
+
+内積は (−1)×0＋0×1＝0。Qと同じ位置にあるもう1本のKeyなら、両方が左を向くので内積は1です。比べているのは回転後の2本のなす角です。右の図では両方をさらに90度回したので、垂直という関係も内積0も保たれます。
+
+## なぜ2つの絶対位置から相対位置が出る？
+
+角度θの回転を R(θ) と書くと、位置mのQは R(mω)q、位置nのKは R(nω)k です。回転したQを転置すると回転の向きが反転します。
+
+<Formula tex={String.raw`\begin{aligned}(q')^\top k'&=(R(m\omega)q)^\top R(n\omega)k\\ &=q^\top R(m\omega)^\top R(n\omega)k\\ &=q^\top R(-m\omega)R(n\omega)k\\ &=q^\top R((n-m)\omega)k.\end{aligned}`} />
+
+最初の変形では積を転置して順序を逆にします。次に、回転行列は直交行列なので転置が逆回転になります。最後に、同じ平面での二つの回転の角度を足します。Qを元の向きに戻す座標系で見ると、Kに残る回転は「Kの位置 − Qの位置」です。中央の例では −90度。元の右向きQと、下向きに回したKの内積も0になります。
+
+**位置差だけで注意の強さが決まる？** 同じ位置に置けば回転は相殺され、式は元のQとKの内積に戻ります。元の2本が平行か垂直かで値は変わります。回転が保存するのは長さで、成分の値は変わります。
+
+実際にはHead内の成分をペアにし、ペアごとに異なるωを使います。各ペアの結果を足すので、あるTokenの位置にスコアを一律加算する処理とは異なります。回転前後でQとKのshapeは同じです。位置を隠すCausal Maskは別途スコアに適用されます。
+
+## 実モデルではどこを見る？
+
+Qwen3-0.6Bで1件・7 Tokenの例なら、Qは [1,16,7,128]、Kは [1,8,7,128]。回転するのは末尾の成分ペアで、Token軸とHead軸は保持されます。Qwenの前半と後半を組にする実装は下の関連教材で追えます。通常のこの経路ではVには同じ回転を掛けません。
+
+このモデルでは1 Headの128成分を64ペアに分け、成分0と64、1と65という順で組にします。ペア番号iの回転速度は次の式です。QとKの対応するペアに同じ速度を使うことが、先ほどの角度の引き算を可能にします。
+
+<Formula tex={String.raw`\omega_i=(10^6)^{-2i/128},\quad 0\le i<64`} />
+<Formula tex={String.raw`\theta_{p,i}=p\,\omega_i\quad\text{(rad)}`} />
+
+たとえば位置10でも、ペア0は10ラジアン、ペア32は0.01ラジアンです。Attentionは64個の回転後の内積を足して1 Headの内積にし、√128で割ります。その後にMaskとSoftmaxを適用するので、図の内積0をそのまま「参照確率0」と読むことはできません。
+
+上の90度は手計算用です。実際の角度はモデル設定と位置に依存します。相対位置を式で表せることだけで、学習時より長い文章での精度は保証されません。

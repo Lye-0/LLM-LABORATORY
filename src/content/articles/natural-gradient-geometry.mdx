@@ -1,0 +1,41 @@
+---
+uid: paper:natural-gradient-geometry
+kind: paper
+title: 自然勾配は、モデルの確率分布が変わる量をそろえて何を最適化するか
+description: 二つのパラメータに対する更新を同じKL予算の楕円に乗せ、通常の方向とFisherで補正した方向の損失変化を計算する。
+domains: [foundations, optimization, posttraining]
+aliases: [natural gradient, Fisher metric, KL trust region, 自然勾配]
+year: 2013
+originalTitle: Revisiting Natural Gradient for Deep Networks
+authors: Razvan Pascanu, Yoshua Bengio
+version: arXiv v7（ICLR 2014採録、初出2013年）
+identifiers: ['arxiv:1301.3584']
+publication: {type: 会議論文, review: 査読掲載を確認, evidence: 'https://www.iclr.cc/archive/2014/conference-proceedings/'}
+status: published
+experiment: not-run
+prerequisites: ['technology:unitb-train-local-kl-curvature', 'lesson:autograd']
+related: [{id: 'paper:unita-train-kfac', reason: '大きなFisherの近似を実装する方法へ'}, {id: 'paper:unitb-train-trpo', reason: '方策のKL制約と更新に進む'}]
+sources: [{title: 'Revisiting Natural Gradient for Deep Networks', url: 'https://arxiv.org/pdf/1301.3584v7', locator: '自然勾配の導出、既存の曲率法との対応、ラベルなし入力の利用'}]
+---
+import FisherStep from '../../components/articles/FisherStep.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 「同じだけ動く」の単位を変える
+
+同じ0.1の重み更新でも、ある成分を動かすと語の予測確率が大きく変わり、別の成分ではほとんど変わらないことがあります。通常の勾配は重みの座標上の距離を基準に最急方向を選びます。自然勾配ではモデル分布の局所的なKL変化で歩幅を測り、許された変化の中で損失が最も下がる方向を探します。
+
+<FisherStep />
+
+## 二方向の予算をそろえて計算する
+
+教育例の損失勾配はg＝(2,1)、Fisher行列Fは対角(4,1)。同じ更新予算を δᵀFδ＝1 とします。一次の損失変化は gᵀδ。通常の負勾配(−2,−1)の向きを保って楕円まで進むと、δ＝(−2,−1)/√17 で損失変化は約−1.213です。
+
+<Formula tex={String.raw`F u=g,\qquad u=(0.5,1)^\top`} />
+
+自然勾配の方向−uを同じ境界まで進めると δ＝(−0.5,−1)/√2。損失の一次変化は約−1.414です。横方向には高いコストが掛かるぶん、同じ分布変化でより大きく損失を下げるために縦方向を多く使います。局所二次近似のKLは δᵀFδ/2。図は形を比べるための単位楕円で、大きな一歩でも厳密なKLが等しくなるという意味ではありません。
+
+## 何からFisherを作るかが実装を変える
+
+条件付きモデルでは、入力を固定し、モデルが出し得るラベルの対数確率の勾配を取って、その外積をモデル分布で平均します。入力分布についても平均するので、幾何を推定する入力は教師ラベルを必要としません。一方、タスク損失の通常の勾配には教師が必要です。原論文は自然勾配を深いモデル向けのHessian-Free法などと結び付け、ラベルなしデータの利用や学習例の順序への感度を実験しました。自然勾配そのものを初めて提案した研究ではありません。
+
+パラメータがP個ならFはP×P。実装では逆行列を丸ごと持つ代わりに、行列ベクトル積を使って方程式を近似的に解いたり、低コストの構造で近似したりします。小さい固有値があると解が極端になるため、減衰を加える場合は完全な自然勾配と同じ方向になるとは限りません。

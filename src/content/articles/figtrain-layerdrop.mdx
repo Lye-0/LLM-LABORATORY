@@ -1,0 +1,40 @@
+---
+uid: "paper:figtrain-layerdrop"
+kind: "paper"
+title: "LayerDropは一つのTransformerから、どの深さのモデルを取り出すか"
+description: "残差ブロックを間引いて学習し、計算予算に応じて実行する層を決めるまでを分ける。"
+domains: ["architectures","compression"]
+aliases: ["layerdrop","Reducing Transformer Depth on Demand with Structured Dropout"]
+year: 2019
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://openreview.net/forum?id=SylO2yStDr"}
+originalTitle: "Reducing Transformer Depth on Demand with Structured Dropout"
+authors: "Angela Fan, Edouard Grave, Armand Joulin"
+version: "arXiv v1。ICLR 2020掲載、初投稿年で分類"
+identifiers: ["arxiv:1909.11556"]
+status: "published"
+experiment: "not-run"
+prerequisites: ["lesson:loss","lesson:linear"]
+related: [{"id":"paper:train-distilbert","reason":"初めから別の浅いStudentへ移す方式と比べる"}]
+sources: [{"title":"Reducing Transformer Depth on Demand with Structured Dropout","url":"https://arxiv.org/pdf/1909.11556v1","locator":"§3–6、Every Other strategy、Table 2とpruning評価"}]
+---
+
+
+import ResidualSurvivalRows from '../../components/articles/ResidualSurvivalRows.astro';
+
+## 組み込む端末によって、使える層数が違う
+
+6層を学習した後に、時間短縮のために中間層を急に取り除くと、それまで見たことのない表現が後段へ届きます。LayerDropでは学習中から層全体を確率的にスキップし、後段が複数の深さの入力を受けるようにします。その結果、同じ学習済みの重みから、配備時に深さの異なるサブネットを取り出す選択肢が生まれます。
+
+<ResidualSurvivalRows transformer />
+
+## 同じ重みを通るTokenを追う
+
+教育例では各層の入出力は同じ幅d。層2を通過させた回は、層1の出力がそのまま層3の入力です。層2内部のAttentionだけを切ってFFNを動かす操作とも、全Tokenのうち一部のTokenだけ処理を飛ばす操作とも違います。
+
+図の配備用3層モデルは層1・3・5の元の重みを順に使います。推論のたびに6回のコイン投げをする必要はありません。層を均等な間隔で残す方式のほか、著者は検証データでの探索やモデルから学んだ基準による層選択も検討しました。レイヤーの入力幅が等しくても、どの3層を選んでも同じ予測になるわけではありません。
+
+## 頑健な学習と圧縮後の評価を分ける
+
+Table 2のWikiText-103では、Adaptive Inputsの16層・247MパラメータでテストPPLが18.7、同じ層数・規模にLayerDropを使った構成が18.3、40層・423Mの構成は17.7でした。これは深いモデルの訓練を助ける効果を見る比較で、16層を半分に圧縮した値ではありません。著者は別に、翻訳や文表現などで、残す層数と選び方を変えて調べています。翻訳の評価では追加微調整をしない構成もあり、RoBERTaの下流課題では剪定後に課題向けの微調整をする設定があります。
+
+層数を半分にしたとき省けるのは主に各層の演算です。Tokenizer、Embedding、語彙Head、転送の待ち時間は残るため、実時間が厳密に半分になるとは限りません。使いたい端末と系列長で浅い構成を直接計測し、品質低下が許容できる深さを選びます。

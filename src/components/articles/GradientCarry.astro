@@ -1,0 +1,7 @@
+<figure><svg role="img" aria-label="3回の累積。元の累積は0.3,0.6,0.9。送信累積は0,1,1。差は0.3,-0.4,-0.1。" viewBox="0 0 400 183">
+<path d="M55 143H370 M55 143V17" fill="none" stroke="var(--muted)"/>
+<path d="M55 143L150 110L245 77L340 44" fill="none" stroke="var(--accent)" stroke-width="3"/>
+<path d="M55 143H150H244V33H340" fill="none" stroke="var(--text)" stroke-dasharray="5 3" stroke-width="2"/>
+<g><text x="22" y="147">0</text><text x="22" y="39">1</text><text x="125" y="169">1回</text><text x="227" y="169">2回</text><text x="322" y="169">3回</text><text x="120" y="104">0.3</text><text x="245" y="94">0.6</text><text x="340" y="58">0.9</text></g>
+</svg><figcaption>実線は元の更新量の累計、破線は実際に送った累計。2回目で破線が上回るため、差として保存する残差は負になる。</figcaption></figure>
+<style>svg{width:min(100%,32rem);height:auto;display:block}text{font:13px system-ui;fill:var(--text)}figcaption{color:var(--muted)}</style>

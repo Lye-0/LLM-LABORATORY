@@ -1,0 +1,46 @@
+---
+uid: paper:jump-relu-sae
+kind: paper
+title: JumpReLU SAEは、特徴の発火と強度をどう切り分けるか
+description: 閾値をまたぐ2点をグラフで読み、不連続な境界をデータから学ぶ仕組みを追う。
+domains: [interpretability, representations]
+aliases: [JumpReLU, straight-through estimator, L0, sparse autoencoder]
+year: 2024
+originalTitle: 'Jumping Ahead: Improving Reconstruction Fidelity with JumpReLU Sparse Autoencoders'
+authors: 'Senthooran Rajamanoharan, Tom Lieberum, Nicolas Sonnerat, Arthur Conmy, Vikrant Varma, János Kramár, Neel Nanda'
+version: 'arXiv v1、2024年7月19日'
+publication: {type: 'プレプリント', review: '査読状況未確認', evidence: 'https://arxiv.org/abs/2407.14435v1'}
+identifiers: ['arxiv:2407.14435']
+experiment: not-run
+status: published
+prerequisites: ['paper:sae']
+related: [{id: 'technology:cross-layer-transcoder', reason: '特徴を読み出す層と、復元・予測する層の違いを比べる'}]
+sources: [{title: 'Jumping Ahead（初稿）', url: 'https://arxiv.org/html/2407.14435v1', locator: '§3・4の目的関数と閾値推定、§5.1・5.3の再構成と解釈評価'}]
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import JumpThreshold from '../../components/articles/JumpThreshold.astro';
+
+## 重要な特徴だけを残すと、なぜ強さまで小さくなり得る？
+
+言語モデルの層から取り出した活性を、SAEのEncoderが多数の特徴候補へ写します。Decoderは各辞書方向に特徴強度を掛けて足し、元の活性を復元します。復元誤差だけを小さくすると多数の特徴を使えてしまい、読者が説明する成分も増えます。従来のL1罰則は、使う特徴の強度の絶対値を合計します。この設計では必要な特徴の振幅まで小さくする誘因が生まれます。
+
+この研究で学習するのは観察用のSAEです。元の言語モデルに入っているMLPの活性化関数を置換する操作とは位置が違います。
+
+## どの候補を採用し、何倍の強さで使う？
+
+残差幅を d、辞書幅を F とすると、入力は幅 d、Encoderの事前活性 z と学習可能な閾値 θ はそれぞれ幅 F。特徴ごとに比較します。Decoderの行列は d×F で、発火した特徴の列が復元に寄与します。
+
+<Formula tex={String.raw`f_i=z_i\,H(z_i-\theta_i),\qquad \hat x=W_{\rm dec}f+b_{\rm dec},\qquad L=\|x-\hat x\|_2^2+\lambda\|f\|_0`} />
+
+<JumpThreshold />
+
+教育用に辞書方向を互いに直交する単位ベクトルとし、入力と事前活性をともに(0.2, 0.49, 1.2)、閾値を全成分0.5とします。出力は(0, 0, 1.2)。使用数は1、二乗誤差は0.2²＋0.49²＝0.2801です。2番目の閾値だけを0.4に下げると、使用数は2、誤差は0.04に下がります。追加する特徴の費用λが0.1なら、目的値は0.3801から0.24に下がります。実際の学習では多くの入力に共通の閾値を決めるため、この一例で最適値が決まるわけではありません。
+
+## 段差が微分できないのに、閾値はどう動く？
+
+一つのサンプルに対し、閾値を少し動かしても境界をまたぐまでは発火状態が変わりません。通常の逆伝播だけでは閾値に有用な勾配がほぼ届きません。著者は順伝播で段差を保ちながら、逆伝播では境界近くのサンプルに重みを付ける推定量を使用しました。特徴を一つ使う費用と、使うことで減る復元誤差の釣り合いを、境界付近のデータから推定するためです。近傍の幅を狭くすれば推定に寄与するサンプルは減り、バッチごとの揺れが大きくなり得ます。
+
+## きれいに復元できれば、特徴名も分かる？
+
+著者はGemma 2 9Bの活性で、同程度の平均発火数に揃えたSAEの再構成性能を比較しました。さらに、対象の活性を再構成値へ差し替えた後の言語モデルの損失も調べています。固定の疎性で再構成を改善できることは、特徴の解釈まで自動的に改善することを保証しません。層9・20・31の3種類の部位などから選んだ81個のSAEについて、人手の盲検評価405件ではJumpReLU・Gated・TopKが似た評価分布を示しました。新しい特徴を説明するときは、活性した実例と、その特徴に介入したときの変化も確かめます。

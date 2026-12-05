@@ -1,0 +1,20 @@
+---
+uid: "technology:unitd-systems-sparse-residual-storage"
+kind: "technology"
+title: "疎な高精度重みを残した後の実効bit数を計算する"
+description: "低bit本体と例外の値・座標・コードブックを別に数え、例外が増えると容量差が縮まる条件を調べる。"
+domains: ["systems","inference"]
+aliases: ["effective bits per weight","sparse outlier sidecar"]
+prerequisites: []
+related: [{"id":"paper:unitd-systems-squeezellm","reason":"この操作を使う原論文の目的と評価条件を確認する"}]
+sources: [{"title":"SqueezeLLM: Dense-and-Sparse Quantization","url":"https://arxiv.org/pdf/2306.07629","locator":"dense-and-sparse representation"}]
+status: "published"
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+重み1,024個をすべて3 bitの本体に入れた上に、16個の残差を半精度16 bitと16 bitの位置で追加保存するとします。本体だけなら384 Byteですが、補助情報を加えると平均は3 bitにはなりません。
+
+<EvaluationMarks axes={["要素数と幅","Byte","累積"]} rows={[{"label":"量子化本体","cells":["1024×3 bit","384","384"]},{"label":"残差と位置","cells":["16×(16＋16) bit","64","448"]},{"label":"8項目のコード表","cells":["8×16 bit","16",{"text":"464","focus":true}]}]} caption="教育例では464×8/1024＝3.625 bit/重み。scale、行ポインタやアラインメントは別。" />
+
+値を例外で置き換える設計と、元の低bit本体に残差を足す設計では二重計上の有無も変わります。比較記事での平均bit数は何を分母とし、実ファイルにはどの補助領域が入るかを確かめます。

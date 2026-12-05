@@ -1,0 +1,29 @@
+---
+uid: "paper:unitc-systems-bamboo"
+kind: "paper"
+title: "Bambooで、パイプラインの空き時間を故障への備えに使う"
+description: "失われる可能性の高い安価な装置に対し、隣の層の冗長計算を空き枠へ置き、復旧と平時の時間を比較する。"
+domains: ["systems","optimization"]
+aliases: ["bamboo","Bamboo: Making Preemptible Instances Resilient for Affordable Training of Large DNNs"]
+year: 2022
+originalTitle: "Bamboo: Making Preemptible Instances Resilient for Affordable Training of Large DNNs"
+authors: "John Thorpe, Pengzhan Zhao, Jonathan Eyolfson, Yifan Qiao, Zhihao Jia, Minjia Zhang, Ravi Netravali, Guoqing Harry Xu"
+version: "NSDI 2023掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://www.usenix.org/system/files/nsdi23-thorpe.pdf"}
+identifiers: ["arxiv:2204.12013"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Bamboo: Making Preemptible Instances Resilient for Affordable Training of Large DNNs","url":"https://arxiv.org/pdf/2204.12013","locator":"§3–5、redundant computation・preemptible instance評価"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-oobleck","reason":"障害後に配置を組み換える方法と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 安価なGPUが頻繁に回収される環境なら
+
+GPUが途中で消えるたび全員が古いcheckpointへ戻ると、数多くの正常なステップまでやり直します。Bambooはパイプラインのノードで、自分の層のほかに近隣の層の計算を一部重ねます。通常の空き時間にその冗長計算を置けば、正常時の追加の待ちを抑えられます。
+
+<EvaluationMarks axes={["利用できる時間枠","追加の冗長計算","全体への影響"]} rows={[{"label":"あるGPUの空き","cells":["4 ms","3 ms",{"text":"空き内に収まる","focus":true}]},{"label":"別の段の空き","cells":["1 ms","3 ms","一部がはみ出す"]},{"label":"該当GPUで故障","cells":["近隣が処理した状態","復旧へ利用","直前までの再実行を減らす"]}]} caption="教育例。冗長な計算に必要な重みと活性には、空き時間とは別にメモリが要る。" />
+
+原論文は複数DNNで従来のcheckpointと比べ3.7倍の訓練throughput、オンデマンドインスタンスとの比較で2.4倍の費用削減を報告しました。これらは前提価格と回収頻度に依存します。全ノード同時停止に耐えるための遠隔保存まで、近隣の冗長計算だけで代替できるわけではありません。

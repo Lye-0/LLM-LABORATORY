@@ -1,0 +1,62 @@
+---
+uid: comparison:attention-edges-kernel-io
+kind: comparison
+title: Sparse Attention・Linear Attention・FlashAttentionは何を節約するのか
+description: 4位置の同じ入力で、読む位置を減らす方法、特徴に集約する方法、メモリの往復を減らす方法を比べる。
+domains: [attention, systems, inference]
+aliases: [sparse attention, linear attention, flashattention]
+prerequisites: ['lesson:attention']
+related: [{id: 'paper:arch-sparse-transformer', reason: '疎な参照を層間でつなぐ'}, {id: 'paper:arch-linear-transformer', reason: '集約状態を更新する順序を詳しく読む'}, {id: 'paper:sparsemax-projection', reason: '採点後に重みが0になる理由を射影で確かめる'}]
+status: published
+sources:
+  - {title: 'Generating Long Sequences with Sparse Transformers', url: 'https://arxiv.org/abs/1904.10509', locator: 'Factorized Self-Attention'}
+  - {title: 'Transformers are RNNs', url: 'https://proceedings.mlr.press/v119/katharopoulos20a.html', locator: 'Linearized Attention、Causal Masking'}
+  - {title: 'FlashAttention', url: 'https://arxiv.org/abs/2205.14135v2', locator: 'Algorithm 1、IO Complexity'}
+  - {title: 'From Softmax to Sparsemax', url: 'https://proceedings.mlr.press/v48/martins16.html', locator: '§2、確率単体への射影'}
+---
+
+import Formula from '../../components/articles/Formula.astro';
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 次のTokenを予測するとき、どこに費用がかかる？
+
+因果Attentionの位置4で、Queryが過去と現在の4個のKeyを読み、それぞれのValueを混ぜます。入力列が長くなると、読める組が増えます。訓練では多数のQueryをまとめて処理するので、各ペアのスコアや重みをGPUの大容量メモリに書き出すことも負担です。生成では過去位置のKとVを何度も読む費用もあります。同じ「高速化」でも、どの段階に費用があるかで方法の選び方が変わります。
+
+## 同じ4位置を与えると、答えは変わる？
+
+教育例として、Headの幅は1、Queryは1、Keyは順に0、0、0、ln 3、Valueは8、0、0、4とします。通常のSoftmaxで指数を取った重みは1、1、1、3です。最後の行の出力を追います。
+
+| 方法 | 手元に残すもの | 最後の位置から得る値 |
+|---|---|---|
+| 全位置のSoftmax | 4位置の非正規化重みとValue | (8＋0＋0＋12) ÷ 6 ＝ 10/3 |
+| 窓幅2の疎なSoftmax | 位置3・4の重みとValue | (0＋12) ÷ 4 ＝ 3 |
+| 線形Attentionの教育例 | Key側の特徴で重み付けしたValueの和と、特徴の和 | 下の計算で約3.22 |
+| タイル分割した厳密なSoftmax | 各タイルの部分和と正規化の情報 | 分子8＋12、分母2＋4で10/3 |
+
+疎な例では、位置1のValueが窓の外にあるため、その寄与が消えます。深いモデルでは途中の層を経由して届く可能性があります。FlashAttentionの密な版は許可されたペアをすべて扱います。表では小さな数なので単純に部分和を足しましたが、実装ではタイルごとの最大値を使って指数を計算し、最大値が変わればそれまでの和も同じ基準に換算します。
+
+## はじめから読まない位置と、採点後に重みが0になる位置
+
+ここで「疎」を二つの意味に分けておくと、コードのどこを変えるかが分かります。同じ4個のKeyで、最後のQueryから各Valueへ届く確率を並べます。
+
+<EvaluationMarks axes={['位置1','位置2','位置3','位置4']} rows={[
+  {label:'全位置Softmax',cells:['1/6','1/6','1/6',{text:'1/2',focus:true}]},
+  {label:'幅2の窓',cells:['対象外','対象外','1/4',{text:'3/4',focus:true}]},
+  {label:'全位置をSparsemaxへ',cells:['0','0','0',{text:'1',focus:true}]}
+]} caption="中央の行はマスクが採点可能な位置を制限します。下の行は全位置にスコアを付けた後で、正規化により確率が0になります。" />
+
+Sparsemaxではスコアが (0,0,0,ln 3) のとき閾値は ln 3−1。これを引いて負の成分を0にすると最後だけ1が残り、出力は4です。これを通常の密な行列積で実装すれば、返る重みは疎でも、先に計算するスコア数は減りません。
+
+## 線形Attentionはどうして履歴を捨てられる？
+
+今回の非負入力の範囲では、原論文で用いる正の特徴 ELU(x)＋1 は **φ(x) = 1 + x** と計算できます。特徴幅1なのでQuery側の係数は分子と分母で消えます。最後のKeyの特徴は1＋ln 3、他は1です。
+
+<Formula tex={String.raw`S=8+4(1+\ln 3),\qquad z=3+(1+\ln 3),\qquad y=S/z\approx3.22`} />
+
+新しいKeyとValueが来るたびに、その積をSへ、Keyの特徴をzへ足せば済みます。一般の特徴幅r、Value幅dではSは r×d の行列、zは長さrのベクトルです。選んだカーネルが定める出力はこの状態から計算できます。窓の外を切る操作とも、元のSoftmaxをタイルに分ける操作とも異なります。
+
+## どれを一緒に使える？
+
+系列長をT、窓幅をwとすると、固定窓では1層あたりの対象ペアはおよそTwです。密なFlashAttentionでは依然としておよそT²ですが、中間のT×T行列を大容量メモリに書き出す必要がありません。疎なブロック配置とタイル計算は組み合わせられます。線形Attentionの生成時の状態量はrとdが固定なら履歴長に依存せず、個々の過去のValueを自由に再照合する能力との間で選択が生じます。
+
+既存の密なSoftmaxモデルの演算を保つ要件なら、まずカーネルの実装変更を検討できます。許可する参照先や類似度の定義を変える場合は、既存重みでの予測や再学習の必要性を評価します。速度を比較するときは、prefillと逐次生成を分け、系列長・GPU・精度・バッチサイズを揃えて測ります。

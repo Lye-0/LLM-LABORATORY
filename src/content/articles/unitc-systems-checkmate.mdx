@@ -1,0 +1,31 @@
+---
+uid: "paper:unitc-systems-checkmate"
+kind: "paper"
+title: "Checkmateで、計算グラフのどの中間値を残すかを予算から決める"
+description: "枝分かれで共有されるTensorとGPU別の再計算費用を扱い、メモリ制約下で実行順序を最適化する。"
+domains: ["systems","optimization"]
+aliases: ["checkmate","Checkmate: Breaking the Memory Wall with Optimal Tensor Rematerialization"]
+year: 2019
+originalTitle: "Checkmate: Breaking the Memory Wall with Optimal Tensor Rematerialization"
+authors: "Paras Jain, Ajay Jain, Aniruddha Nrusimha, Amir Gholami, Pieter Abbeel, Kurt Keutzer, Ion Stoica, Joseph E. Gonzalez"
+version: "MLSys 2020掲載研究の著者本文"
+publication: {"type":"会議論文","review":"査読掲載を確認","evidence":"https://proceedings.mlsys.org/paper_files/paper/2020/file/0b816ae8f06f8dd3543dc3d9ef196cab-Paper.pdf"}
+identifiers: ["arxiv:1910.02653"]
+status: "published"
+experiment: "not-run"
+sources: [{"title":"Checkmate: Breaking the Memory Wall with Optimal Tensor Rematerialization","url":"https://arxiv.org/pdf/1910.02653","locator":"§3–5、MILP・近似・ハードウェア別費用モデル"}]
+prerequisites: ["lesson:tensor"]
+related: [{"id":"paper:unitc-systems-sublinearmem","reason":"一様な鎖のチェックポイント設計と比べる"}]
+---
+
+import EvaluationMarks from '../../components/articles/EvaluationMarks.astro';
+
+## 同じ4 MBなら、どのTensorを捨てても同じか
+
+4 MBの活性AとBを全部は残せず、どちらか一方を再計算するとします。Aは高価な行列積で6 ms、Bは軽い演算で1 msと仮定します。どちらも再計算の入力は保存されているとき、Aを残すほうが有利です。
+
+<EvaluationMarks axes={["保持","再計算","余分な計算時間"]} rows={[{"label":"案1","cells":["Aの4 MB","Bを一回",{"text":"1 ms","focus":true}]},{"label":"案2","cells":["Bの4 MB","Aを一回","6 ms"]},{"label":"枝のある例","cells":["Bを捨てる","Bが二つの枝で必要","同時保持できれば一度で済む"]}]} caption="教育例。最後の行の再計算数は利用時刻と空きメモリで決まり、Tensorサイズからは決まらない。" />
+
+Checkmateは各時刻の実行、保存、破棄を表す離散変数を用い、ある演算をする時点で依存する入力がそろう制約、同時に存在するTensorのサイズの制約を課します。実機で計った演算費を使い、混合整数最適化と大きな問題用の近似でスケジュールを得ました。GPUの世代を替えれば再計算と転送の相対費用が変わり、同じ最適解とは限りません。
+
+著者は実ネットワークで従来より大きな入力を訓練できる例を示し、最大5.1倍の入力サイズを報告しました。最適性は使った費用モデルと制約の範囲で成立し、解探索の所要時間と、その計画で何度も実行する訓練時間は独立に評価します。

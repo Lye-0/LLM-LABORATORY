@@ -1,0 +1,25 @@
+---
+uid: "technology:unitb-train-bidirectional-cache-drift"
+kind: "technology"
+title: "固定したTokenのキャッシュが双方向Attentionで古くなる理由"
+description: "隣の位置のValueを一つだけ替え、固定の質問位置が何層目から変化するかを計算する。"
+domains: ["data","architectures"]
+aliases: ["cache staleness","bidirectional attention cache","dLLM KV drift"]
+status: "published"
+prerequisites: ["lesson:tokenizer"]
+related: [{"id":"paper:unitb-train-dllmcache","reason":"実際の再計算位置の選択方法につなげる"}]
+sources: [{"title":"dLLM-Cache","url":"https://proceedings.mlr.press/v306/liu26fi.html","locator":"§2–3、隣接時刻の位置別特徴"}]
+---
+
+import Matrix from '../../components/articles/Arch33Matrix.astro';
+import Formula from '../../components/articles/Formula.astro';
+
+## 入力IDは同じなのに、なぜ同じKを再利用できないのか？
+
+2位置P,RでPが固定の質問、Rが更新される回答とします。説明のためあるHeadでPから両位置への重みを1/2ずつに固定。PのValueは2、RのValueが0から4に変わったとします。
+
+<Matrix corner="段階" columns={["Pの元Value","Rの元Value","Pで集まる出力"]} rows={["前回","今回"]} cells={[["2","0","0.5×2＋0.5×0＝1"],["2","4","0.5×2＋0.5×4＝3"]]} emphasis={[[2],[2]]} caption="Pの入力語とその層の重みを固定しても、参照相手によりPのAttention出力は1→3。残差・正規化を省いた教育例。" />
+
+次層のPのK,Vをこの出力から投影するなら、次層のキャッシュも通常は変化します。たとえば恒等投影なら前回1、今回は3。古い値を読むのは差が小さいという仮定のもとでの近似です。因果マスクによりPからRを全層で見られないモデルでは、これと同じ未来からの経路は存在しません。
+
+実装では、入力IDの不変、ある層のK/Vの不変、後段表現の近似的な安定性を区別します。どの位置・どの層を再計算すれば十分かは誤差が伝播する位置と時間に依存し、cache hit率だけで出力品質は分かりません。
