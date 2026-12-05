@@ -19,5 +19,12 @@
     "reason": "長さの違う回答でToken平均と回答平均が分かれる例を追加。",
     "retained": "train・validation・testの分け方、exp(1.5)のコードと4.482の出力、過学習の注意を保持。",
     "verification": "有効Token4個の平均1.25とexp(1.25)を再計算。見出しと旧URLを照合。"
+  },
+  "src/content/lessons/sequential-fine-tuning.mdx": {
+    "baseline": "600ae0a6e41be9ba07bae352dfe2f2f91e404de3e3c1dd98bd94f3db8f12acd5",
+    "reviewed": "67fe52fc6cf71b1f50cd85b35d8d7cfe0f2d339ae341cad74594314e1c64c4b1",
+    "reason": "実験025への導線を追加。",
+    "retained": "実験024のコード、結果、保存場所と説明を保持。",
+    "verification": "新教材を含むビルドと保護検査を実行。"
   }
 }

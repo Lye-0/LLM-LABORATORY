@@ -1,0 +1,71 @@
+---
+title: "4件をまとめてBatch Fine-tuningする"
+description: "実験025のPadding、Labels、位置合わせ、平均Lossと共通Weightの更新を追う。"
+stage: "modification"
+order: 27.96
+minutes: 25
+eyebrow: "BATCH FINE-TUNING"
+prerequisites: ["sequential-fine-tuning", "batch"]
+sources: ["autograd", "module", "qwen"]
+tags: ["Batch", "Padding", "Labels", "CrossEntropyLoss", "Teacher Forcing"]
+question: "4件をまとめたらWeightも4つに増えますか？"
+answer: "4件は同じWeightを共有し、有効な正解TokenのLossから求めた勾配で一度更新します。"
+---
+import Formula from '../../components/articles/Formula.astro';
+
+## 実験024から何が変わる？
+
+4問を1問ずつ処理した実験024では、1 Epochで4回更新しました。実験025では4問を一つのBatchにまとめ、1回のForward、Backward、Optimizer更新を行います。50 Epochなら50回の更新です。文章ごとに別のWeightを作るのではなく、Layer 27の同じ `mlp.down_proj.weight` を更新します。
+
+## 長さをそろえ、3種類の役割を分ける
+
+実際の長さは雨72、空59、海71、月49 Tokenでした。最大72にそろえる右Paddingは順に0、13、1、23個です。3つのTensorはどれも [4,72] ですが、追加する値が異なります。
+
+| Tensor | Paddingの値 | 意味 |
+|---|---:|---|
+| input_ids | 151643 | 入力の長さをそろえるPAD ID |
+| attention_mask | 0 | PAD位置を参照対象から除く |
+| labels | -100 | その位置を正解としてLossに含めない |
+
+今回の終了Tokenは151645です。回答末尾の終了Tokenは正解として残し、質問部分とPADのlabelsを-100にします。質問はLossの正解から外しても、回答を予測するための文脈としてモデルに入力します。未来を隠すCausal Mask、PADの参照を制限するAttention Mask、Loss対象を決めるlabelsはそれぞれ役割が異なります。
+
+```python
+labels = torch.full_like(train_ids, -100)
+labels[:, prompt_length:] = answer_ids
+labels = F.pad(labels, (0, padding_length), value=-100)
+```
+
+`F.pad` は右へ要素を追加したTensorを返します。変数labelsに代入しても元の辞書の参照先は変わりません。辞書の値そのものを置き換えるには `data["labels"] = ...` が必要です。
+
+## 一つ前のLogitsと正解を対応させる
+
+labelsは入力Tokenと同じ位置に作ります。位置tのLogitsは次の位置t+1のTokenを予測するので、Lossへ渡す前に双方をずらします。
+
+```python
+shift_logits = logits[:, :-1, :]  # [4, 71, 151936]
+shift_labels = batch_labels[:, 1:]  # [4, 71]
+loss = loss_fn(
+    shift_logits.reshape(-1, shift_logits.shape[-1]),
+    shift_labels.reshape(-1),
+)
+```
+
+例えば質問が25 Tokenなら、最初の回答は位置25、これを予測するLogitsは位置24です。以前の `prompt_length - 1` はこの位置24を選ぶためです。`:-1` は末尾のLogits行を除き、`1:` は先頭のlabelを除きます。位置25のLogitsは回答の2番目を予測します。
+
+以前は回答に対応するLogitsだけをスライスしました。今回は全位置をそろえてから、質問とPADの正解を `ignore_index=-100` で除外します。同じ位置・重み付けを使えば、有効な回答TokenからLossを作る点は共通です。
+
+## 平均Lossと勾配はどうつながる？
+
+今回の有効な回答とEOSは47、38、47、28個の合計160個です。重みなしのCrossEntropyLossの既定のmeanは、有効TokenのLossの和を160で割ります。各回答の平均を4つ同じ重さで平均する方法とは、回答長が違うと結果が変わります。
+
+<Formula tex={String.raw`L=\frac{1}{160}\sum_{i=1}^{160}\ell_i,\qquad \frac{\partial L}{\partial W_{jk}}=\frac{1}{160}\sum_{i=1}^{160}\frac{\partial\ell_i}{\partial W_{jk}}`} />
+
+Lossは勾配の平均ではありません。各TokenのLossを平均した結果を、Weightの各要素で微分します。Weightは [1024,3072] の行列で、勾配も同じ形です。各要素について「その値を少し変えると平均Lossがどう変わるか」を表します。除外した位置はLossに寄与しませんが、有効な回答の計算経路を通じて、学習対象Weightの各要素に勾配が届きます。
+
+`loss` はLossのTensor、`loss.grad_fn` は計算グラフへの接続、計算後の勾配は `trainable_weight.grad` です。Optimizerは更新対象への参照とAdamの履歴を持ち、`step()` でそのWeightを更新します。
+
+## 50 Epoch後に何が起きた？
+
+提供された実行結果では、更新後に再計算したLossは0.269068、Teacher Forcingでの正解は158 / 160 Tokenでした。雨は46/47、空38/38、海46/47、月28/28です。海のEOS予測は不一致でした。
+
+一方、質問だけからの自己回帰生成では、空と月が正解文と完全一致し、雨は途中から同じ表現を繰り返し、海は正解文の後にも続きました。Teacher Forcingでは各位置で正解の過去Tokenを与えます。生成ではモデル自身が選んだTokenを次の入力に追加するため、一度違うTokenを選ぶとその後の文脈も変わります。158/160は学習した4問の正解文脈での結果であり、未知の質問への性能は別に評価します。

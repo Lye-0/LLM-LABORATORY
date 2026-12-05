@@ -230,6 +230,6 @@ Promptは回答の文脈として参照しますが、Prompt自体を正解と�
 <Code code={source} lang="python" theme="github-dark" />
 </details>
 
-次に4件を一緒にForwardするBatch Size 4へ進む場合は、[バッチと入力の整形](../batch/)でPaddingとMaskを、[学習データと評価の分離](../data-evaluation/)で未使用データの評価を確認します。勾配蓄積なしで4件を1 Batchにすると1 Epochの更新は1回になり、今回の4回とは学習条件が変わります。[正解IDで学ぶ地図](../../maps/training-token/)からも往復できます。
+次に4件を一緒にForwardするBatch Size 4へ進む場合は、[実験025のBatch Fine-tuning](../batch-fine-tuning/)でPadding・Labels・平均Lossと実測結果を追えます。[バッチと入力の整形](../batch/)でPaddingとMaskを、[学習データと評価の分離](../data-evaluation/)で未使用データの評価も確認できます。勾配蓄積なしで4件を1 Batchにすると1 Epochの更新は1回になり、今回の4回とは学習条件が変わります。[正解IDで学ぶ地図](../../maps/training-token/)からも往復できます。
 
 公式仕様：[Autogradの計算グラフ](https://docs.pytorch.org/docs/stable/notes/autograd.html)、[zero_grad](https://docs.pytorch.org/docs/stable/generated/torch.optim.Optimizer.zero_grad.html)。
