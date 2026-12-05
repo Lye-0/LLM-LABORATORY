@@ -5,9 +5,9 @@ export const sections = [
   {
     href: '/practice/',
     label: '実践する',
-    paths: ['/practice/', '/labs/', '/recipes/', '/projects/'],
+    paths: ['/practice/', '/labs/', '/projects/'],
   },
-  { href: '/reference/', label: '調べる', paths: ['/reference/', '/topics/'] },
+  { href: '/reference/', label: '調べる', paths: ['/reference/', '/topics/', '/recipes/'] },
   { href: '/papers/', label: '論文', paths: ['/papers/'] },
   { href: '/research/', label: '研究', paths: ['/research/'] },
 ];
@@ -16,11 +16,6 @@ export function sectionFor(path: string) {
 }
 export const practiceLinks = [
   { href: '/labs/', label: '実験する', description: '入力や条件を変えて計算結果を比べる。' },
-  {
-    href: '/recipes/',
-    label: 'コードを探す',
-    description: 'やりたい操作に必要なPythonコードと準備を確認する。',
-  },
   {
     href: '/projects/',
     label: '改造する',
