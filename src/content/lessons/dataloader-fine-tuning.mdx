@@ -1,0 +1,225 @@
+---
+title: "Dataset・DataLoaderでFine-tuningする"
+description: "実験026のデータの保存場所、Batch取得のタイミング、Dynamic PaddingとEpoch平均Lossを追う。"
+stage: "modification"
+order: 27.97
+minutes: 30
+eyebrow: "DATALOADER FINE-TUNING"
+prerequisites: ["batch-fine-tuning"]
+sources: ["autograd", "module", "qwen"]
+tags: ["Dataset", "DataLoader", "Collate", "Batch", "Fine-tuning"]
+question: "DataLoaderを作ると、完成したBatchが全部保存されるのですか？"
+answer: "今回の設定では、データと関数への参照を持ち、反復で要求された時に取得・Padding・Batch化します。"
+---
+import Formula from '../../components/articles/Formula.astro';
+
+## 実験025から何を分担させる？
+
+[実験025](../batch-fine-tuning/)では4件を一つのBatchにしました。実験026では同じ4件を2件ずつ取得します。Datasetは1件の取得方法を、DataLoaderは順序と件数を、Collate関数は複数件をTensorにまとめる処理を担当します。Forward、Loss、Backward、Weight更新の役割は前回と同じです。
+
+今回もQwen3-0.6BのLayer 27の `mlp.down_proj.weight`、Shape [1024,3072] だけを学習します。提供コードの設定はfloat32、Adam、学習率0.0001、Batch Size 2、50 Epoch、`num_workers=0` です。
+
+## Batch SizeとBatch数はどこが違う？
+
+Hidden StatesのShape [B,T,H] のBは、一度に処理する系列の数です。Dataset全体を何回に分けて処理するかという「Batch数」は、このShapeに含まれません。
+
+| 4件のDataset | Batch Size | Batch数／Epoch | 更新回数／50 Epoch |
+|---|---:|---:|---:|
+| 1件ずつ | 1 | 4 | 200 |
+| 今回 | 2 | 2 | 100 |
+| 実験025 | 4 | 1 | 50 |
+
+この表はBatchごとに1回更新し、端数も処理する条件です。N件、Batch Size BならBatch数は次のようになります。
+
+<Formula tex={String.raw`M=\left\lceil\frac{N}{B}\right\rceil`} />
+
+例えば5件を2件ずつなら2件・2件・1件の3 Batchです。最後のBは1になります。`drop_last=True` なら最後の端数を捨てるため結果が変わります。
+
+## Datasetの中には何が保存される？
+
+```python
+class QADataset(Dataset):
+    def __init__(self, raw_dataset):
+        self.data = [
+            prepare_training_data(d["question"], d["answer"])
+            for d in raw_dataset
+        ]
+
+    def __len__(self):
+        return len(self.data)
+
+    def __getitem__(self, index):
+        return self.data[index]
+
+train_dataset = QADataset(dataset)
+```
+
+これは添付コードと同じ役割を持つ簡略表記です。`prepare_training_data` は前回同様に、質問と回答とEOSを連結し、質問部分のlabelsを-100にした辞書を返します。今回はCPU上のTensorとして保持します。
+
+`QADataset(...)` の時点で `__init__` が実行され、4件をToken化して `.data` のlistに保存します。`len(train_dataset)` は `__len__` を、`train_dataset[2]` は `__getitem__(2)` を呼びます。添付コードの順番ではインデックス2は海です。
+
+| インデックス | 質問 | train_idsとlabelsのShape |
+|---|---|---|
+| 0 | 雨 | [1,72] |
+| 1 | 空 | [1,59] |
+| 2 | 海 | [1,71] |
+| 3 | 月 | [1,49] |
+
+この時点ではPaddingしません。DataLoaderは `.data` という保存名を知る必要がなく、インデックスで1件を取得できれば利用できます。これはMap-style Datasetの例です。すべてのDatasetが全データをlistに保存するわけではなく、取得時にファイルを読む設計も可能です。
+
+## 作成時と取得時を分けて見る
+
+```python
+train_dataloader = DataLoader(
+    train_dataset,
+    batch_size=2,
+    shuffle=True,
+    collate_fn=collate_fn,
+    num_workers=0,
+)
+```
+
+`collate_fn=collate_fn` は関数への参照を渡しています。`collate_fn(...)` と呼び出しているのではありません。今回の `num_workers=0` では、この作成行でデータの取得やCollateは実行されません。Datasetへの参照、Sampler、BatchSampler、関数と設定を準備します。
+
+<svg viewBox="0 0 700 300" role="img" aria-label="DatasetとDataLoaderの参照、および取得時に作るBatchの関係" style="width:100%;height:auto;color:var(--text-primary,currentColor)">
+  <g fill="none" stroke="currentColor" strokeWidth="1.5">
+    <rect x="10" y="10" width="310" height="105" rx="8" />
+    <rect x="380" y="10" width="310" height="105" rx="8" />
+    <path d="M320 60 H380 M372 55 L380 60 L372 65" />
+    <path d="M535 115 V150 H350 V175 M345 167 L350 175 L355 167" />
+    <rect x="90" y="175" width="520" height="110" rx="8" />
+  </g>
+  <g fill="currentColor" fontSize="17" textAnchor="middle">
+    <text x="165" y="37">DataLoader：設定・参照</text>
+    <text x="165" y="66">Sampler → BatchSampler</text>
+    <text x="165" y="94">collate_fnへの参照</text>
+    <text x="535" y="37">Dataset.data：CPU上の4件</text>
+    <text x="535" y="66">雨 [1,72]　空 [1,59]</text>
+    <text x="535" y="94">海 [1,71]　月 [1,49]</text>
+    <text x="350" y="146">next(iterator)：例 [3,2] を取得</text>
+    <text x="350" y="203">Collateへの入力：月と海の辞書のlist</text>
+    <text x="350" y="235">月に22 PAD、海に0 PAD → cat(dim=0)</text>
+    <text x="350" y="267">返す辞書：input_ids / mask / labels [2,71]</text>
+  </g>
+</svg>
+
+線は参照と取得経路を表す模式図です。完成した全BatchをDataLoaderの中に保存する図ではありません。Samplerが取得順を、BatchSamplerがインデックスのまとまりを決めます。添付実行の最初は `[3,2]`、つまり月・海でした。
+
+## Collateは何を受け取り、何を返す？
+
+Collateはデータを集めて整理する処理です。今回は「1件ずつの辞書のlist」を「Batch化したTensorの辞書」に変えます。
+
+```python
+def collate_fn(samples):
+    max_length = max(d["train_ids"].shape[1] for d in samples)
+    result = {}
+    for source, destination, pad_value in [
+        ("train_ids", "input_ids", pad_token_id),
+        ("attention_mask", "attention_mask", 0),
+        ("labels", "labels", -100),
+    ]:
+        padded = [
+            F.pad(d[source], (0, max_length - d[source].shape[1]),
+                  value=pad_value)
+            for d in samples
+        ]
+        result[destination] = torch.cat(padded, dim=0)
+    result["questions"] = [d["question"] for d in samples]
+    return result
+```
+
+添付実装と同じ処理をキーごとに整理した表記です。`pad_token_id` はTokenizerのPAD IDを使い、未設定ならEOS IDを代用します。入力にはPAD ID、Attention Maskには0、labelsには-100を右へ追加します。質問部分のlabelsも既に-100です。
+
+月49と海71なら最大長は71なので、月に22個追加します。`torch.cat(dim=0)` は [1,71] を二つ連結して [2,71] にします。`F.pad` は元のDatasetのTensorを書き換えないため、次のEpochでは別の組合せ・長さでBatchを作れます。
+
+これがDynamic Paddingです。全Datasetの最大長72に常にそろえる方法と比べ、Batchによって不要なPADを減らせます。ただし組合せによって削減量は変わります。
+
+`collate_fn` を省略した標準のCollateは、可変長の系列を自動Paddingしません。さらに今回の1件は既に [1,T] なので、同じ長さでも標準のstackなら [B,1,T] となります。今回catを選ぶのは、モデルへ渡す [B,T] を作るためです。
+
+## forループのこの行で何が返る？
+
+```python
+for batch_idx, batch in enumerate(train_dataloader, start=1):
+    batch_input_ids = batch["input_ids"].to(device)
+```
+
+最初の反復を分解すると、次の順番です。
+
+1. `iter(train_dataloader)` で反復状況を持つIteratorを作る。
+2. Iteratorが次のインデックスを取り、Datasetから月・海の辞書を取得する。
+3. `collate_fn` がPaddingし、完成したBatchの辞書を返す。
+4. `enumerate` が番号を付け、`(1, Batchの辞書)` を返す。
+5. アンパックにより整数1を `batch_idx`、辞書を `batch` に代入する。
+
+次の反復では空・雨から [2,72] の新しい辞書が返りました。`batch` は現在の辞書への参照です。Collateの引数のlistとは型も役割も違います。上のコードでは混同を避け、Collateの引数を `samples` と呼んでいます。
+
+`shuffle=True` はEpochごとの取得順をランダムにします。再びDataLoaderを反復すると新しいIteratorで一周します。並び順は実行ごとに変わり得るため、添付ログの順序が毎回保証されるわけではありません。
+
+## DataLoaderを使わずに書くと？
+
+同じDatasetとCollateを使えば、データ供給は手動でも書けます。
+
+```python
+indices = torch.randperm(len(train_dataset)).tolist()
+for start in range(0, len(indices), 2):
+    samples = [train_dataset[i] for i in indices[start:start + 2]]
+    batch = collate_fn(samples)
+    # この後の学習処理は共通
+```
+
+DataLoaderは順序、分割、取得、Collateの呼び出しをまとめます。データの取得方法を変えても学習ループを再利用しやすくなります。DataLoader自体がOptimizer更新やGPU転送を行うわけではありません。今回はCPUに保持し、取得後の `.to(device)` で現在のBatchを移します。
+
+`num_workers=0` はメインプロセスで取得する設定です。複数Workerなら読み込みを並行化・先読みできますが、通信コストもあり必ず速くなるとは限りません。先読みする設定では、利用者がループ本体で使うより前にCollateが実行されることもあります。「要求した時だけ準備する」という今回の時系列を、すべての設定へ一般化しないでください。
+
+## Batchごとの学習とEpoch平均Loss
+
+各BatchをGPUへ移し、前回と同じ位置合わせでLossを計算します。以下は `optimizer`、`loss_fn`、学習対象の設定を済ませた後の中核部分です。Lossは重みなしの `CrossEntropyLoss(ignore_index=-100)` です。
+
+```python
+model.train()
+for epoch in range(50):
+    loss_sum, token_sum = 0.0, 0
+    for batch in train_dataloader:
+        ids = batch["input_ids"].to(device)
+        mask = batch["attention_mask"].to(device)
+        labels = batch["labels"].to(device)[:, 1:]
+        optimizer.zero_grad()
+        logits = model(input_ids=ids, attention_mask=mask,
+                       use_cache=False).logits[:, :-1, :]
+        loss = loss_fn(logits.reshape(-1, logits.shape[-1]),
+                       labels.reshape(-1))
+        loss.backward()
+        optimizer.step()
+        count = (labels != -100).sum().item()
+        loss_sum += loss.item() * count
+        token_sum += count
+    print(loss_sum / token_sum)
+```
+
+Batch 1のLossから勾配を求めて更新した後に、Batch 2を新しいWeightで計算します。Epoch平均を求めてからBackwardする構造ではありません。勾配蓄積もしないので、50 Epochで100回更新します。
+
+添付ログのEpoch 1は有効Token75個と85個です。Token平均を全体へ集約するには、各Batchの平均に個数を掛け、総数で割ります。
+
+<Formula tex={String.raw`\bar L=\frac{75\times3.011713+85\times2.663514}{75+85}\simeq2.826732`} />
+
+Batch平均を単に二つ足して2で割ると、回答Token数の差を反映できません。このEpoch平均は、更新途中の異なるWeightで観測したLossの集計です。Epoch終了時の一つのWeightで全件を再評価したLossとは区別します。平均Lossと行列Weightの勾配の関係は[前回の説明](../batch-fine-tuning/#平均lossと勾配はどうつながる)で確認できます。
+
+## 提供された実行結果から何が分かる？
+
+| 指標 | 実験026の実測値 |
+|---|---|
+| Epoch・更新数 | 50 Epoch・100 Step |
+| Epoch 50の学習中平均Loss | 0.166343 |
+| 学習終了後の再評価Loss | 0.161837 |
+| Teacher Forcingでの正解 | 159 / 160（99.375%） |
+| 自己回帰生成の完全一致 | 4問中3問 |
+
+評価用DataLoaderは同じDatasetを `shuffle=False` で取得し、`model.eval()` と `torch.no_grad()` で計算しています。雨47/47、空38/38、海46/47、月28/28でした。海はEOSの予測が不一致で、質問だけからの生成でも回答末尾の後に説明を繰り返しました。正解文脈でのToken精度と自己回帰生成の成功は別の指標です。
+
+前回より改善した数値ですが、Batch Sizeと総更新数も変わっています。「DataLoaderを使うだけで精度が上がる」とは結論できません。また、同じ学習4問の評価であり、未知の質問への汎化は測っていません。[学習データと評価の分離](../data-evaluation/)で次の評価設計を確認できます。
+
+## 読み返す時の確認ポイント
+
+`train_dataset[2]` が返すのは海の1件の辞書です。Collateの入力は複数件のlist、返り値はTensorをまとめた辞書です。DataLoaderのIteratorはその辞書を返し、`enumerate` は番号付きのtupleにします。Dataset、Loader、Iterator、現在のBatchを区別できれば、データがどこにあり、いつ作られるかを追えます。
+
+仕様の確認先：[PyTorchのDataset・DataLoader・Collate・Workerの説明](https://docs.pytorch.org/docs/stable/data.html)。本文の数値は提供された実験026のログ、図中のShapeはその最初のBatchに基づきます。モデルの再学習は実施していません。
