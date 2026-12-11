@@ -70,9 +70,9 @@ float32で保持するのはscale自身です。このコードの0次元scale�
 
 [モデルの準備](../../recipes/load/)と[チャット入力の準備](../../recipes/chat/)を済ませ、評価モード・パディングなし1文のmodelとinputs、上のScaledMLPを使います。比較の実装は[固定倍率でlogitsを比較する](../../recipes/compare-scale/)にあります。
 
-提供された固定scale実験では、質問「雨が降る仕組みを説明してください」をチャット形式にし、thinkingを無効にして比較しました。Layer 27のscaleを1.0から0.5にすると、次の結果になりました。
+掲載した固定scale実験では、質問「雨が降る仕組みを説明してください」をチャット形式にし、thinkingを無効にして比較しました。Layer 27のscaleを1.0から0.5にすると、次の結果になりました。
 
-| 比較項目 | 提供された実測 |
+| 比較項目 | 掲載した実測 |
 |---|---|
 | 末尾logitsの最大絶対差 | 5.265625 |
 | 末尾logitsの平均絶対差 | 約1.531482 |
@@ -211,7 +211,7 @@ model.layers.27.mlp.down_proj.weight torch.Size([1024, 3072]) False
 
 ## 実測ログを更新前後に分けて読む
 
-提供された学習ログはAdam、lr=0.05、30回更新です。各StepのLoss・gradはForward時点、scaleはその直後の更新結果でした。更新前のscaleを前行から補って並べます。
+掲載した学習ログはAdam、lr=0.05、30回更新です。各StepのLoss・gradはForward時点、scaleはその直後の更新結果でした。更新前のscaleを前行から補って並べます。
 
 | Step | 更新前scale | Loss | grad | 更新後scale |
 |---|---|---|---|---|
@@ -250,7 +250,7 @@ Momentum・weight decayなしの基本形SGDでは `更新後 = 更新前 - lr �
 
 [4条件を比較するコード](../../recipes/compare-optimizers/)は、各条件でStudentのscaleを1.0から作り直し、Optimizerも作り直します。scaleだけ戻してAdamの履歴を使い回すと、同じ出発点の比較になりません。Teacher、入力、元の重み、60回という更新数はそろえ、更新後に最終Lossを再計算します。
 
-提供された実験の結果は次のとおりです。Layer 27・目標scale=0.5・末尾logitsのMSEという前の実験と同じ課題です。
+この条件での観測結果は次のとおりです。Layer 27・目標scale=0.5・末尾logitsのMSEという前の実験と同じ課題です。
 
 教材の比較コードも、前述の固定revision・CUDA・bfloat16環境で4条件を再実行し、下表の最終値を再現しました。
 
@@ -334,10 +334,10 @@ stateの表示に出るdefaultdict(dict)は、未登録のキーを角括弧で�
 
 ### 手計算とPyTorchの更新を照合する
 
-Adamのstep直前のscale_beforeと、直後のm・v・stepを使えば、上の式からscale_manualを求められます。提供された60回目では、PyTorchのscale_after=0.500226200、再計算値=0.500226209、差は約9×10⁻⁹でした。Pythonの数値とfloat32 Parameterの演算精度の違いもあるので、厳密な等号ではなく誤差を確認します。
+Adamのstep直前のscale_beforeと、直後のm・v・stepを使えば、上の式からscale_manualを求められます。掲載した60回目の更新では、PyTorchのscale_after=0.500226200、再計算値=0.500226209、差は約9×10⁻⁹でした。Pythonの数値とfloat32 Parameterの演算精度の違いもあるので、厳密な等号ではなく誤差を確認します。
 
 この照合は、Optimizerから取得したm・vを使う更新式の再計算です。Adamの内部処理全体を独立に実装・検証したという意味ではありません。
 
 ## 複数の学習対象へ進む
 
-[複数Parameterを一つのLossで学習する](../multiple-parameters/)では、Layer 20と27へ別々のscaleを加え、共通のLossから両方を更新します。Parameterごとのgrad・Adamの履歴、実験022の80回更新の結果、両Moduleの復元を確認します。
+[複数Parameterを一つのLossで学習する](../multiple-parameters/)では、Layer 20と27へ別々のscaleを加え、共通のLossから両方を更新します。Parameterごとのgrad・Adamの履歴、複数scaleの同時学習の80回更新の結果、両Moduleの復元を確認します。

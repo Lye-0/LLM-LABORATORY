@@ -9,22 +9,71 @@
   "src/content/lessons/loss.mdx": {
     "baseline": "7269238302bebda7f4a18a557380557525ba33e306abde0e9602a63fafe53d36",
     "reviewed": "eeb6561a79c4cbbc505f3210a1836545147af71bbecb25140db6631a8899a60e",
-    "reason": "Logitsから0.4076までの途中式とSGD更新後の損失を補った。",
-    "retained": "元の二つのコード、その出力、位置shift、ignore_index、勾配とstepの区別を保持。",
-    "verification": "同一入力のSoftmaxと自然対数、更新後0.16を再計算。旧見出しとリンクをビルドで照合。"
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
   },
   "src/content/lessons/data-evaluation.mdx": {
     "baseline": "3eb1e02043b8c055880486e43095d5a7d2cb288519ea90b16acbdb406fe86a56",
-    "reviewed": "7e89b8685c2889b9f1afd3ee541894d61abb9b100bcb235b28b0e922a8fa9227",
-    "reason": "長さの違う回答でToken平均と回答平均が分かれる例を追加。",
-    "retained": "train・validation・testの分け方、exp(1.5)のコードと4.482の出力、過学習の注意を保持。",
-    "verification": "有効Token4個の平均1.25とexp(1.25)を再計算。見出しと旧URLを照合。"
+    "reviewed": "2ffb2c8ff9f327fac147eaf5c12575c41f1db162db0ef19e2e2ba76ba8026fc5",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
   },
   "src/content/lessons/sequential-fine-tuning.mdx": {
     "baseline": "600ae0a6e41be9ba07bae352dfe2f2f91e404de3e3c1dd98bd94f3db8f12acd5",
-    "reviewed": "67fe52fc6cf71b1f50cd85b35d8d7cfe0f2d339ae341cad74594314e1c64c4b1",
-    "reason": "実験025への導線を追加。",
-    "retained": "実験024のコード、結果、保存場所と説明を保持。",
-    "verification": "新教材を含むビルドと保護検査を実行。"
+    "reviewed": "035252f69873766c8e8f6c612b17dd136951149fdc3324828e5d1a0651d59f91",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
+  },
+  "src/content/lessons/attention-sink.mdx": {
+    "baseline": "9f923fec6cd6ec3c530e7a1b5bb81842271917b884c048e1a1600388290d8847",
+    "reviewed": "057dc45cb6c8c37eaaff5569bc88972053613f264abb2b105eb76540ce5151f3",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
+  },
+  "src/content/lessons/autograd.mdx": {
+    "baseline": "0e47aee0dad041ee3200013454f9d7ae71cb3857bef9ef20ae1650d1e2571475",
+    "reviewed": "1d57e5d5b7c6a714f492a3fbcabf15c058cd284a264dfc4a38d1a14f1b7727ac",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
+  },
+  "src/content/lessons/batch.mdx": {
+    "baseline": "2acafb95234b8cb9e3d9e1a920cc2e6a00cb33c392fdfc5f4547ea5229f417a3",
+    "reviewed": "816b03115fc9f2570ddf3487b86ce2ea53cc51182398b0b5c03cc7e347d7d509",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
+  },
+  "src/content/lessons/fine-tuning.mdx": {
+    "baseline": "acbaa959f5abf0a07fd2c41a238de3e907dc57349116ec8887d04e21a3c00744",
+    "reviewed": "bd26b2237f56071fe9b62f12c5924adfe053efc4497dfb11226e44b7105f790f",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
+  },
+  "src/content/lessons/model-editing.mdx": {
+    "baseline": "2a4b73d70f98eadfc226f9b56aa7e47355f8177bb210765c5072676d57e92938",
+    "reviewed": "394f87be519ac5e5b9587cfc1845b2f7e61faf1d8d82368b97b041b443ce42c4",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
+  },
+  "src/content/lessons/multiple-parameters.mdx": {
+    "baseline": "65ae6f869110b38ab2df8fbbb04f4773e600a6c2e1268a2d16da4bad19f0f014",
+    "reviewed": "5a72be67f97cfdc3fb895b07c8498641f458241f00a9c7b9f66fbf92f96e4c51",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
+  },
+  "src/content/lessons/scale-training.mdx": {
+    "baseline": "59f5b3b2453968d4c7bbf80df191b6e4eb923ae2f967172256e5e72faf884115",
+    "reviewed": "3aa4fd579ece1b5804ce87a0d7709a630e2f99e7b22d2ab4ab1c6bedd3783981",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
+    "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
   }
 }

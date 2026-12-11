@@ -1,0 +1,18 @@
+<figure>
+  <div class="scroll"><svg viewBox="0 0 700 310" role="img" aria-label="4件のデータを読む間の重み更新。1件ずつは4回、2件ずつは2回、4件同時と2件ずつの勾配累積は1回更新する">
+    <g fill="var(--text)" font-size="15">
+      <text x="220" y="22">読むデータ →　1件目　　2件目　　3件目　　4件目</text>
+      <text x="8" y="63">1件ずつ更新</text><text x="8" y="123">2件ずつ更新</text>
+      <text x="8" y="183">4件を同時に計算</text><text x="8" y="243">2件ずつ勾配を累積</text>
+    </g>
+    {[1,2,4,2].map((size,row) => <g>{Array.from({length:4/size},(_,i)=><rect x={220+i*size*110} y={38+row*60} width={size*110-8} height="38" rx="4" fill="var(--surface)" stroke="var(--accent)" />)}</g>)}
+    {[0,1,2,3].map(i=><circle cx={322+i*110} cy="57" r="6" fill="var(--text)" />)}
+    {[0,1].map(i=><circle cx={432+i*220} cy="117" r="6" fill="var(--text)" />)}
+    <circle cx="652" cy="177" r="6" fill="var(--text)" />
+    <path d="M235 264 H640 M630 259 L640 264 L630 269" fill="none" stroke="var(--accent)" stroke-width="2" />
+    <circle cx="652" cy="237" r="6" fill="var(--text)" />
+    <text x="235" y="298" fill="var(--text)" font-size="14">枠：1回のForward・Backward　●：Optimizer更新</text>
+  </svg></div>
+  <figcaption>同じ4件でも更新回数は変わります。累積の行では2つの枠を同じWeightで計算し、勾配を加算・正規化してから1回更新します。枠幅はデータ件数であり、実行時間やメモリ量ではありません。</figcaption>
+</figure>
+<style>.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:580px;height:auto}figcaption{line-height:1.8}</style>

@@ -134,6 +134,21 @@
       "name": "student_mlp・optimizer",
       "source": "train-scale",
       "description": "scaleだけを学習したStudentと標準Adam。学習コード終了後も両変数は残ります。"
+    },
+    "qa_dataset": {
+      "name": "qa_dataset",
+      "source": "qa-dataset",
+      "description": "CPU上に1件ごとのinput_ids・labels [T] を保持するDataset。"
+    },
+    "qa_collate": {
+      "name": "qa_collate",
+      "source": "qa-collate",
+      "description": "サンプルのlistをPaddingして[B,T]のTensor辞書を返す関数。"
+    },
+    "qa_loader": {
+      "name": "qa_loader",
+      "source": "qa-loader",
+      "description": "qa_datasetから2件ずつqa_collateでまとめるDataLoader。"
     }
   },
   "guides": {
@@ -2431,6 +2446,99 @@
         {
           "lines": 1,
           "note": "実験前の勾配設定へ復元します。"
+        }
+      ]
+    },
+    "qa-dataset": {
+      "needs": [
+        "torch",
+        "tokenizer"
+      ],
+      "steps": [
+        {
+          "lines": 2,
+          "note": "Dataset・DataLoaderとPadding用の関数を読み込みます。"
+        },
+        {
+          "lines": 13,
+          "note": "各質問をChat Templateで整形し、回答とEOSを連結します。1件はCPU上の1次元Tensor [T]。質問部分のlabelsを−100にします。"
+        },
+        {
+          "lines": 4,
+          "note": "lenとインデックス取得の操作を定義します。"
+        },
+        {
+          "lines": 6,
+          "note": "例題4件を準備します。自分のデータは質問・回答の組で置き換えます。"
+        }
+      ]
+    },
+    "qa-collate": {
+      "needs": [
+        "torch",
+        "tokenizer",
+        "qa_dataset"
+      ],
+      "steps": [
+        {
+          "lines": 3,
+          "note": "TokenizerのPAD IDを選び、未設定ならEOS IDをPaddingに代用します。"
+        },
+        {
+          "lines": 8,
+          "note": "現在のBatchの最大長に右Paddingします。元のDatasetのTensorは書き換えません。入力、Attention Mask、正解ラベルで追加する値が違います。"
+        },
+        {
+          "lines": 3,
+          "note": "同じ幅になった1次元Tensorを積んで[B,T]にします。"
+        }
+      ]
+    },
+    "qa-loader": {
+      "needs": [
+        "qa_dataset",
+        "qa_collate"
+      ],
+      "steps": [
+        {
+          "lines": 3,
+          "note": "Dataset4件、1 EpochのBatch2個、Batch Size2を区別します。"
+        },
+        {
+          "lines": 2,
+          "note": "enumerateは番号と完成したBatchの辞書を返します。Shuffleと回答長により幅はBatchごとに変わります。"
+        }
+      ]
+    },
+    "accumulate-tokens": {
+      "needs": [
+        "torch",
+        "model",
+        "qa_loader"
+      ],
+      "steps": [
+        {
+          "lines": 8,
+          "note": "元のWeightを凍結し、対象行列だけを更新します。Optimizerを対象設定後に作ります。"
+        },
+        {
+          "lines": 10,
+          "note": "現在のBatchだけをデバイスへ転送。1位置ずらした正解との合計Lossを求め、勾配を加算します。"
+        },
+        {
+          "lines": 8,
+          "note": "2回または端数の終端で正規化して更新。Micro Batchの途中でzero_gradしません。学習対象を増やす場合は全対象の勾配を正規化します。"
+        }
+      ]
+    },
+    "clip-gradients": {
+      "needs": [
+        "torch"
+      ],
+      "steps": [
+        {
+          "lines": 4,
+          "note": "返り値は制限前の総ノルムです。勾配を直接変更し、Weightはstepまで変更しません。Adamでは最終更新量を一定値へ制限する操作とは異なります。"
         }
       ]
     }

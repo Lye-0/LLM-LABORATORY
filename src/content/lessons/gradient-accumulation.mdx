@@ -1,0 +1,148 @@
+---
+title: "勾配累積：小さなBatchから大きな更新を作る"
+description: "Micro Batchの勾配を加算し、有効Token数で正規化してからWeightを更新する。"
+stage: "modification"
+order: 27.98
+minutes: 25
+eyebrow: "GRADIENT ACCUMULATION"
+prerequisites: ["dataloader-fine-tuning", "autograd"]
+sources: ["autograd", "module", "qwen"]
+tags: ["Gradient Accumulation", "Micro Batch", "reduction", "zero_grad"]
+question: "backwardを2回呼ぶと、Weightも2回変わりますか？"
+answer: "勾配は加算されますが、Weightはstepを呼ぶまで変わりません。累積した勾配を正規化して1回更新できます。"
+---
+import Formula from '../../components/articles/Formula.astro';
+import TrainingUpdateTimeline from '../../components/articles/TrainingUpdateTimeline.astro';
+
+## 一度に4件を載せられないときは？
+
+GPUメモリに2件しか収まらなくても、4件の回答Tokenの平均Lossを使って1回更新したい場合があります。2件をForward・Backwardし、その勾配を保持したまま次の2件を計算します。最後に勾配をまとめて1回更新する方法がGradient Accumulation（勾配累積）です。
+
+1回のForward・Backwardで扱うまとまりをMicro Batchと呼びます。単一GPUで2件を2回累積すると実効Batch Sizeは4です。入力Tensorの第0次元は2のままで、4件分の中間活性を同時に保持する必要を減らします。Weight・Optimizer状態・勾配のメモリ自体が同じ割合で減るわけではありません。
+
+<TrainingUpdateTimeline />
+
+[DataLoader](../dataloader-fine-tuning/)が2件ずつ供給する点は同じです。4件のDatasetなら `len(dataset)=4`、`len(loader)=2`、`loader.batch_size=2` です。Loaderは完成した2 Batchのlistではなく、反復のたびにBatchを供給します。更新を2回ごとにする判定は学習ループ側に書きます。
+
+## Loss、勾配、Weightを別々に追う
+
+`loss_sum` は通常のPyTorch Tensorを参照する変数名です。Transformer専用ではありません。ForwardとLoss演算で記録された計算グラフへの接続があるため、`backward()` から元のParameterへたどれます。Optimizerは登録された同じParameterへの参照を持ちます。
+
+| 時点 | LossのTensor | Parameter.grad | Weight |
+|---|---|---|---|
+| 初期化 | まだ計算していない | None | 初期値 |
+| 1組目のBackward後 | 1組目の合計Loss | G₁ | 同じ |
+| 2組目のBackward後 | 2組目の新しい合計Loss | G₁＋G₂ | 同じ |
+| 正規化後 | 値は変わらない | (G₁＋G₂)/N | 同じ |
+| step後 | 更新前に計算した値 | 正規化済み勾配 | 更新済み |
+| zero_grad後 | 過去の値 | None | 更新済み |
+
+`.grad` があるのは各Parameterであり、`model.grad` ではありません。`loss_sum` に新しいTensorを代入しても、Parameterに蓄積された勾配は消えません。
+
+## 小さな数値で勾配の加算を確かめる
+
+教育用にスカラーWeightを2とします。最初のLossを二乗、次のLossを3倍とすると、Backwardで4と3が加算されます。
+
+```python
+w = torch.nn.Parameter(torch.tensor(2.0))
+(w ** 2).backward()
+print(w.grad)  # tensor(4.)
+(3 * w).backward()
+print(w.grad)  # tensor(7.)
+print(w.item())  # 2.0：まだ更新していない
+```
+
+<Formula tex={String.raw`G_1=\frac{d(w^2)}{dw}=4,\quad G_2=\frac{d(3w)}{dw}=3,\quad G_1+G_2=7`} />
+
+これは別々に作ったグラフを1回ずつBackwardする例です。同じLossのグラフに繰り返しBackwardする必要はなく、通常 `retain_graph=True` も不要です。
+
+## なぜreduction="sum"にしてToken数で割る？
+
+Cross Entropyは各正解Tokenの確率からLossを求めます。`reduction="none"` は各位置のLoss、`"sum"` はその合計、`"mean"` は平均を返します。重みなし・`ignore_index=-100` の条件では、除外位置は合計にも平均の分母にも含めません。`"none"` なら除外位置の値は0です。
+
+Micro Batchごとの有効Token数をN₁、N₂、その合計LossをS₁、S₂とします。目指すToken平均は次の式です。
+
+<Formula tex={String.raw`L=\frac{S_1+S_2}{N_1+N_2},\qquad \nabla_W L=\frac{\nabla_W S_1+\nabla_W S_2}{N_1+N_2}`} />
+
+GはWeightと同じShapeの行列です。実モデルのWeightが [1024,3072] なら、対応する各要素を足して同じ総Token数で割ります。微分を計算するのはAutograd、割り算はその計算済み勾配の尺度調整です。独自の微分式を実装しているわけではありません。
+
+例えば1組目が1 Token・平均Loss 2、2組目が3 Token・平均Loss 4なら、Token平均は `(1×2+3×4)/4=3.5` です。Micro Batch平均を等しく平均する `(2+4)/2=3` とは異なります。単純にLossを累積回数で割る方法は、各組の有効Token数が等しい場合などに使えます。
+
+## 学習ループで変更する場所
+
+以下はモデル、DataLoader、Optimizerを準備した後の中核コードです。データの準備・Mask・位置合わせは[前提教材](../dataloader-fine-tuning/)と共通です。Optimizerの対象はここでは単一の `trainable_weight` だけです。
+
+```python
+loss_fn = torch.nn.CrossEntropyLoss(ignore_index=-100, reduction="sum")
+accumulation_steps = 2
+optimizer.zero_grad(set_to_none=True)
+model.train()
+for epoch in range(50):
+    token_count_sum = 0
+    for batch_idx, batch in enumerate(train_dataloader, start=1):
+        labels = batch["labels"].to(device)[:, 1:]
+        logits = model(
+            input_ids=batch["input_ids"].to(device),
+            attention_mask=batch["attention_mask"].to(device),
+            use_cache=False,
+        ).logits[:, :-1, :]
+        loss_sum = loss_fn(logits.reshape(-1, logits.shape[-1]),
+                           labels.reshape(-1))
+        loss_sum.backward()
+        token_count_sum += (labels != -100).sum().item()
+        if (batch_idx % accumulation_steps == 0
+                or batch_idx == len(train_dataloader)):
+            if token_count_sum > 0:
+                with torch.no_grad():
+                    trainable_weight.grad.div_(token_count_sum)
+                optimizer.step()
+            optimizer.zero_grad(set_to_none=True)
+            token_count_sum = 0
+        del logits, labels, loss_sum
+```
+
+<details>
+<summary>各処理の意味と、よくある間違い</summary>
+
+- `reduction="sum"`：各Micro Batchの有効TokenのLossを合計する。
+- `loss_sum.backward()`：今回の合計Lossの勾配を `.grad` へ加算する。ここでWeightは更新しない。
+- `token_count_sum += ...`：今回の更新に含めた正解Token数を数える。
+- `or batch_idx == len(...)`：最後に累積回数未満の端数があっても更新する。
+- `.grad.div_(...)`：末尾のアンダースコアは勾配Tensorそのものを変更する演算。各要素を総Token数で割る。毎Micro Batchで割ると、前の勾配まで繰り返し縮めてしまう。
+- `torch.no_grad()`：この尺度調整を新しい微分対象として記録しない。
+- `optimizer.step()`：正規化された勾配とOptimizer状態からWeightを更新する。Adamの過去の情報は `optimizer.state` に保存される。
+- `zero_grad(set_to_none=True)`：今回の累積を終え、次の更新へ持ち越さない。Noneは「現在の勾配がない」状態であり、Weightを消す意味ではない。ゼロTensorを保持する方法もあるが、勾配が届かなかったParameterをOptimizerがスキップする挙動には違いがある。
+- `del`：不要な参照を解放する。GPU使用量が即座に外部監視上で減ることを保証するものではない。
+
+複数Parameterを学習する場合は、Optimizerに登録したすべての対象勾配を正規化します。Gradient Clippingも使うなら、通常は正規化後・step前に適用します。
+</details>
+
+## 大きなBatchと同じになる条件
+
+各Micro Batchで同じWeightを使い、同じTokenの同じ損失を同じ重み付けで足せる場合、上の微分式は大きなBatchの平均Lossと対応します。途中でstepを呼ぶと別のWeightで計算するため対応が崩れます。
+
+Dropoutの乱数、Batch間で統計を共有する演算、浮動小数点の加算順序などにより、実行結果が完全一致するとは限りません。また、メモリ負担を抑える方法であり、Forward・Backwardの総計算や所要時間が必ず減る方法ではありません。
+
+## Qwen3での計算例と観測結果
+
+ここではQwen3-0.6B、float32、Layer 27のdown_proj.weightだけを学習、Adam・学習率0.0001、4問、Micro Batch Size 2、累積2回、50 Epochという条件の実行ログを使います。数値はこの条件の観測例で、一般的な性能保証ではありません。
+
+最初のMicro Batchは雨・海で有効Token94個、次は月・空で66個でした。勾配ノルムは1組目の後が828.2350、2組目の加算後が1141.6512、総数160で割った後が7.13532でした。ノルム同士を足すのではなく、行列の要素ごとに加算した結果のノルムを測っています。
+
+<Formula tex={String.raw`L=\frac{94\times3.3550493+66\times2.1306582}{160}\simeq2.849988`} />
+
+| 観測項目 | 値 |
+|---|---|
+| Forward・Backward | 各100回 |
+| Optimizer更新 | 50回 |
+| 学習後の再評価Loss | 0.269068 |
+| Teacher Forcingの正解Token | 158 / 160 |
+| 質問だけからの生成が正解文と完全一致 | 空・月の2問 |
+
+雨は反復、海は回答後の続きを生成しました。訓練に使った4問の結果であり、未知の質問への汎化やメモリ削減量はこのログでは測っていません。2件ごとに更新する学習と比べると更新回数も違うので、Lossだけで手法の優劣は判断できません。
+
+公式仕様：[Autograd](https://docs.pytorch.org/docs/stable/notes/autograd.html)、[zero_gradとNone](https://docs.pytorch.org/docs/stable/generated/torch.optim.Optimizer.zero_grad.html)。
+
+## 目的からコードと地図へ進む
+
+[Datasetを作るコード](../../recipes/qa-dataset/)から、[Collate](../../recipes/qa-collate/)、[DataLoader](../../recipes/qa-loader/)、[Token平均の勾配累積](../../recipes/accumulate-tokens/)の順に準備できます。[勾配を制限するコード](../../recipes/clip-gradients/)は正規化後・更新前に挿入します。[データ供給と更新の地図](../../maps/training-batches/)では、各地点を開いて入出力と次の処理を確認できます。

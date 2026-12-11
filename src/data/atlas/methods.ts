@@ -774,7 +774,23 @@ function s(
     ],
   };
 }
+const batchPipeline = [
+  n('batch-dataset', 'Dataset：1件ずつ保存・取得', '質問・正解回答', '可変長のID・labels [T]', '質問のlabelsは−100、回答とEOSは正解として残す。', 'CPU上に保持し、__getitem__で1件を返します。件数4とBatch Size2は別です。', {recipe:'qa-dataset',lesson:'dataloader-fine-tuning'}),
+  n('batch-collate', 'DataLoader・Collate：2件ずつ整形', '取得した2件の辞書のlist', 'input_ids・mask・labels [2,T]', 'このBatchの最大長へ右Paddingしてまとめる。', '入力はPAD ID、Maskは0、labelsは−100で埋めます。Datasetの元Tensorは書き換えません。num_workers=0では反復で取得するときに作ります。', {recipe:'qa-loader',lesson:'dataloader-fine-tuning'}),
+  n('batch-loss-sum', 'Forward・合計Loss', '現在のMicro Batch・固定した更新前Weight', '有効Tokenの合計Loss S', 'Logitsとlabelsを1位置ずらしてCross Entropyを合計する。', 'reduction=sum、ignore_index=−100。有効Token数Nも数えます。次のMicro Batchでも同じWeightを使います。', {recipe:'accumulate-tokens',lesson:'gradient-accumulation'}),
+  n('batch-grad-add', 'Backward：勾配を加算', '合計Lossと計算グラフ', 'Parameter.grad += ∇S', 'この時点ではWeightを更新しない。', '累積回数未満なら次のMicro Batchへ戻ります。途中でzero_gradしません。最後の端数も更新へ進みます。', {recipe:'accumulate-tokens',lesson:'gradient-accumulation'}),
+  n('batch-grad-normalize', '総Token数で正規化', '累積勾配・累積有効Token数', 'Token平均Lossの勾配', '各Parameterのgradを同じ総有効Token数で割る。', '微分そのものはAutogradが計算済みです。各回答を同じ重みで平均する方法とは分母が違います。学習対象すべての勾配を処理します。', {recipe:'accumulate-tokens',lesson:'gradient-accumulation'}),
+  n('batch-grad-clip', '任意：勾配ノルムを制限', '正規化済みの全対象勾配', '上限以内の総ノルム', '更新前の勾配を縮め、過大な勾配を抑える。', '累積・正規化の後でclip_grad_norm_を呼びます。関数の返り値は制限前のノルム。Adamの最終更新量の上限ではありません。', {recipe:'clip-gradients',lesson:'gradient-accumulation'}),
+  n('batch-grad-step', 'Optimizer更新・累積をリセット', '最終勾配・Optimizer状態', '更新済みWeight・grad=None', 'stepの後、zero_gradして次の更新へ進む。', '2件ずつ2回累積なら4件分で1回更新します。4件×50 EpochはMicro Step100回・更新50回です。Clippingは任意であり必須工程ではありません。', {recipe:'accumulate-tokens',lesson:'gradient-accumulation'}),
+];
 export const methodSections: AtlasSection[] = [
+  s('batch-training', 'データ供給と勾配累積：更新タイミングを追う',
+    'Dataset→Collate→Loss→勾配累積→Token正規化→更新。Clippingは任意の分岐です。各Batch直後に更新する方法とは更新回数が変わります。',
+    [{lanes:[batchPipeline.slice(0,4)]},{lanes:[batchPipeline.slice(4)]}],
+    [{from:batchPipeline[3],to:batchPipeline[1],kind:'update',label:'まだ累積中：次のMicro Batch'},
+     {from:batchPipeline[3],to:batchPipeline[4],label:'累積完了または最後の端数'},
+     {from:batchPipeline[4],to:batchPipeline[6],label:'Clippingなし'},
+     {from:batchPipeline[6],to:batchPipeline[1],kind:'update',label:'次の更新分へ'}]),
   s(
     'method-goals',
     '目的から方法を選ぶ',

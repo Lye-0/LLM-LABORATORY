@@ -14,6 +14,10 @@ export const apiLibraries = [
   },
 ] as const;
 export const apiClasses = [
+  {slug:'nn-functional',library:'pytorch',owner:'nn.functional',title:'torch.nn.functional',kind:'モジュール',description:'PaddingなどのTensor演算。'},
+  {slug:'nn-loss',library:'pytorch',owner:'nn.loss',title:'torch.nnの損失関数',kind:'クラス一覧',description:'正解と予測から学習目標のLossを計算。'},
+  { slug: 'utils-data', library: 'pytorch', owner: 'torch.utils.data', title: 'torch.utils.data', kind: 'モジュール', description: 'Dataset・DataLoaderによるデータ取得とBatch供給。' },
+  { slug: 'nn-utils', library: 'pytorch', owner: 'nn.utils', title: 'torch.nn.utils', kind: 'モジュール', description: '学習時の勾配ノルム制御などの補助処理。' },
   {
     slug: 'torch',
     library: 'pytorch',

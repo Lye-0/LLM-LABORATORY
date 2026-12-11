@@ -1547,7 +1547,7 @@ export const maps = [
       description: sectionById[route.section].note,
       sections:
         route.slug === 'training-token'
-          ? ['training-input', 'input', 'decoder', 'output', 'learning']
+          ? ['training-input', 'input', 'decoder', 'output', 'learning', 'batch-training']
           : [route.section],
     })),
 ];

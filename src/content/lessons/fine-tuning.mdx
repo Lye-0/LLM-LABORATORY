@@ -1,6 +1,6 @@
 ---
 title: "正解文章で既存WeightをFine-tuningする"
-description: "Teacher Forcing、回答Logitsの位置合わせ、CrossEntropyLoss、自己回帰生成を実験023でつなぐ。"
+description: "Teacher Forcing、回答Logitsの位置合わせ、CrossEntropyLoss、自己回帰生成を1問の正解回答による学習でつなぐ。"
 stage: "modification"
 order: 27.9
 minutes: 25
@@ -11,17 +11,21 @@ tags: ["Fine-tuning", "Teacher Forcing", "CrossEntropyLoss", "EOS", "SFT", "自�
 question: "Teacher Forcingの正解率が46/47なら、生成もほぼ正解になりますか？"
 answer: "生成で一度選んだ誤Tokenは次の入力へ入り、その後の文脈が変わります。正解文脈でのToken正解率と、生成した回答全体をそれぞれ評価します。"
 ---
+import TrainingLabelAlignment from '../../components/articles/TrainingLabelAlignment.astro';
+
 import { Code } from 'astro:components';
 import source from '../../../public/examples/fine-tuning-single-answer.py?raw';
 import { withBase } from '../../lib/paths';
 
 ## 人が用意した回答を、次Tokenの正解にする
 
-実験023では、Qwen3-0.6Bが元から持つLayer 27の`mlp.down_proj.weight`を学習します。質問は「雨が降る仕組みを説明してください。」、正解回答は次の文章です。
+<TrainingLabelAlignment />
+
+1問の正解回答による学習では、Qwen3-0.6Bが元から持つLayer 27の`mlp.down_proj.weight`を学習します。質問は「雨が降る仕組みを説明してください。」、正解回答は次の文章です。
 
 > 地表の水が蒸発して水蒸気になり、上空で冷やされることで小さな水滴や氷の粒になります。それらが集まって大きくなり、地上に落下すると雨になります。
 
-| 項目 | 前のscale実験 | 今回の実験023 |
+| 項目 | 前のscale実験 | 今回の1問の正解回答による学習 |
 |---|---|---|
 | 学習する値 | 追加したscale | 既存のdown_proj.weight |
 | 目標 | 人工TeacherのLogits | 正解回答のToken ID |
@@ -60,7 +64,7 @@ prompt_length = prompt_ids.shape[1]
 
 </details>
 
-添付ログではPromptが`[1,25]`、EOSを含む回答が`[1,47]`、全入力が`[1,72]`でした。文章・Template・Tokenizerが変わると長さも変わります。
+掲載した条件の実行ログではPromptが`[1,25]`、EOSを含む回答が`[1,47]`、全入力が`[1,72]`でした。文章・Template・Tokenizerが変わると長さも変わります。
 
 ## Teacher Forcingでは正解の過去を文脈にする
 
@@ -192,7 +196,7 @@ accuracy = correct.sum().item() / answer_ids.numel() * 100
 | 更新後の再評価Loss | 0.2402810454 | 0.0216501467 |
 | 最後のStepの勾配ノルム | 1.194678 | 0.098650 |
 | 正解文脈での一致 | 46/47 | 47/47 |
-| 自己回帰生成 | 「冷やされることで」などが繰り返された | 提供された正解回答を最後まで生成 |
+| 自己回帰生成 | 「冷やされることで」などが繰り返された | 学習に使った正解回答を最後まで生成 |
 
 30回では回答位置21の「小さな」を「冷」と予測しました。その後の生成では自分で選んだ文脈を使うため、正解文脈で46/47を当てた結果と生成全体に差が出ています。両方の結果を一緒に確認します。
 
@@ -209,13 +213,15 @@ Byte-levelのTokenを一つずつdecodeすると、文字の途中のバイト�
 
 </details>
 
-## 実験023の全コード
+<span id="実験023の全コード"></span>
 
-添付された100回版を掲載しています。新しく読み込んだモデルで実行し、30回版との比較ではループを`range(1,31)`へ変えます。各条件を同じ初期Weightから始めます。
+## 1問の正解回答による学習の全コード
+
+100回更新する実装を掲載しています。新しく読み込んだモデルで実行し、30回版との比較ではループを`range(1,31)`へ変えます。各条件を同じ初期Weightから始めます。
 
 このコードはメモリ上の既存Weightを更新します。元のMLP参照やrequires_gradを戻す操作だけでは、変更した数値を復元できません。やり直す場合は元のモデルを再読込します。モデル保存の処理はこの実験コードに含めていません。
 
-<a href={withBase('/examples/fine-tuning-single-answer.py')} download>実験023のPythonファイルをダウンロードする</a>
+<a href={withBase('/examples/fine-tuning-single-answer.py')} download>1問の正解回答による学習のPythonファイルをダウンロードする</a>
 
 <details>
 <summary>モデル準備から学習・評価・生成までの全コード</summary>
@@ -227,4 +233,4 @@ Byte-levelのTokenを一つずつdecodeすると、文字の途中のバイト�
 公式仕様は[CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)と[Qwen3](https://huggingface.co/docs/transformers/model_doc/qwen3)を参照してください。
 
 
-[実験024：複数の質問を1件ずつ順番に学習する](../sequential-fine-tuning/)では、4問×50 Epochのループ、データ辞書、Maskの使い分けと生成結果を確認できます。
+[4問を順番に学習する例：複数の質問を1件ずつ順番に学習する](../sequential-fine-tuning/)では、4問×50 Epochのループ、データ辞書、Maskの使い分けと生成結果を確認できます。

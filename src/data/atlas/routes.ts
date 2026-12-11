@@ -6,6 +6,7 @@ export const routeGroups = [
       '手元にある教師データや評価の方法から、学習ルートを選びます。更新するParameterは目的に応じて設定します。',
     columns: ['学習に使う材料', '何を目標にするか', '更新対象の例'],
     routes: [
+      {slug: 'training-batches', title: 'Dataset・Batch・勾配累積', section: 'batch-training', facts: ['質問・正解回答をDatasetで保持', 'Micro Batchの有効Tokenの平均Loss', '既存Weight・追加Parameter・LoRAに併用']},
       {
         slug: 'training-token',
         title: '正解Token IDで学ぶ',

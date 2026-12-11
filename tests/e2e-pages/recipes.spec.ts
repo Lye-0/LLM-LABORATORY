@@ -8,8 +8,15 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto(base + '/recipes/');
     const query = page.getByLabel('目的・API名で検索');
+    await query.fill('named_parameters');
+    const weightLink = page.locator('a[href$="/recipes/names/"]');
+    await expect(weightLink).toBeVisible();
+    await expect(weightLink.locator('.recipe-title')).toHaveText('層の重みの名前と行列サイズを調べる');
+    const titleBox = await weightLink.locator('.recipe-title').boundingBox();
+    const toolsBox = await weightLink.locator('.recipe-tools').boundingBox();
+    expect(toolsBox!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height);
     await query.fill('隠れ状態');
-    const detail = page.getByRole('link', { name: /Layer 0を通った最後のトークン/ });
+    const detail = page.locator('a[href$="/recipes/last-vector/"]');
     await expect(detail).toBeVisible();
     await query.fill('hidden_state');
     await detail.click();
@@ -24,7 +31,7 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: 'このコードをコピー' }).click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied.replace(/\r\n/g, '\n')).toBe(code);
-    await page.getByRole('link', { name: '全層のHidden Stateを取得する' }).click();
+    await page.getByRole('region', { name: '事前準備' }).locator('a[href$="/recipes/hidden/"]').click();
     await expect(page.locator('pre code')).toContainText('output_hidden_states=True');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });

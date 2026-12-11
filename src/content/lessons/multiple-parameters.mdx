@@ -17,7 +17,7 @@ import catalog from '../../data/recipes.json';
 
 ## 一つの更新手順で、両方のscaleを調整する
 
-[前の教材](../scale-training/)ではLayer 27のscaleを一つ学習しました。実験022ではQwen3-0.6BのLayer 20・27へ、それぞれ独立したscaleを加えます。元の重みは固定し、同じ入力の末尾logitsをTeacherへ近づけます。
+[前の教材](../scale-training/)ではLayer 27のscaleを一つ学習しました。複数scaleの同時学習ではQwen3-0.6BのLayer 20・27へ、それぞれ独立したscaleを加えます。元の重みは固定し、同じ入力の末尾logitsをTeacherへ近づけます。
 
 | 項目               | Layer 20               | Layer 27                |
 | ------------------ | ---------------------- | ----------------------- |
@@ -51,7 +51,7 @@ trainable_parameters = [
 optimizer = torch.optim.Adam(trainable_parameters, lr=0.01)
 ```
 
-実験022ではAdamを使いました。同じParameterリストを `torch.optim.SGD(trainable_parameters, lr=lr)` に渡すこともできます。更新則ごとに学習率を調整し、同じ初期値と入力でLossやscaleの推移を比較します。[Optimizerと学習率の比較コード](../../recipes/compare-optimizers/)
+複数scaleの同時学習ではAdamを使いました。同じParameterリストを `torch.optim.SGD(trainable_parameters, lr=lr)` に渡すこともできます。更新則ごとに学習率を調整し、同じ初期値と入力でLossやscaleの推移を比較します。[Optimizerと学習率の比較コード](../../recipes/compare-optimizers/)
 
 リストに入れるのはParameterそのものです。`.item()`で取り出した数値や、同じ値で作り直したParameterでは、Forwardに使う実体を更新できません。
 
@@ -151,13 +151,13 @@ for idx, mlp in student_mlps.items():
 
 Optimizerは渡されたParameter実体を参照します。通常の実行中の`optimizer.state`はその実体をキーにし、名前文字列や値1.0で区別しているわけではありません。保存用の`state_dict()`ではParameterをIDで表現するため、実行中の辞書とは区別します。
 
-添付ログのStep 1ではLayer 20のmは約0.0008、vは約6.49×10⁻⁸、Layer 27のmは1.3062、vは0.1706です。両方のstepは1ですが、履歴の値は別々です。`zero_grad(set_to_none=True)`は両方のgradをNoneへ戻し、これらのAdamの履歴を消しません。
+掲載した条件の実行ログのStep 1ではLayer 20のmは約0.0008、vは約6.49×10⁻⁸、Layer 27のmは1.3062、vは0.1706です。両方のstepは1ですが、履歴の値は別々です。`zero_grad(set_to_none=True)`は両方のgradをNoneへ戻し、これらのAdamの履歴を消しません。
 
 </details>
 
 ## 実測ログを、更新の前後に分けて読む
 
-以下は実験022でAdam（学習率0.01）を使って80回更新した結果です。LossとgradはそのStepの更新前、scaleは更新後です。Optimizer・環境・dtype・モデル版・入力によって数値は変わります。
+以下は複数scaleの同時学習でAdam（学習率0.01）を使って80回更新した結果です。LossとgradはそのStepの更新前、scaleは更新後です。Optimizer・環境・dtype・モデル版・入力によって数値は変わります。
 
 | Step | 更新前Loss | 更新後scale 20 | 更新後scale 27 | grad 20   | grad 27   |
 | ---- | ---------- | -------------- | -------------- | --------- | --------- |

@@ -12,7 +12,11 @@ tags: ["batch_size","sequence_length","attention_mask","padding"]
 question: "shapeが[2,7]なら、元の文章は2件とも必ず7トークンでしたか？"
 answer: "padding後の幅が7の可能性があります。元の有効な長さはattention_maskなどで区別します。"
 ---
+import TrainingLabelAlignment from '../../components/articles/TrainingLabelAlignment.astro';
+
 ## BとTの意味
+
+<TrainingLabelAlignment />
 
 `[B,T]`は、B件の入力列を、各T個の位置へそろえた形です。1件でも`[1,T]`とすることで、同じモデルの入力形式を使えます。1件は必ずしも一文ではなく、複数文や会話履歴でもかまいません。
 
@@ -78,4 +82,4 @@ decoder-onlyモデルのバッチ生成では、最後の位置を生成の起�
 input_idsは索引用の整数です。GPUへ移すときに重みと同じ浮動小数点dtypeへ変える必要はありません。単一デバイスの例では入力をモデルと同じdeviceへそろえます。device_mapで分割配置されたモデルは、単純に一つのdeviceだけで説明せず、その配置戦略を確認します。
 
 
-[実験024：複数の質問を1件ずつ順番に学習する](../sequential-fine-tuning/)では、4問×50 Epochのループ、データ辞書、Maskの使い分けと生成結果を確認できます。
+[4問を順番に学習する例：複数の質問を1件ずつ順番に学習する](../sequential-fine-tuning/)では、4問×50 Epochのループ、データ辞書、Maskの使い分けと生成結果を確認できます。

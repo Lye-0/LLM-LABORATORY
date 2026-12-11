@@ -13,8 +13,14 @@ import { withBase } from '../../lib/paths';
   {catalog.groups.map(group => <section id={group.id} data-recipe-group>
     <h2>{group.title}</h2>
     <ul>{catalog.recipes.filter(r => r.group === group.id).map(r =>
-      <li data-search={[group.title, r.title, r.aliases, r.note, r.code].join(' ')}>
-        <a href={withBase(`/recipes/${r.id}/`)}>{r.title}<span aria-hidden="true">→</span></a>
+      <li data-search={[group.title, r.title, ...r.tools, r.aliases, r.note, r.code].join(' ')}>
+        <a href={withBase(`/recipes/${r.id}/`)}>
+          <span class="recipe-text">
+            <span class="recipe-title">{r.title}</span>
+            {r.tools.length > 0 && <span class="recipe-tools">主な関数・技術：{r.tools.join(' / ')}</span>}
+          </span>
+          <span class="recipe-arrow" aria-hidden="true">→</span>
+        </a>
       </li>)}</ul>
   </section>)}
 </SiteLayout>
@@ -58,6 +64,11 @@ import { withBase } from '../../lib/paths';
   section { scroll-margin-top:calc(var(--header) + 1rem); margin:2rem 0 }
   h2 { font-size:1.2rem }
   ul { list-style:none; padding:0; border-top:1px solid var(--line) }
-  li a { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.8rem .25rem; border-bottom:1px solid var(--line); color:var(--text) }
-  li a:hover, li span {color:var(--accent)}
+  li a { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1rem .25rem; border-bottom:1px solid var(--line); color:var(--text) }
+  .recipe-text { display:flex; flex-direction:column; gap:.35rem; min-width:0 }
+  .recipe-title { line-height:1.65; overflow-wrap:anywhere }
+  .recipe-tools { color:var(--muted); font-size:.85rem; line-height:1.6; overflow-wrap:anywhere }
+  .recipe-arrow { flex-shrink:0; color:var(--accent) }
+  li a:hover .recipe-title { color:var(--accent) }
+  li a:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
 </style>

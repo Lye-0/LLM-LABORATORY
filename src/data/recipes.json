@@ -41,198 +41,249 @@
     {
       "group": "edit",
       "id": "custom-mlp",
-      "title": "学習済みの重みを使って自作MLPへ置き換える",
+      "title": "元の重みを引き継いだ自作MLPに交換する",
       "requires": [
         "input"
       ],
       "lesson": "model-editing",
       "note": "Qwen3-0.6BのLayer 27で元の計算を再現します。子Moduleと重みは元のMLPと共有します。末尾logitsの一致を確認し、実験後に元のMLPへ戻します。",
       "code": "class CustomMLP(torch.nn.Module):\n    def __init__(self, original_mlp):\n        super().__init__()\n        self.gate_proj = original_mlp.gate_proj\n        self.up_proj = original_mlp.up_proj\n        self.down_proj = original_mlp.down_proj\n        self.act_fn = original_mlp.act_fn\n\n    def forward(self, x):\n        gate = self.gate_proj(x)\n        up = self.up_proj(x)\n        activated = self.act_fn(gate)\n        intermediate = activated * up\n        return self.down_proj(intermediate)\n\nlayer = model.model.layers[27]\noriginal_mlp = layer.mlp\nwith torch.inference_mode():\n    baseline = model(**inputs, use_cache=False).logits[0, -1].float()\ntry:\n    layer.mlp = CustomMLP(original_mlp).eval()\n    assert layer.mlp.gate_proj is original_mlp.gate_proj\n    with torch.inference_mode():\n        candidate = model(**inputs, use_cache=False).logits[0, -1].float()\n    print(\"最大絶対差:\", (baseline - candidate).abs().max().item())\n    print(\"許容誤差内で一致:\", torch.allclose(baseline, candidate))\nfinally:\n    layer.mlp = original_mlp",
-      "aliases": "CustomMLP 自作 クラス 継承 super forward Module 置換"
+      "aliases": "CustomMLP 自作 クラス 継承 super forward Module 置換 学習済みの重みを使って自作MLPへ置き換える",
+      "tools": [
+        "nn.Module"
+      ]
     },
     {
       "group": "prepare",
       "id": "load",
-      "title": "Qwen3とTokenizerを読み込む",
+      "title": "Qwen3のモデルとTokenizerを読み込む",
       "requires": [],
       "lesson": "qwen",
       "note": "以降の例は単一デバイスで使います。Attentionの割合も取得できるようeagerを指定します。",
       "code": "import torch\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\n\nmodel_id = \"Qwen/Qwen3-0.6B\"\ntokenizer = AutoTokenizer.from_pretrained(model_id)\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nmodel = AutoModelForCausalLM.from_pretrained(model_id, attn_implementation=\"eager\")\nmodel = model.to(device).eval()",
-      "aliases": ""
+      "aliases": "Qwen3とTokenizerを読み込む",
+      "tools": [
+        "from_pretrained"
+      ]
     },
     {
       "group": "prepare",
       "id": "input",
-      "title": "文章をモデルに渡せるTensorにする",
+      "title": "文章をトークンIDとマスクに変換する",
       "requires": [
         "load"
       ],
       "lesson": "tensor",
       "note": "ID列とattention_maskを同じデバイスに配置します。shapeはどちらも [バッチ, Token位置] です。",
       "code": "text = \"こんにちは、今日はいい天気ですね\"\ninputs = tokenizer(text, return_tensors=\"pt\").to(model.device)",
-      "aliases": ""
+      "aliases": "文章をモデルに渡せるTensorにする",
+      "tools": [
+        "tokenizer"
+      ]
     },
     {
       "group": "prepare",
       "id": "chat",
-      "title": "会話をChat Templateで整形する",
+      "title": "質問をモデルの会話形式に整える",
       "requires": [
         "load"
       ],
       "lesson": "chat-template",
       "note": "アシスタントが返答を始める位置まで整形します。",
       "code": "messages = [{\"role\": \"user\", \"content\": \"空はなぜ青い？\"}]\nprompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)\ninputs = tokenizer(prompt, add_special_tokens=False, return_tensors=\"pt\").to(model.device)",
-      "aliases": ""
+      "aliases": "会話をChat Templateで整形する",
+      "tools": [
+        "apply_chat_template"
+      ]
     },
     {
       "group": "prepare",
       "id": "batch",
-      "title": "長さの違う文章をまとめて生成用の入力にする",
+      "title": "長さの違う文章をまとめて生成する準備をする",
       "requires": [
         "load"
       ],
       "lesson": "batch",
       "note": "左側を埋め、各行の最終位置に実際のTokenが来るようにします。",
       "code": "tokenizer.padding_side = \"left\"\ninputs = tokenizer([\"こんにちは\", \"日本の首都は\"], padding=True, return_tensors=\"pt\").to(model.device)",
-      "aliases": ""
+      "aliases": "長さの違う文章をまとめて生成用の入力にする",
+      "tools": [
+        "Padding"
+      ]
     },
     {
       "group": "tokens",
       "id": "encode",
-      "title": "文章をTokenとIDに分解する",
+      "title": "入力のトークンIDと内部表記を対応させて表示する",
       "requires": [
         "input"
       ],
       "lesson": "tokenizer",
       "note": "同じ位置のIDと内部Token表記を並べます。",
       "code": "ids = inputs.input_ids[0].tolist()\nprint(list(zip(ids, tokenizer.convert_ids_to_tokens(ids))))",
-      "aliases": ""
+      "aliases": "文章をTokenとIDに分解する",
+      "tools": [
+        "convert_ids_to_tokens"
+      ]
     },
     {
       "group": "tokens",
       "id": "decode",
-      "title": "ID列を文字列に戻す",
+      "title": "トークンIDの列を文章に戻す",
       "requires": [
         "input"
       ],
       "lesson": "tokenizer",
       "note": "特殊Tokenを除いて1文を復元します。",
       "code": "text_again = tokenizer.decode(inputs.input_ids[0], skip_special_tokens=True)",
-      "aliases": ""
+      "aliases": "ID列を文字列に戻す",
+      "tools": [
+        "decode"
+      ]
     },
     {
       "group": "tokens",
       "id": "vocab",
-      "title": "基本語彙と追加TokenのIDを調べる",
+      "title": "語彙にあるトークンと追加トークンのIDを調べる",
       "requires": [
         "load"
       ],
       "lesson": "vocabulary",
       "note": "追加分はToken文字列をキー、IDを値に持つ辞書です。",
       "code": "print(tokenizer.vocab_size, len(tokenizer))\nprint(tokenizer.get_added_vocab())",
-      "aliases": ""
+      "aliases": "基本語彙と追加TokenのIDを調べる",
+      "tools": [
+        "get_vocab",
+        "get_added_vocab"
+      ]
     },
     {
       "group": "tokens",
       "id": "axes",
-      "title": "Tensorにバッチ軸を追加し軸を入れ替える",
+      "title": "Tensorの次元を追加・並べ替える",
       "requires": [
         "input"
       ],
       "lesson": "tensor",
       "note": "[T] → [1,T] → [T,1] の順です。",
       "code": "row = inputs.input_ids[0]\nbatch = row.unsqueeze(0)\npositions_first = batch.transpose(0, 1)",
-      "aliases": ""
+      "aliases": "Tensorにバッチ軸を追加し軸を入れ替える",
+      "tools": [
+        "unsqueeze",
+        "transpose"
+      ]
     },
     {
       "group": "observe",
       "id": "embedding",
-      "title": "各TokenのEmbeddingベクトルを取得する",
+      "title": "各トークンの埋め込みベクトルを取得する",
       "requires": [
         "input"
       ],
       "lesson": "embedding",
       "note": "語彙表から各IDの行を取り出した [バッチ, Token位置, 表現成分] です。",
       "code": "with torch.no_grad():\n    vectors = model.get_input_embeddings()(inputs.input_ids)",
-      "aliases": ""
+      "aliases": "各TokenのEmbeddingベクトルを取得する",
+      "tools": [
+        "Embedding"
+      ]
     },
     {
       "group": "observe",
       "id": "hidden",
-      "title": "全層のHidden Stateを取得する",
+      "title": "モデルの全層の中間ベクトルを取得する",
       "requires": [
         "input"
       ],
       "lesson": "decoder-stack",
       "note": "位置0がEmbedding直後です。Qwen3の末尾要素には最終RMSNormが適用されています。",
       "code": "with torch.no_grad():\n    outputs = model(**inputs, output_hidden_states=True, use_cache=False)\nhidden_states = outputs.hidden_states",
-      "aliases": "hiddenstate hidden_states 隠れ状態 中身",
-      "check": "hidden_states[0].shape の先頭2軸が inputs.input_ids.shape と一致するかを確認します。末尾の軸が各位置にある隠れ成分の数です。"
+      "aliases": "hiddenstate hidden_states 隠れ状態 中身 全層のHidden Stateを取得する",
+      "check": "hidden_states[0].shape の先頭2軸が inputs.input_ids.shape と一致するかを確認します。末尾の軸が各位置にある隠れ成分の数です。",
+      "tools": [
+        "hidden_states"
+      ]
     },
     {
       "group": "observe",
       "id": "last-vector",
-      "title": "Layer 0を通った最後のトークンのベクトルを取り出す",
+      "title": "最初の層を通った後の末尾トークンのベクトルを取り出す",
       "requires": [
         "hidden"
       ],
       "lesson": "decoder-stack",
       "note": "1文・パディングなしの例です。最初の層の出力からバッチ0、末尾位置の全成分を選びます。",
       "code": "vector = hidden_states[1][0, -1, :]\nprint(vector.shape)",
-      "aliases": "hiddenstate hidden_states 隠れ状態"
+      "aliases": "hiddenstate hidden_states 隠れ状態 Layer 0を通った最後のトークンのベクトルを取り出す",
+      "tools": [
+        "hidden_states"
+      ]
     },
     {
       "group": "observe",
       "id": "layer-diff",
-      "title": "最初の層の前後で表現の変化を測る",
+      "title": "層を通る前と後でベクトルがどれだけ変わったか調べる",
       "requires": [
         "hidden"
       ],
       "lesson": "decoder-stack",
       "note": "位置ごとに全成分の絶対差を平均します。",
       "code": "delta = (hidden_states[1].float() - hidden_states[0].float()).abs().mean(dim=-1)",
-      "aliases": ""
+      "aliases": "最初の層の前後で表現の変化を測る",
+      "tools": [
+        "hidden_states",
+        "norm"
+      ]
     },
     {
       "group": "observe",
       "id": "hook",
-      "title": "最終RMSNorm直前の値をHookで保存する",
+      "title": "最終正規化に入る直前のベクトルを保存する",
       "requires": [
         "input"
       ],
       "lesson": "decoder-stack",
       "note": "Qwen3の最終Normへの入力をコピーし、観察後にHookを解除します。",
       "code": "seen = []\ndef capture(module, args):\n    seen.append(args[0].detach().clone())\n\nhandle = model.model.norm.register_forward_pre_hook(capture)\ntry:\n    with torch.no_grad():\n        model(**inputs)\nfinally:\n    handle.remove()\nbefore_norm = seen[0]",
-      "aliases": ""
+      "aliases": "最終RMSNorm直前の値をHookで保存する",
+      "tools": [
+        "Hook"
+      ]
     },
     {
       "group": "attention",
       "id": "weights",
-      "title": "指定したHeadで最後のトークンの参照割合を見る",
+      "title": "末尾トークンがどの位置を参照したか調べる",
       "requires": [
         "input"
       ],
       "lesson": "attention-heads",
       "note": "Layer 0・Q Head 0・最後のQueryから、各Key位置への割合を取り出します。",
       "code": "with torch.no_grad():\n    out = model(**inputs, output_attentions=True, use_cache=False)\nrow = out.attentions[0][0, 0, -1, :]",
-      "aliases": "attention weight sink"
+      "aliases": "attention weight sink 指定したHeadで最後のトークンの参照割合を見る",
+      "tools": [
+        "Attention"
+      ]
     },
     {
       "group": "attention",
       "id": "kv-head",
-      "title": "Q Headに対応する共有KV Headを求める",
+      "title": "QueryのHeadが共有するKey・ValueのHeadを調べる",
       "requires": [
         "load"
       ],
       "lesson": "attention-heads",
       "note": "Qwen3のGQAでは連続するQ Headが一つのKV Headを共有します。",
       "code": "q_head = 3\ngroup_size = model.config.num_attention_heads // model.config.num_key_value_heads\nkv_head = q_head // group_size",
-      "aliases": ""
+      "aliases": "Q Headに対応する共有KV Headを求める",
+      "tools": [
+        "GQA"
+      ]
     },
     {
       "group": "attention",
       "id": "value",
-      "title": "参照割合とVからHeadの出力を求める",
+      "title": "参照割合とValueから1つのHeadの出力を計算する",
       "requires": [
         "hidden",
         "weights"
@@ -240,265 +291,336 @@
       "lesson": "attention-sink",
       "note": "1層目・Q Head 0が使うKV Head 0について、末尾Queryの加重和を再構成します。",
       "code": "layer = model.model.layers[0]\nwidth = model.config.head_dim\nwith torch.no_grad():\n    x = layer.input_layernorm(hidden_states[0])\n    values = layer.self_attn.v_proj(x)[0, :, :width]\n    head_output = row.to(values.dtype) @ values",
-      "aliases": ""
+      "aliases": "参照割合とVからHeadの出力を求める",
+      "tools": [
+        "Attention Weight",
+        "Value"
+      ]
     },
     {
       "group": "attention",
       "id": "project-head",
-      "title": "Head 0だけのo_projへの寄与を取り出す",
+      "title": "1つのHeadがAttention全体の出力に与える寄与を取り出す",
       "requires": [
         "value"
       ],
       "lesson": "attention-sink",
       "note": "Qwen3の出力射影のうちHead 0に対応する入力列を使います。結果はhidden幅のベクトルです。",
       "code": "with torch.no_grad():\n    columns = layer.self_attn.o_proj.weight[:, :width]\n    contribution = columns @ head_output",
-      "aliases": ""
+      "aliases": "Head 0だけのo_projへの寄与を取り出す",
+      "tools": [
+        "o_proj"
+      ]
     },
     {
       "group": "generate",
       "id": "logits",
-      "title": "最後のトークンから次Tokenのスコアを取得する",
+      "title": "次のトークンを予測する全候補のスコアを取得する",
       "requires": [
         "input"
       ],
       "lesson": "logits",
       "note": "バッチごとに末尾位置の全候補スコアを残します。",
       "code": "with torch.no_grad():\n    logits = model(**inputs).logits[:, -1, :]",
-      "aliases": ""
+      "aliases": "最後のトークンから次Tokenのスコアを取得する",
+      "tools": [
+        "logits"
+      ]
     },
     {
       "group": "generate",
       "id": "top",
-      "title": "次Tokenの上位候補を確率と文字列で見る",
+      "title": "次のトークンの有力候補を確率と文字で表示する",
       "requires": [
         "logits"
       ],
       "lesson": "sampling",
       "note": "語彙方向で正規化してから、バッチ0の上位5件を表示します。",
       "code": "prob, ids = logits[0].float().softmax(-1).topk(5)\nfor token_id, p in zip(ids.tolist(), prob.tolist()):\n    print(token_id, tokenizer.decode([token_id]), p)",
-      "aliases": ""
+      "aliases": "次Tokenの上位候補を確率と文字列で見る",
+      "tools": [
+        "topk"
+      ]
     },
     {
       "group": "generate",
       "id": "sample",
-      "title": "温度を指定して次Tokenを抽選する",
+      "title": "温度を変えて次のトークンを確率的に選ぶ",
       "requires": [
         "logits"
       ],
       "lesson": "sampling",
       "note": "正の温度で分布を調整してバッチごとに1候補を選びます。",
       "code": "temperature = 0.8\nprobs = (logits.float() / temperature).softmax(-1)\nnext_id = torch.multinomial(probs, num_samples=1)",
-      "aliases": ""
+      "aliases": "温度を指定して次Tokenを抽選する",
+      "tools": [
+        "Sampling"
+      ]
     },
     {
       "group": "generate",
       "id": "generate",
-      "title": "生成した回答部分だけ取り出す",
+      "title": "生成結果から入力文を除き、回答だけを取り出す",
       "requires": [
         "input"
       ],
       "lesson": "first-generation",
       "note": "入力の幅で切り分けます。左paddingのバッチ入力にも使えます。",
       "code": "ids = model.generate(**inputs, max_new_tokens=32, do_sample=False)\nanswers = tokenizer.batch_decode(ids[:, inputs.input_ids.shape[1]:], skip_special_tokens=True)",
-      "aliases": "",
-      "check": "入力幅が7で ids.shape が[1,12]なら、新しく追加されたのは5 IDです。終了Tokenを非表示にしてdecodeすると表示上の文字数とは一致しません。"
+      "aliases": "生成した回答部分だけ取り出す",
+      "check": "入力幅が7で ids.shape が[1,12]なら、新しく追加されたのは5 IDです。終了Tokenを非表示にしてdecodeすると表示上の文字数とは一致しません。",
+      "tools": [
+        "generate"
+      ]
     },
     {
       "group": "generate",
       "id": "stop",
-      "title": "指定文字列で生成を終了する",
+      "title": "指定した文字列が出たら生成を止める",
       "requires": [
         "input"
       ],
       "lesson": "sampling",
       "note": "停止文字列が生成された時点で止めます。返り値には停止文字列も含まれます。",
       "code": "ids = model.generate(**inputs, max_new_tokens=64, stop_strings=[\"。\"], tokenizer=tokenizer)",
-      "aliases": ""
+      "aliases": "指定文字列で生成を終了する",
+      "tools": [
+        "stop_strings"
+      ]
     },
     {
       "group": "generate",
       "id": "cache",
-      "title": "KV Cacheを引き継いで1 Token進める",
+      "title": "過去の計算結果を再利用して次の1トークンを計算する",
       "requires": [
         "input"
       ],
       "lesson": "kv-cache",
       "note": "パディングのない1文用。過去のK/Vと選んだ1 Tokenを渡し、その次の候補を得ます。",
       "code": "with torch.no_grad():\n    first = model(**inputs, use_cache=True)\n    token = first.logits[:, -1].argmax(-1, keepdim=True)\n    second = model(input_ids=token, past_key_values=first.past_key_values, use_cache=True)\nnext_logits = second.logits[:, -1]",
-      "aliases": ""
+      "aliases": "KV Cacheを引き継いで1 Token進める",
+      "tools": [
+        "KV Cache"
+      ]
     },
     {
       "group": "edit",
       "id": "tiny",
-      "title": "設定から小さな言語モデルを初期化する",
+      "title": "層数や幅を指定し、未学習の小さなモデルを作る",
       "requires": [],
       "lesson": "qwen",
       "note": "ランダムな重みで初期化します。この例の入力ID範囲は0〜255です。",
       "code": "from transformers import Qwen3Config, Qwen3ForCausalLM\n\nconfig = Qwen3Config(vocab_size=256, hidden_size=64, intermediate_size=128,\n                     num_hidden_layers=2, num_attention_heads=4,\n                     num_key_value_heads=2, head_dim=16)\nsmall_model = Qwen3ForCausalLM(config)",
-      "aliases": ""
+      "aliases": "設定から小さな言語モデルを初期化する",
+      "tools": [
+        "Qwen3Config"
+      ]
     },
     {
       "group": "edit",
       "id": "names",
-      "title": "名前から特定層の重みとshapeを探す",
+      "title": "層の重みの名前と行列サイズを調べる",
       "requires": [
         "load"
       ],
       "lesson": "model-editing",
       "note": "Layer 0に属するパラメーターだけ列挙します。",
       "code": "for name, param in model.named_parameters():\n    if name.startswith(\"model.layers.0.\"):\n        print(name, tuple(param.shape))",
-      "aliases": ""
+      "aliases": "名前から特定層の重みとshapeを探す",
+      "tools": [
+        "named_parameters"
+      ]
     },
     {
       "group": "edit",
       "id": "edit-row",
-      "title": "Embeddingの1行を変更して元に戻す",
+      "title": "1トークン分の埋め込みをゼロにし、元に戻す",
       "requires": [
         "input"
       ],
       "lesson": "model-editing",
       "note": "対象行のコピーを保持し、変更前後の差を確認して復元します。共有重みなら出力層にも影響します。",
       "code": "weight = model.get_input_embeddings().weight\ni = inputs.input_ids[0, 0].item()\nwith torch.no_grad():\n    original = weight[i].clone()\n    try:\n        weight[i].zero_()\n        print((weight[i] - original).norm().item())\n    finally:\n        weight[i].copy_(original)",
-      "aliases": ""
+      "aliases": "Embeddingの1行を変更して元に戻す",
+      "tools": [
+        "Embedding"
+      ]
     },
     {
       "group": "edit",
       "id": "swap",
-      "title": "MLPの活性化関数を差し替える",
+      "title": "MLPの活性化関数をReLUに変更する",
       "requires": [
         "input"
       ],
       "lesson": "model-editing",
       "note": "Qwen3のLayer 0だけSiLUからReLUへ変更し、試行後に元のモジュールへ戻します。",
       "code": "mlp = model.model.layers[0].mlp\noriginal = mlp.act_fn\ntry:\n    mlp.act_fn = torch.nn.ReLU()\n    with torch.no_grad():\n        changed_logits = model(**inputs).logits\nfinally:\n    mlp.act_fn = original",
-      "aliases": ""
+      "aliases": "MLPの活性化関数を差し替える",
+      "tools": [
+        "act_fn"
+      ]
     },
     {
       "group": "edit",
       "id": "extend",
-      "title": "語彙にTokenを追加してモデルに入力する",
+      "title": "新しいトークンを語彙に追加し、モデルの表も広げる",
       "requires": [
         "load"
       ],
       "lesson": "vocab-extension",
       "note": "新しいIDに対応する行を確保します。もとの重み表に余裕があれば、既存の行数を保ちます。",
       "code": "tokenizer.add_tokens([\"<lab_item>\"])\nrows = model.get_input_embeddings().num_embeddings\nif len(tokenizer) > rows:\n    model.resize_token_embeddings(len(tokenizer))\nids = tokenizer(\"<lab_item>\", add_special_tokens=False, return_tensors=\"pt\").input_ids\nwith torch.no_grad():\n    vector = model.get_input_embeddings()(ids.to(model.device))",
-      "aliases": ""
+      "aliases": "語彙にTokenを追加してモデルに入力する",
+      "tools": [
+        "add_tokens",
+        "resize_token_embeddings"
+      ]
     },
     {
       "group": "train",
       "id": "labels",
-      "title": "学習用バッチを作りpaddingをlossから除く",
+      "title": "長さをそろえた学習入力を作り、余白をLossから除く",
       "requires": [
         "load"
       ],
       "lesson": "loss",
       "note": "有効な位置には入力ID、padding位置には無視値 -100 を置きます。因果LMは内部で予測と正解を1位置ずらします。",
       "code": "tokenizer.padding_side = \"right\"\ninputs = tokenizer([\"こんにちは、今日は晴れです。\", \"明日は雨です。\"],\n                   padding=True, return_tensors=\"pt\").to(model.device)\nlabels = inputs.input_ids.clone()\nlabels[inputs.attention_mask == 0] = -100",
-      "aliases": "",
-      "check": "1行に右Paddingが2個あれば、labelsのその2位置だけが−100になり、元のinput_idsにはPadding IDが残ります。"
+      "aliases": "学習用バッチを作りpaddingをlossから除く",
+      "check": "1行に右Paddingが2個あれば、labelsのその2位置だけが−100になり、元のinput_idsにはPadding IDが残ります。",
+      "tools": [
+        "Padding",
+        "labels"
+      ]
     },
     {
       "group": "train",
       "id": "answer-labels",
-      "title": "会話の回答部分だけを学習対象にする",
+      "title": "質問をLossから除き、回答だけを学習する",
       "requires": [
         "load"
       ],
       "lesson": "loss",
       "note": "Qwen3の1往復用。生成開始位置までを -100 で除外し、回答とその終了Tokenを正解にします。",
       "code": "dialog = [{\"role\": \"user\", \"content\": \"1+1は？\"}]\nprompt = tokenizer.apply_chat_template(dialog, tokenize=False, add_generation_prompt=True,\n                                       enable_thinking=False)\nprefix = tokenizer.encode(prompt, add_special_tokens=False)\nanswer = tokenizer.encode(\"2です。\", add_special_tokens=False) + [tokenizer.eos_token_id]\ninputs = {\"input_ids\": torch.tensor([prefix + answer], device=model.device)}\nlabels = inputs[\"input_ids\"].clone()\nlabels[:, :len(prefix)] = -100",
-      "aliases": "",
-      "check": "labels[0, len(prefix)-1] は−100、labels[0, len(prefix)] は最初の回答IDです。内部shiftによりPrompt末尾のLogitsが回答の先頭を予測します。"
+      "aliases": "会話の回答部分だけを学習対象にする",
+      "check": "labels[0, len(prefix)-1] は−100、labels[0, len(prefix)] は最初の回答IDです。内部shiftによりPrompt末尾のLogitsが回答の先頭を予測します。",
+      "tools": [
+        "labels",
+        "−100"
+      ]
     },
     {
       "group": "train",
       "id": "freeze",
-      "title": "Embeddingだけを更新対象にする",
+      "title": "他の重みを固定し、埋め込みだけを学習対象にする",
       "requires": [
         "load"
       ],
       "lesson": "autograd",
       "note": "共有された出力重みも同じパラメーターです。optimizerは対象を決めた後で作ります。",
       "code": "model.requires_grad_(False)\nmodel.get_input_embeddings().requires_grad_(True)\nprint([n for n, p in model.named_parameters() if p.requires_grad])",
-      "aliases": ""
+      "aliases": "Embeddingだけを更新対象にする",
+      "tools": [
+        "requires_grad"
+      ]
     },
     {
       "group": "train",
       "id": "step",
-      "title": "lossから勾配を計算して1ステップ更新する",
+      "title": "Lossから勾配を求め、重みを1回更新する",
       "requires": [
         "labels"
       ],
       "lesson": "autograd",
       "note": "勾配を初期化し、逆伝播で求めた勾配を使ってAdamWが重みを更新します。",
       "code": "model.train()\noptimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad), lr=1e-5)\noptimizer.zero_grad(set_to_none=True)\nloss = model(**inputs, labels=labels, use_cache=False).loss\nloss.backward()\noptimizer.step()",
-      "aliases": "",
-      "check": "loss.item()はstepの前に計算した値です。更新後の値を見たいときは同じ入力でForwardを再度行い、Dropoutなどの条件もそろえます。"
+      "aliases": "lossから勾配を計算して1ステップ更新する",
+      "check": "loss.item()はstepの前に計算した値です。更新後の値を見たいときは同じ入力でForwardを再度行い、Dropoutなどの条件もそろえます。",
+      "tools": [
+        "backward",
+        "step"
+      ]
     },
     {
       "group": "train",
       "id": "accumulate",
-      "title": "複数回の逆伝播で勾配を蓄積する",
+      "title": "各回答を同じ重みで扱い、勾配をまとめて更新する",
       "requires": [
         "labels"
       ],
       "lesson": "autograd",
-      "note": "各行を別のマイクロバッチとし、各マイクロバッチの平均lossを等しく重み付けします。",
+      "note": "各行を別のマイクロバッチとし、各マイクロバッチの平均lossを等しく重み付けします。 有効Token数で平均する実装は「可変長のMicro BatchをToken平均で勾配累積する」を参照してください。",
       "code": "optimizer = torch.optim.AdamW(model.parameters(), lr=1e-5)\nmodel.train()\noptimizer.zero_grad(set_to_none=True)\ncount = labels.size(0)\nfor i in range(count):\n    part = {k: v[i:i+1] for k, v in inputs.items()}\n    loss = model(**part, labels=labels[i:i+1], use_cache=False).loss\n    (loss / count).backward()\noptimizer.step()",
-      "aliases": "",
-      "check": "2件の有効な正解数が1と3なら、このコードでは2件が各1/2の重みです。全4 Tokenを等しく扱う平均なら各行の重みを1/4、3/4にします。"
+      "aliases": "各回答を等しく重み付けして勾配を累積する",
+      "check": "2件の有効な正解数が1と3なら、このコードでは2件が各1/2の重みです。全4 Tokenを等しく扱う平均なら各行の重みを1/4、3/4にします。",
+      "tools": [
+        "勾配累積"
+      ]
     },
     {
       "group": "train",
       "id": "lora",
-      "title": "AttentionにLoRAを取り付ける",
+      "title": "Attentionに学習用の追加経路を取り付ける",
       "requires": [
         "load"
       ],
       "lesson": "lora",
       "note": "peftが必要です。QとVの射影を対象にし、学習するパラメーター数を確認します。",
       "code": "from peft import LoraConfig, get_peft_model\n\ncfg = LoraConfig(task_type=\"CAUSAL_LM\", r=8, lora_alpha=16, target_modules=[\"q_proj\", \"v_proj\"])\nadapter_model = get_peft_model(model, cfg)\nadapter_model.print_trainable_parameters()",
-      "aliases": ""
+      "aliases": "AttentionにLoRAを取り付ける",
+      "tools": [
+        "LoRA"
+      ]
     },
     {
       "group": "measure",
       "id": "quantize",
-      "title": "4bit量子化でモデルを読み込む",
+      "title": "重みを4bitに量子化してモデルを読み込む",
       "requires": [],
       "lesson": "quantization",
       "note": "対応GPUとbitsandbytes・accelerateが必要です。NF4で読み込んだ重みの使用量をバイト単位で表示します。",
       "code": "from transformers import AutoModelForCausalLM, BitsAndBytesConfig\n\ncfg = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type=\"nf4\")\nquantized = AutoModelForCausalLM.from_pretrained(\"Qwen/Qwen3-0.6B\",\n    quantization_config=cfg, device_map=\"auto\")\nprint(quantized.get_memory_footprint())",
-      "aliases": ""
+      "aliases": "4bit量子化でモデルを読み込む",
+      "tools": [
+        "BitsAndBytesConfig"
+      ]
     },
     {
       "group": "measure",
       "id": "memory",
-      "title": "推論時のGPUメモリのピークを測る",
+      "title": "推論で使用するGPUメモリの最大値を測る",
       "requires": [
         "input"
       ],
       "lesson": "inference-memory",
       "note": "単一CUDA GPU用。モデル常駐分を含むPyTorch割当量の最大値をMiBで表示します。",
       "code": "torch.cuda.reset_peak_memory_stats(model.device)\nwith torch.inference_mode():\n    out = model(**inputs)\nprint(torch.cuda.max_memory_allocated(model.device) / 2**20)",
-      "aliases": ""
+      "aliases": "推論時のGPUメモリのピークを測る",
+      "tools": [
+        "torch.cuda.max_memory_allocated"
+      ]
     },
     {
       "group": "measure",
       "id": "benchmark",
-      "title": "Cacheの有無で生成時間を比較する",
+      "title": "過去の計算を再利用すると生成が速くなるか測る",
       "requires": [
         "input"
       ],
       "lesson": "inference-memory",
       "note": "同じ入力・生成長で各設定をウォームアップします。同期して実測した3回の中央値は秒単位です。",
       "code": "import time\nfrom statistics import median\n\nfor cache in (False, True):\n    times = []\n    for _ in range(4):\n        if model.device.type == \"cuda\":\n            torch.cuda.synchronize()\n        start = time.perf_counter()\n        model.generate(**inputs, min_new_tokens=16, max_new_tokens=16, do_sample=False, use_cache=cache)\n        if model.device.type == \"cuda\":\n            torch.cuda.synchronize()\n        times.append(time.perf_counter() - start)\n    print(cache, median(times[1:]))",
-      "aliases": ""
+      "aliases": "Cacheの有無で生成時間を比較する",
+      "tools": [
+        "KV Cache"
+      ]
     },
     {
       "group": "measure",
       "id": "compare",
-      "title": "活性化関数の変更前後でlogitsを比較する",
+      "title": "活性化関数を変えたときの予測スコアの差を調べる",
       "requires": [
         "logits",
         "swap"
@@ -506,111 +628,144 @@
       "lesson": "evaluation",
       "note": "同じモデル・入力の末尾位置で候補スコアの最大差を求めます。",
       "code": "difference = changed_logits[:, -1].float() - logits.float()\nprint(difference.abs().max().item())",
-      "aliases": ""
+      "aliases": "活性化関数の変更前後でlogitsを比較する",
+      "tools": [
+        "Logitsの差分"
+      ]
     },
     {
       "group": "measure",
       "id": "perplexity",
-      "title": "評価文のlossとperplexityを求める",
+      "title": "文章の予測しにくさをLossとPerplexityで測る",
       "requires": [
         "input"
       ],
       "lesson": "evaluation",
       "note": "2 Token以上のパディングなし1文用。評価時の平均次Token損失を指数に戻します。",
       "code": "model.eval()\nwith torch.no_grad():\n    loss = model(**inputs, labels=inputs.input_ids).loss\nprint(loss.item(), loss.float().exp().item())",
-      "aliases": "",
-      "check": "平均Lossがln 4（約1.386）ならPerplexityは約4です。Token化と評価位置の条件をそろえて比較します。"
+      "aliases": "評価文のlossとperplexityを求める",
+      "check": "平均Lossがln 4（約1.386）ならPerplexityは約4です。Token化と評価位置の条件をそろえて比較します。",
+      "tools": [
+        "Cross Entropy",
+        "Perplexity"
+      ]
     },
     {
       "group": "save",
       "id": "save",
-      "title": "モデルとTokenizerを保存して再読込する",
+      "title": "モデルとTokenizerを保存し、読み直す",
       "requires": [
         "load"
       ],
       "lesson": "save-model",
       "note": "設定・重み・語彙を同じフォルダに保存します。",
       "code": "folder = \"saved-model\"\nmodel.save_pretrained(folder)\ntokenizer.save_pretrained(folder)\nrestored = AutoModelForCausalLM.from_pretrained(folder)\nrestored_tokenizer = AutoTokenizer.from_pretrained(folder)",
-      "aliases": ""
+      "aliases": "モデルとTokenizerを保存して再読込する",
+      "tools": [
+        "save_pretrained"
+      ]
     },
     {
       "group": "save",
       "id": "adapter",
-      "title": "LoRAの変更分だけ保存して読み戻す",
+      "title": "LoRAで学習した追加部分だけを保存・再読込する",
       "requires": [
         "lora"
       ],
       "lesson": "lora",
       "note": "同じベースモデルを新たに読み込み、学習済みアダプターを取り付けます。",
       "code": "from peft import PeftModel\n\nadapter_model.save_pretrained(\"saved-adapter\")\nbase = AutoModelForCausalLM.from_pretrained(model_id)\nrestored = PeftModel.from_pretrained(base, \"saved-adapter\")",
-      "aliases": ""
+      "aliases": "LoRAの変更分だけ保存して読み戻す",
+      "tools": [
+        "PEFT",
+        "save_pretrained"
+      ]
     },
     {
       "group": "save",
       "id": "resume",
-      "title": "学習の更新位置とoptimizerを復元する",
+      "title": "Optimizerの状態と更新回数を戻して学習を再開する",
       "requires": [
         "step"
       ],
       "lesson": "save-model",
       "note": "同じモデル構成・更新対象・optimizerを準備して復元します。再開位置は次の更新番号です。",
       "code": "torch.save({\"step\": 1, \"model\": model.state_dict(),\n            \"optimizer\": optimizer.state_dict()}, \"checkpoint.pt\")\n\nstate = torch.load(\"checkpoint.pt\", map_location=model.device, weights_only=True)\nmodel.load_state_dict(state[\"model\"])\noptimizer.load_state_dict(state[\"optimizer\"])\nnext_step = state[\"step\"] + 1",
-      "aliases": ""
+      "aliases": "学習の更新位置とoptimizerを復元する",
+      "tools": [
+        "Optimizer",
+        "state_dict"
+      ]
     },
     {
       "group": "save",
       "id": "save-layer",
-      "title": "変更した層の重みだけを保存して戻す",
+      "title": "変更した層の重みだけを保存・復元する",
       "requires": [
         "load"
       ],
       "lesson": "save-model",
       "note": "同じ構成のLayer 0に読み戻します。ほかの層の重みは保存対象に含まれません。",
       "code": "target = model.model.layers[0]\ntorch.save(target.state_dict(), \"layer0.pt\")\nweights = torch.load(\"layer0.pt\", map_location=model.device, weights_only=True)\ntarget.load_state_dict(weights)",
-      "aliases": "差分 復元 部分保存"
+      "aliases": "差分 復元 部分保存 変更した層の重みだけを保存して戻す",
+      "tools": [
+        "state_dict",
+        "torch.save"
+      ]
     },
     {
       "group": "train",
       "id": "grad",
-      "title": "勾配が届いた重みを確認する",
+      "title": "勾配が計算された重みを調べる",
       "requires": [
         "step"
       ],
       "lesson": "autograd",
       "note": "直近のbackwardで残った勾配を確認します。次のzero_gradより前に実行してください。",
       "code": "for name, param in model.named_parameters():\n    if param.grad is not None:\n        print(name, param.grad.norm().item())",
-      "aliases": "gradient backward",
-      "check": "値がNoneならそのParameterに勾配Tensorは残っていません。ノルム0が表示された場合は、存在する勾配Tensorの全成分が0です。"
+      "aliases": "gradient backward 勾配が届いた重みを確認する",
+      "check": "値がNoneならそのParameterに勾配Tensorは残っていません。ノルム0が表示された場合は、存在する勾配Tensorの全成分が0です。",
+      "tools": [
+        "grad"
+      ]
     },
     {
       "group": "observe",
       "id": "tensor-info",
-      "title": "Tensorの型・デバイス・メモリ量を調べる",
+      "title": "Tensorの数値型・CPU/GPUの配置・メモリ量を調べる",
       "requires": [
         "input"
       ],
       "lesson": "tensor",
       "note": "ID列の全要素が占める論理サイズを求めます。",
       "code": "t = inputs.input_ids\nprint(t.shape, t.dtype, t.device)\nprint(t.numel() * t.element_size())",
-      "aliases": "dtype shape numel byte サイズ",
-      "check": "shape [1,7] のint64なら7要素×8バイト＝56バイト。これはID列の論理サイズで、モデル全体のGPU使用量とは別です。"
+      "aliases": "dtype shape numel byte サイズ Tensorの型・デバイス・メモリ量を調べる",
+      "check": "shape [1,7] のint64なら7要素×8バイト＝56バイト。これはID列の論理サイズで、モデル全体のGPU使用量とは別です。",
+      "tools": [
+        "dtype",
+        "device",
+        "numel"
+      ]
     },
     {
       "group": "tokens",
       "id": "lookup",
-      "title": "内部Tokenから語彙表のIDを引く",
+      "title": "トークンの内部表記から語彙表のIDを調べる",
       "requires": [
         "load"
       ],
       "lesson": "vocabulary",
       "note": "分割後の内部表記を語彙表のキーにします。",
       "code": "pieces = tokenizer.tokenize(\"こんにちは\")\nvocab = tokenizer.get_vocab()\nprint([(p, vocab[p]) for p in pieces])",
-      "aliases": "辞書 検索 get_vocab"
+      "aliases": "辞書 検索 get_vocab 内部Tokenから語彙表のIDを引く",
+      "tools": [
+        "convert_tokens_to_ids"
+      ]
     },
     {
       "group": "attention",
       "id": "qkv",
-      "title": "Q・K・Vを射影してHeadに分割する",
+      "title": "中間ベクトルからQuery・Key・Valueを作り、Headに分ける",
       "requires": [
         "load",
         "hidden"
@@ -618,12 +773,17 @@
       "lesson": "attention",
       "note": "Layer 0のQ・K・Vを [バッチ, Head, Token位置, Head内成分] の形で取得します。",
       "code": "block = model.model.layers[0]\nattn = block.self_attn\nwith torch.no_grad():\n    x = block.input_layernorm(hidden_states[0])\n    shape = (*x.shape[:2], -1, model.config.head_dim)\n    q = attn.q_norm(attn.q_proj(x).reshape(shape)).transpose(1, 2)\n    k = attn.k_norm(attn.k_proj(x).reshape(shape)).transpose(1, 2)\n    v = attn.v_proj(x).reshape(shape).transpose(1, 2)",
-      "aliases": "query key value reshape 正規化"
+      "aliases": "query key value reshape 正規化 Q・K・Vを射影してHeadに分割する",
+      "tools": [
+        "q_proj",
+        "k_proj",
+        "v_proj"
+      ]
     },
     {
       "group": "attention",
       "id": "rope-mask",
-      "title": "RoPEと因果マスクから参照割合を再現する",
+      "title": "位置情報と未来を隠すマスクを使い、参照割合を計算する",
       "requires": [
         "load",
         "qkv"
@@ -631,12 +791,15 @@
       "lesson": "position",
       "note": "パディングなしの1文用。行がQuery位置、列がKey位置の表を作ります。",
       "code": "from transformers.models.qwen3.modeling_qwen3 import apply_rotary_pos_emb\npositions = torch.arange(q.size(2), device=q.device)[None, :]\ncos, sin = model.model.rotary_emb(q, positions)\nqr, kr = apply_rotary_pos_emb(q, k, cos, sin)\nscores = qr[0, 0].float() @ kr[0, 0].float().T / q.size(-1)**0.5\nfuture = torch.ones_like(scores, dtype=torch.bool).triu(1)\nweights = scores.masked_fill(future, -torch.inf).softmax(-1)",
-      "aliases": "causal mask softmax scores 回転 転置"
+      "aliases": "causal mask softmax scores 回転 転置 RoPEと因果マスクから参照割合を再現する",
+      "tools": [
+        "RoPE"
+      ]
     },
     {
       "group": "attention",
       "id": "heatmap",
-      "title": "全Headの参照先をヒートマップで比較する",
+      "title": "各Headの参照先の違いを色の図で比較する",
       "requires": [
         "weights",
         "input",
@@ -645,13 +808,16 @@
       "lesson": "attention-heads",
       "note": "Matplotlibを使用します。各行はLayer 0の各Head、各列は末尾Queryから見た参照先です。",
       "code": "import matplotlib.pyplot as plt\nmatrix = out.attentions[0][0, :, -1, :].float().cpu()\nfig, ax = plt.subplots()\nim = ax.imshow(matrix, aspect=\"auto\", vmin=0, vmax=1)\ntokens = tokenizer.convert_ids_to_tokens(inputs.input_ids[0].tolist())\nax.set_xticks(range(len(tokens)), tokens, rotation=90)\nax.set(xlabel=\"Key token\", ylabel=\"Query head\")\nfig.colorbar(im, ax=ax)\nplt.show()",
-      "aliases": "attention sink 可視化 グラフ matplotlib",
-      "check": "各行は1 Headの末尾Queryです。色が強い列はAttentionの割合が大きい位置で、出力への寄与を知るにはその位置のValueも確認します。"
+      "aliases": "attention sink 可視化 グラフ matplotlib 全Headの参照先をヒートマップで比較する",
+      "check": "各行は1 Headの末尾Queryです。色が強い列はAttentionの割合が大きい位置で、出力への寄与を知るにはその位置のValueも確認します。",
+      "tools": [
+        "ヒートマップ"
+      ]
     },
     {
       "group": "observe",
       "id": "mlp",
-      "title": "MLPのgate・up・SiLU・downを手計算で照合する",
+      "title": "MLP内部の計算を順に再現し、元の出力と照合する",
       "requires": [
         "load",
         "hidden"
@@ -659,12 +825,15 @@
       "lesson": "transformer-block",
       "note": "Layer 0のMLP単体へ同じ試験入力を渡して照合します。",
       "code": "mlp = model.model.layers[0].mlp\nx = hidden_states[0]\nwith torch.no_grad():\n    gated = mlp.act_fn(mlp.gate_proj(x)) * mlp.up_proj(x)\n    manual = mlp.down_proj(gated)\n    torch.testing.assert_close(manual, mlp(x))",
-      "aliases": "SwiGLU 要素積"
+      "aliases": "SwiGLU 要素積 MLPのgate・up・SiLU・downを手計算で照合する",
+      "tools": [
+        "SwiGLU"
+      ]
     },
     {
       "group": "generate",
       "id": "cache-shape",
-      "title": "KV Cacheの各層のK・Vと保存位置数を調べる",
+      "title": "各層に保存されたKey・Valueの形とトークン数を調べる",
       "requires": [
         "load",
         "input"
@@ -672,12 +841,15 @@
       "lesson": "kv-cache",
       "note": "Qwen3のDynamicCacheを観察します。",
       "code": "with torch.no_grad():\n    cache = model(**inputs, use_cache=True).past_key_values\nprint(cache.get_seq_length())\nfor i, entry in enumerate(cache.layers):\n    print(i, entry.keys.shape, entry.values.shape)",
-      "aliases": "cache shape keys values 長さ"
+      "aliases": "cache shape keys values 長さ KV Cacheの各層のK・Vと保存位置数を調べる",
+      "tools": [
+        "KV Cache"
+      ]
     },
     {
       "group": "generate",
       "id": "top-p",
-      "title": "Top-kとTop-pで生成候補を絞る",
+      "title": "次のトークンの候補を順位・累積確率で絞る",
       "requires": [
         "load",
         "input"
@@ -685,24 +857,31 @@
       "lesson": "sampling",
       "note": "上位k件に絞り、その中の累積確率がpに達するまでの候補から抽選します。",
       "code": "ids = model.generate(**inputs, do_sample=True, top_k=20, top_p=0.9, max_new_tokens=16)\nreply = ids[:, inputs.input_ids.size(1):]\nprint(tokenizer.batch_decode(reply, skip_special_tokens=True))",
-      "aliases": "nucleus sampling 累積確率"
+      "aliases": "nucleus sampling 累積確率 Top-kとTop-pで生成候補を絞る",
+      "tools": [
+        "Top-k",
+        "Top-p"
+      ]
     },
     {
       "group": "edit",
       "id": "tied",
-      "title": "入力Embeddingと出力層の重み共有を確認する",
+      "title": "入力の埋め込み表と出力層が同じ重みを使うか調べる",
       "requires": [
         "load"
       ],
       "lesson": "model-editing",
       "note": "改造の前に、モデルが同じParameterを使っているか調べます。",
       "code": "embedding = model.get_input_embeddings().weight\nlm_head = model.get_output_embeddings().weight\nprint(embedding is lm_head)",
-      "aliases": "weight tying tied weights"
+      "aliases": "weight tying tied weights 入力Embeddingと出力層の重み共有を確認する",
+      "tools": [
+        "重み共有"
+      ]
     },
     {
       "group": "measure",
       "id": "quant-error",
-      "title": "量子化前後の候補スコアを比較する",
+      "title": "量子化する前と後で予測スコアがどれだけ変わるか調べる",
       "requires": [
         "quantize",
         "logits",
@@ -712,24 +891,32 @@
       "lesson": "quantization",
       "note": "同じ入力の末尾位置で平均絶対差と最有力Tokenの一致を測ります。",
       "code": "device = quantized.get_input_embeddings().weight.device\nbatch = {k: t.to(device) for k, t in inputs.items()}\nwith torch.no_grad():\n    candidate = quantized(**batch).logits[:, -1].float().cpu()\nbaseline = logits.float().cpu()\nprint((candidate - baseline).abs().mean().item())\nprint(candidate.argmax(-1) == baseline.argmax(-1))",
-      "aliases": "4bit NF4 精度 誤差 品質"
+      "aliases": "4bit NF4 精度 誤差 品質 量子化前後の候補スコアを比較する",
+      "tools": [
+        "量子化",
+        "Logits"
+      ]
     },
     {
       "group": "train",
       "id": "split",
-      "title": "データを学習用と評価用に分割する",
+      "title": "学習に使うデータと評価用のデータを分ける",
       "requires": [
         "load"
       ],
       "lesson": "data-evaluation",
       "note": "独立した4文の例です。同じ原文から作った断片がある場合は原文単位で分けます。",
       "code": "texts = [\"今日は晴れです。\", \"春に花が咲く。\", \"空は青い。\", \"冬の夜は長い。\"]\nrng = torch.Generator().manual_seed(42)\norder = torch.randperm(len(texts), generator=rng).tolist()\ntrain_texts = [texts[i] for i in order[:-1]]\neval_texts = [texts[order[-1]]]",
-      "aliases": "dataset train validation seed 未使用データ"
+      "aliases": "dataset train validation seed 未使用データ データを学習用と評価用に分割する",
+      "tools": [
+        "学習用データ",
+        "評価用データ"
+      ]
     },
     {
       "group": "measure",
       "id": "heldout",
-      "title": "評価文全体でperplexityを測る",
+      "title": "学習に使わなかった文章全体の予測しにくさを測る",
       "requires": [
         "load",
         "split"
@@ -737,12 +924,15 @@
       "lesson": "evaluation",
       "note": "各文の長さを考慮し、予測対象Tokenあたりの平均損失を求めます。各文は文脈長以内で、集合に予測対象が1個以上必要です。",
       "code": "import math\nmodel.eval()\ntotal_loss, count = 0.0, 0\nwith torch.no_grad():\n    for text in eval_texts:\n        ids = tokenizer(text, return_tensors=\"pt\").input_ids.to(model.device)\n        n = ids.size(1) - 1\n        if n > 0:\n            total_loss += model(input_ids=ids, labels=ids).loss.item() * n\n            count += n\nprint(math.exp(total_loss / count))",
-      "aliases": "validation loss コーパス 困惑度"
+      "aliases": "validation loss コーパス 困惑度 評価文全体でperplexityを測る",
+      "tools": [
+        "Perplexity"
+      ]
     },
     {
       "group": "train",
       "id": "train-adapter",
-      "title": "LoRAの重みを1ステップ学習する",
+      "title": "LoRAの追加パラメータを1回更新する",
       "requires": [
         "lora",
         "labels",
@@ -751,12 +941,16 @@
       "lesson": "lora",
       "note": "アダプターを取り付けたモデルに学習バッチを渡し、更新対象の重みだけを変更します。",
       "code": "adapter_model.train()\nparams = [p for p in adapter_model.parameters() if p.requires_grad]\noptimizer = torch.optim.AdamW(params, lr=1e-4)\noptimizer.zero_grad(set_to_none=True)\nloss = adapter_model(**inputs, labels=labels, use_cache=False).loss\nloss.backward()\noptimizer.step()",
-      "aliases": "peft optimizer fine-tuning 更新"
+      "aliases": "peft optimizer fine-tuning 更新 LoRAの重みを1ステップ学習する",
+      "tools": [
+        "PEFT",
+        "LoRA"
+      ]
     },
     {
       "group": "edit",
       "id": "ablate-head",
-      "title": "末尾TokenのAttention Headを一つだけ無効化する",
+      "title": "末尾トークンのHeadを1つ無効にして影響を調べる",
       "requires": [
         "load",
         "input"
@@ -764,12 +958,15 @@
       "lesson": "attention-sink",
       "note": "Qwen3-0.6B・パディングなしの1文用。Layer 27の連結済みHead出力をo_proj直前で変更します。通常の末尾logitsと比較するときは同じモデルと入力を使います。",
       "code": "projection = model.model.layers[27].self_attn.o_proj\nwidth = model.config.head_dim\ndef predict_without(head):\n    start = head * width\n    def mask(module, args):\n        x = args[0].clone()\n        x[0, -1, start:start + width] = 0\n        return (x,)\n    handle = projection.register_forward_pre_hook(mask)\n    try:\n        with torch.no_grad():\n            return model(**inputs, use_cache=False).logits[0, -1].float()\n    finally:\n        handle.remove()\nmodified = predict_without(5)",
-      "aliases": "head ablation ヘッド アブレーション 介入 pre-hook Q Head 無効化"
+      "aliases": "head ablation ヘッド アブレーション 介入 pre-hook Q Head 無効化 末尾TokenのAttention Headを一つだけ無効化する",
+      "tools": [
+        "Head Ablation"
+      ]
     },
     {
       "group": "edit",
       "id": "ablate-mlp",
-      "title": "特定層のMLP出力をゼロにして影響を測る",
+      "title": "指定した層のMLP出力をゼロにして影響を調べる",
       "requires": [
         "load",
         "input",
@@ -778,12 +975,15 @@
       "lesson": "model-editing",
       "note": "評価モードで同じ入力を使い、Layer 0のMLP分岐だけを一時的に無効化します。残差経路は通ります。",
       "code": "mlp = model.model.layers[0].mlp\nhandle = mlp.register_forward_hook(lambda module, args, output: torch.zeros_like(output))\ntry:\n    with torch.no_grad():\n        ablated = model(**inputs).logits[:, -1]\nfinally:\n    handle.remove()\nprint((ablated.float() - logits.float()).abs().mean().item())",
-      "aliases": "ablation アブレーション 無効化 フック"
+      "aliases": "ablation アブレーション 無効化 フック 特定層のMLP出力をゼロにして影響を測る",
+      "tools": [
+        "Forward Hook"
+      ]
     },
     {
       "group": "observe",
       "id": "final-norm",
-      "title": "最終層と最終RMSNormの変化を分けて測る",
+      "title": "最後の層と最終正規化の変化を分けて調べる",
       "requires": [
         "hook",
         "hidden"
@@ -791,23 +991,29 @@
       "lesson": "decoder-stack",
       "note": "Qwen3で、最終Decoder Layerの入力・出力・最終正規化後の3地点を比較します。",
       "code": "last_input = hidden_states[-2].float()\nlast_output = before_norm.float()\nnormalized = hidden_states[-1].float()\nprint((last_output - last_input).abs().mean().item())\nprint((normalized - last_output).abs().mean().item())",
-      "aliases": "final norm hidden state 最終正規化"
+      "aliases": "final norm hidden state 最終正規化 最終層と最終RMSNormの変化を分けて測る",
+      "tools": [
+        "RMSNorm"
+      ]
     },
     {
       "id": "scale-mlp",
-      "title": "固定値・学習可能なscaleを持つMLPを定義する",
+      "title": "出力の倍率を固定・学習できるMLPを定義する",
       "group": "edit",
       "requires": [
         "load"
       ],
       "lesson": "scale-training",
-      "aliases": "CustomMLP scale 倍率 スケール Parameter 学習可能 登録",
+      "aliases": "CustomMLP scale 倍率 スケール Parameter 学習可能 登録 固定値・学習可能なscaleを持つMLPを定義する",
       "note": "Qwen3のgate・up・down・活性化を共有し、MLP分岐の全Token・全成分を同じ倍率で変えます。learnable=Trueなら0次元のfloat32 Parameterとして登録します。この定義だけではモデルは変更されません。",
-      "code": "class ScaledMLP(torch.nn.Module):\n    def __init__(self, original_mlp, scale=1.0, learnable=False):\n        super().__init__()\n        self.gate_proj = original_mlp.gate_proj\n        self.up_proj = original_mlp.up_proj\n        self.down_proj = original_mlp.down_proj\n        self.act_fn = original_mlp.act_fn\n        if learnable:\n            device = original_mlp.down_proj.weight.device\n            self.scale = torch.nn.Parameter(\n                torch.tensor(scale, dtype=torch.float32, device=device)\n            )\n        else:\n            self.scale = float(scale)\n    def forward(self, x):\n        gate = self.gate_proj(x)\n        up = self.up_proj(x)\n        intermediate = self.act_fn(gate) * up\n        output = self.down_proj(intermediate)\n        return output * self.scale"
+      "code": "class ScaledMLP(torch.nn.Module):\n    def __init__(self, original_mlp, scale=1.0, learnable=False):\n        super().__init__()\n        self.gate_proj = original_mlp.gate_proj\n        self.up_proj = original_mlp.up_proj\n        self.down_proj = original_mlp.down_proj\n        self.act_fn = original_mlp.act_fn\n        if learnable:\n            device = original_mlp.down_proj.weight.device\n            self.scale = torch.nn.Parameter(\n                torch.tensor(scale, dtype=torch.float32, device=device)\n            )\n        else:\n            self.scale = float(scale)\n    def forward(self, x):\n        gate = self.gate_proj(x)\n        up = self.up_proj(x)\n        intermediate = self.act_fn(gate) * up\n        output = self.down_proj(intermediate)\n        return output * self.scale",
+      "tools": [
+        "scale"
+      ]
     },
     {
       "id": "compare-scale",
-      "title": "MLP出力の倍率を変えてlogitsを比較する",
+      "title": "MLP出力の倍率を変え、予測スコアを比較する",
       "group": "edit",
       "requires": [
         "load",
@@ -815,13 +1021,16 @@
         "scale-mlp"
       ],
       "lesson": "scale-training",
-      "aliases": "固定 scale スケール 倍率 0.5 MLP 比較 argmax",
+      "aliases": "固定 scale スケール 倍率 0.5 MLP 比較 argmax MLP出力の倍率を変えてlogitsを比較する",
       "note": "評価モードのQwen3-0.6Bとパディングなし1文を使います。Layer 27のMLP出力だけを0.5倍し、同じ入力の末尾logitsを比較してから復元します。次Tokenが同じでもスコアは変わり得ます。",
-      "code": "layer = model.model.layers[27]\noriginal_mlp = layer.mlp\nwith torch.no_grad():\n    baseline = model(**inputs, use_cache=False).logits[0, -1].float()\ntry:\n    layer.mlp = ScaledMLP(original_mlp, scale=0.5).eval()\n    with torch.no_grad():\n        candidate = model(**inputs, use_cache=False).logits[0, -1].float()\n    diff = (baseline - candidate).abs()\n    print(\"最大差・平均差:\", diff.max().item(), diff.mean().item())\n    print(\"次Token ID:\", baseline.argmax().item(), candidate.argmax().item())\nfinally:\n    layer.mlp = original_mlp"
+      "code": "layer = model.model.layers[27]\noriginal_mlp = layer.mlp\nwith torch.no_grad():\n    baseline = model(**inputs, use_cache=False).logits[0, -1].float()\ntry:\n    layer.mlp = ScaledMLP(original_mlp, scale=0.5).eval()\n    with torch.no_grad():\n        candidate = model(**inputs, use_cache=False).logits[0, -1].float()\n    diff = (baseline - candidate).abs()\n    print(\"最大差・平均差:\", diff.max().item(), diff.mean().item())\n    print(\"次Token ID:\", baseline.argmax().item(), candidate.argmax().item())\nfinally:\n    layer.mlp = original_mlp",
+      "tools": [
+        "scale"
+      ]
     },
     {
       "id": "train-scale",
-      "title": "元の重みを固定してMLPのscaleだけを学習する",
+      "title": "元の重みを固定し、追加したMLPの倍率だけを学習する",
       "group": "train",
       "requires": [
         "load",
@@ -829,13 +1038,16 @@
         "scale-mlp"
       ],
       "lesson": "scale-training",
-      "aliases": "scale 学習 Teacher Student MSELoss Adam zero_grad backward requires_grad Parameter",
+      "aliases": "scale 学習 Teacher Student MSELoss Adam zero_grad backward requires_grad Parameter 元の重みを固定してMLPのscaleだけを学習する",
       "note": "評価モードのQwen3-0.6Bとパディングなし1文用。Teacherのscale=0.5による末尾logitsへ近づけます。StudentのForwardは勾配を記録し、30回更新後にMLPと元の勾配設定を復元します。Loss・gradは更新前、afterは更新後の値です。",
-      "code": "layer = model.model.layers[27]\noriginal_mlp = layer.mlp\nbase_parameters = list(model.parameters())\noriginal_grad_flags = [p.requires_grad for p in base_parameters]\ntry:\n    for p in base_parameters:\n        p.requires_grad_(False)\n    layer.mlp = ScaledMLP(original_mlp, scale=0.5).eval()\n    with torch.no_grad():\n        target_logits = model(**inputs, use_cache=False).logits[0, -1].float().clone()\n    student_mlp = ScaledMLP(original_mlp, scale=1.0, learnable=True).eval()\n    layer.mlp = student_mlp\n    optimizer = torch.optim.Adam([student_mlp.scale], lr=0.05)\n    loss_fn = torch.nn.MSELoss()\n    for step in range(1, 31):\n        optimizer.zero_grad(set_to_none=True)\n        before = student_mlp.scale.item()\n        student_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        loss = loss_fn(student_logits, target_logits)\n        loss.backward()\n        gradient = student_mlp.scale.grad.item()\n        optimizer.step()\n        print(step, \"before:\", before, \"loss:\", loss.item(),\n              \"grad:\", gradient, \"after:\", student_mlp.scale.item())\n    with torch.no_grad():\n        final_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        print(\"最終scale・Loss:\", student_mlp.scale.item(),\n              loss_fn(final_logits, target_logits).item())\nfinally:\n    layer.mlp = original_mlp\n    for p, flag in zip(base_parameters, original_grad_flags):\n        p.requires_grad_(flag)"
+      "code": "layer = model.model.layers[27]\noriginal_mlp = layer.mlp\nbase_parameters = list(model.parameters())\noriginal_grad_flags = [p.requires_grad for p in base_parameters]\ntry:\n    for p in base_parameters:\n        p.requires_grad_(False)\n    layer.mlp = ScaledMLP(original_mlp, scale=0.5).eval()\n    with torch.no_grad():\n        target_logits = model(**inputs, use_cache=False).logits[0, -1].float().clone()\n    student_mlp = ScaledMLP(original_mlp, scale=1.0, learnable=True).eval()\n    layer.mlp = student_mlp\n    optimizer = torch.optim.Adam([student_mlp.scale], lr=0.05)\n    loss_fn = torch.nn.MSELoss()\n    for step in range(1, 31):\n        optimizer.zero_grad(set_to_none=True)\n        before = student_mlp.scale.item()\n        student_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        loss = loss_fn(student_logits, target_logits)\n        loss.backward()\n        gradient = student_mlp.scale.grad.item()\n        optimizer.step()\n        print(step, \"before:\", before, \"loss:\", loss.item(),\n              \"grad:\", gradient, \"after:\", student_mlp.scale.item())\n    with torch.no_grad():\n        final_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        print(\"最終scale・Loss:\", student_mlp.scale.item(),\n              loss_fn(final_logits, target_logits).item())\nfinally:\n    layer.mlp = original_mlp\n    for p, flag in zip(base_parameters, original_grad_flags):\n        p.requires_grad_(flag)",
+      "tools": [
+        "scale"
+      ]
     },
     {
       "id": "compare-optimizers",
-      "title": "SGD・Adamと学習率を同じ初期値で比較する",
+      "title": "同じ初期値で学習方法と学習率を比較する",
       "code": "layer = model.model.layers[27]\noriginal_mlp = layer.mlp\nbase_parameters = list(model.parameters())\noriginal_grad_flags = [p.requires_grad for p in base_parameters]\ntry:\n    for p in base_parameters:\n        p.requires_grad_(False)\n    layer.mlp = ScaledMLP(original_mlp, scale=0.5).eval()\n    with torch.no_grad():\n        target_logits = model(**inputs, use_cache=False).logits[0, -1].float().clone()\n    experiments = [(torch.optim.SGD, 0.005), (torch.optim.SGD, 0.05),\n                   (torch.optim.Adam, 0.005), (torch.optim.Adam, 0.05)]\n    for optimizer_class, lr in experiments:\n        print(optimizer_class.__name__, \"lr:\", lr)\n        student_mlp = ScaledMLP(original_mlp, scale=1.0, learnable=True).eval()\n        layer.mlp = student_mlp\n        optimizer = optimizer_class([student_mlp.scale], lr=lr)\n        loss_fn = torch.nn.MSELoss()\n        for step in range(1, 61):\n            optimizer.zero_grad(set_to_none=True)\n            before = student_mlp.scale.item()\n            student_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n            loss = loss_fn(student_logits, target_logits)\n            loss.backward()\n            gradient = student_mlp.scale.grad.item()\n            optimizer.step()\n            print(step, \"before:\", before, \"loss:\", loss.item(),\n                  \"grad:\", gradient, \"after:\", student_mlp.scale.item())\n        with torch.no_grad():\n            final_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n            print(\"最終scale・Loss:\", student_mlp.scale.item(),\n                  loss_fn(final_logits, target_logits).item())\nfinally:\n    layer.mlp = original_mlp\n    for p, flag in zip(base_parameters, original_grad_flags):\n        p.requires_grad_(flag)",
       "requires": [
         "load",
@@ -845,11 +1057,15 @@
       "group": "train",
       "lesson": "scale-training",
       "note": "Qwen3-0.6B・評価モード・パディングなし1文用。元の重みを凍結し、各条件でscale=1.0と新しいOptimizerから60回学習します。最終Lossは更新後に再計算し、最後にMLPと勾配設定を復元します。",
-      "aliases": "SGD Adam 学習率 learning rate 比較 scale lr"
+      "aliases": "SGD Adam 学習率 learning rate 比較 scale lr SGD・Adamと学習率を同じ初期値で比較する",
+      "tools": [
+        "SGD",
+        "Adam"
+      ]
     },
     {
       "id": "adam-state",
-      "title": "Adamの内部状態と更新量を確認する",
+      "title": "Adamが記録した履歴と重みの更新量を確認する",
       "code": "p = student_mlp.scale\nstate = optimizer.state[p]\ngroup = optimizer.param_groups[0]\nt = int(state[\"step\"].item())\nm = state[\"exp_avg\"].item()\nv = state[\"exp_avg_sq\"].item()\nbeta1, beta2 = group[\"betas\"]\nm_hat = m / (1 - beta1 ** t)\nv_hat = v / (1 - beta2 ** t)\ndelta = -group[\"lr\"] * m_hat / (v_hat ** 0.5 + group[\"eps\"])\nprint(\"grad・m・v・step:\", p.grad.item(), m, v, t)\nprint(\"式の更新量:\", delta)\nprint(\"同じ実体:\", next(iter(optimizer.state)) is p)\nsaved_m = state[\"exp_avg\"].clone()\noptimizer.zero_grad(set_to_none=True)\nprint(\"grad:\", p.grad, \"mは維持:\", torch.equal(saved_m, state[\"exp_avg\"]))",
       "requires": [
         "train-scale",
@@ -858,11 +1074,12 @@
       "group": "train",
       "lesson": "scale-training",
       "note": "train-scaleの実行後に使います。モデルのMLPが復元済みでも、StudentとOptimizerは残っています。最後の更新のm・vから更新量を求め、zero_gradが履歴を消さないことを確認します。",
-      "aliases": "Adam state exp_avg exp_avg_sq param_groups モーメント バイアス補正 defaultdict"
+      "aliases": "Adam state exp_avg exp_avg_sq param_groups モーメント バイアス補正 defaultdict Adamの内部状態と更新量を確認する",
+      "tools": []
     },
     {
       "id": "train-multiple-scales",
-      "title": "複数Layerのscaleを一つのLossで同時に学習する",
+      "title": "複数の層に追加した倍率を同じLossから学習する",
       "group": "train",
       "requires": [
         "load",
@@ -870,9 +1087,87 @@
         "scale-mlp"
       ],
       "lesson": "multiple-parameters",
-      "aliases": "複数 Parameter 同時 学習 scale 偏微分 trainable_parameters student_mlps Adam",
+      "aliases": "複数 Parameter 同時 学習 scale 偏微分 trainable_parameters student_mlps Adam 複数Layerのscaleを一つのLossで同時に学習する",
       "note": "Qwen3-0.6B・評価モード・パディングなし1文用。Layer 20と27のscaleを同じOptimizerで80回更新します。目標はTeacherの末尾logitsであり、scale値そのものの誤差ではありません。最後に両MLPと元の勾配設定を復元します。",
-      "code": "layer_indices = [20, 27]\ntarget_scales = {20: 0.7, 27: 0.5}\noriginal_mlps = {idx: model.model.layers[idx].mlp for idx in layer_indices}\nbase_parameters = list(model.parameters())\noriginal_grad_flags = [p.requires_grad for p in base_parameters]\ntry:\n    for p in base_parameters:\n        p.requires_grad_(False)\n    for idx in layer_indices:\n        model.model.layers[idx].mlp = ScaledMLP(\n            original_mlps[idx], scale=target_scales[idx]\n        ).eval()\n    with torch.no_grad():\n        target_logits = model(**inputs, use_cache=False).logits[0, -1].float().clone()\n    student_mlps = {}\n    for idx in layer_indices:\n        student = ScaledMLP(original_mlps[idx], scale=1.0, learnable=True).eval()\n        model.model.layers[idx].mlp = student\n        student_mlps[idx] = student\n    trainable_parameters = [student_mlps[idx].scale for idx in layer_indices]\n    optimizer = torch.optim.Adam(trainable_parameters, lr=0.01)\n    loss_fn = torch.nn.MSELoss()\n    for step in range(1, 81):\n        optimizer.zero_grad(set_to_none=True)\n        student_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        loss = loss_fn(student_logits, target_logits)\n        loss.backward()\n        gradients = {idx: student_mlps[idx].scale.grad.item() for idx in layer_indices}\n        optimizer.step()\n        if step in [1, 2, 5, 10, 20, 40, 60, 80]:\n            print(step, \"更新前Loss:\", loss.item())\n            for idx in layer_indices:\n                print(idx, \"更新後scale:\", student_mlps[idx].scale.item(), \"grad:\", gradients[idx])\n    with torch.no_grad():\n        final_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        final_loss = loss_fn(final_logits, target_logits)\n        print(\"最終Loss:\", final_loss.item())\nfinally:\n    for idx, original in original_mlps.items():\n        model.model.layers[idx].mlp = original\n    for p, flag in zip(base_parameters, original_grad_flags):\n        p.requires_grad_(flag)"
+      "code": "layer_indices = [20, 27]\ntarget_scales = {20: 0.7, 27: 0.5}\noriginal_mlps = {idx: model.model.layers[idx].mlp for idx in layer_indices}\nbase_parameters = list(model.parameters())\noriginal_grad_flags = [p.requires_grad for p in base_parameters]\ntry:\n    for p in base_parameters:\n        p.requires_grad_(False)\n    for idx in layer_indices:\n        model.model.layers[idx].mlp = ScaledMLP(\n            original_mlps[idx], scale=target_scales[idx]\n        ).eval()\n    with torch.no_grad():\n        target_logits = model(**inputs, use_cache=False).logits[0, -1].float().clone()\n    student_mlps = {}\n    for idx in layer_indices:\n        student = ScaledMLP(original_mlps[idx], scale=1.0, learnable=True).eval()\n        model.model.layers[idx].mlp = student\n        student_mlps[idx] = student\n    trainable_parameters = [student_mlps[idx].scale for idx in layer_indices]\n    optimizer = torch.optim.Adam(trainable_parameters, lr=0.01)\n    loss_fn = torch.nn.MSELoss()\n    for step in range(1, 81):\n        optimizer.zero_grad(set_to_none=True)\n        student_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        loss = loss_fn(student_logits, target_logits)\n        loss.backward()\n        gradients = {idx: student_mlps[idx].scale.grad.item() for idx in layer_indices}\n        optimizer.step()\n        if step in [1, 2, 5, 10, 20, 40, 60, 80]:\n            print(step, \"更新前Loss:\", loss.item())\n            for idx in layer_indices:\n                print(idx, \"更新後scale:\", student_mlps[idx].scale.item(), \"grad:\", gradients[idx])\n    with torch.no_grad():\n        final_logits = model(**inputs, use_cache=False).logits[0, -1].float()\n        final_loss = loss_fn(final_logits, target_logits)\n        print(\"最終Loss:\", final_loss.item())\nfinally:\n    for idx, original in original_mlps.items():\n        model.model.layers[idx].mlp = original\n    for p, flag in zip(base_parameters, original_grad_flags):\n        p.requires_grad_(flag)",
+      "tools": [
+        "scale"
+      ]
+    },
+    {
+      "id": "qa-dataset",
+      "title": "質問と正解回答を1件ずつ取得できる形にする",
+      "group": "train",
+      "requires": [
+        "load"
+      ],
+      "lesson": "dataloader-fine-tuning",
+      "note": "Qwen3の1往復用。質問をLossから除外し、回答末尾のEOSは残します。4件の教育用データです。",
+      "code": "from torch.utils.data import Dataset, DataLoader\nimport torch.nn.functional as F\nclass QADataset(Dataset):\n    def __init__(self, pairs):\n        self.samples = []\n        for question, answer in pairs:\n            text = tokenizer.apply_chat_template(\n                [{\"role\": \"user\", \"content\": question}],\n                tokenize=False, add_generation_prompt=True, enable_thinking=False)\n            prompt = tokenizer.encode(text, add_special_tokens=False)\n            target = tokenizer.encode(answer, add_special_tokens=False) + [tokenizer.eos_token_id]\n            ids = torch.tensor(prompt + target, dtype=torch.long)\n            labels = ids.clone()\n            labels[:len(prompt)] = -100\n            self.samples.append({\"input_ids\": ids, \"labels\": labels})\n    def __len__(self):\n        return len(self.samples)\n    def __getitem__(self, index):\n        return self.samples[index]\nqa_dataset = QADataset([\n    (\"1+1は？\", \"2です。\"),\n    (\"日本の首都は？\", \"東京です。\"),\n    (\"水は冷やすと？\", \"凍ります。\"),\n    (\"月が光る理由は？\", \"太陽光を反射するためです。\"),\n])",
+      "aliases": "Dataset QADataset __getitem__ __len__ CPU 正解回答 EOS 質問と正解回答をCPU上のDatasetにする",
+      "tools": [
+        "Dataset"
+      ]
+    },
+    {
+      "id": "qa-collate",
+      "title": "長さの違う学習データを1つのBatchにまとめる",
+      "group": "train",
+      "requires": [
+        "qa-dataset"
+      ],
+      "lesson": "dataloader-fine-tuning",
+      "note": "1件が[T]のDataset用です。[1,T]の実験コードとは異なりstackで[B,T]を作ります。PAD IDとlabelsの−100を区別します。",
+      "code": "pad_id = tokenizer.pad_token_id\nif pad_id is None:\n    pad_id = tokenizer.eos_token_id\ndef qa_collate(samples):\n    width = max(s[\"input_ids\"].numel() for s in samples)\n    ids, masks, labels = [], [], []\n    for s in samples:\n        n = width - s[\"input_ids\"].numel()\n        ids.append(F.pad(s[\"input_ids\"], (0, n), value=pad_id))\n        masks.append(F.pad(torch.ones_like(s[\"input_ids\"]), (0, n), value=0))\n        labels.append(F.pad(s[\"labels\"], (0, n), value=-100))\n    return {\"input_ids\": torch.stack(ids),\n            \"attention_mask\": torch.stack(masks),\n            \"labels\": torch.stack(labels)}",
+      "aliases": "collate_fn dynamic padding stack mask -100 可変長の回答をBatch内の最大長にPaddingする",
+      "tools": [
+        "collate_fn"
+      ]
+    },
+    {
+      "id": "qa-loader",
+      "title": "学習データを2件ずつ取り出す",
+      "group": "train",
+      "requires": [
+        "qa-collate"
+      ],
+      "lesson": "dataloader-fine-tuning",
+      "note": "作成時は関数の参照を渡します。num_workers=0では反復でデータ取得とCollateを実行します。",
+      "code": "qa_loader = DataLoader(qa_dataset, batch_size=2, shuffle=True,\n                       collate_fn=qa_collate, num_workers=0)\nprint(len(qa_dataset), len(qa_loader), qa_loader.batch_size)\nfor index, batch in enumerate(qa_loader, start=1):\n    print(index, batch[\"input_ids\"].shape)",
+      "aliases": "DataLoader shuffle enumerate Micro Batch Iterator Datasetから2件ずつDataLoaderで取得する",
+      "tools": [
+        "DataLoader"
+      ]
+    },
+    {
+      "id": "accumulate-tokens",
+      "title": "各回答トークンを同じ重みで扱い、勾配をまとめて更新する",
+      "group": "train",
+      "requires": [
+        "qa-loader"
+      ],
+      "lesson": "gradient-accumulation",
+      "note": "Qwen3 Layer 27のdown_proj.weightだけを更新する1 Epochの例。元モデルを再読込して開始します。既存の「回答平均」の累積とは分母が異なります。",
+      "code": "for p in model.parameters():\n    p.requires_grad_(False)\ntrain_weight = model.model.layers[27].mlp.down_proj.weight\ntrain_weight.requires_grad_(True)\noptimizer = torch.optim.Adam([train_weight], lr=1e-4)\noptimizer.zero_grad(set_to_none=True)\nmodel.train()\nvalid_tokens = 0\nfor i, batch in enumerate(qa_loader, start=1):\n    batch = {k: v.to(model.device) for k, v in batch.items()}\n    logits = model(input_ids=batch[\"input_ids\"],\n                   attention_mask=batch[\"attention_mask\"], use_cache=False).logits\n    target = batch[\"labels\"][:, 1:]\n    loss_sum = F.cross_entropy(\n        logits[:, :-1].reshape(-1, logits.shape[-1]).float(),\n        target.reshape(-1), ignore_index=-100, reduction=\"sum\")\n    loss_sum.backward()\n    valid_tokens += (target != -100).sum().item()\n    if i % 2 == 0 or i == len(qa_loader):\n        if valid_tokens > 0:\n            with torch.no_grad():\n                train_weight.grad.div_(valid_tokens)\n            optimizer.step()\n        optimizer.zero_grad(set_to_none=True)\n        valid_tokens = 0\n    del logits, target, loss_sum",
+      "aliases": "Gradient Accumulation 有効Token reduction sum grad div_ 端数 可変長のMicro BatchをToken平均で勾配累積する",
+      "tools": [
+        "勾配累積"
+      ]
+    },
+    {
+      "id": "clip-gradients",
+      "title": "大きすぎる勾配を更新前に抑える",
+      "group": "train",
+      "requires": [
+        "accumulate-tokens"
+      ],
+      "lesson": "gradient-accumulation",
+      "note": "独立して後から実行せず、前提コードのgrad.div_の後、optimizer.stepの直前へ挿入します。更新対象が複数ならすべてを渡します。",
+      "code": "before = torch.nn.utils.clip_grad_norm_(\n    [train_weight], max_norm=1.0, error_if_nonfinite=True)\nafter = train_weight.grad.norm().item()\nprint(\"before:\", before.item(), \"after:\", after)",
+      "aliases": "Gradient Clipping clip_grad_norm_ global norm 正規化 更新前の勾配をまとめてノルム制限する",
+      "tools": [
+        "clip_grad_norm_"
+      ]
     }
   ]
 }

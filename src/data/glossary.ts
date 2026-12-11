@@ -1,4 +1,9 @@
 export const glossary = [
+["dataset", "Dataset", "1件のデータを取得する方法と件数を定義する仕組み。", "len(dataset)=4、dataset[2]で3件目を取得。", "dataloader-fine-tuning", "全部GPUに保存する？", "保存場所は実装次第です。教材ではCPU上にToken列を保存し、現在のBatchだけをGPUへ移します。", "batch tensor"],
+["dataloader", "DataLoader", "Datasetから順序・件数・整形方法に従ってBatchを順次供給する。", "4件を2件ずつなら1 Epochで2 Batch。", "dataloader-fine-tuning", "作成した時にBatchが全部できる？", "今回のnum_workers=0では反復で要求された時に取得・Collateします。複数Workerでは先読みもあります。", "dataset batch"],
+["collate", "Collate / 取りまとめ", "取得した複数サンプルをモデルに渡すBatchの形式へまとめる処理。", "長さ3と5のID列をPaddingして[2,5]にする。", "dataloader-fine-tuning", "Paddingと同じ？", "PaddingはCollateに含められる一処理です。Tensorの積み重ね、辞書の構築なども行います。標準Collateは可変長列を自動Paddingしません。", "dataloader padding"],
+["gradient-accumulation", "Gradient Accumulation / 勾配累積", "複数回のBackwardの勾配を加算し、まとめてParameterを更新する。", "2件ずつ2回処理し4件分で1回更新する。", "gradient-accumulation", "平均は何で割る？", "有効Tokenを等しく扱うなら合計Lossの勾配を総有効Token数で割ります。回答ごとを等しく扱う平均とは異なります。", "autograd batch"],
+["micro-batch", "Micro Batch", "勾配累積で1回のForward・Backwardに渡すデータのまとまり。", "Micro Batch Size 2、累積2回なら実効4件。", "gradient-accumulation", "TensorのBatch次元も4になる？", "一度に処理するのは2件なので第0次元は2です。端数や分散処理では実効件数を実際のデータ数から数えます。", "gradient-accumulation batch"],
   [
     'token',
     'Token / トークン',

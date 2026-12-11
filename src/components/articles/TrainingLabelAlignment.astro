@@ -1,0 +1,14 @@
+---
+const rows = [
+ ['input_ids', ['質問A','質問B','回答X','EOS','PAD']],
+ ['attention_mask', ['1','1','1','1','0']],
+ ['labels', ['−100','−100','回答X','EOS','−100']],
+ ['予測する位置', ['質問B','回答X','EOS','PAD','次の位置']],
+];
+---
+<figure><div class="scroll"><svg viewBox="0 0 680 255" role="img" aria-label="入力とlabelsは同じ位置。質問末尾から回答の最初を予測し、PADと質問をLossから除く">
+{rows.map(([name,values],r)=><g><text x="5" y={40+r*46} fill="var(--text)" font-size="14">{name}</text>{(values as string[]).map((v,c)=><g><rect x={165+c*100} y={17+r*46} width="94" height="36" rx="3" fill="var(--surface)" stroke="var(--accent)" stroke-dasharray={v==='−100'||v==='PAD'?'4 3':undefined}/><text x={212+c*100} y={40+r*46} text-anchor="middle" fill="var(--text)" font-size="14">{v}</text></g>)}</g>)}
+<path d="M312 105 L412 105 M404 100 L412 105 L404 110" fill="none" stroke="var(--text)" stroke-width="2"/>
+<text x="165" y="229" fill="var(--text)" font-size="14">質問BのLogits → 回答Xのlabel（1位置先）</text>
+</svg></div><figcaption>5位置に縮めた教育用の例です。実際には回答が複数Tokenあります。Attention Maskの0はPADの参照を制限し、labelsの−100はLossの正解から除外します。EOSは正解として残します。</figcaption></figure>
+<style>.scroll{overflow-x:auto}svg{width:100%;min-width:560px;height:auto;display:block}</style>

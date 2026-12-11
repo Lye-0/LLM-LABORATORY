@@ -1,6 +1,6 @@
 ---
 title: "Dataset・DataLoaderでFine-tuningする"
-description: "実験026のデータの保存場所、Batch取得のタイミング、Dynamic PaddingとEpoch平均Lossを追う。"
+description: "DataLoaderによる2件ずつの学習のデータの保存場所、Batch取得のタイミング、Dynamic PaddingとEpoch平均Lossを追う。"
 stage: "modification"
 order: 27.97
 minutes: 30
@@ -11,15 +11,21 @@ tags: ["Dataset", "DataLoader", "Collate", "Batch", "Fine-tuning"]
 question: "DataLoaderを作ると、完成したBatchが全部保存されるのですか？"
 answer: "今回の設定では、データと関数への参照を持ち、反復で要求された時に取得・Padding・Batch化します。"
 ---
+import TrainingUpdateTimeline from '../../components/articles/TrainingUpdateTimeline.astro';
+
 import Formula from '../../components/articles/Formula.astro';
 
-## 実験025から何を分担させる？
+<span id="実験025から何を分担させる"></span>
 
-[実験025](../batch-fine-tuning/)では4件を一つのBatchにしました。実験026では同じ4件を2件ずつ取得します。Datasetは1件の取得方法を、DataLoaderは順序と件数を、Collate関数は複数件をTensorにまとめる処理を担当します。Forward、Loss、Backward、Weight更新の役割は前回と同じです。
+## 4問を同時に学習する例から何を分担させる？
+
+[4問を同時に学習する例](../batch-fine-tuning/)では4件を一つのBatchにしました。DataLoaderによる2件ずつの学習では同じ4件を2件ずつ取得します。Datasetは1件の取得方法を、DataLoaderは順序と件数を、Collate関数は複数件をTensorにまとめる処理を担当します。Forward、Loss、Backward、Weight更新の役割は前回と同じです。
 
 今回もQwen3-0.6BのLayer 27の `mlp.down_proj.weight`、Shape [1024,3072] だけを学習します。提供コードの設定はfloat32、Adam、学習率0.0001、Batch Size 2、50 Epoch、`num_workers=0` です。
 
 ## Batch SizeとBatch数はどこが違う？
+
+<TrainingUpdateTimeline />
 
 Hidden StatesのShape [B,T,H] のBは、一度に処理する系列の数です。Dataset全体を何回に分けて処理するかという「Batch数」は、このShapeに含まれません。
 
@@ -27,7 +33,7 @@ Hidden StatesのShape [B,T,H] のBは、一度に処理する系列の数です�
 |---|---:|---:|---:|
 | 1件ずつ | 1 | 4 | 200 |
 | 今回 | 2 | 2 | 100 |
-| 実験025 | 4 | 1 | 50 |
+| 4問を同時に学習する例 | 4 | 1 | 50 |
 
 この表はBatchごとに1回更新し、端数も処理する条件です。N件、Batch Size BならBatch数は次のようになります。
 
@@ -54,9 +60,9 @@ class QADataset(Dataset):
 train_dataset = QADataset(dataset)
 ```
 
-これは添付コードと同じ役割を持つ簡略表記です。`prepare_training_data` は前回同様に、質問と回答とEOSを連結し、質問部分のlabelsを-100にした辞書を返します。今回はCPU上のTensorとして保持します。
+これはこのページのコードと同じ役割を持つ簡略表記です。`prepare_training_data` は前回同様に、質問と回答とEOSを連結し、質問部分のlabelsを-100にした辞書を返します。今回はCPU上のTensorとして保持します。
 
-`QADataset(...)` の時点で `__init__` が実行され、4件をToken化して `.data` のlistに保存します。`len(train_dataset)` は `__len__` を、`train_dataset[2]` は `__getitem__(2)` を呼びます。添付コードの順番ではインデックス2は海です。
+`QADataset(...)` の時点で `__init__` が実行され、4件をToken化して `.data` のlistに保存します。`len(train_dataset)` は `__len__` を、`train_dataset[2]` は `__getitem__(2)` を呼びます。このページのコードの順番ではインデックス2は海です。
 
 | インデックス | 質問 | train_idsとlabelsのShape |
 |---|---|---|
@@ -103,7 +109,7 @@ train_dataloader = DataLoader(
   </g>
 </svg>
 
-線は参照と取得経路を表す模式図です。完成した全BatchをDataLoaderの中に保存する図ではありません。Samplerが取得順を、BatchSamplerがインデックスのまとまりを決めます。添付実行の最初は `[3,2]`、つまり月・海でした。
+線は参照と取得経路を表す模式図です。完成した全BatchをDataLoaderの中に保存する図ではありません。Samplerが取得順を、BatchSamplerがインデックスのまとまりを決めます。掲載した実行例の最初は `[3,2]`、つまり月・海でした。
 
 ## Collateは何を受け取り、何を返す？
 
@@ -128,7 +134,7 @@ def collate_fn(samples):
     return result
 ```
 
-添付実装と同じ処理をキーごとに整理した表記です。`pad_token_id` はTokenizerのPAD IDを使い、未設定ならEOS IDを代用します。入力にはPAD ID、Attention Maskには0、labelsには-100を右へ追加します。質問部分のlabelsも既に-100です。
+このページの実装と同じ処理をキーごとに整理した表記です。`pad_token_id` はTokenizerのPAD IDを使い、未設定ならEOS IDを代用します。入力にはPAD ID、Attention Maskには0、labelsには-100を右へ追加します。質問部分のlabelsも既に-100です。
 
 月49と海71なら最大長は71なので、月に22個追加します。`torch.cat(dim=0)` は [1,71] を二つ連結して [2,71] にします。`F.pad` は元のDatasetのTensorを書き換えないため、次のEpochでは別の組合せ・長さでBatchを作れます。
 
@@ -153,7 +159,7 @@ for batch_idx, batch in enumerate(train_dataloader, start=1):
 
 次の反復では空・雨から [2,72] の新しい辞書が返りました。`batch` は現在の辞書への参照です。Collateの引数のlistとは型も役割も違います。上のコードでは混同を避け、Collateの引数を `samples` と呼んでいます。
 
-`shuffle=True` はEpochごとの取得順をランダムにします。再びDataLoaderを反復すると新しいIteratorで一周します。並び順は実行ごとに変わり得るため、添付ログの順序が毎回保証されるわけではありません。
+`shuffle=True` はEpochごとの取得順をランダムにします。再びDataLoaderを反復すると新しいIteratorで一周します。並び順は実行ごとに変わり得るため、掲載した条件の実行ログの順序が毎回保証されるわけではありません。
 
 ## DataLoaderを使わずに書くと？
 
@@ -198,7 +204,7 @@ for epoch in range(50):
 
 Batch 1のLossから勾配を求めて更新した後に、Batch 2を新しいWeightで計算します。Epoch平均を求めてからBackwardする構造ではありません。勾配蓄積もしないので、50 Epochで100回更新します。
 
-添付ログのEpoch 1は有効Token75個と85個です。Token平均を全体へ集約するには、各Batchの平均に個数を掛け、総数で割ります。
+掲載した条件の実行ログのEpoch 1は有効Token75個と85個です。Token平均を全体へ集約するには、各Batchの平均に個数を掛け、総数で割ります。
 
 <Formula tex={String.raw`\bar L=\frac{75\times3.011713+85\times2.663514}{75+85}\simeq2.826732`} />
 
@@ -206,7 +212,7 @@ Batch平均を単に二つ足して2で割ると、回答Token数の差を反映
 
 ## 提供された実行結果から何が分かる？
 
-| 指標 | 実験026の実測値 |
+| 指標 | DataLoaderによる2件ずつの学習の実測値 |
 |---|---|
 | Epoch・更新数 | 50 Epoch・100 Step |
 | Epoch 50の学習中平均Loss | 0.166343 |
@@ -222,4 +228,6 @@ Batch平均を単に二つ足して2で割ると、回答Token数の差を反映
 
 `train_dataset[2]` が返すのは海の1件の辞書です。Collateの入力は複数件のlist、返り値はTensorをまとめた辞書です。DataLoaderのIteratorはその辞書を返し、`enumerate` は番号付きのtupleにします。Dataset、Loader、Iterator、現在のBatchを区別できれば、データがどこにあり、いつ作られるかを追えます。
 
-仕様の確認先：[PyTorchのDataset・DataLoader・Collate・Workerの説明](https://docs.pytorch.org/docs/stable/data.html)。本文の数値は提供された実験026のログ、図中のShapeはその最初のBatchに基づきます。モデルの再学習は実施していません。
+仕様の確認先：[PyTorchのDataset・DataLoader・Collate・Workerの説明](https://docs.pytorch.org/docs/stable/data.html)。本文の数値は掲載したDataLoaderによる2件ずつの学習のログ、図中のShapeはその最初のBatchに基づきます。モデルの再学習は実施していません。
+
+次は[勾配累積](../gradient-accumulation/)で、2件ずつ計算しながら4件分の勾配をまとめて更新します。

@@ -41,7 +41,10 @@ if (!lesson) throw new Error(`教材が見つかりません: ${recipe.lesson}`)
 <SiteLayout title={recipe.title} description={recipe.note}>
   <div class="reading-frame reference-frame">
   <a href={withBase(`/recipes/#${group.id}`)}>← {group.title}</a>
-  <header class="page-header"><h1>{recipe.title}</h1></header>
+  <header class="page-header">
+    <h1>{recipe.title}</h1>
+    {recipe.tools.length > 0 && <p class="recipe-tools">主な関数・技術：{recipe.tools.join(' / ')}</p>}
+  </header>
   <section class="prereqs prose" aria-label="事前準備">
     <h2>先に用意するもの</h2>
     {setupNotes[recipe.id] && <p>{setupNotes[recipe.id]}</p>}
@@ -64,6 +67,7 @@ if (!lesson) throw new Error(`教材が見つかりません: ${recipe.lesson}`)
   </div>
 </SiteLayout>
 <style>
+  .recipe-tools { color:var(--muted); font-size:.95rem; line-height:1.7; overflow-wrap:anywhere }
   .prereqs { padding:.85rem 1rem; border-left:2px solid var(--accent); background:var(--surface); font-size:.9rem }
   .prereqs h2 { font-size:1rem; margin:0 0 .35rem; padding:0; border:0 }
   .prereqs p, .prep ul { margin:.35rem 0 }

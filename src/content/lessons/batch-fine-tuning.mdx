@@ -1,6 +1,6 @@
 ---
 title: "4件をまとめてBatch Fine-tuningする"
-description: "実験025のPadding、Labels、位置合わせ、平均Lossと共通Weightの更新を追う。"
+description: "4問を同時に学習する例のPadding、Labels、位置合わせ、平均Lossと共通Weightの更新を追う。"
 stage: "modification"
 order: 27.96
 minutes: 25
@@ -11,11 +11,15 @@ tags: ["Batch", "Padding", "Labels", "CrossEntropyLoss", "Teacher Forcing"]
 question: "4件をまとめたらWeightも4つに増えますか？"
 answer: "4件は同じWeightを共有し、有効な正解TokenのLossから求めた勾配で一度更新します。"
 ---
+import TrainingLabelAlignment from '../../components/articles/TrainingLabelAlignment.astro';
+
 import Formula from '../../components/articles/Formula.astro';
 
-## 実験024から何が変わる？
+<span id="実験024から何が変わる"></span>
 
-4問を1問ずつ処理した実験024では、1 Epochで4回更新しました。実験025では4問を一つのBatchにまとめ、1回のForward、Backward、Optimizer更新を行います。50 Epochなら50回の更新です。文章ごとに別のWeightを作るのではなく、Layer 27の同じ `mlp.down_proj.weight` を更新します。
+## 4問を順番に学習する例から何が変わる？
+
+4問を1問ずつ処理した4問を順番に学習する例では、1 Epochで4回更新しました。4問を同時に学習する例では4問を一つのBatchにまとめ、1回のForward、Backward、Optimizer更新を行います。50 Epochなら50回の更新です。文章ごとに別のWeightを作るのではなく、Layer 27の同じ `mlp.down_proj.weight` を更新します。
 
 ## 長さをそろえ、3種類の役割を分ける
 
@@ -38,6 +42,8 @@ labels = F.pad(labels, (0, padding_length), value=-100)
 `F.pad` は右へ要素を追加したTensorを返します。変数labelsに代入しても元の辞書の参照先は変わりません。辞書の値そのものを置き換えるには `data["labels"] = ...` が必要です。
 
 ## 一つ前のLogitsと正解を対応させる
+
+<TrainingLabelAlignment />
 
 labelsは入力Tokenと同じ位置に作ります。位置tのLogitsは次の位置t+1のTokenを予測するので、Lossへ渡す前に双方をずらします。
 
@@ -66,8 +72,8 @@ Lossは勾配の平均ではありません。各TokenのLossを平均した結�
 
 ## 50 Epoch後に何が起きた？
 
-提供された実行結果では、更新後に再計算したLossは0.269068、Teacher Forcingでの正解は158 / 160 Tokenでした。雨は46/47、空38/38、海46/47、月28/28です。海のEOS予測は不一致でした。
+この条件の実行結果では、更新後に再計算したLossは0.269068、Teacher Forcingでの正解は158 / 160 Tokenでした。雨は46/47、空38/38、海46/47、月28/28です。海のEOS予測は不一致でした。
 
 一方、質問だけからの自己回帰生成では、空と月が正解文と完全一致し、雨は途中から同じ表現を繰り返し、海は正解文の後にも続きました。Teacher Forcingでは各位置で正解の過去Tokenを与えます。生成ではモデル自身が選んだTokenを次の入力に追加するため、一度違うTokenを選ぶとその後の文脈も変わります。158/160は学習した4問の正解文脈での結果であり、未知の質問への性能は別に評価します。
 
-次の[実験026：Dataset・DataLoaderでFine-tuningする](../dataloader-fine-tuning/)では、4件を2件ずつ取得し、BatchごとのDynamic PaddingとEpoch平均Lossを追います。Datasetに保存されるものと、反復時に作られるBatchの違いも確認できます。
+次の[DataLoaderによる2件ずつの学習：Dataset・DataLoaderでFine-tuningする](../dataloader-fine-tuning/)では、4件を2件ずつ取得し、BatchごとのDynamic PaddingとEpoch平均Lossを追います。Datasetに保存されるものと、反復時に作られるBatchの違いも確認できます。

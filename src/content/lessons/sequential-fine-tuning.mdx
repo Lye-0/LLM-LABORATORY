@@ -1,6 +1,6 @@
 ---
 title: "複数の質問を1件ずつ順番に学習する"
-description: "実験024の4問×50 Epochを、辞書の準備、1 Stepの処理、オブジェクトの保存場所、生成結果まで追う。"
+description: "4問を順番に学習する例の4問×50 Epochを、辞書の準備、1 Stepの処理、オブジェクトの保存場所、生成結果まで追う。"
 stage: "modification"
 order: 27.95
 minutes: 25
@@ -11,6 +11,8 @@ tags: ["Dataset", "Epoch", "Step", "Teacher Forcing", "grad_fn", "Optimizer", "L
 question: "4件を順番に学習すると、それぞれ専用のWeightが作られますか？"
 answer: "同じモデルの同じWeightを順に更新します。次の質問には、直前の質問で更新されたWeightとAdamの履歴を引き継ぎます。"
 ---
+import TrainingUpdateTimeline from '../../components/articles/TrainingUpdateTimeline.astro';
+
 import { Code } from 'astro:components';
 import source from '../../../public/examples/fine-tuning-sequential.py?raw';
 import { withBase } from '../../lib/paths';
@@ -18,9 +20,11 @@ import TrainingObjectGuide from '../../components/TrainingObjectGuide.astro';
 
 ## 1問の学習を、4件のDatasetへ広げる
 
-[実験023](../fine-tuning/)と同じQwen3-0.6BのLayer 27、`mlp.down_proj.weight`だけを学習します。今回の変更は、雨・空・海・月の4件を1件ずつ順に処理し、その一巡を50回繰り返すことです。
+<TrainingUpdateTimeline />
 
-| 言葉 | 実験024での意味 |
+[1問の正解回答による学習](../fine-tuning/)と同じQwen3-0.6BのLayer 27、`mlp.down_proj.weight`だけを学習します。今回の変更は、雨・空・海・月の4件を1件ずつ順に処理し、その一巡を50回繰り返すことです。
+
+| 言葉 | 4問を順番に学習する例での意味 |
 |---|---|
 | Dataset | 質問と正解回答の4組。コードでは辞書のリスト |
 | Batch Size | 1回のForwardに入れるデータ数。今回は1件 |
@@ -198,7 +202,7 @@ for epoch in range(1, NUM_EPOCHS + 1):
 
 Causal Maskも広い意味ではAttentionのMaskです。ここでは入力引数の`attention_mask`と分けています。全位置が1でも、未来を見られることにはなりません。
 
-Promptは回答の文脈として参照しますが、Prompt自体を正解として予測するLossは含めません。回答＋EOSを正解にするため、Prompt末尾のLogitsから選びます。Paddingを導入したときは、Attention側の除外に加え、Loss側でも除外が必要です。標準のlabels APIなら`-100`を使う方法があります。位置合わせの詳しい対応は[実験023](../fine-tuning/)にあります。
+Promptは回答の文脈として参照しますが、Prompt自体を正解として予測するLossは含めません。回答＋EOSを正解にするため、Prompt末尾のLogitsから選びます。Paddingを導入したときは、Attention側の除外に加え、Loss側でも除外が必要です。標準のlabels APIなら`-100`を使う方法があります。位置合わせの詳しい対応は[1問の正解回答による学習](../fine-tuning/)にあります。
 
 ## 提供ログ：159/160 Tokenでも、海の文章は繰り返す
 
@@ -219,17 +223,19 @@ Promptは回答の文脈として参照しますが、Prompt自体を正解と�
 
 掲載コードを保存済みモデルで再実行した確認では、各問のLossと一致数が提供ログと一致し、海の不一致1個はEOSの位置でした。正解文章まで進んでも、続きのTokenを選んでしまった例です。この固定条件での確認結果であり、別の設定の繰り返しも同じ原因とは限りません。
 
-## 実験024の全コード
+<span id="実験024の全コード"></span>
 
-添付コードを掲載しています。モデルを新しく読み込み、float32で実行します。途中で生成関数を呼ぶと`model.eval()`になるため、学習へ戻るときは`model.train()`も確認します。コードはメモリ上の既存Weightを更新し、保存は行いません。初期状態からやり直す場合は元のモデルを再読込します。
+## 4問を順番に学習する例の全コード
 
-<a href={withBase('/examples/fine-tuning-sequential.py')} download>実験024のPythonファイルをダウンロードする</a>
+このページのコードを掲載しています。モデルを新しく読み込み、float32で実行します。途中で生成関数を呼ぶと`model.eval()`になるため、学習へ戻るときは`model.train()`も確認します。コードはメモリ上の既存Weightを更新し、保存は行いません。初期状態からやり直す場合は元のモデルを再読込します。
+
+<a href={withBase('/examples/fine-tuning-sequential.py')} download>4問を順番に学習する例のPythonファイルをダウンロードする</a>
 
 <details>
 <summary>4件の準備から学習・Token評価・生成までの全コード</summary>
 <Code code={source} lang="python" theme="github-dark" />
 </details>
 
-次に4件を一緒にForwardするBatch Size 4へ進む場合は、[実験025のBatch Fine-tuning](../batch-fine-tuning/)でPadding・Labels・平均Lossと実測結果を追えます。[バッチと入力の整形](../batch/)でPaddingとMaskを、[学習データと評価の分離](../data-evaluation/)で未使用データの評価も確認できます。勾配蓄積なしで4件を1 Batchにすると1 Epochの更新は1回になり、今回の4回とは学習条件が変わります。[正解IDで学ぶ地図](../../maps/training-token/)からも往復できます。
+次に4件を一緒にForwardするBatch Size 4へ進む場合は、[4問を同時に学習する例のBatch Fine-tuning](../batch-fine-tuning/)でPadding・Labels・平均Lossと実測結果を追えます。[バッチと入力の整形](../batch/)でPaddingとMaskを、[学習データと評価の分離](../data-evaluation/)で未使用データの評価も確認できます。勾配蓄積なしで4件を1 Batchにすると1 Epochの更新は1回になり、今回の4回とは学習条件が変わります。[正解IDで学ぶ地図](../../maps/training-token/)からも往復できます。
 
 公式仕様：[Autogradの計算グラフ](https://docs.pytorch.org/docs/stable/notes/autograd.html)、[zero_grad](https://docs.pytorch.org/docs/stable/generated/torch.optim.Optimizer.zero_grad.html)。
