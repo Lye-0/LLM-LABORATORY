@@ -1,0 +1,108 @@
+---
+title: "勾配クリッピングと重みの復元"
+description: "ノルム制限の計算、勾配累積との順序、Adamの更新量、Parameterを保った復元を図と数式で確認する。"
+stage: "modification"
+order: 27.99
+minutes: 25
+eyebrow: "GRADIENT CLIPPING"
+prerequisites: ["gradient-accumulation", "autograd"]
+sources: ["autograd", "module"]
+tags: ["Gradient Clipping", "Adam", "no_grad", "copy_", "detach", "clone"]
+question: "勾配を半分にしたら、Adamの重み更新も半分になりますか？"
+answer: "保証されません。クリッピングはOptimizerへ渡す勾配を制限します。Adamはその勾配と履歴から更新量を計算します。"
+---
+import Formula from '../../components/articles/Formula.astro';
+import GradientNormPlane from '../../components/articles/GradientNormPlane.astro';
+
+## 計算した勾配が大きすぎるときに制限する
+
+Gradient Norm Clippingは、Backwardで得た勾配の長さが上限を超えたとき、全成分に同じ倍率を掛けて縮める処理です。微分を計算し直したり、重みそのものを指定範囲へ収めたりする処理ではありません。
+
+<GradientNormPlane />
+
+図では勾配(3,4)の長さ5を上限2へ縮め、(1.2,1.6)にしています。全成分に0.4を掛けるため方向を保ちます。成分を個別に±2へ切るValue Clippingなら(2,2)で、異なる操作です。
+
+行列も各成分をまとめて数えます。既定のL2による全体ノルムは、単一行列ならFrobeniusノルムに対応します。
+
+<Formula tex={String.raw`G=\begin{pmatrix}3&4\\0&12\end{pmatrix},\quad \|G\|_F=\sqrt{3^2+4^2+0^2+12^2}=13,\quad G'=\frac5{13}G=\begin{pmatrix}15/13&20/13\\0&60/13\end{pmatrix}`} />
+
+上限5での教育用の計算です。複数Parameterを一度に渡すと、すべての勾配を連結したとみなす全体ノルムに共通倍率を使います。Parameterごとに別々の上限で処理する方法とは異なります。
+
+## 累積→正規化→制限→更新の順にする
+
+[勾配累積](../gradient-accumulation/)で合計Lossの勾配を足した場合は、総有効Token数で割ってから制限します。各Micro Batchで個別に制限すると、異なる倍率が掛かるため同じ結果になりません。
+
+<Formula tex={String.raw`G=\frac{G_1+G_2}{N_1+N_2},\qquad G'=G\min\left(1,\frac{M}{\|G\|}\right)`} />
+
+G=0ならそのままです。Mは正の上限。この式は数学的な基本形で、PyTorch実装では分母の微小値などを考慮します。
+
+```python
+# 各Micro Batchのloss_sum.backward()を終えた更新境界
+with torch.no_grad():
+    trainable_weight.grad.div_(accumulated_token_count)
+before = torch.nn.utils.clip_grad_norm_(
+    [trainable_weight], max_norm=1.0, error_if_nonfinite=True,
+)
+after = trainable_weight.grad.norm().item()
+optimizer.step()
+optimizer.zero_grad(set_to_none=True)
+```
+
+`clip_grad_norm_` へ渡すのはParameterです。関数がその `.grad` を読み、その場で数値を変更します。返り値は **制限前** の総ノルムです。末尾の `_` はin-place変更を表します。`error_if_nonfinite=True` は非有限の総ノルムを検出して停止させる設定で、NaNを修復する設定ではありません。
+
+## Adamではなぜ最初の更新量がほぼ同じになる？
+
+素のSGDなら更新は−ηgなので、gにcを掛ければ更新もc倍です。新しく作ったAdamの最初のStepは、バイアス補正後の一次・二次モーメントがg′と(g′)²になります。
+
+<Formula tex={String.raw`\Delta w=-\eta\frac{g'}{|g'|+\varepsilon}=-\eta\frac{cg}{c|g|+\varepsilon}`} />
+
+例えばg=5、η=0.0001、ε=10⁻⁸なら、c=1でもc=0.1でもAdam初回の更新はほぼ−0.0001です。一方SGDは−0.0005から−0.00005になります。これは単一成分の教育例で、実モデルの観測値ではありません。
+
+εが無視できないほど小さい勾配では違いが出ます。2回目以降も、各Stepの倍率が変わればAdamの履歴が変わるので「ClippingはAdamに無効」とは言えません。クリッピングは最終的なWeight更新ノルムの上限を保証する方法ではありません。
+
+## 同じ初期Weightで比較するには、参照とコピーを分ける
+
+```python
+trainable_weight = model.model.layers[27].mlp.down_proj.weight
+original_weight = trainable_weight.detach().clone()
+for max_norm in [None, 5.0, 1.0]:
+    with torch.no_grad():
+        trainable_weight.copy_(original_weight)
+    torch.manual_seed(42)
+    optimizer = torch.optim.Adam([trainable_weight], lr=1e-4)
+    # この後に同じデータで学習・評価する
+```
+
+`trainable_weight` は外部の変数名で、model内部のParameterそのものを参照します。`detach()` だけだと保存領域を共有し、学習でバックアップも変化し得ます。`clone()` で独立した数値を保持します。比較を始める **前** にバックアップする必要があります。
+
+| 操作 | Parameterの実体 | 数値 |
+|---|---|---|
+| `backup = weight` | 同じものへの別名 | 共有 |
+| `backup = weight.detach()` | 別Tensor | 保存領域を共有 |
+| `backup = weight.detach().clone()` | 別Tensor | 独立したコピー |
+| `weight.copy_(backup)` | modelのParameterを維持 | 数値だけ戻す |
+| `weight = backup` | 外部変数の参照先だけ変わる | model側は復元されない |
+
+`zero_grad` はAdamのモーメント履歴を消しません。条件ごとにOptimizerも作り直します。乱数シードをそろえることは比較条件の一部であり、すべての機器・実装で完全な再現性を保証するものではありません。
+
+## no_gradは「数学的でない操作を許可する」設定？
+
+その区別ではありません。掛け算でも追跡中のleaf Parameterへのin-place変更は制限されます。`no_grad` はブロック内の演算を逆向き微分のグラフに記録しません。
+
+<Formula tex={String.raw`a=3w,\ L=a^2,\ w=2:\quad \frac{dL}{dw}=36`} />
+
+一方、先に `no_grad` 内でwを3倍して6へ変更し、その後に `loss=w**2` を計算した場合は、現在のw=6に対する勾配が12です。同じLoss=36でも、最初の2から3倍する処理を微分経路に含めるかが違います。`no_grad` を抜けてもParameterの `requires_grad=True` は維持されます。
+
+古いグラフが必要とするTensorをBackward前に変更すると、`no_grad` 内でもエラーになり得ます。[行列の微分とAutogradの保存情報](../autograd-matrices/)で、連鎖律、δhᵀ、VJP、保存Tensorとgradの違いを数値で追えます。
+
+## 比較結果の読み方と、実装への入口
+
+Qwen3-0.6BのLayer 27のdown_proj.weight [1024,3072] を対象に、4問・Micro Batch2・累積2回・50 Epoch、上限なし／5／1を比較するコードを考えます。固定するのは初期Weight、Optimizer初期状態、データと取得条件です。前後ノルム、上限を超えた更新数、更新前後のWeight、再評価Loss、回答生成を別々に記録します。
+
+この比較条件の実測値は掲載していません。本文の小さな数値例は、演算を理解するための教育用の値です。上限を小さくすれば精度が良くなる、Token精度が高ければ生成が成功する、といった保証もありません。
+
+[制限するコード](../../recipes/clip-gradients/)、[重みをバックアップ・復元するコード](../../recipes/restore-parameter/)、[計算グラフを調べるコード](../../recipes/inspect-autograd/)、[データ供給と更新の地図](../../maps/training-batches/)へ進めます。研究背景とNorm／Valueの座標図は[勾配クリッピングの論文解説](../../papers/train-gradient-clipping/)も参照できます。
+
+公式仕様：[clip_grad_norm_](https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_norm_.html)、[Autogradとin-place変更](https://docs.pytorch.org/docs/stable/notes/autograd.html)。
+
+次は[学習率を途中で変える](../learning-rate-scheduler/)で、勾配の加工に加え、Optimizerが使用するLRを制御する方法を確認できます。

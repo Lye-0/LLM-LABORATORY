@@ -36,8 +36,8 @@
   },
   "src/content/lessons/autograd.mdx": {
     "baseline": "0e47aee0dad041ee3200013454f9d7ae71cb3857bef9ef20ae1650d1e2571475",
-    "reviewed": "1d57e5d5b7c6a714f492a3fbcabf15c058cd284a264dfc4a38d1a14f1b7727ac",
-    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。",
+    "reviewed": "8283c06356d39892b5ed1e1ff16fa1b009e686bf3c4265eb4c828a7104511ff8",
+    "reason": "個人向けの実験番号参照を具体的な学習内容名に置換し、対象教材には位置合わせ・更新時点の図解を追加。 行列の微分・保存Tensorの詳細教材への導線を追加。",
     "retained": "既存のコード、数値、途中式、見出しアンカー、図解を保持。",
     "verification": "ビルド、内部リンク、保護検査で旧URLとアンカーを照合。"
   },

@@ -1,0 +1,104 @@
+---
+title: "行列の微分とAutogradの保存情報を追う"
+description: "連鎖律、外積、VJPを数値で計算し、grad_fn・保存Tensor・gradの違いを整理する。"
+stage: "training"
+order: 21.1
+minutes: 25
+eyebrow: "MATRIX GRADIENTS & AUTOGRAD"
+prerequisites: ["autograd", "linear"]
+sources: ["autograd", "module"]
+tags: ["Jacobian", "VJP", "連鎖律", "grad_fn", "saved tensors", "no_grad"]
+question: "gradには偏微分の式が保存されているのですか？"
+answer: "gradは計算済みの勾配の数値です。演算の接続とBackwardに必要な保存情報は、grad_fnから参照するNode側が扱います。"
+---
+import Formula from '../../components/articles/Formula.astro';
+import AutogradMatrixTrace from '../../components/articles/AutogradMatrixTrace.astro';
+
+## LossはForwardの結果、Backwardの出発点
+
+Forwardで予測値を計算し、正解と比較してLossを作ります。その後にBackwardで「Weightの各成分を少し変えると、そのLossがどれだけ変わるか」を求めます。Loss計算も学習全体のForward側の計算です。
+
+まずスカラーの連鎖律を確認します。w=2、a=3w、L=a²ならForwardは2→6→36です。
+
+<Formula tex={String.raw`\frac{dL}{dw}=\frac{dL}{da}\frac{da}{dw}=2a\times3=12\times3=36`} />
+
+BackwardはスカラーLossの自身に対する微分1から出発し、途中の変化率を逆向きに掛けます。数式を文字列として保存・変形するシンボリック微分ではなく、各演算のBackward処理を数値で実行します。
+
+## Weightが行列でも、各成分について微分する
+
+列ベクトルの入力hと、バイアスなしのLinearを考えます。これは説明用の小さな行列で、LLM全体のサイズではありません。
+
+<Formula tex={String.raw`W=\begin{pmatrix}1&2&3\\4&5&6\end{pmatrix},\quad h=\begin{pmatrix}4\\5\\6\end{pmatrix},\quad D=Wh=\begin{pmatrix}32\\77\end{pmatrix},\quad L=D_1^2+D_2^2=6953`} />
+
+Wは [2,3]、hは [3,1]、Dは [2,1] です。Lはスカラーです。偏微分では、あるWeight成分を変える間、他の独立した成分を固定して考えます。
+
+<AutogradMatrixTrace />
+
+上流からDへ届く勾配をδと呼びます。ここではLossが二乗和なのでδ=2Dです。記号δは新しい重みでも微分演算子でもなく、「Dの各成分に対するLossの偏微分」をまとめた列ベクトルです。
+
+<Formula tex={String.raw`\delta=\nabla_D L=\begin{pmatrix}64\\154\end{pmatrix},\qquad \frac{\partial D_i}{\partial W_{jk}}=\begin{cases}h_k&i=j\\0&i\ne j\end{cases}`} />
+
+例えばW₁₂を変えるとD₁がh₂=5倍の割合で変わり、D₂は変わりません。連鎖律で出力成分iについて足すと、次の式になります。
+
+<Formula tex={String.raw`\frac{\partial L}{\partial W_{jk}}=\sum_i\frac{\partial L}{\partial D_i}\frac{\partial D_i}{\partial W_{jk}}=\delta_j h_k`} />
+
+これを行列にまとめる操作が **外積** δhᵀです。[2,1] と [1,3] の行列積なので、縮約する軸は長さ1、出力は [2,3] になります。
+
+<Formula tex={String.raw`\nabla_W L=\delta h^{\mathsf T}=\begin{pmatrix}64\\154\end{pmatrix}\begin{pmatrix}4&5&6\end{pmatrix}=\begin{pmatrix}256&320&384\\616&770&924\end{pmatrix}`} />
+
+「δと ∂D/∂W を掛ける」という抽象的な表現を、成分ごとの加算まで実行した結果です。δとhの普通の内積ではありません。複数のTokenが同じWを使えば、その各位置からの外積が加算されます。
+
+## ヤコビ行列を全部作らなくてよいのはなぜ？
+
+Wを行順で6成分に並べたベクトルwとみなすと、Dのwに対するヤコビ行列Jは [2,6] です。
+
+<Formula tex={String.raw`J=\frac{\partial D}{\partial w}=\begin{pmatrix}4&5&6&0&0&0\\0&0&0&4&5&6\end{pmatrix},\qquad \delta^{\mathsf T}J=\begin{pmatrix}256&320&384&616&770&924\end{pmatrix}`} />
+
+VJP（Vector-Jacobian Product）は、上流の行ベクトルδᵀとJの積を求める見方です。列勾配で書くならJᵀδです。必要なのは最終的な積なので、行列積のBackwardでは大きなJを実体化せずδhᵀを直接計算できます。要素ごとの演算、足し算、reshapeなどはそれぞれ対応するBackward処理を使います。すべてが同じ外積で計算されるわけではありません。
+
+単一TokenのLinearでWが [1024,3072] なら、密なJは [1024,3145728]、float32で約12 GiBです。一方、Wの勾配を求めるためのhは3072成分で12 KiB、最終的なW.gradは約12 MiBです。これは特定の演算の理論比較で、モデル全体の実測メモリや一定の削減率ではありません。上流のδや他演算の保存値、Optimizer状態は別に必要です。
+
+## 何を、どこに保存する？
+
+| 場所 | 保存・参照するもの |
+|---|---|
+| LossなどのTensorの `.grad_fn` | その演算のBackward用Nodeへの参照 |
+| Nodeの `.next_functions` | 先行する演算側へ勾配を渡す接続 |
+| 保存Tensor・メタデータ | 演算ごとのBackwardに必要なForward時の値やShape |
+| leaf Parameterの `.grad` | Backwardで計算して加算した勾配の数値 |
+
+今回hだけを定数としてWを微分する行列積ではhが必要です。hの勾配も求めるならWᵀδにWが必要になります。その後の二乗のBackwardにはDも必要です。「Wを保存しない」はこの行列積の特定の勾配経路についての話で、計算全体で何も保存しないという意味ではありません。
+
+```python
+W = torch.nn.Parameter(torch.tensor([[1., 2., 3.], [4., 5., 6.]]))
+h = torch.tensor([[4.], [5.], [6.]])
+D = W @ h
+loss = D.square().sum()
+print(D.grad_fn)  # 行列積のBackward用Node
+print(D.grad_fn.next_functions)
+print(W.grad)  # None
+loss.backward()
+print(W.grad)  # [[256,320,384], [616,770,924]]
+```
+
+一部の演算では `D.grad_fn._saved_mat2` などの内部属性から保存Tensorを観察できます。名前・保存対象はPyTorchの版や演算で異なり、公開契約として実装へ依存させないでください。保存時はTensorを参照したり、別のTensorオブジェクトとして包み直して同じ保存領域を共有したりします。常にcloneするわけでも、常に `is` がTrueになるわけでもありません。保存のために寿命が延びる活性もあり、参照を持つだけでメモリ負担がゼロになるわけではありません。
+
+## no_gradは古い計算を新しい値へ更新する機能ではない
+
+```python
+w = torch.nn.Parameter(torch.tensor(2.))
+loss = (3 * w) ** 2
+loss.backward()  # w.gradは36
+with torch.no_grad():
+    w.fill_(4.)
+print(w.grad)  # 36のまま
+w.grad = None
+((3 * w) ** 2).backward()  # 新しいForwardから計算し直す
+print(w.grad)  # 72
+```
+
+Weightを書き換えても過去のLossとgradは自動的に変わりません。新しいForwardで新しい計算グラフを作ります。通常のBackwardは不要になった保存Tensorを解放するため、勾配累積でも各Micro Batchのグラフを保持し続ける必要はありません。加算しているのは勾配の数値です。
+
+また `no_grad` は、その範囲の演算を逆向き自動微分のグラフに記録しない設定です。既存グラフが必要とする保存Tensorを書き換えてよい許可ではありません。`loss=w.square()` の後、Backward前に `no_grad` 内でwを変更すると、版カウンタによる検出でエラーになる例があります。復元や更新はその学習StepのBackwardを終えてから行い、次にForwardをやり直します。
+
+次は[勾配クリッピングと重みの復元](../gradient-clipping/)で、計算済み勾配の加工とParameterの数値変更を区別します。公式資料：[Autogradの保存Tensorとin-place変更](https://docs.pytorch.org/docs/stable/notes/autograd.html)。

@@ -1,4 +1,10 @@
 export const glossary = [
+["lr-scheduler", "Learning Rate Scheduler", "進行に応じてOptimizerが使用する学習率を変更する仕組み。", "更新後にscheduler.stepで次回LRを設定。", "learning-rate-scheduler", "重みも直接変える？", "重みはOptimizerが更新します。Schedulerは参照先Optimizerのparam_groups内のlrを設定します。LambdaLRでは基準LRに倍率関数の返り値を掛けます。", "warmup cosine-decay"],
+["warmup", "Warmup / ウォームアップ", "学習初期のLRを小さく始め、基準LRへ徐々に増加させる方法。", "5更新なら倍率0.2、0.4、0.6、0.8、1。", "learning-rate-scheduler", "必ず使う？", "初期更新を安定させるための選択肢です。モデル・データ・学習長で効果が異なり、常に必要という保証はありません。推論時間計測のウォームアップとは目的が異なります。", "lr-scheduler"],
+["cosine-decay", "Cosine Decay / 余弦減衰", "余弦の半周期に沿い、LRを上限から下限へ滑らかに下げる方法。", "下限倍率0.1なら進行度0.5の倍率は0.55。", "learning-rate-scheduler", "周期的にまた上げる？", "単純な減衰では上げません。SGDRのWarm Restartsは周期境界で上げる別の設計です。Warmupは学習開始時の増加を指します。", "lr-scheduler warmup"],
+["gradient-clipping", "Gradient Clipping / 勾配クリッピング", "Optimizerへ渡す計算済み勾配の大きさを制限する。", "勾配(3,4)をL2上限1にすると約(0.6,0.8)。", "gradient-clipping", "重みの更新量も必ず同じ割合で減る？", "素のSGDなら比例しますが、Adamは勾配履歴と二乗を使うため保証されません。累積・Token正規化の後に制限します。", "gradient-accumulation"],
+["jacobian", "Jacobian / ヤコビ行列", "ベクトル出力の各成分を入力の各成分で偏微分して並べた行列。", "出力2成分、入力6成分なら[2,6]。", "autograd-matrices", "Autogradは全体の行列を保存する？", "通常の逆向き微分は上流勾配との積を演算ごとに計算し、大きなヤコビ行列を実体化する必要を避けます。", "vjp"],
+["vjp", "VJP / Vector-Jacobian Product", "上流勾配と局所ヤコビ行列の積を求める見方。", "D=WhでWへの勾配はdeltaとhの外積。", "autograd-matrices", "deltaとhは内積？", "列delta [2,1]と行hの転置 [1,3]の外積なら[2,3]です。列勾配の表記ではヤコビJに対してJの転置とdeltaの積になります。", "jacobian"],
 ["dataset", "Dataset", "1件のデータを取得する方法と件数を定義する仕組み。", "len(dataset)=4、dataset[2]で3件目を取得。", "dataloader-fine-tuning", "全部GPUに保存する？", "保存場所は実装次第です。教材ではCPU上にToken列を保存し、現在のBatchだけをGPUへ移します。", "batch tensor"],
 ["dataloader", "DataLoader", "Datasetから順序・件数・整形方法に従ってBatchを順次供給する。", "4件を2件ずつなら1 Epochで2 Batch。", "dataloader-fine-tuning", "作成した時にBatchが全部できる？", "今回のnum_workers=0では反復で要求された時に取得・Collateします。複数Workerでは先読みもあります。", "dataset batch"],
 ["collate", "Collate / 取りまとめ", "取得した複数サンプルをモデルに渡すBatchの形式へまとめる処理。", "長さ3と5のID列をPaddingして[2,5]にする。", "dataloader-fine-tuning", "Paddingと同じ？", "PaddingはCollateに含められる一処理です。Tensorの積み重ね、辞書の構築なども行います。標準Collateは可変長列を自動Paddingしません。", "dataloader padding"],

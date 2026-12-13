@@ -46,4 +46,6 @@ import Formula from "../../components/articles/Formula.astro";
 
 ## 最終値だけで良し悪しを決められる？
 
+実装でのLRの保存場所や、単純なCosine減衰とWarmupを先に確認する場合は、[学習率を途中で変える：SchedulerとWarmup](../../learn/learning-rate-scheduler/)へ進めます。Warmupと、SGDRの周期的なWarm Restartは別の操作です。
+
 著者は訓練途中で止めても良いモデルが得られるanytime性能に注目し、CIFAR-10/100等で比較しました。Table 2のWRN-28-10では、単一run・最終1モデル（16 runの中央値）のテスト誤りは4.03%・19.57%。16 runそれぞれの3スナップショットを合わせたensembleが3.14%・16.21%です。周期末の複数モデルの予測を合わせる評価と、最後の単一モデルを使う評価は切り分けます。短い予算で周期を完走しなければ、小さい歩幅を使った仕上げの効果も比べられません。

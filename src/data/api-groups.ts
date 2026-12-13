@@ -14,6 +14,7 @@ export const apiLibraries = [
   },
 ] as const;
 export const apiClasses = [
+  {slug:'lr-scheduler',library:'pytorch',owner:'LRScheduler',title:'torch.optim.lr_scheduler',kind:'クラス一覧',description:'Optimizerが使用する学習率を進行に応じて設定する。'},
   {slug:'nn-functional',library:'pytorch',owner:'nn.functional',title:'torch.nn.functional',kind:'モジュール',description:'PaddingなどのTensor演算。'},
   {slug:'nn-loss',library:'pytorch',owner:'nn.loss',title:'torch.nnの損失関数',kind:'クラス一覧',description:'正解と予測から学習目標のLossを計算。'},
   { slug: 'utils-data', library: 'pytorch', owner: 'torch.utils.data', title: 'torch.utils.data', kind: 'モジュール', description: 'Dataset・DataLoaderによるデータ取得とBatch供給。' },

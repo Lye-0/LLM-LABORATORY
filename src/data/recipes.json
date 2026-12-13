@@ -1159,14 +1159,83 @@
       "title": "大きすぎる勾配を更新前に抑える",
       "group": "train",
       "requires": [
-        "accumulate-tokens"
+        "load"
       ],
-      "lesson": "gradient-accumulation",
-      "note": "独立して後から実行せず、前提コードのgrad.div_の後、optimizer.stepの直前へ挿入します。更新対象が複数ならすべてを渡します。",
-      "code": "before = torch.nn.utils.clip_grad_norm_(\n    [train_weight], max_norm=1.0, error_if_nonfinite=True)\nafter = train_weight.grad.norm().item()\nprint(\"before:\", before.item(), \"after:\", after)",
-      "aliases": "Gradient Clipping clip_grad_norm_ global norm 正規化 更新前の勾配をまとめてノルム制限する",
+      "lesson": "gradient-clipping",
+      "note": "教育用の2成分のParameterで動作を確認します。実モデルでは累積勾配の正規化後、Optimizer更新の直前へ同じ関数を挿入します。",
+      "code": "w = torch.nn.Parameter(torch.tensor([0., 0.]))\nloss = 3 * w[0] + 4 * w[1]\nloss.backward()\nbefore = torch.nn.utils.clip_grad_norm_(\n    [w], max_norm=1.0, error_if_nonfinite=True)\nprint(before.item())\nprint(w.grad)",
+      "aliases": "clip_grad_norm_",
       "tools": [
         "clip_grad_norm_"
+      ]
+    },
+    {
+      "id": "restore-parameter",
+      "title": "同じ重みの実体を保って数値を復元する",
+      "group": "train",
+      "requires": [
+        "load"
+      ],
+      "lesson": "gradient-clipping",
+      "note": "指定行列を一時変更して必ず復元する例です。学習条件の比較ではOptimizerも条件ごとに新しく作ります。Forward後・Backward前の復元には使いません。",
+      "code": "weight = model.model.layers[27].mlp.down_proj.weight\nbackup = weight.detach().clone()\ntry:\n    with torch.no_grad():\n        weight.add_(0.01)\n    print(weight is model.model.layers[27].mlp.down_proj.weight)\nfinally:\n    with torch.no_grad():\n        weight.copy_(backup)",
+      "aliases": "detach clone copy_ no_grad",
+      "tools": [
+        "detach",
+        "clone",
+        "copy_",
+        "no_grad"
+      ]
+    },
+    {
+      "id": "inspect-autograd",
+      "title": "計算グラフの接続と計算済みの勾配を見分ける",
+      "group": "train",
+      "requires": [
+        "load"
+      ],
+      "lesson": "autograd-matrices",
+      "note": "小さな行列で観察します。内部属性_saved_*は演算や版で異なり、保存TensorにアクセスするならBackward前に調べます。",
+      "code": "W = torch.nn.Parameter(torch.tensor([[1., 2., 3.], [4., 5., 6.]]))\nh = torch.tensor([[4.], [5.], [6.]])\nD = W @ h\nloss = D.square().sum()\nprint(D.grad_fn)\nprint(D.grad_fn.next_functions)\nprint(W.grad)\nsaved_h = getattr(D.grad_fn, \"_saved_mat2\", None)\nif isinstance(saved_h, torch.Tensor):\n    print(saved_h.shape, saved_h.data_ptr() == h.data_ptr())\nloss.backward()\nprint(W.grad)",
+      "aliases": "grad_fn next_functions saved tensors backward",
+      "tools": [
+        "grad_fn",
+        "next_functions",
+        "saved tensors",
+        "backward"
+      ]
+    },
+    {
+      "id": "lr-factor",
+      "title": "一定・コサイン減衰・ウォームアップの倍率を計算する",
+      "requires": [],
+      "group": "train",
+      "lesson": "learning-rate-scheduler",
+      "note": "0始まりの更新位置から倍率を返す純粋なPython関数。総更新数は5より大きく設定します。学習率そのものを返す関数ではありません。",
+      "code": "import math\ndef lr_factor(step, schedule, total_steps):\n    warmup = 5\n    if total_steps <= warmup:\n        raise ValueError(\"total_steps must exceed 5\")\n    step = min(step, total_steps - 1)\n    if schedule == \"constant\":\n        return 1.0\n    if schedule == \"warmup_cosine\":\n        if step < warmup:\n            return (step + 1) / warmup\n        start = warmup - 1\n    elif schedule == \"cosine\":\n        start = 0\n    else:\n        raise ValueError(schedule)\n    progress = (step - start) / (total_steps - 1 - start)\n    return 0.1 + 0.9 * (1 + math.cos(math.pi * progress)) / 2",
+      "aliases": "Cosine Decay Warmup math.cos",
+      "tools": [
+        "Cosine Decay",
+        "Warmup",
+        "math.cos"
+      ]
+    },
+    {
+      "id": "lr-scheduler",
+      "title": "更新に使った学習率と次の学習率を確認する",
+      "requires": [
+        "load",
+        "lr-factor"
+      ],
+      "group": "train",
+      "lesson": "learning-rate-scheduler",
+      "note": "小さなParameterだけで50更新する例です。実モデルは変更しません。作成直後に初回LR=0.00002が設定されます。実際の累積ループではOptimizer更新の境界だけでscheduler.stepを呼びます。",
+      "code": "from torch.optim.lr_scheduler import LambdaLR\nw = torch.nn.Parameter(torch.tensor(1.0))\noptimizer = torch.optim.Adam([w], lr=1e-4)\nschedule, total_steps = \"warmup_cosine\", 50\ndef factor(step, name=schedule):\n    return lr_factor(step, name, total_steps)\nscheduler = LambdaLR(optimizer, lr_lambda=factor)\nprint(\"initial:\", optimizer.param_groups[0][\"lr\"])\nfor update in range(1, total_steps + 1):\n    optimizer.zero_grad(set_to_none=True)\n    w.square().backward()\n    used = optimizer.param_groups[0][\"lr\"]\n    optimizer.step()\n    scheduler.step()\n    if update in [1, 2, 5, 50]:\n        print(update, used, scheduler.get_last_lr()[0])",
+      "aliases": "LambdaLR param_groups get_last_lr",
+      "tools": [
+        "LambdaLR",
+        "param_groups",
+        "get_last_lr"
       ]
     }
   ]

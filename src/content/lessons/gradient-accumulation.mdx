@@ -145,4 +145,6 @@ Dropoutの乱数、Batch間で統計を共有する演算、浮動小数点の�
 
 ## 目的からコードと地図へ進む
 
+累積した勾配が大きいときは、[勾配クリッピングと重みの復元](../gradient-clipping/)で、更新前のノルム制限、Adamの初回更新、同じParameterを保つバックアップを確認できます。
+
 [Datasetを作るコード](../../recipes/qa-dataset/)から、[Collate](../../recipes/qa-collate/)、[DataLoader](../../recipes/qa-loader/)、[Token平均の勾配累積](../../recipes/accumulate-tokens/)の順に準備できます。[勾配を制限するコード](../../recipes/clip-gradients/)は正規化後・更新前に挿入します。[データ供給と更新の地図](../../maps/training-batches/)では、各地点を開いて入出力と次の処理を確認できます。

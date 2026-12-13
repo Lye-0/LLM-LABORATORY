@@ -149,6 +149,11 @@
       "name": "qa_loader",
       "source": "qa-loader",
       "description": "qa_datasetから2件ずつqa_collateでまとめるDataLoader。"
+    },
+    "lr_factor": {
+      "name": "lr_factor",
+      "source": "lr-factor",
+      "description": "更新位置・方式名・総更新数から、基準学習率に掛ける倍率を返す関数。"
     }
   },
   "guides": {
@@ -2537,8 +2542,104 @@
       ],
       "steps": [
         {
+          "lines": 3,
+          "note": "Lossから勾配(3,4)を実際に計算します。モデルのWeightは変更しません。"
+        },
+        {
           "lines": 4,
-          "note": "返り値は制限前の総ノルムです。勾配を直接変更し、Weightはstepまで変更しません。Adamでは最終更新量を一定値へ制限する操作とは異なります。"
+          "note": "長さ5を上限1へ制限。返り値は制限前の5、gradは約(0.6,0.8)。Parameterを渡し、そのgradを書き換えます。"
+        }
+      ]
+    },
+    "restore-parameter": {
+      "needs": [
+        "torch",
+        "model"
+      ],
+      "steps": [
+        {
+          "lines": 2,
+          "note": "外部変数がモデル内部のParameterを参照。detachで追跡を切り、cloneで独立した保存領域に数値を保持します。"
+        },
+        {
+          "lines": 7,
+          "note": "同じParameterの数値を変更し、成否にかかわらずcopy_で戻します。weight=backupではモデル内部は復元されません。"
+        }
+      ]
+    },
+    "inspect-autograd": {
+      "needs": [
+        "torch"
+      ],
+      "steps": [
+        {
+          "lines": 4,
+          "note": "[2,3]と[3,1]から[2,1]を計算し、その二乗和をLossにします。"
+        },
+        {
+          "lines": 3,
+          "note": "行列積のBackward用Node、その接続、まだ計算していないgradを区別します。"
+        },
+        {
+          "lines": 3,
+          "note": "内部属性が利用できる場合だけ、Shapeと保存領域の共有を調べます。常にisがTrueになる保証はありません。"
+        },
+        {
+          "lines": 2,
+          "note": "[[256,320,384],[616,770,924]]をgradに加算。式や全ヤコビ行列をgradへ保存するのではありません。"
+        }
+      ]
+    },
+    "lr-factor": {
+      "needs": [],
+      "steps": [
+        {
+          "lines": 1,
+          "note": "余弦計算のためmathを読み込みます。"
+        },
+        {
+          "lines": 4,
+          "note": "倍率関数を定義し、Warmup長より大きい総更新数を要求します。"
+        },
+        {
+          "lines": 3,
+          "note": "最後の位置を上限とし、一定条件は倍率1を返します。"
+        },
+        {
+          "lines": 6,
+          "note": "Warmupの最初の5更新では倍率0.2から1へ増加。減衰開始の位置を条件別に設定します。"
+        },
+        {
+          "lines": 4,
+          "note": "未知の方式なら停止。進行度を0〜1で計算して余弦の倍率0.1〜1を返します。"
+        }
+      ]
+    },
+    "lr-scheduler": {
+      "needs": [
+        "torch",
+        "lr_factor"
+      ],
+      "steps": [
+        {
+          "lines": 4,
+          "note": "独立したParameterとAdam、方式名と総更新数を用意します。"
+        },
+        {
+          "lines": 2,
+          "note": "1つの進行位置を受け取る関数が、方式名と総数を補って倍率関数を呼びます。"
+        },
+        {
+          "lines": 2,
+          "note": "LambdaLRへ関数とOptimizerの参照を渡します。初期評価f(0)で最初のLRが設定されます。"
+        },
+        {
+          "lines": 4,
+          "note": "その更新の勾配を計算し、更新に使う前の現在LRを記録します。"
+        },
+        {
+          "lines": 4,
+          "note": "現在LRで更新してからSchedulerを進め、次回LRと区別して表示します。"
         }
       ]
     }

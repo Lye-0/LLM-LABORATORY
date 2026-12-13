@@ -1,0 +1,21 @@
+---
+const factor=(step:number,warm:boolean)=>{
+  if(warm&&step<5)return(step+1)/5;
+  const start=warm?4:0;
+  return .1+.9*(1+Math.cos(Math.PI*(step-start)/(49-start)))/2;
+};
+const path=(warm:boolean)=>Array.from({length:50},(_,i)=>`${i?'L':'M'}${70+i*10.6},${235-factor(i,warm)*170}`).join(' ');
+---
+<figure><div class="scroll"><svg viewBox="0 0 680 325" role="img" aria-label="50回の重み更新に使う学習率。一定、コサイン減衰、5回のウォームアップ後にコサイン減衰の3条件">
+  <g stroke="var(--muted)" fill="none"><path d="M70 35V235H610"/>{[.1,.55,1].map(v=><path d={`M70 ${235-v*170}H610`} stroke-dasharray="3 4"/>)}</g>
+  <path d="M70 65H589.4" stroke="var(--text)" stroke-width="2" stroke-dasharray="7 4" fill="none"/>
+  <path d={path(false)} stroke="var(--accent)" stroke-width="3" fill="none"/>
+  <path d={path(true)} stroke="var(--teal)" stroke-width="3" stroke-dasharray="10 3" fill="none"/>
+  <g fill="var(--text)" font-size="15"><text x="12" y="25">LR ×10⁻⁵</text><text x="32" y="70">10</text><text x="28" y="147">5.5</text><text x="40" y="223">1</text><text x="66" y="258">1</text><text x="105" y="258">5</text><text x="317" y="258">25</text><text x="579" y="258">50</text><text x="250" y="283">Weightの更新番号（1始まり）</text><text x="68" y="310">破線：一定</text><text x="245" y="310" fill="var(--accent)">実線：Cosine</text><text x="420" y="310" fill="var(--teal)">長破線：Warmup + Cosine</text></g>
+</svg></div><figcaption>基準LR=0.0001、最小倍率0.1、50更新、Warmup 5更新の計算値です。初回は倍率関数のstep=0。Warmupの最後は5回目で最大LR、最終50回目は最小LRです。Lossや性能の実測グラフではありません。</figcaption></figure>
+<figure><div class="scroll"><svg viewBox="0 0 680 265" role="img" aria-label="LambdaLRは倍率関数と基準学習率を保持し、参照先Optimizerのparam_groupsのlrを変更。OptimizerだけがParameterを更新する">
+<g fill="var(--surface)" stroke="var(--accent)"><rect x="10" y="25" width="280" height="100" rx="5"/><rect x="370" y="25" width="300" height="100" rx="5"/><rect x="370" y="180" width="300" height="65" rx="5"/></g>
+<g fill="var(--text)" font-size="16" text-anchor="middle"><text x="150" y="48">LambdaLR</text><text x="150" y="77">base_lrs・進行位置</text><text x="150" y="105">lr_lambdas[0] → 倍率関数</text><text x="520" y="48">同じOptimizer</text><text x="520" y="77">param_groups[0]["lr"]</text><text x="520" y="105">params → Parameterへの参照</text><text x="520" y="205">Parameter：Weightとgrad</text><text x="520" y="230">重みを更新するのはOptimizer</text><text x="150" y="170">倍率関数へ step を1つ渡す</text><text x="150" y="196">倍率 × 基準LR を計算</text></g>
+<g stroke="var(--text)" fill="none" stroke-width="2"><path d="M290 75H363l-8 -5m8 5l-8 5 M520 125V173l-5 -8m5 8l5 -8"/></g><text x="300" y="62" fill="var(--text)" font-size="12">lrを設定</text><text x="530" y="157" fill="var(--text)" font-size="13">step()</text>
+</svg></div><figcaption>参照関係の模式図です。Schedulerは勾配やWeightを直接変更せず、Optimizerの現在の学習率を設定します。複数のParameter Groupがあれば、基準LRと設定先もGroupごとにあります。</figcaption></figure>
+<style>.scroll{overflow-x:auto}svg{width:100%;min-width:560px;display:block;height:auto}figcaption{line-height:1.8}</style>

@@ -1,0 +1,165 @@
+---
+title: "学習率を途中で変える：SchedulerとWarmup"
+description: "LambdaLRの倍率関数とOptimizerへの参照を追い、初回・今回・次回の学習率を区別する。"
+stage: "modification"
+order: 28.0
+minutes: 30
+eyebrow: "LEARNING RATE SCHEDULER"
+prerequisites: ["gradient-clipping", "gradient-accumulation", "python-objects"]
+sources: ["autograd", "module"]
+tags: ["LambdaLR", "Scheduler", "Warmup", "Cosine Decay", "param_groups", "lambda"]
+question: "Schedulerは自分で重みを更新するのですか？"
+answer: "Optimizerへの参照を持ち、param_groupsのlrを変更します。Weightを更新するのはoptimizer.stepです。"
+---
+import Formula from '../../components/articles/Formula.astro';
+import LearningRateSchedule from '../../components/articles/LearningRateSchedule.astro';
+
+## 勾配の加工から、更新の歩幅の制御へ
+
+LRはLearning Rate（学習率）の略です。OptimizerがWeightを更新する係数で、Adamでは次のηに当たります。
+
+<Formula tex={String.raw`W_{t+1}=W_t-\eta_t\frac{\hat m_t}{\sqrt{\hat v_t}+\varepsilon}`} />
+
+右側の一次・二次モーメントは勾配の履歴から計算します。学習率を変えると、その更新の歩幅が変わります。Schedulerは進行に応じてηを変える仕組みです。前半は大きく動き、後半は小さく調整する減衰や、最初だけ小さく始めるWarmupがあります。
+
+Warmupは初期の不安定な更新を抑えるための選択肢です。Adamの履歴推定、モデル構成、データなどとの関係で効き方が変わり、必須ではありません。短い学習で早くLRを下げすぎると、十分に学習する前に更新が小さくなることもあります。
+
+## 3条件を同じ更新番号で比較する
+
+<LearningRateSchedule />
+
+ConstantはLRを一定に保ちます。固定するだけならSchedulerなしでも実現できます。Cosineは余弦の半周期を使う滑らかな減衰です。Warmup + Cosineは最初の5回でLRを増やし、その後に減らします。この教材ではWarm Restartのような再上昇は行いません。
+
+LambdaLRでは、関数fが **学習率そのものではなく倍率** を返します。基準LRはOptimizerの作成時に指定した値を使います。普遍的な基準LRが最初から決められているわけではありません。
+
+<Formula tex={String.raw`\eta(s)=\eta_{\mathrm{base}}f(s),\qquad f(s)=0.1+0.9\frac{1+\cos(\pi p)}2`} />
+
+sは0始まりの倍率関数の進行位置です。50更新のCosineならp=s/49。Warmup + Cosineでは、s=0〜4を(s+1)/5とし、その後はp=(s−4)/45とします。したがってWarmup最終のs=4でもp=0でも倍率は1になり、境界がつながります。
+
+| 減衰区間の進行度p | cos(πp) | 倍率 | 基準0.0001でのLR |
+|---|---:|---:|---:|
+| 0 | 1 | 1 | 0.0001 |
+| 0.5 | 0 | 0.55 | 0.000055 |
+| 1 | −1 | 0.1 | 0.00001 |
+
+## 倍率関数を実装する
+
+以下は50更新・Warmup 5更新の例です。上限外の最後の呼び出しでは最小LRを維持します。入力は0以上の整数とします。
+
+```python
+import math
+
+def lr_factor(step, schedule, total_steps):
+    warmup = 5
+    if total_steps <= warmup:
+        raise ValueError("total_stepsは5より大きくしてください")
+    step = min(step, total_steps - 1)
+    if schedule == "constant":
+        return 1.0
+    if schedule == "warmup_cosine":
+        if step < warmup:
+            return (step + 1) / warmup
+        start = warmup - 1
+    elif schedule == "cosine":
+        start = 0
+    else:
+        raise ValueError(schedule)
+    progress = (step - start) / (total_steps - 1 - start)
+    return 0.1 + 0.9 * (1 + math.cos(math.pi * progress)) / 2
+```
+
+総更新数やWarmupの取り方が違えば同じ名前のスケジュールでも列は変わります。PyTorchの別クラス `CosineAnnealingLR` と、この関数を用いたLambdaLRの値が常に一致するとは限りません。
+
+## lr_lambdaには何を渡す？
+
+```python
+from torch.optim.lr_scheduler import LambdaLR
+
+optimizer = torch.optim.Adam([trainable_weight], lr=1e-4)
+schedule = "warmup_cosine"
+total_steps = 50
+factor = lambda step, name=schedule: lr_factor(step, name, total_steps)
+scheduler = LambdaLR(optimizer, lr_lambda=factor)
+```
+
+`factor` は関数オブジェクトです。ラムダ式を書いた時点で、その本体の `lr_factor(...)` を実行するのではありません。LambdaLRがその関数を呼ぶときに実行します。ただし **LambdaLRの初期化ではf(0)を評価して初回のLRを設定する** ため、Schedulerを作った直後には既にLRが変わっています（通常の新規作成、last_epoch=−1の条件）。
+
+引数が足りなく見える場合は、呼び出しを分けて追います。
+
+```python
+# LambdaLR側が呼ぶもの
+factor(0)
+
+# ラムダ本体で実行されるもの
+lr_factor(0, "warmup_cosine", 50)
+```
+
+LambdaLRが渡すのは位置引数1個です。それが `factor` の先頭引数stepに入り、nameには定義時の既定値が入ります。total_stepsは外側の変数です。LambdaLRがlr_factorの3引数の名前を探しているわけではありません。
+
+ラムダ専用の仕組みでもありません。次の通常の関数でも同じ目的を達成できます。
+
+```python
+def factor(step, name=schedule):
+    return lr_factor(step, name, total_steps)
+```
+
+条件ごとに関数を保存するループでは、`name=schedule` がその定義時の文字列を固定する働きを持ちます。既定値なしで外側の変数を参照し続ける関数を後から呼ぶと、ループ終了後の値を読む場合があるため、区別します。
+
+## Optimizerをどう見つけて、何を書き換える？
+
+`scheduler.optimizer is optimizer` はTrueです。Schedulerは作成時に渡されたOptimizerへの参照を保持します。Adam・SGD・AdamWは共通のParameter Groupの仕組みを持つため、種類ごとに保存場所を探索しません。
+
+| 確認コード | 通常の新規作成直後の値 | 意味 |
+|---|---|---|
+| `scheduler.base_lrs` | [0.0001] | Groupごとの基準LR |
+| `scheduler.lr_lambdas[0] is factor` | True | 登録した関数への参照 |
+| `scheduler.last_epoch` | 0 | 初期評価後の進行位置 |
+| `optimizer.param_groups[0]["initial_lr"]` | 0.0001 | 基準に使う値 |
+| `optimizer.param_groups[0]["lr"]` | 0.00002 | 次の更新で使う現在の値 |
+| `scheduler.get_last_lr()` | [0.00002] | 最後に設定した各GroupのLR |
+
+概念的には「進行位置を増やす→倍率関数を呼ぶ→基準LRと掛ける→参照先Groupのlrへ代入する」という処理です。実装本体には初期化、複数Group、状態の保存、呼出し順の検査などもあります。
+
+## 今回のLRで更新してから、次回のLRを設定する
+
+```python
+# 累積・Token正規化・必要なClippingを終えた更新境界
+lr_used = optimizer.param_groups[0]["lr"]
+optimizer.step()
+scheduler.step()
+lr_next = optimizer.param_groups[0]["lr"]
+optimizer.zero_grad(set_to_none=True)
+```
+
+| Weight更新番号 | fへ渡したs | 更新に使うLR | 更新後に設定する次のLR |
+|---|---:|---:|---:|
+| 1 | 0 | 0.00002 | 0.00004 |
+| 2 | 1 | 0.00004 | 0.00006 |
+| 5 | 4 | 0.0001 | 約0.00009989 |
+| 50 | 49 | 0.00001 | 0.00001（上限で固定） |
+
+この例でSchedulerを更新前に進めると、最初の0.00002を使わず0.00004から始めてしまいます。関数名 `last_epoch` にepochとあっても、ここではSchedulerをOptimizer更新ごとに呼ぶため、進行単位も更新です。すべてのSchedulerが同じ呼び方ではなく、評価値を渡すReduceLROnPlateauなどは別の規則を持ちます。
+
+4件・Micro Batch2・累積2回なら、1 EpochにMicro Stepは2回、Optimizer更新は1回です。50 EpochでSchedulerも50回進めます。Micro Batchごとに進めるとスケジュールを2倍の速さで消費します。一般には、Epoch末尾で端数も更新する場合の1 Epochの更新数は `ceil(len(loader)/accumulation_steps)` です。
+
+## 同じ4問で比較した観測例
+
+Qwen3-0.6B、float32、Layer 27のdown_proj.weightのみ学習、Adam、基準LR=0.0001、総更新50、Clipping上限1、Micro Batch2、累積2回という条件です。各条件で対象Weightを戻し、乱数シード42を再設定し、OptimizerとSchedulerを新しく作っています。
+
+| 方式 | 再評価Loss | 正解Token率 | 生成文の完全一致 | 初回／最終LR |
+|---|---:|---:|---:|---|
+| 一定 | 0.133899 | 99.38% | 3/4 | 0.0001／0.0001 |
+| Cosine | 0.485198 | 92.50% | 0/4 | 0.0001／0.00001 |
+| Warmup + Cosine | 0.497485 | 92.50% | 0/4 | 0.00002／0.00001 |
+
+これは上記の設定で記録された学習実行の観測値で、一般的な順位ではありません。同じ50更新でも学習率の総和や時間的配置が異なり、減衰条件は後半の更新が小さくなります。4問の訓練データ上の評価で、未知の質問への性能は測っていません。Warmupが必要な条件の有無を、この表だけでは判断できません。
+
+ログのLossは現在のForwardで計算した値、`Grad Norm`はclip_grad_norm_の返り値なので **制限前** のノルムです。`LR`は更新に使った値、`Next LR`はSchedulerを進めた後の値です。関数名と表示名だけで時点を混同しないでください。完全一致の集計は文字列の `==` のTrueを1、Falseを0として数えています。
+
+## コードと周辺教材へ
+
+[倍率関数を作る](../../recipes/lr-factor/)、[Schedulerを作ってLRの変化を確認する](../../recipes/lr-scheduler/)から短いコードを確認できます。[学習ループの地図](../../maps/training-batches/)では更新の後にSchedulerを進める位置を追えます。
+
+同じ余弦でも、周期ごとにLRを上げる研究は[SGDRの論文解説](../../papers/train-sgdr/)で区別します。Pythonの `main()` は自分で付ける関数名で、`if __name__ == "__main__": main()` により直接実行時だけ開始できます。Pythonに必須の仕組みではなく、関数内へ変数をまとめ、import時の学習開始を避けるための構成です。
+
+公式資料：[LambdaLR](https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LambdaLR.html)、[Schedulerの呼び出し順](https://docs.pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate)。モデルの再学習はこの教材の検証時には行っていません。

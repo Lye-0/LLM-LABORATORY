@@ -15,6 +15,66 @@ export interface ApiEntry {
 }
 export const apiEntries: ApiEntry[] = [
 {
+  "slug": "lambda-lr",
+  "name": "torch.optim.lr_scheduler.LambdaLR",
+  "owner": "LRScheduler",
+  "kind": "class",
+  "category": "学習",
+  "summary": "関数が返す倍率を基準学習率に掛け、Optimizerの現在LRを設定する。",
+  "signature": "LambdaLR(optimizer, lr_lambda, last_epoch=-1)",
+  "returns": "Optimizerと倍率関数への参照を持つScheduler",
+  "caveat": "lambda構文専用ではなく通常の関数も渡せます。新規作成時にもf(0)が評価されます。以後はoptimizer.stepの後に進めます。",
+  "code": "w = torch.nn.Parameter(torch.tensor(1.))\nopt = torch.optim.Adam([w], lr=1e-4)\ndef factor(step):\n    return min((step + 1) / 5, 1.0)\nsched = torch.optim.lr_scheduler.LambdaLR(opt, factor)\nprint(sched.optimizer is opt, sched.get_last_lr())",
+  "output": "True [2e-05]（通常の新規作成）",
+  "lesson": "learning-rate-scheduler",
+  "source": "autograd"
+},
+{
+  "slug": "scheduler-step",
+  "name": "LRScheduler.step",
+  "owner": "LRScheduler",
+  "kind": "method",
+  "category": "学習",
+  "summary": "進行位置を進めて次回の学習率を設定する。",
+  "signature": "scheduler.step()",
+  "returns": "通常None。現在LRはget_last_lr()で確認",
+  "caveat": "更新ごとかEpochごとかを決めます。勾配累積中の各Micro Batchで進めると進行が速すぎます。ReduceLROnPlateauは評価値を渡す別の規則です。",
+  "code": "used = optimizer.param_groups[0][\"lr\"]\noptimizer.step()\nscheduler.step()\nnext_lr = scheduler.get_last_lr()",
+  "output": "usedは今回使用した値、next_lrは次回用の各Groupのリスト",
+  "lesson": "learning-rate-scheduler",
+  "source": "autograd"
+},
+{
+  "slug": "copy-in-place",
+  "name": "Tensor.copy_",
+  "owner": "Tensor",
+  "kind": "method",
+  "category": "変更",
+  "summary": "既存Tensorの数値を別Tensorからコピーする。",
+  "signature": "destination.copy_(source)",
+  "returns": "変更したdestination",
+  "caveat": "Parameterの実体は保持。復元ではno_gradを使い、Backwardがまだ必要とする保存値を書き換えません。",
+  "code": "w = torch.nn.Parameter(torch.tensor([2.]))\nbackup = w.detach().clone()\nwith torch.no_grad():\n    w.add_(1.)\n    w.copy_(backup)\nprint(w.item())",
+  "output": "2.0",
+  "lesson": "gradient-clipping",
+  "source": "autograd"
+},
+{
+  "slug": "grad-fn",
+  "name": "Tensor.grad_fn",
+  "owner": "Tensor",
+  "kind": "property",
+  "category": "学習",
+  "summary": "そのTensorを作った演算のBackward用Nodeを参照する。",
+  "signature": "tensor.grad_fn",
+  "returns": "NodeまたはNone",
+  "caveat": "leaf Parameterでは通常None。計算済み勾配はgrad、演算接続はNodeのnext_functionsです。内部_saved属性は版に依存します。",
+  "code": "w = torch.nn.Parameter(torch.tensor(2.))\na = 3 * w\nprint(w.grad_fn)\nprint(type(a.grad_fn).__name__)",
+  "output": "None\nMulBackward0（表示名は版による）",
+  "lesson": "autograd-matrices",
+  "source": "autograd"
+},
+{
   "slug": "functional-pad",
   "name": "torch.nn.functional.pad",
   "owner": "nn.functional",
@@ -86,7 +146,7 @@ export const apiEntries: ApiEntry[] = [
   "caveat": "累積・正規化後、step前に呼びます。Adamの最終更新量の直接制限ではありません。",
   "code": "w = torch.nn.Parameter(torch.tensor([0., 0.]))\nw.grad = torch.tensor([3., 4.])\nbefore = torch.nn.utils.clip_grad_norm_([w], 1.0)\nprint(before.item(), w.grad)",
   "output": "5.0 tensor([0.6000, 0.8000])（表示は丸め）",
-  "lesson": "gradient-accumulation",
+  "lesson": "gradient-clipping",
   "source": "autograd"
 },
   {
