@@ -774,6 +774,14 @@ function s(
     ],
   };
 }
+const ampPipeline = [
+  n('amp-forward', 'Autocast：演算のdtypeを選ぶ', 'FP32のParameter・整数ID・Mask', '低精度のLogits・FP32のLoss', 'ForwardとLoss計算をAutocast内で行う。', '保存するParameterを一律にFP16へ変更しません。CUDAの演算規則に従いdtypeを選び、Backwardは範囲外で行います。', {lesson:'mixed-precision-training',recipe:'amp-autocast'}),
+  n('amp-backward', 'Loss Scaling・Backwardを累積', '合計Loss・同じ更新内で固定する倍率S', 'Parameter.gradへS倍の勾配を加算', '各Micro Batchでscaler.scale(loss).backwardを実行。', 'GradScalerが倍率を保持しますが、計算済み勾配の保存先は同じParameterのgradです。途中で倍率を変更しません。', {lesson:'mixed-precision-training',recipe:'amp-accumulate'}),
+  n('amp-unscale', '更新境界で倍率を解除', '累積したS倍の勾配', 'Scaling解除済み勾配', 'scaler.unscale_(optimizer)を1回呼ぶ。', '同じOptimizerの同じ更新で繰り返しunscaleしません。有効Token平均のための割り算とは別です。', {lesson:'mixed-precision-training',recipe:'amp-accumulate'}),
+  n('amp-normalize', 'Token平均・有限値検査・Clipping', 'Scaling解除後の全対象勾配・有効数N', 'Optimizerへ渡す勾配', 'Nで割り、有限な場合にClippingする。', '非有限値があれば有効なGradScalerによる更新スキップへ進みます。Scalingを解除する前のノルムに通常の上限を適用しません。', {lesson:'mixed-precision-training',recipe:'amp-accumulate'}),
+  n('amp-step', 'scaler.step：必要なら更新をスキップ', '有限値の検出状態・Optimizer', '更新済み、または更新なしのWeight', '有限ならOptimizerを実行、非有限なら更新を行わない。', 'GradScalerのstepがNoneを返すかだけでは判定できません。通常のAdamも更新時にNoneを返します。', {lesson:'mixed-precision-training'}),
+  n('amp-update', '倍率を調整し、次の累積へ', '成功回数・非有限値の検出状態', '次の更新の倍率・grad=None', 'scaler.update後、zero_gradしてリセットする。', 'Schedulerを組み合わせるなら実際に更新した回だけ進める設計を確認します。BF16ではこの例のScalerを無効にします。', {lesson:'mixed-precision-training'}),
+];
 const batchPipeline = [
   n('batch-dataset', 'Dataset：1件ずつ保存・取得', '質問・正解回答', '可変長のID・labels [T]', '質問のlabelsは−100、回答とEOSは正解として残す。', 'CPU上に保持し、__getitem__で1件を返します。件数4とBatch Size2は別です。', {recipe:'qa-dataset',lesson:'dataloader-fine-tuning'}),
   n('batch-collate', 'DataLoader・Collate：2件ずつ整形', '取得した2件の辞書のlist', 'input_ids・mask・labels [2,T]', 'このBatchの最大長へ右Paddingしてまとめる。', '入力はPAD ID、Maskは0、labelsは−100で埋めます。Datasetの元Tensorは書き換えません。num_workers=0では反復で取得するときに作ります。', {recipe:'qa-loader',lesson:'dataloader-fine-tuning'}),
@@ -786,6 +794,12 @@ const batchPipeline = [
   n('batch-grad-reset', '累積勾配をリセット', '更新済みWeight・処理済み勾配', 'grad=None・次の累積へ', 'zero_gradして次のMicro Batchから累積を始める。', 'AdamのモーメントやSchedulerの進行はリセットしません。4件×50 Epoch、Micro Batch2・累積2回ならMicro Step100回・Optimizer更新50回です。', {lesson:'gradient-accumulation'}),
 ];
 export const methodSections: AtlasSection[] = [
+  s('amp-training', '混合精度：保存精度と演算精度を分ける',
+    'FP32 Parameterを保持するCUDA AMPの経路。全Micro Batchの累積後にunscaleし、正規化・Clippingから更新へ進みます。',
+    [{lanes:[ampPipeline.slice(0,3)]},{lanes:[ampPipeline.slice(3)]}],
+    [{from:ampPipeline[1],to:ampPipeline[0],kind:'update',label:'まだ累積中：同じ倍率で次のMicro Batch'},
+     {from:ampPipeline[2],to:ampPipeline[3],label:'更新境界'},
+     {from:ampPipeline[5],to:ampPipeline[0],kind:'update',label:'次の更新分へ'}]),
   s('batch-training', 'データ供給と勾配累積：更新タイミングを追う',
     'Dataset→Collate→Loss→勾配累積→Token正規化→更新。Clippingは任意の分岐です。各Batch直後に更新する方法とは更新回数が変わります。',
     [{lanes:[batchPipeline.slice(0,4)]},{lanes:[batchPipeline.slice(4,7)]},{lanes:[batchPipeline.slice(7)]}],

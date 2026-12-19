@@ -163,3 +163,5 @@ Qwen3-0.6B、float32、Layer 27のdown_proj.weightのみ学習、Adam、基準LR
 同じ余弦でも、周期ごとにLRを上げる研究は[SGDRの論文解説](../../papers/train-sgdr/)で区別します。Pythonの `main()` は自分で付ける関数名で、`if __name__ == "__main__": main()` により直接実行時だけ開始できます。Pythonに必須の仕組みではなく、関数内へ変数をまとめ、import時の学習開始を避けるための構成です。
 
 公式資料：[LambdaLR](https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.LambdaLR.html)、[Schedulerの呼び出し順](https://docs.pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate)。モデルの再学習はこの教材の検証時には行っていません。
+
+次の[混合精度で学習する](../mixed-precision-training/)では、AutocastとGradScalerを導入し、勾配の倍率解除・Clipping・更新スキップの順序を確認できます。

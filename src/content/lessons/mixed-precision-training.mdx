@@ -1,0 +1,157 @@
+---
+title: "混合精度で学習する：AutocastとGradScaler"
+description: "保存する重みと演算の精度を分け、Loss Scaling・累積・Clipping・Hookの観察結果を追う。"
+stage: "modification"
+order: 28.1
+minutes: 30
+eyebrow: "MIXED PRECISION TRAINING"
+prerequisites: ["learning-rate-scheduler", "gradient-clipping", "tensor"]
+sources: ["autograd", "module"]
+tags: ["AMP", "autocast", "GradScaler", "FP16", "BF16", "Hook", "ULP"]
+question: "重みがFP32なら、行列積もすべてFP32ですか？"
+answer: "保存精度と演算精度は別です。Autocastは演算ごとに使うdtypeを選び、GradScalerは勾配の小さすぎる値を守るための倍率を管理します。"
+---
+import Formula from '../../components/articles/Formula.astro';
+import MixedPrecisionFlow from '../../components/articles/MixedPrecisionFlow.astro';
+
+## FP32を残しながら、適した演算を低精度にする
+
+Mixed Precision Trainingは異なる数値形式を使い分ける学習です。CUDA AMPでは、行列積などにFP16/BF16を使い、安定性が必要な演算にはFP32を使う構成を取れます。Autocastは演算のdtype選択、GradScalerはLoss Scalingと非有限勾配の検査・更新制御を担当します。
+
+<MixedPrecisionFlow />
+
+この教材の比較では、Qwen3のParameterは最初から最後までFP32です。`model.half()` で全重みをFP16に変更する方式とは条件が異なります。Autocastはモデルそのものを別dtypeへ恒久的に変換する命令ではありません。
+
+## FP16とBF16は何が違う？
+
+| 形式 | 符号／指数／格納仮数のbit数 | 最大有限値 | 最小正規化正数tiny | 1のすぐ上との間隔eps |
+|---|---|---|---|---|
+| FP32 | 1／8／23 | 約3.40×10³⁸ | 2⁻¹²⁶ | 2⁻²³ |
+| FP16 | 1／5／10 | 65504 | 2⁻¹⁴ | 2⁻¹⁰ |
+| BF16 | 1／8／7 | 約3.39×10³⁸ | 2⁻¹²⁶ | 2⁻⁷ |
+
+指数部は主に範囲、仮数部は刻みの細かさを決めます。BF16はFP16より範囲が広い一方、同じ大きさの付近での刻みは粗くなります。「16bitだから同じ精度」ではありません。
+
+正規化数の区間 [2ᵉ,2ᵉ⁺¹) で、格納仮数がn bitなら隣接値の間隔は次の式です。機械イプシロンは、そのうち1のすぐ上の間隔という規約です。
+
+<Formula tex={String.raw`\mathrm{ULP}=2^{e-n},\qquad \varepsilon=2^{-n}`} />
+
+1の付近が各形式の比較基準になるのは、この間隔を無次元の相対的な精度として定義できるためです。生の指数bitが0という意味ではなく、バイアスを除いたe=0で考えます。2のべき乗の境界では上下の間隔が異なり、非正規化数では別の固定間隔になります。`tiny`は最小の正数全体ではありません。FP16には2⁻²⁴などのさらに小さい非正規化数もあります。
+
+観測例ではFP16の `1e-8` は0、100000はInf、BF16の100000は99840になりました。また `1.0 - 0.0001` はFP16/BF16では1.0、FP32では約0.9999です。小さい重み更新が丸めで失われる問題と、Backward中の小さな勾配が消える問題を分けて考えます。
+
+## Autocastの範囲にはForwardとLossを入れる
+
+```python
+with torch.autocast(device_type="cuda", dtype=torch.float16):
+    logits = model(input_ids=ids, attention_mask=mask, use_cache=False).logits
+    loss_sum = torch.nn.functional.cross_entropy(
+        logits[:, :-1].reshape(-1, logits.shape[-1]),
+        labels[:, 1:].reshape(-1), ignore_index=-100, reduction="sum",
+    )
+# BackwardはAutocastの範囲を出てから行う
+```
+
+CUDAの対象演算の規則に従って、Linearの出力は低精度、Cross EntropyのLossはFP32になる例です。すべての演算を一律に半精度化しません。整数のToken IDも浮動小数点へ変えません。
+
+DataLoaderが返すのは `input_ids`、Mask、labelsをまとめた辞書で、IDのShapeは [B,T]。Embeddingは `model(...)` の内部で行い [B,T,H]、LM Head後は [B,T,V] です。Qwen3-0.6BならH=1024、V=151936。別々の系列はBatch軸で区別され、通常のAttentionで互いの文章を参照しません。
+
+## FP32のgradでもLoss Scalingが必要な理由
+
+FP32のParameterの `.grad` に保存されるまでに、低精度の中間勾配がゼロになれば、その値は取り戻せません。LossをS倍してBackwardし、更新前に勾配をSで割るのがLoss Scalingです。
+
+<Formula tex={String.raw`L_{\mathrm{scaled}}=SL,\qquad \nabla_W(SL)=S\nabla_WL,\qquad G=\frac{\nabla_W(SL)}S`} />
+
+説明用に勾配10⁻⁸を128倍すれば1.28×10⁻⁶として伝えられます。ただし浮動小数点では丸めやOverflowがあり、式の等価性がすべて厳密に保たれるわけではありません。ScalingはForwardで既に生じたInfや丸め誤差を修復する機能でもありません。
+
+```python
+scaler = torch.amp.GradScaler("cuda", init_scale=128.0)
+scaled_loss = scaler.scale(loss_sum)
+scaled_loss.backward()
+```
+
+倍率はGradScaler側が持ちますが、拡大された勾配の保存先は同じParameterの `.grad` です。Weight・grad・GradScalerがそれぞれ別のコピーの学習モデルを持つわけではありません。
+
+## 累積→unscale→Token平均→Clipping→更新
+
+同じ更新に含める全Micro Batchを **同じ倍率** でBackwardしてから、次の境界処理を行います。
+
+```python
+# 全Micro Batchでscaler.scale(loss_sum).backward()を実行した後
+scaler.unscale_(optimizer)
+with torch.no_grad():
+    trainable_weight.grad.div_(accumulated_tokens)
+finite = torch.isfinite(trainable_weight.grad).all().item()
+if finite:
+    torch.nn.utils.clip_grad_norm_([trainable_weight], 1.0,
+                                 error_if_nonfinite=True)
+elif not scaler.is_enabled():
+    raise FloatingPointError("nonfinite gradient")
+scaler.step(optimizer)
+scaler.update()
+optimizer.zero_grad(set_to_none=True)
+```
+
+`unscale_` はLossの倍率Sを解除、`div_` は有効Token数Nで平均化します。目的が異なります。同じOptimizerの同じ更新内でunscaleを複数回呼ばず、累積途中で倍率を変えません。Clipping前にScalingを解除しないと、上限が本来の勾配に対する値になりません。
+
+`scaler.step` は非有限勾配を検出した場合、Optimizer更新をスキップします。`update` は成功の継続や非有限値に応じて倍率を調整します。FP16で有効化し、BF16では通常Scalingを必要としないためこの比較では無効にしています。無効ならscaleは実質1で、stepは通常のOptimizer更新へ進みます。BF16でも学習が常に安定するという意味ではありません。
+
+今回のコードの「更新スキップ」は、通常の動的Scalingで倍率が前より小さくなったかにより推定しています。`scaler.step` の返り値がNoneかどうかでは判定できません。Optimizerが正常に更新しても通常Noneを返すためです。Schedulerを併用する場合も、実際のOptimizer更新がスキップされた回を通常の成功Stepとして進めないよう、利用する構成に合う制御が必要です。
+
+## ModuleのHookとTensorのHookは発火点が違う
+
+`down_proj` は演算を行うModule、`output` はその回の結果Tensorです。`register_forward_hook` はModuleの計算 **後**、`register_forward_pre_hook` は **前** に呼ばれます。Tensorの `register_hook` は、そのTensorへの勾配が計算されるときに呼ばれます。
+
+```python
+observed = {}
+def observe_backward(grad):
+    observed["output gradient"] = grad.dtype
+def observe_forward(module, inputs, output):
+    observed["input"] = inputs[0].dtype
+    observed["output"] = output.dtype
+    if output.requires_grad:
+        output.register_hook(observe_backward)
+handle = down_proj.register_forward_hook(observe_forward)
+try:
+    # ForwardとBackwardをここで実行する
+    pass
+finally:
+    handle.remove()
+```
+
+関数そのものを渡しておき、PyTorchが後から引数を付けて呼ぶコールバックです。Forward Hookは概念的に `observe_forward(down_proj, (h,), D)` と呼ばれます。`(h,)` はhを1個含むtupleで、TensorのShapeを変更する表記ではありません。
+
+返り値のHandleは登録解除のためのオブジェクトです。変数へ代入しなくても登録されます。Module側は繰り返し使うので最後に解除し、Tensor側は各Forwardの新しい出力へその都度登録します。例ではTensor自体を長期間保持せずdtypeだけを記録します。長生きするTensorのHookを後で解除したい場合は、そのHandleも保持します。
+
+Tensor Hookのgradは出力Dへの勾配、Weight.gradはWへの勾配です。Scaling中はどちらも拡大Lossに対する値です。またModuleへ渡した入力のdtypeを見ても、Module内部でAutocastされた行列積の全オペランドのdtypeまでは断定できません。TensorにはModule用の標準のForward Hookはなく、生成直後の観察はModuleのHookや直後のコードで行います。
+
+## ログで確認できたこと
+
+RTX 4080 SUPER、PyTorch 2.14.1+cu130、Qwen3-0.6B、FP32のParameter、学習対象はLayer 27のdown_proj.weight [1024,3072]。4問・Micro Batch2・累積2回・50 Epoch、Adam LR=0.0001、Clipping上限1、FP16の初期Scale128という条件です。比較ごとに対象Weightと乱数シード42、Optimizerを初期化し、評価・生成は全条件FP32で行っています。
+
+| 観察箇所 | FP32 | AMP FP16 | AMP BF16 |
+|---|---|---|---|
+| logits | FP32 | FP16 | BF16 |
+| Cross EntropyのLoss | FP32 | FP32 | FP32 |
+| down_proj出力への勾配 | FP32 | FP16 | BF16 |
+| Weight.grad・Adamのモーメント | FP32 | FP32 | FP32 |
+
+これは当該実装の観測で、任意のモデル・Optimizerへ保存精度を一般化する表ではありません。FP16の倍率は全50更新で128のまま、更新スキップは0でした。ScalingとUnscalingは使っていますが、動的な倍率増減を実測したわけではありません。既定のgrowth_interval=2000に対して更新50回なので、正常継続による増倍率には達していません。倍率変更を観察するならgrowth_intervalを短くする追加例を、元の比較と区別して実行します。
+
+| 条件 | 再評価Loss | Token精度／完全一致 | 時間 | Peak Allocated／追加分 |
+|---|---:|---|---:|---|
+| FP32 | 0.133899 | 99.38%／3/4 | 3.48 s | 2671.7／377.3 MiB |
+| AMP FP16 | 0.133928 | 99.38%／3/4 | 3.66 s | 2884.1／581.6 MiB |
+| AMP BF16 | 0.134322 | 99.38%／3/4 | 3.59 s | 2884.1／581.6 MiB |
+
+これらは上記条件の学習ログの観測値で、この教材作成時の再学習結果ではありません。訓練した4問の評価であり、未知データへの性能ではありません。ここではAMPで速くも省メモリにもなりませんでした。FP32の基底重み、低精度演算用の変換、学習対象の狭さ、短い処理、ログ・Hookの観察などがあるため、一般的なAMPの効果を測る厳密なベンチマークとは区別します。
+
+`memory_allocated` は生きたTensor等に使う割当て量、`max_memory_allocated` はリセット後の最大値です。追加分はその最大値から開始時のbaselineを引いたもの。`max_memory_reserved` はキャッシュアロケータが確保した最大量で、GPU全体の他プロセス込み使用量ではありません。`empty_cache` は未使用キャッシュを解放しますが、生きたTensorは解放しません。
+
+GPUは非同期に実行するため、計時の前後で `torch.cuda.synchronize` して処理完了を待ちます。`time.perf_counter` の差にはCPU側のログや観察の時間も含まれます。表示の `+.8f` は符号を付け小数点以下8桁へ整える書式で、保存した値の精度を上げる操作ではありません。
+
+## コード・地図・原理へ
+
+[Autocastで演算精度を確認する](../../recipes/amp-autocast/)、[FP16で累積・倍率解除・更新を行う](../../recipes/amp-accumulate/)、[ModuleとTensorのHookを観察する](../../recipes/amp-hooks/)で短い実装を確認できます。[混合精度学習の地図](../../maps/training-amp/)では順序を追えます。数値形式の実際の範囲は[torch.finfoの確認コード](../../recipes/float-formats/)で調べられます。
+
+原論文の提案は[混合精度の論文解説](../../papers/train-mixed-precision/)、データの整形は[DataLoader教材](../dataloader-fine-tuning/)も参照できます。公式仕様：[AMP](https://docs.pytorch.org/docs/stable/amp.html)、[勾配累積とClippingの例](https://docs.pytorch.org/docs/stable/notes/amp_examples.html)。

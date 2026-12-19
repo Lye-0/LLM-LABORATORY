@@ -1237,6 +1237,75 @@
         "param_groups",
         "get_last_lr"
       ]
+    },
+    {
+      "id": "float-formats",
+      "title": "数値形式の範囲と丸めを確かめる",
+      "requires": [
+        "load"
+      ],
+      "lesson": "mixed-precision-training",
+      "group": "train",
+      "note": "モデルを使わずCPU上の小さなTensorで確認します。tinyは最小正規化正数であり、最小の正数全体ではありません。",
+      "code": "for dtype in [torch.float32, torch.float16, torch.bfloat16]:\n    info = torch.finfo(dtype)\n    print(dtype, info.bits, info.max, info.tiny, info.eps)\n    for value in [1.001, 1e-8, 100000.0]:\n        print(value, torch.tensor(value, dtype=dtype).item())\n    w = torch.tensor(1.0, dtype=dtype)\n    print(\"after:\", (w - torch.tensor(0.0001, dtype=dtype)).item())",
+      "aliases": "torch.finfo FP32 FP16 BF16",
+      "tools": [
+        "torch.finfo",
+        "FP32",
+        "FP16",
+        "BF16"
+      ]
+    },
+    {
+      "id": "amp-autocast",
+      "title": "保存した重みと行列積の演算精度を分けて確認する",
+      "requires": [
+        "load"
+      ],
+      "lesson": "mixed-precision-training",
+      "group": "train",
+      "note": "CUDA GPUが必要です。実モデルには手を加えず、独立した小さいLinearで確認します。",
+      "code": "if not torch.cuda.is_available():\n    raise RuntimeError(\"CUDA GPUが必要です\")\namp_layer = torch.nn.Linear(4, 2).to(\"cuda\", dtype=torch.float32)\namp_input = torch.ones(2, 4, device=\"cuda\")\nwith torch.no_grad(), torch.autocast(\"cuda\", dtype=torch.float16):\n    output = amp_layer(amp_input)\nprint(amp_layer.weight.dtype, amp_input.dtype, output.dtype)",
+      "aliases": "torch.autocast Linear",
+      "tools": [
+        "torch.autocast",
+        "Linear"
+      ]
+    },
+    {
+      "id": "amp-accumulate",
+      "title": "FP16の勾配を累積し、倍率を解除してから更新する",
+      "requires": [
+        "amp-autocast"
+      ],
+      "lesson": "mixed-precision-training",
+      "group": "train",
+      "note": "CUDA FP16で2 Micro Batchを1更新にまとめる小例。Optimizer更新前にunscale→有効Token平均→Clippingを行います。実モデルには手を加えません。",
+      "code": "optimizer = torch.optim.Adam(amp_layer.parameters(), lr=1e-4)\nscaler = torch.amp.GradScaler(\"cuda\", init_scale=128.0)\noptimizer.zero_grad(set_to_none=True)\nvalid_count = 0\nfor _ in range(2):\n    target = torch.tensor([0, 1], device=\"cuda\")\n    with torch.autocast(\"cuda\", dtype=torch.float16):\n        scores = amp_layer(amp_input)\n        loss_sum = torch.nn.functional.cross_entropy(scores, target, reduction=\"sum\")\n    scaler.scale(loss_sum).backward()\n    valid_count += target.numel()\nscaler.unscale_(optimizer)\nparams = list(amp_layer.parameters())\nwith torch.no_grad():\n    for p in params:\n        if p.grad is not None:\n            p.grad.div_(valid_count)\nif all(p.grad is None or torch.isfinite(p.grad).all().item() for p in params):\n    torch.nn.utils.clip_grad_norm_(params, 1.0, error_if_nonfinite=True)\nscaler.step(optimizer)\nscaler.update()\noptimizer.zero_grad(set_to_none=True)",
+      "aliases": "GradScaler unscale_ Gradient Accumulation clip_grad_norm_",
+      "tools": [
+        "GradScaler",
+        "unscale_",
+        "Gradient Accumulation",
+        "clip_grad_norm_"
+      ]
+    },
+    {
+      "id": "amp-hooks",
+      "title": "Moduleの出力と、その出力に届く勾配のdtypeを見る",
+      "requires": [
+        "amp-autocast"
+      ],
+      "lesson": "mixed-precision-training",
+      "group": "train",
+      "note": "ModuleはForward完了時、TensorはBackwardでそのTensorの勾配が計算される時にHookが呼ばれます。Tensorそのものは記録しません。",
+      "code": "observed, tensor_handles = {}, []\ndef observe_backward(grad):\n    observed[\"output gradient\"] = grad.dtype\ndef observe_forward(module, inputs, output):\n    observed[\"input\"] = inputs[0].dtype\n    observed[\"output\"] = output.dtype\n    if output.requires_grad:\n        tensor_handles.append(output.register_hook(observe_backward))\nhandle = amp_layer.register_forward_hook(observe_forward)\ntry:\n    amp_layer.zero_grad(set_to_none=True)\n    with torch.autocast(\"cuda\", dtype=torch.float16):\n        output = amp_layer(amp_input)\n        loss = output.float().square().sum()\n    loss.backward()\n    print(observed, amp_layer.weight.grad.dtype)\nfinally:\n    handle.remove()\n    for tensor_handle in tensor_handles:\n        tensor_handle.remove()",
+      "aliases": "register_forward_hook Tensor.register_hook RemovableHandle",
+      "tools": [
+        "register_forward_hook",
+        "Tensor.register_hook",
+        "RemovableHandle"
+      ]
     }
   ]
 }

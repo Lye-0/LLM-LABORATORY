@@ -154,6 +154,16 @@
       "name": "lr_factor",
       "source": "lr-factor",
       "description": "更新位置・方式名・総更新数から、基準学習率に掛ける倍率を返す関数。"
+    },
+    "amp_layer": {
+      "name": "amp_layer",
+      "source": "amp-autocast",
+      "description": "独立したCUDA上のFP32 Linear(4,2)。実モデルとは別の観察用Module。"
+    },
+    "amp_input": {
+      "name": "amp_input",
+      "source": "amp-autocast",
+      "description": "CUDA上のFP32入力Tensor [2,4]。"
     }
   },
   "guides": {
@@ -2640,6 +2650,78 @@
         {
           "lines": 4,
           "note": "現在LRで更新してからSchedulerを進め、次回LRと区別して表示します。"
+        }
+      ]
+    },
+    "float-formats": {
+      "needs": [
+        "torch"
+      ],
+      "steps": [
+        {
+          "lines": 3,
+          "note": "bit数・最大有限値・正規化範囲・1付近の刻みを調べます。"
+        },
+        {
+          "lines": 4,
+          "note": "同じ数を各形式へ丸め、微小更新が保存されるかを比べます。"
+        }
+      ]
+    },
+    "amp-autocast": {
+      "needs": [
+        "torch"
+      ],
+      "steps": [
+        {
+          "lines": 4,
+          "note": "FP32のParameterと入力をCUDA上に作ります。"
+        },
+        {
+          "lines": 3,
+          "note": "出力はFP16、元の重みと入力はFP32です。Autocastは重み保存形式を恒久的に変更しません。"
+        }
+      ]
+    },
+    "amp-accumulate": {
+      "needs": [
+        "torch",
+        "amp_layer",
+        "amp_input"
+      ],
+      "steps": [
+        {
+          "lines": 4,
+          "note": "Optimizerと倍率管理を作成し、累積を開始します。"
+        },
+        {
+          "lines": 7,
+          "note": "2件の分類を1 Micro Batchとし、同じ倍率で2回Backwardします。この例は全ラベルが有効です。"
+        },
+        {
+          "lines": 6,
+          "note": "最後に1回だけ倍率を解除し、全対象Parameterの勾配を4件で割ります。"
+        },
+        {
+          "lines": 5,
+          "note": "有限な勾配なら制限。非有限の場合はScalerが更新をスキップします。最後に倍率調整と累積のリセットを行います。"
+        }
+      ]
+    },
+    "amp-hooks": {
+      "needs": [
+        "torch",
+        "amp_layer",
+        "amp_input"
+      ],
+      "steps": [
+        {
+          "lines": 8,
+          "note": "コールバックを分けて定義します。inputsは位置引数のtupleです。戻り値を返さない観察用Hookなので計算値を置き換えません。"
+        },
+        {
+          "lines": 12,
+          "note": "Forwardで出力Tensorに勾配Hookを登録し、Backwardで観察します。最後に両種類のHandleを解除。ここではLoss Scalingなしなので勾配は未拡大です。"
         }
       ]
     }

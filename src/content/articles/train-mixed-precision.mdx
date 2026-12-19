@@ -33,4 +33,6 @@ FP16はFP32より少ないビットで大きな行列を保持できます。し
 
 ## 全演算を半精度にして得た結果か？
 
+現在のPyTorchでAutocastとGradScalerを使う具体例は、[混合精度で学習する](../../learn/mixed-precision-training/)で確認できます。FP32のParameterを保持する構成、勾配累積との順序、Hookによるdtypeの観察、BF16との違いを扱い、原論文の構成と区別しています。
+
 著者はCNN、RNN、生成モデルなどで精度を比較しました。ILSVRC12のTable 1でAlexNetのtop-1はFP32 56.77%、混合精度56.93%です。Opごとの蓄積精度、基準重み、必要に応じたloss scalingを含む結果です。ホストメモリやOptimizer状態まで正確に半分になるわけではなく、現代のBF16とは指数幅も異なります。

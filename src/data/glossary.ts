@@ -1,4 +1,8 @@
 export const glossary = [
+["mixed-precision", "Mixed Precision / 混合精度", "演算や保存場所の役割に合わせて異なる浮動小数点形式を使う。", "FP32の重みを残し、行列積にFP16を使う。", "mixed-precision-training", "すべて半精度にする？", "Autocastは対象演算ごとにdtypeを選びます。Parameter保存、Loss、中間勾配の精度を区別します。", "autocast loss-scaling"],
+["autocast", "Autocast", "処理範囲内の対象演算のdtypeを規則に従い自動選択する。", "CUDAのLinear出力はFP16、Cross EntropyはFP32になる例。", "mixed-precision-training", "model.halfと同じ？", "モデルの保存dtypeを一律に変える操作ではありません。元Tensorのdtypeと演算内部で使うdtypeも区別します。", "mixed-precision"],
+["loss-scaling", "Loss Scaling", "Lossを拡大してBackwardし、更新前に勾配から倍率を解除する方法。", "S倍したLossの勾配をSで割ってからClippingする。", "mixed-precision-training", "累積中に倍率を変えていい？", "同じ更新のMicro Batchは同じ倍率を使います。GradScalerは倍率や異常検出を管理し、勾配の保存先は各Parameterのgradです。", "gradient-accumulation mixed-precision"],
+["ulp", "ULP / 隣接する表現可能値の間隔", "指定した大きさの付近で表せる数値の刻み。", "格納仮数n bit、正規化区間の指数eなら2^(e−n)。", "mixed-precision-training", "機械イプシロンと同じ？", "epsは1のすぐ上との間隔を基準にした値です。ULPは大きさで変わり、べき乗境界の上下や非正規化数には注意します。", "dtype"],
 ["lr-scheduler", "Learning Rate Scheduler", "進行に応じてOptimizerが使用する学習率を変更する仕組み。", "更新後にscheduler.stepで次回LRを設定。", "learning-rate-scheduler", "重みも直接変える？", "重みはOptimizerが更新します。Schedulerは参照先Optimizerのparam_groups内のlrを設定します。LambdaLRでは基準LRに倍率関数の返り値を掛けます。", "warmup cosine-decay"],
 ["warmup", "Warmup / ウォームアップ", "学習初期のLRを小さく始め、基準LRへ徐々に増加させる方法。", "5更新なら倍率0.2、0.4、0.6、0.8、1。", "learning-rate-scheduler", "必ず使う？", "初期更新を安定させるための選択肢です。モデル・データ・学習長で効果が異なり、常に必要という保証はありません。推論時間計測のウォームアップとは目的が異なります。", "lr-scheduler"],
 ["cosine-decay", "Cosine Decay / 余弦減衰", "余弦の半周期に沿い、LRを上限から下限へ滑らかに下げる方法。", "下限倍率0.1なら進行度0.5の倍率は0.55。", "learning-rate-scheduler", "周期的にまた上げる？", "単純な減衰では上げません。SGDRのWarm Restartsは周期境界で上げる別の設計です。Warmupは学習開始時の増加を指します。", "lr-scheduler warmup"],
